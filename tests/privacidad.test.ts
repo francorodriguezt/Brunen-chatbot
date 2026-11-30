@@ -81,6 +81,11 @@ describe('la página /privacidad', () => {
     expect((await pedir(entorno(), '/privacidad', 'POST')).status).toBe(405);
   });
 
+  it('no promete borrados automáticos que el sistema todavía no hace', () => {
+    expect(PLANTILLA).not.toMatch(/se borra si pasas|Los comprobantes de pago: 1 año/);
+    expect(PLANTILLA).toContain('hasta que nos pidas borrarla');
+  });
+
   it('la plantilla no trae scripts ni estilos en línea, no nombra a la operadora y menciona a todos los encargados', () => {
     expect(PLANTILLA).not.toMatch(/<script|style=|<style|onclick=/i);
     for (const nombre of ['Meta', 'Cloudflare', 'Google', 'Groq', 'Telegram']) expect(PLANTILLA).toContain(nombre);

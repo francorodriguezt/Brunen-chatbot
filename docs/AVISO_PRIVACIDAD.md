@@ -44,8 +44,8 @@ Estos servicios pueden guardar los datos fuera de Chile.
 - La conversación en curso con el sistema: 12 horas.
 - Tu último pedido, para ofrecerte "lo de siempre": 6 meses desde ese pedido.
 - Tus pedidos: 6 años, porque respaldan boletas y facturas **(recomendado)**.
-- Tu ficha de cliente (nombre, teléfonos, direcciones): mientras pidas, y se borra si pasas 2 años sin pedir **(recomendado)**.
-- Los comprobantes de pago: 1 año **(recomendado)**.
+- Tu ficha de cliente (nombre, teléfonos, direcciones): hasta que nos pidas borrarla.
+- Los comprobantes de pago: quedan en los chats privados de Brunen hasta que nos pidas borrarlos.
 - Las copias de seguridad: 7 días en la base de datos; en la planilla de respaldo, lo mismo que tus pedidos **(recomendado)**.
 
 **Tus derechos.** Puedes pedirnos ver qué datos tuyos tenemos, corregirlos, que los borremos, que dejemos de usarlos o que te los entreguemos para llevarlos a otro lado. Escríbenos por WhatsApp o al correo de arriba. Acusaremos recibo y te responderemos dentro de 30 días corridos; si el caso lo exige, podemos extender el plazo una vez por otros 30 (Ley 21.719, artículo 11). Si borras tus datos, no podremos recordar tu dirección ni tus pedidos anteriores. Las boletas y facturas emitidas se guardan el tiempo que exige la ley.
@@ -92,14 +92,14 @@ Lo que pide la Ley 21.719 como "registro": qué datos, para qué, dónde y por c
 
 Antes de publicar el aviso hay que construir o decidir:
 1. ~~**Borrar a un cliente a pedido**~~: hecho (D87). En su ficha, "Borrar sus datos": borra lo que lo identifica y deja sus pedidos sin datos personales. Su fila en RESPALDO_PEDIDOS y en la hoja CLIENTES, y sus comprobantes en Telegram, los borra una persona: el panel dice cuáles.
-2. **Plazo automático para pedidos y fichas**, cuando el dueño lo fije.
+2. **Plazo automático para pedidos, fichas y comprobantes**, cuando el dueño lo fije. Hasta que exista, el aviso no promete borrar fichas por inactividad ni comprobantes por antigüedad (corregido el 2026-11-29).
 3. **Entregarle sus datos a un cliente** que los pida (exportar su ficha y sus pedidos).
 4. **Quién responde** las solicitudes y en qué plazo.
 
 ## 5. Para el dueño: decisiones
 
 - [ ] RUT y correo de contacto que van en el aviso.
-- [ ] Aprobar los plazos recomendados: pedidos 6 años (el SII pide guardar 6 años la documentación tributaria, [preguntas frecuentes del SII](https://www.sii.cl/preguntas_frecuentes/declaracion_renta/001_140_4628.htm)), fichas 2 años sin pedir, comprobantes 1 año.
+- [ ] Aprobar los plazos recomendados: pedidos 6 años (el SII pide guardar 6 años la documentación tributaria, [preguntas frecuentes del SII](https://www.sii.cl/preguntas_frecuentes/declaracion_renta/001_140_4628.htm)), fichas 2 años sin pedir, comprobantes 1 año. El borrado automático de fichas y comprobantes **no está construido**: si los aprueba, se construye antes de escribirlo en el aviso.
 - [ ] Quiénes están en el grupo de Telegram.
 - [ ] Si habrá promociones (el aviso tendría que decir que se pide permiso antes).
 - [ ] Quién responde las solicitudes de los clientes.
