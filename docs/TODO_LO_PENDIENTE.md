@@ -59,7 +59,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] Copiar a la planilla los pedidos fijos y los días sin reparto, y devolverlos al restaurar.
 
 ### 2.2 Calidad del código
-- [ ] Quitar de `telegram.ts` los botones Confirmar y Cambiar (91).
+- [x] Quitar de `telegram.ts` los botones Confirmar y Cambiar (91, D133).
 - [ ] Sumar `npm audit`, CodeQL y Dependabot a GitHub (94).
 - [ ] Subir wrangler y la `compatibility_date` (92).
 - [ ] Tipos de `Env` con `wrangler types` (93).

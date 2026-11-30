@@ -28,7 +28,7 @@ Todo en un solo mensaje. El bot calcula el precio y propone la entrega.
 > Entrega estimada: viernes 30 de octubre.
 > Si algo cambia, te avisamos por aquí.
 
-_La operadora recibe un aviso con los botones Confirmar y Cambiar._
+_El pedido queda en el panel, por confirmar: la operadora lo confirma o lo cambia ahí._
 
 ### 2. Un pedido en dos mensajes
 
@@ -47,7 +47,7 @@ El cliente no dice el tamaño. El bot pregunta una vez y entiende la respuesta c
 > Entrega estimada: jueves 29 de octubre.
 > Si algo cambia, te avisamos por aquí.
 
-_La operadora recibe un aviso con los botones Confirmar y Cambiar._
+_El pedido queda en el panel, por confirmar: la operadora lo confirma o lo cambia ahí._
 
 ### 3. "Lo de siempre"
 
@@ -63,7 +63,7 @@ El bot recuerda el último pedido del cliente.
 > Entrega estimada: jueves 29 de octubre.
 > Si algo cambia, te avisamos por aquí.
 
-_La operadora recibe un aviso con los botones Confirmar y Cambiar._
+_El pedido queda en el panel, por confirmar: la operadora lo confirma o lo cambia ahí._
 
 **Cliente:** lo de siempre para el sábado
 
@@ -75,7 +75,7 @@ _La operadora recibe un aviso con los botones Confirmar y Cambiar._
 > Ese día es feriado y no despachamos; la entrega más cercana es el lunes 2 de noviembre.
 > Si algo cambia, te avisamos por aquí.
 
-_La operadora recibe un aviso con los botones Confirmar y Cambiar._
+_El pedido queda en el panel, por confirmar: la operadora lo confirma o lo cambia ahí._
 
 ### 4. Un día en que no se despacha
 
@@ -89,7 +89,7 @@ El domingo no hay reparto: el bot propone el siguiente día y lo explica.
 > Los domingos no despachamos; la entrega más cercana es el lunes 2 de noviembre.
 > Si algo cambia, te avisamos por aquí.
 
-_La operadora recibe un aviso con los botones Confirmar y Cambiar._
+_El pedido queda en el panel, por confirmar: la operadora lo confirma o lo cambia ahí._
 
 ### 5. Preguntas frecuentes
 
