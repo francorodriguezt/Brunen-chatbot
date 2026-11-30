@@ -259,13 +259,18 @@ export function vaciosEsperados(parada: { totalBidones: number; envasesARetirar:
   return parada.totalBidones + parada.envasesARetirar;
 }
 
+/** "a", "a y b", "a, b y c": una sola "y", antes del último (D135). */
+export function enLista(partes: readonly string[]): string {
+  return partes.length <= 1 ? partes.join('') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
+}
+
 /**
  * El mensaje de una parada, con el formato que hoy se escribe a mano para el repartidor (D64, conocimiento §17): número y
  * nombre; dirección con comuna y notas; teléfono; cantidad y, si paga en efectivo, cuánto cobrar. Uno por parada, para
  * mandarlos por WhatsApp en el orden de la ruta mientras la aplicación del repartidor convive con la de hoy.
  */
 export function mensajeDeParada(p: ParadaDeReparto): string {
-  const bidones = TAMANOS.filter((tipo) => p.bidones[tipo] > 0).map((tipo) => `${p.bidones[tipo]} de ${litros(tipo)}`).join(' y ');
+  const bidones = enLista(TAMANOS.filter((tipo) => p.bidones[tipo] > 0).map((tipo) => `${p.bidones[tipo]} de ${litros(tipo)}`));
   return [
     `${p.orden}. ${p.nombre || 'Sin nombre'}`,
     [[p.direccion, p.comuna].filter(Boolean).join(', ') || 'Sin dirección', p.notas].filter(Boolean).join('. '),

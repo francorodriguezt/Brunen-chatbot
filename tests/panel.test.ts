@@ -351,6 +351,26 @@ describe('la API: lectura', () => {
     expect((await ids('/api/pedidos?grupo=todos')).sort()).toEqual(['P261028-AAAAA', 'P261028-BBBBB']);
   });
 
+  it('"Cerrados" y "Todos" sin día muestran solo lo cambiado en los últimos 30 días; con día, todo ese día (D135)', async () => {
+    const { env, db, repositorio } = await entornoPanel();
+    await repositorio.cambiarEstado('P261028-AAAAA', 'Cancelado', 'x@y.test', AHORA);
+    await repositorio.cambiarEstado('P261028-BBBBB', 'Cancelado', 'x@y.test', AHORA);
+    // Como si el primero se hubiera cerrado hace 31 días y el segundo hace 29.
+    await db.prepare("UPDATE pedidos SET actualizado_en = ?1 WHERE id = 'P261028-AAAAA'").bind(AHORA - 31 * 86400).run();
+    await db.prepare("UPDATE pedidos SET actualizado_en = ?1 WHERE id = 'P261028-BBBBB'").bind(AHORA - 29 * 86400).run();
+    const leer = async (ruta: string) => (await (await pedir(env, ruta)).json()) as { pedidos: Array<{ id: string; fechaEntrega: string }>; diasRecientes?: number };
+    const cerrados = await leer('/api/pedidos?grupo=cerrados');
+    expect(cerrados.pedidos.map((p) => p.id)).toEqual(['P261028-BBBBB']);
+    expect(cerrados.diasRecientes).toBe(30);
+    expect((await leer('/api/pedidos?grupo=todos')).pedidos.map((p) => p.id)).toEqual(['P261028-BBBBB']);
+    // Eligiendo el día de entrega aparece también el más antiguo, y los otros grupos no se acotan.
+    const dia = (await repositorio.obtenerPedido('P261028-AAAAA'))!.fechaEntrega;
+    const delDia = await leer(`/api/pedidos?grupo=cerrados&fecha=${dia}`);
+    expect(delDia.pedidos.map((p) => p.id)).toContain('P261028-AAAAA');
+    expect(delDia.diasRecientes).toBeUndefined();
+    expect((await leer('/api/pedidos?grupo=por_confirmar')).diasRecientes).toBeUndefined();
+  });
+
   it('un grupo o una fecha que no existen se rechazan', async () => {
     const { env } = await entornoPanel();
     expect((await pedir(env, '/api/pedidos?grupo=inventado')).status).toBe(400);

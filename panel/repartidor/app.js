@@ -8,7 +8,7 @@
 
 import { mostrarIngreso, pedir, registrarAplicacion } from '/ingreso.js';
 import { agregar, cuerpoParaEnviar, enviarPendientes, normalizar, nuevaMarca, pendientes, quitar, rechazadas } from './cola.js';
-import { firmaDeCambios, textoDeCambios } from './cambios.js';
+import { firmaDeCambios, textoBidones, textoDeCambios } from './cambios.js';
 
 const $ = (id) => document.getElementById(id);
 const ZONA = 'America/Santiago';
@@ -79,13 +79,6 @@ function avisar(texto, esError = false) {
 const hoy = () => formatoDia.format(new Date());
 const cola = () => normalizar(leer(CLAVE_COLA));
 const guardarCola = (nueva) => guardar(CLAVE_COLA, nueva.length > 0 ? nueva : null);
-
-function textoBidones(bidones) {
-  return ['20L', '12L', '10L']
-    .filter((tipo) => bidones[tipo] > 0)
-    .map((tipo) => `${bidones[tipo]} de ${tipo.replace('L', ' L')}`)
-    .join(' y ');
-}
 
 const textoMotivo = (valor) => ruta?.motivos.find((m) => m.valor === valor)?.texto ?? valor;
 
@@ -352,12 +345,11 @@ function enlacesDe(p) {
 }
 
 const NOMBRE_DE_DEPOSITO = { planta: 'la planta', actum: 'Actum' };
-const TAMANOS = [['20L', '20 L'], ['12L', '12 L'], ['10L', '10 L']];
 
 /** El encabezado de un viaje (D67): cuántos bidones de cada tamaño subir, dónde recargar y la ruta del viaje en Maps. */
 function encabezadoDeCarga(carga) {
   const total = ruta.cargas.length;
-  const detalle = TAMANOS.filter(([tipo]) => (carga.bidones?.[tipo] ?? 0) > 0).map(([tipo, nombre]) => `${carga.bidones[tipo]} de ${nombre}`).join(' y ');
+  const detalle = textoBidones(carga.bidones);
   const recarga = carga.numero > 1 ? (carga.recargaEn ? `Antes, recarga en ${NOMBRE_DE_DEPOSITO[carga.recargaEn]}.` : 'Antes, recarga en la planta o en Actum.') : null;
   const mapas = carga.mapas ?? [];
   return h(

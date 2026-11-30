@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armarReparto, cambiosDesdeLaPublicacion, csvDeReparto, mensajeDeParada, nombrarCambios, textoDeReparto, tsvDeReparto } from '../src/reparto';
+import { armarReparto, cambiosDesdeLaPublicacion, csvDeReparto, enLista, mensajeDeParada, nombrarCambios, textoDeReparto, tsvDeReparto } from '../src/reparto';
 import type { PedidoGuardado } from '../src/repositorio';
 
 const DIA = '2026-11-10'; // martes
@@ -332,6 +332,15 @@ describe('viajes guardados al publicar la ruta (D86)', () => {
     expect(cargaDe(armarReparto([de('A', 1, 30), de('B', 2, 30), de('NUEVO', null, 40)], DIA, dos))).toEqual([['A', 1], ['B', 2], ['NUEVO', 3]]);
     // C está publicada pero sin viaje guardado: no se mezclan los dos criterios.
     expect(cargaDe(armarReparto([de('A', 1, 30), de('B', 2, 30), de('C', 3, 30)], DIA, dos))).toEqual([['A', 1], ['B', 1], ['C', 2]]);
+  });
+});
+
+describe('enLista: una sola "y", antes de la última parte (D135)', () => {
+  it('une dos, tres o ninguna parte como se escribe en español', () => {
+    expect(enLista([])).toBe('');
+    expect(enLista(['16 de 20 L'])).toBe('16 de 20 L');
+    expect(enLista(['16 de 20 L', '1 de 12 L'])).toBe('16 de 20 L y 1 de 12 L');
+    expect(enLista(['16 de 20 L', '1 de 12 L', '1 de 10 L'])).toBe('16 de 20 L, 1 de 12 L y 1 de 10 L');
   });
 });
 

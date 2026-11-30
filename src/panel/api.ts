@@ -61,6 +61,13 @@ const GRUPOS: Readonly<Record<string, readonly EstadoDePedido[] | undefined>> = 
   todos: undefined,
 };
 
+/**
+ * "Cerrados" y "Todos" sin un día elegido muestran solo lo cambiado en estos días (D135): con años de historial la
+ * lista no crece sin fin y la consulta usa un índice. Lo más viejo se ve eligiendo el día o con el buscador.
+ */
+export const DIAS_RECIENTES = 30;
+const GRUPOS_ACOTADOS = new Set(['cerrados', 'todos']);
+
 const MENSAJES_DE_ERROR: Readonly<Record<ErrorDeRepositorio, { estado: number; mensaje: string }>> = {
   no_existe: { estado: 404, mensaje: 'Ese pedido ya no existe.' },
   transicion_invalida: { estado: 409, mensaje: 'Ese cambio de estado no es posible desde el estado actual del pedido.' },
@@ -337,7 +344,10 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
       if (!Object.hasOwn(GRUPOS, grupo)) return error(400, 'Grupo de pedidos no válido.'); // `in` también acepta "constructor" y "__proto__"
       const fecha = url.searchParams.get('fecha') ?? undefined;
       if (fecha !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return error(400, 'Fecha no válida.');
-      return json({ pedidos: await repositorio.listarPedidos({ estados: GRUPOS[grupo], fecha }) });
+      const acotar = fecha === undefined && GRUPOS_ACOTADOS.has(grupo);
+      const cambiadosDesde = acotar ? ahoraSegundos - DIAS_RECIENTES * 86400 : undefined;
+      const pedidos = await repositorio.listarPedidos({ estados: GRUPOS[grupo], fecha, cambiadosDesde });
+      return json(acotar ? { pedidos, diasRecientes: DIAS_RECIENTES } : { pedidos });
     }
 
     // P = anotado por el bot o a mano, H = cargado del historial (D54), F = creado por un pedido fijo (D59).

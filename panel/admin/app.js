@@ -584,14 +584,19 @@ function tarjetaDePedido(pedido) {
   );
 }
 
-function pintarPedidos(pedidos) {
+function pintarPedidos(pedidos, diasRecientes) {
   const lista = $('lista-pedidos');
   pedidosALaVista = pedidos;
+  // D135: "Cerrados" y "Todos" sin un día elegido muestran solo lo cambiado en los últimos días; se dice para que nadie
+  // crea que lo más viejo se perdió.
+  const nota = diasRecientes
+    ? h('p', { clase: 'vacio' }, `Se muestran los pedidos cambiados en los últimos ${diasRecientes} días. Para uno más antiguo, elige su día de entrega o búscalo.`)
+    : null;
   if (pedidos.length === 0) {
-    const vacio = estado.buscar ? 'No encontré pedidos con ese texto.' : estado.fecha ? 'No hay pedidos para ese día.' : VACIO_DE_PEDIDOS[estado.grupo];
+    const vacio = estado.buscar ? 'No encontré pedidos con ese texto.' : estado.fecha ? 'No hay pedidos para ese día.' : diasRecientes ? `No hay pedidos de este grupo cambiados en los últimos ${diasRecientes} días. Para uno más antiguo, elige su día de entrega o búscalo.` : VACIO_DE_PEDIDOS[estado.grupo];
     lista.replaceChildren(h('p', { clase: 'vacio' }, vacio));
   } else {
-    lista.replaceChildren(...pedidos.map(tarjetaDePedido));
+    lista.replaceChildren(...pedidos.map(tarjetaDePedido), ...(nota ? [nota] : []));
   }
   pintarSeleccion();
 }
@@ -601,13 +606,13 @@ async function cargarPedidos() {
   const consulta = new URLSearchParams({ grupo: estado.grupo });
   if (estado.fecha) consulta.set('fecha', estado.fecha);
   // Lo que se busca (un nombre, un teléfono) va en el cuerpo, no en la dirección: las direcciones quedan en los registros.
-  const { pedidos } = estado.buscar ? await api('/api/pedidos/buscar', { texto: estado.buscar }) : await api(`/api/pedidos?${consulta}`);
+  const { pedidos, diasRecientes } = estado.buscar ? await api('/api/pedidos/buscar', { texto: estado.buscar }) : await api(`/api/pedidos?${consulta}`);
   if (turno !== estado.turnoDeCarga) return; // llegó otra carga más nueva mientras esta esperaba
   // Si no cambió nada no se vuelve a dibujar: así no se pierde el foco ni lo que la persona dejó desplegado.
-  const firma = JSON.stringify([estado.grupo, estado.fecha, estado.buscar, pedidos]);
+  const firma = JSON.stringify([estado.grupo, estado.fecha, estado.buscar, pedidos, diasRecientes]);
   if (firma === estado.firmas.pedidos) return;
   estado.firmas.pedidos = firma;
-  pintarPedidos(pedidos);
+  pintarPedidos(pedidos, diasRecientes);
 }
 
 function bloquearTarjeta(idDePedido, bloqueada) {

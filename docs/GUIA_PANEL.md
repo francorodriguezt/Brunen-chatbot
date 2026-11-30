@@ -51,6 +51,7 @@ En **Equipo > Respaldo** se ve cuándo se copiaron por última vez a la planilla
 - **Pago y documento**: en "Cambiar" se elige la forma de pago, si está pagado o pendiente, si lleva boleta o factura y su número, y el tipo de cliente. Un pedido ya entregado todavía se puede marcar pagado o anotarle la factura.
 - **Historial**: quién hizo cada cambio y cuándo.
 - **Buscar**: por nombre, teléfono, dirección o número de pedido.
+- **Cerrados** y **Todos** muestran los pedidos cambiados en los últimos 30 días. Para uno más antiguo, elige su día en "Entrega del día" o búscalo.
 - Si aparece "Otra persona cambió este pedido hace un momento", no se perdió nada: la página se recarga con lo último y lo vuelves a intentar.
 
 ## Nuevo pedido: los que no llegan por el bot
