@@ -35,6 +35,16 @@ describe('qué cuenta como "¿cuándo llega?" (D78)', () => {
     }
   });
 
+  it('reconoce más formas de preguntar (D121)', () => {
+    for (const texto of ['¿cuánto falta?', 'llega hoy?', 'se demora mucho?', 'me traen hoy?', 'a que hora van a pasar?']) {
+      expect(preguntaPorLlegada(texto), texto).toBe(true);
+    }
+    // Con bidones, es un pedido y no una pregunta por el que ya tiene.
+    for (const texto of ['me traen hoy 2 de 20', '2 de 20 para hoy', 'llega hoy el de 12? quiero 2']) {
+      expect(preguntaPorLlegada(texto), texto).toBe(false);
+    }
+  });
+
   it('un "no llegó" es un reclamo, no una pregunta: sigue por el camino de siempre', () => {
     for (const texto of ['mi pedido no llegó', 'no me ha llegado el pedido', 'todavía no llegan', 'nunca vinieron']) {
       expect(preguntaPorLlegada(texto), texto).toBe(false);

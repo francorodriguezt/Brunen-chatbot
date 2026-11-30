@@ -14,7 +14,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      # v7 de las dos acciones: corren con Node 24 (las v4 usaban Node 20, que GitHub retira). D124.
+      # v7 de las dos acciones: corren con Node 24 (las v4 usaban Node 20, que GitHub retira). D133.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -24,6 +24,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      # Falla solo con vulnerabilidades altas o críticas en las dependencias (D124). Las de severidad baja o media las
+      # Falla solo con vulnerabilidades altas o críticas en las dependencias (D133). Las de severidad baja o media las
       # avisa Dependabot sin frenar cada cambio.
       - run: npm audit --audit-level=high

@@ -1253,8 +1253,8 @@ describe('la foto del comprobante en el panel (D132)', () => {
     expect(archivos).toEqual(['/admin/comprobante.css']);
   });
 
-  it('sin la migración 0023 la bandeja de avisos se ve igual', async () => {
-    const repositorio = new RepositorioD1(crearBaseSqlite('0023'));
+  it('sin la migración 0024 la bandeja de avisos se ve igual', async () => {
+    const repositorio = new RepositorioD1(crearBaseSqlite('0024'));
     await repositorio.guardarAviso({ tipo: 'reclamo', telefono: '56911111111', resumen: 'Reclamo', motivos: [] }, 'wamid.1', AHORA);
     expect((await repositorio.listarAvisos()).map((a) => [a.tipo, a.comprobanteHasta])).toEqual([['reclamo', null]]);
     expect(await repositorio.origenDelComprobante(1, AHORA)).toBeNull();

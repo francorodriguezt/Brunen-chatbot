@@ -38,6 +38,11 @@ export const OTRAS_COMUNAS_RM = [
 const ALIAS: Readonly<Record<string, string>> = {
   santiago: 'Santiago Centro',
   stgo: 'Santiago Centro',
+  // D121: apodos y errores comunes de las comunas atendidas.
+  provi: 'Providencia',
+  barnechea: 'Lo Barnechea',
+  'la reyna': 'La Reina',
+  'las condez': 'Las Condes',
 };
 
 export interface ComunaDetectada {

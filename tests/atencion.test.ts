@@ -433,10 +433,10 @@ describe('lo que no es texto', () => {
       ]);
     });
 
-    it('sin la migración 0023 el aviso se guarda igual, sin la foto', async () => {
+    it('sin la migración 0024 el aviso se guarda igual, sin la foto', async () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       conFoto();
-      const env = await entorno({ COMPROBANTES: kvFalso(), DB: crearBaseSqlite('0023') });
+      const env = await entorno({ COMPROBANTES: kvFalso(), DB: crearBaseSqlite('0024') });
       await enviarAviso(env, foto('wamid.FOTO3'));
       expect(env.DB.sql("SELECT tipo FROM avisos WHERE tipo = 'pago'")).toEqual([{ tipo: 'pago' }]);
     });
