@@ -5,6 +5,7 @@ Ejemplos de conversaciones tal como las resolvería el bot hoy, para que el due�
 Qué mirar:
 - ¿Las frases suenan como Brunen? ¿Algo que el bot dice no debería decirlo, o falta algo?
 - Las decisiones marcadas como **supuesto** (más abajo) están pendientes de que el dueño las confirme.
+- Lo que una persona debe ver queda como **aviso en el panel**. Solo los urgentes (reclamos y fallas) llegan además como notificación al teléfono (D115) y por Telegram, cada uno si está configurado; hoy ninguno lo está (D122).
 - Cada respuesta del bot es **un solo mensaje** y un "gracias" no se responde, para quedar bajo los 1.000 mensajes gratis al mes.
 
 Lo que el bot **nunca** hace: confirmar un pedido (la operadora confirma), prometer un precio o una fecha dudosos, ni responder reclamos, facturas o cobranzas por su cuenta.
@@ -182,7 +183,7 @@ Se informa y se anota como "Fuera_de_zona".
 **Bot:**
 > Por ahora no despachamos a Maipú. Atendemos: Ñuñoa, Macul, San Joaquín, Peñalolén, Santiago Centro, Providencia, Las Condes, Vitacura, Lo Barnechea, Recoleta, Huechuraba, La Reina. Dejamos anotado tu pedido por si más adelante llegamos a tu comuna.
 
-**Aviso a la operadora (Telegram):**
+**Aviso en el panel:**
 > 📍 Fuera de zona · P261028-3YMK9
 > Ana Prueba · +56 9 1111 1111
 > 2 bidones de 20 L · Maipú
@@ -201,7 +202,7 @@ Cliente con precio especial pidiendo 12 L: el bot no promete un valor dudoso.
 > Entrega estimada: jueves 29 de octubre.
 > Si algo cambia, te avisamos por aquí.
 
-**Aviso a la operadora (Telegram):**
+**Aviso en el panel:**
 > 🟡 Pedido para revisar · P261028-3YMK9
 > Ana Prueba · +56 9 1111 1111
 > 2 bidones de 12 L · Ñuñoa
@@ -217,7 +218,7 @@ Siempre lo atiende una persona; el bot solo avisa y responde de inmediato.
 **Bot:**
 > Lamentamos el inconveniente. Ya avisamos al equipo: te contactarán a la brevedad y lo resolvemos a más tardar mañana.
 
-**Aviso a la operadora (Telegram):**
+**Aviso en el panel:**
 > 🔴 Reclamo
 > Ana Prueba · +56 9 1111 1111
 > El cliente presenta un reclamo
@@ -234,7 +235,7 @@ Fuera del horario de la operadora, el bot lo dice.
 > 
 > Nuestro horario de atención es de 8:00 a 21:00: te respondemos apenas abramos.
 
-**Aviso a la operadora (Telegram):**
+**Aviso en el panel:**
 > 🔴 Reclamo
 > Ana Prueba · +56 9 1111 1111
 > El cliente presenta un reclamo
@@ -249,7 +250,7 @@ Un "gracias" no se responde, para cuidar los 1.000 mensajes gratis al mes.
 **Bot:**
 > Recibimos tu aviso de pago, gracias. Lo revisamos y, si falta algo, te escribimos.
 
-**Aviso a la operadora (Telegram):**
+**Aviso en el panel:**
 > 💳 Pago
 > Ana Prueba · +56 9 1111 1111
 > Avisa que pagó o transfirió
@@ -260,7 +261,7 @@ Un "gracias" no se responde, para cuidar los 1.000 mensajes gratis al mes.
 **Bot:**
 > Anotado: retiramos 3 envases vacíos en tu próxima entrega.
 
-**Aviso a la operadora (Telegram):**
+**Aviso en el panel:**
 > ♻️ Envases
 > Ana Prueba · +56 9 1111 1111
 > Tiene 3 envase(s) vacío(s) para retirar

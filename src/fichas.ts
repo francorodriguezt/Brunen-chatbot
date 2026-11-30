@@ -82,13 +82,13 @@ export interface ResultadoDeOlvido {
   seBorraSolo: string;
 }
 
-/** Las tareas a mano después de borrar a un cliente: la planilla guarda su historial y Telegram, sus comprobantes. */
+/** Las tareas a mano después de borrar a un cliente: la planilla guarda su historial y Telegram (si se usa), sus comprobantes. */
 function tareasAMano(telefonos: readonly string[]): string[] {
   const buscar = telefonos.join(' o ');
   return [
     `En la planilla, hoja RESPALDO_PEDIDOS: busca ${buscar || 'su nombre'} y borra esas filas. Esa hoja guarda todo el historial y no se borra sola.`,
     'Si el cliente está en la hoja CLIENTES de la planilla, borra su fila.',
-    'En el grupo de Telegram, borra sus comprobantes y los avisos con sus datos.',
+    'Si usan el grupo de Telegram, borra ahí sus comprobantes y los avisos con sus datos.',
   ];
 }
 export type ResultadoCliente<T> = { ok: true; valor: T } | { ok: false; error: ErrorDeCliente; otroId?: number };

@@ -1107,7 +1107,7 @@ describe('la API: avisos en el teléfono (D115)', () => {
 
   it('sin las claves del servidor dice que no está disponible y no deja suscribir', async () => {
     const { env } = await entornoPanel();
-    expect(await (await pedir(env, '/api/push')).json()).toEqual({ disponible: false, clavePublica: null, dispositivos: 0 });
+    expect(await (await pedir(env, '/api/push')).json()).toEqual({ disponible: false, clavePublica: null, dispositivos: 0, equipoConAvisos: 0 });
     const r = await pedir(env, '/api/push/suscribir', { metodo: 'POST', cuerpo: { endpoint: ENDPOINT, keys: { p256dh: 'x', auth: 'y' } } });
     expect(r.status).toBe(503);
   });
@@ -1121,7 +1121,7 @@ describe('la API: avisos en el teléfono (D115)', () => {
     const alta = await pedir(env, '/api/push/suscribir', { metodo: 'POST', cuerpo: { endpoint: ENDPOINT, expirationTime: null, keys: claves } });
     expect(alta.status).toBe(201);
     expect(db.sql('SELECT endpoint, correo FROM suscripciones_push')).toEqual([{ endpoint: ENDPOINT, correo: 'operadora@brunen.test' }]);
-    expect(((await (await pedir(env, '/api/push')).json()) as { dispositivos: number }).dispositivos).toBe(1);
+    expect(await (await pedir(env, '/api/push')).json()).toMatchObject({ dispositivos: 1, equipoConAvisos: 1 });
 
     expect((await pedir(env, '/api/push/baja', { metodo: 'POST', cuerpo: { endpoint: ENDPOINT } })).status).toBe(200);
     expect(db.sql('SELECT endpoint FROM suscripciones_push')).toEqual([]);
@@ -1146,6 +1146,16 @@ describe('la API: avisos en el teléfono (D115)', () => {
     expect((await pedir(env, '/api/push', { token: null })).status).toBe(401);
     const sinMarca = await pedir(env, '/api/push/suscribir', { metodo: 'POST', cuerpo: { endpoint: ENDPOINT, keys: claves }, cabeceras: { 'x-panel': '0' } });
     expect(sinMarca.status).toBe(400);
+  });
+
+  it('equipoConAvisos cuenta los teléfonos de todas las cuentas, y es 0 sin las claves del servidor (D122)', async () => {
+    const otro = "INSERT INTO suscripciones_push (endpoint, p256dh, auth, correo, creado_en) VALUES ('https://web.push.apple.com/otro', 'p', 'a', 'otra@brunen.test', 1)";
+    const conClaves = await entornoConPush();
+    conClaves.db.sql(otro);
+    expect(await (await pedir(conClaves.env, '/api/push')).json()).toMatchObject({ dispositivos: 0, equipoConAvisos: 1 });
+    const sinClaves = await entornoPanel();
+    sinClaves.db.sql(otro);
+    expect(await (await pedir(sinClaves.env, '/api/push')).json()).toMatchObject({ disponible: false, equipoConAvisos: 0 });
   });
 
   it('la prueba avisa solo a los dispositivos de quien la pide', async () => {
