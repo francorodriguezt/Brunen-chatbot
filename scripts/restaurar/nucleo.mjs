@@ -171,12 +171,36 @@ const COLUMNAS_RENDICIONES = [
   ['Registrado_Unix', 'registrado_en', 'entero'],
 ];
 
+// Pedidos fijos y días sin reparto (D136): copias completas, una fila por registro.
+const COLUMNAS_PEDIDOS_FIJOS = [
+  ['Fijo_Id', 'id', 'entero'],
+  ['Cliente_Id', 'cliente_id', 'entero'],
+  ['Telefono', 'telefono', 'texto'],
+  ['Lineas_JSON', 'lineas', 'texto'],
+  ['Cada_Dias', 'cada_dias', 'entero'],
+  ['Proxima_Fecha', 'proxima_fecha', 'texto'],
+  ['Activo', 'activo', 'entero'],
+  ['Notas', 'notas', 'texto'],
+  ['Creado_Unix', 'creado_en', 'entero'],
+  ['Actualizado_Unix', 'actualizado_en', 'entero'],
+];
+
+const COLUMNAS_DIAS_SIN_REPARTO = [
+  ['Fecha', 'fecha', 'texto'],
+  ['Motivo', 'motivo', 'texto'],
+  ['Creado_Por', 'creado_por', 'texto'],
+  ['Creado_Unix', 'creado_en', 'entero'],
+];
+
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 /** De qué hoja del respaldo salió un archivo, por los títulos de sus columnas. */
 export function tipoDeRespaldo(encabezado = []) {
   const titulos = new Set(encabezado.map((t) => t.trim()));
   if (titulos.has('ID_Pago')) return 'pagos';
+  // Antes que los pedidos: la copia de los fijos también trae Lineas_JSON.
+  if (titulos.has('Cada_Dias')) return 'fijos';
+  if (titulos.has('Motivo') && titulos.has('Creado_Por')) return 'dias';
   if (titulos.has('Efectivo_Cobrado')) return 'rendiciones';
   if (titulos.has('Lineas_JSON')) return 'pedidos';
   if (titulos.has('Telefonos')) return 'clientes';
@@ -214,6 +238,21 @@ function filasDeCopia(filas, columnas, motivoDe) {
 
 export const clientesDelRespaldo = (filas) => filasDeCopia(filas, COLUMNAS_CLIENTES, (c) => (c.id > 0 ? null : 'número de cliente no válido'));
 export const pagosDelRespaldo = (filas) => filasDeCopia(filas, COLUMNAS_PAGOS, (p) => (!ID.test(p.pedido_id) ? 'número de pedido no válido' : p.monto <= 0 ? 'monto no válido' : !FECHA.test(p.fecha) ? 'fecha no válida' : null));
+/** Las líneas de un pedido fijo: un JSON con al menos una línea de un tamaño conocido y una cantidad entera. */
+function lineasValidas(json) {
+  try {
+    const lineas = JSON.parse(json);
+    return Array.isArray(lineas) && lineas.length > 0 && lineas.every((l) => ['20L', '12L', '10L'].includes(l?.tipo) && Number.isInteger(l?.cantidad) && l.cantidad > 0);
+  } catch {
+    return false;
+  }
+}
+
+export const pedidosFijosDelRespaldo = (filas) =>
+  filasDeCopia(filas, COLUMNAS_PEDIDOS_FIJOS, (f) =>
+    f.id <= 0 || f.cliente_id <= 0 ? 'número no válido' : !FECHA.test(f.proxima_fecha) ? 'fecha no válida' : f.cada_dias < 1 ? 'cada cuántos días no válido' : !lineasValidas(f.lineas) ? 'bidones no válidos' : null,
+  );
+export const diasSinRepartoDelRespaldo = (filas) => filasDeCopia(filas, COLUMNAS_DIAS_SIN_REPARTO, (d) => (FECHA.test(d.fecha) ? null : 'fecha no válida'));
 export const rendicionesDelRespaldo = (filas) => filasDeCopia(filas, COLUMNAS_RENDICIONES, (r) => (FECHA.test(r.fecha) ? null : 'fecha no válida'));
 
 const lista = (valores) => valores.map(literal).join(', ');
@@ -271,6 +310,28 @@ export function sentenciasDeRendiciones(rendiciones) {
       `INSERT INTO rendiciones (${columnas.join(', ')}) VALUES (${lista(columnas.map((c) => r[c]))})` +
       ` ON CONFLICT(fecha) DO UPDATE SET ${actualizar} WHERE excluded.registrado_en > rendiciones.registrado_en;`,
   );
+}
+
+/**
+ * El SQL de los pedidos fijos. Conserva su número: los pedidos que ya creó llevan ese número en su código (F…), así que
+ * al volver no repite uno que ya estaba. Va después de las fichas: un fijo sin su ficha, o de un cliente que en la base
+ * ya tiene otro, no se escribe; uno más nuevo en la base no se pisa.
+ */
+export function sentenciasDePedidosFijos(fijos) {
+  const columnas = COLUMNAS_PEDIDOS_FIJOS.map(([, destino]) => destino);
+  const actualizar = columnas.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`).join(', ');
+  return fijos.map(
+    (f) =>
+      `INSERT INTO pedidos_fijos (${columnas.join(', ')}) SELECT ${lista(columnas.map((c) => f[c]))}` +
+      ` WHERE EXISTS (SELECT 1 FROM clientes WHERE id = ${f.cliente_id}) AND NOT EXISTS (SELECT 1 FROM pedidos_fijos WHERE cliente_id = ${f.cliente_id} AND id != ${f.id})` +
+      ` ON CONFLICT(id) DO UPDATE SET ${actualizar} WHERE excluded.actualizado_en > pedidos_fijos.actualizado_en;`,
+  );
+}
+
+/** El SQL de los días sin reparto. Un día que ya está en la base queda como está. */
+export function sentenciasDeDiasSinReparto(dias) {
+  const columnas = COLUMNAS_DIAS_SIN_REPARTO.map(([, destino]) => destino);
+  return dias.map((d) => `INSERT INTO dias_sin_reparto (${columnas.join(', ')}) VALUES (${lista(columnas.map((c) => d[c]))}) ON CONFLICT(fecha) DO NOTHING;`);
 }
 
 /** El SQL que vuelve a poner los pedidos en la base. Un pedido más nuevo en la base no se pisa. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error: script de Node sin tipos (scripts/restaurar/nucleo.mjs)
-import { clientesDelRespaldo, leerCsv, pagosDelRespaldo, pedidosVigentes, rendicionesDelRespaldo, sentenciasDeClientes, sentenciasDePagos, sentenciasDeRendiciones, sqlDeRestauracion, tipoDeRespaldo } from '../scripts/restaurar/nucleo.mjs';
+import { clientesDelRespaldo, diasSinRepartoDelRespaldo, leerCsv, pagosDelRespaldo, pedidosFijosDelRespaldo, pedidosVigentes, rendicionesDelRespaldo, sentenciasDeClientes, sentenciasDeDiasSinReparto, sentenciasDePagos, sentenciasDePedidosFijos, sentenciasDeRendiciones, sqlDeRestauracion, tipoDeRespaldo } from '../scripts/restaurar/nucleo.mjs';
 import { RepositorioCobros } from '../src/cobros';
 import { RepositorioEntregas } from '../src/entregas';
 import { RepositorioClientes } from '../src/fichas';
@@ -136,6 +136,13 @@ async function baseConCobros() {
   const cobros = new RepositorioCobros(db);
   await cobros.registrar('P261114-BBBBB', { monto: 1000, forma: 'transferencia', verificado: true, nota: "con 'comillas'; y punto y coma" }, { quien: 'operadora@brunen.test', ahora: AHORA - 20, origen: 'panel' });
   db.sql("INSERT INTO rendiciones (fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en) VALUES ('2026-11-14', 9900, 2000, 7900, 'ok', 'operadora@brunen.test', ?1) RETURNING fecha", AHORA - 10);
+  // D136: un pedido fijo de la primera ficha y dos días sin reparto, con un motivo que parece fórmula.
+  db.sql(
+    `INSERT INTO pedidos_fijos (id, cliente_id, telefono, lineas, cada_dias, proxima_fecha, activo, notas, creado_en, actualizado_en)
+     VALUES (7, (SELECT MIN(id) FROM clientes), '56911111111', '[{"tipo":"20L","cantidad":10}]', 7, '2026-11-17', 1, 'Portería; "lunes"', ?1, ?1) RETURNING id`,
+    AHORA - 5,
+  );
+  db.sql("INSERT INTO dias_sin_reparto (fecha, motivo, creado_por, creado_en) VALUES ('2026-11-20', 'Mantención del furgón', 'operadora@brunen.test', ?1), ('2026-12-25', '=Navidad', 'operadora@brunen.test', ?1) RETURNING fecha", AHORA - 4);
   return db;
 }
 
@@ -147,9 +154,11 @@ const LEER = {
   pagos: 'SELECT pedido_id, monto, forma, origen, fecha, estado, nota, informado_por, informado_en, verificado_por, verificado_en FROM pagos ORDER BY informado_en, pedido_id',
   rendiciones: 'SELECT * FROM rendiciones ORDER BY fecha',
   sumas: 'SELECT id, monto_pagado, monto_verificado, estado_pago FROM pedidos ORDER BY id',
+  fijos: 'SELECT * FROM pedidos_fijos ORDER BY id',
+  dias: 'SELECT * FROM dias_sin_reparto ORDER BY fecha',
 };
 
-describe('restaurar fichas, pagos y rendiciones (D118)', () => {
+describe('restaurar fichas, pagos, rendiciones (D118), pedidos fijos y días sin reparto (D136)', () => {
   async function restaurarEn(nueva: ReturnType<typeof crearBaseSqlite>, original: ReturnType<typeof crearBaseSqlite>) {
     const hoja = await copiasDe(original);
     const pedidos = (await new RepositorioRespaldo(original).pagina('', 100)).map((p) => filaDePedido(p, AHORA));
@@ -157,12 +166,16 @@ describe('restaurar fichas, pagos y rendiciones (D118)', () => {
     aplicar(nueva, sqlDeRestauracion(pedidosVigentes(leerCsv(csvDeSheets([[...ENCABEZADO_PEDIDOS], ...pedidos]))).pedidos));
     sentencias(nueva, sentenciasDePagos(pagosDelRespaldo(hoja('RESPALDO_PAGOS')).filas));
     sentencias(nueva, sentenciasDeRendiciones(rendicionesDelRespaldo(hoja('RESPALDO_RENDICIONES')).filas));
+    sentencias(nueva, sentenciasDeDiasSinReparto(diasSinRepartoDelRespaldo(hoja('RESPALDO_DIAS_SIN_REPARTO')).filas));
+    sentencias(nueva, sentenciasDePedidosFijos(pedidosFijosDelRespaldo(hoja('RESPALDO_PEDIDOS_FIJOS')).filas));
   }
 
-  it('en una base vacía vuelven las condiciones de cada cliente, sus teléfonos, los pagos y las rendiciones', async () => {
+  it('en una base vacía vuelven las condiciones de cada cliente, sus teléfonos, los pagos, las rendiciones, los fijos y los días cerrados', async () => {
     const original = await baseConCobros();
     const nueva = crearBaseSqlite();
     await restaurarEn(nueva, original);
+    expect(nueva.sql(LEER.fijos)).toHaveLength(1);
+    expect(nueva.sql(LEER.dias)).toHaveLength(2);
     for (const [nombre, consulta] of Object.entries(LEER)) expect(nueva.sql(consulta), nombre).toEqual(original.sql(consulta));
   });
 
@@ -184,9 +197,45 @@ describe('restaurar fichas, pagos y rendiciones (D118)', () => {
     expect(otra.sql('SELECT COUNT(*) AS n FROM telefonos_cliente WHERE cliente_id = 1')).toEqual([{ n: 1 }]);
   });
 
+  it('un pedido fijo no se escribe sin su ficha, ni sobre el fijo que el cliente ya tiene en la base, ni pisa uno más nuevo', async () => {
+    const original = await baseConCobros();
+    const hoja = await copiasDe(original);
+    const fijos = pedidosFijosDelRespaldo(hoja('RESPALDO_PEDIDOS_FIJOS')).filas;
+
+    const sinFichas = crearBaseSqlite();
+    sentencias(sinFichas, sentenciasDePedidosFijos(fijos));
+    expect(sinFichas.sql(LEER.fijos)).toEqual([]);
+
+    // En la base, el mismo cliente ya tiene otro fijo (otro número) o el mismo, cambiado después de la copia.
+    const viva = await baseConCobros();
+    viva.sql("UPDATE pedidos_fijos SET id = 8, cada_dias = 14 RETURNING id");
+    sentencias(viva, sentenciasDePedidosFijos(fijos));
+    expect(viva.sql('SELECT id, cada_dias FROM pedidos_fijos')).toEqual([{ id: 8, cada_dias: 14 }]);
+    viva.sql('UPDATE pedidos_fijos SET id = 7, cada_dias = 21, actualizado_en = ?1 RETURNING id', AHORA + 100);
+    sentencias(viva, sentenciasDePedidosFijos(fijos));
+    expect(viva.sql('SELECT id, cada_dias FROM pedidos_fijos')).toEqual([{ id: 7, cada_dias: 21 }]);
+  });
+
+  it('un día sin reparto que ya está en la base no se cambia, y las filas que no sirven se descartan', async () => {
+    const original = await baseConCobros();
+    const hoja = await copiasDe(original);
+    const viva = crearBaseSqlite();
+    viva.sql("INSERT INTO dias_sin_reparto (fecha, motivo, creado_por, creado_en) VALUES ('2026-11-20', 'Otro motivo', 'x@y.test', 1) RETURNING fecha");
+    sentencias(viva, sentenciasDeDiasSinReparto(diasSinRepartoDelRespaldo(hoja('RESPALDO_DIAS_SIN_REPARTO')).filas));
+    expect((viva.sql(LEER.dias) as Array<Record<string, unknown>>).map((d) => [d.fecha, d.motivo])).toEqual([['2026-11-20', 'Otro motivo'], ['2026-12-25', '=Navidad']]);
+
+    const malas = diasSinRepartoDelRespaldo([['Fecha', 'Motivo', 'Creado_Por', 'Creado', 'Creado_Unix'], ['mañana', 'x', 'y', '', '1']]);
+    expect(malas.descartadas).toEqual([{ fila: 2, motivo: 'fecha no válida' }]);
+    const fijoMalo = pedidosFijosDelRespaldo([
+      ['Fijo_Id', 'Cliente_Id', 'Telefono', 'Lineas_JSON', 'Cada_Dias', 'Proxima_Fecha', 'Activo', 'Notas', 'Creado_Unix', 'Actualizado_Unix'],
+      ['1', '1', '56911111111', '[{"tipo":"25L","cantidad":1}]', '7', '2026-11-17', '1', '', '1', '1'],
+    ]);
+    expect(fijoMalo.descartadas).toEqual([{ fila: 2, motivo: 'bidones no válidos' }]);
+  });
+
   it('reconoce de qué hoja es cada archivo', async () => {
     const hoja = await copiasDe(await baseConCobros());
-    expect(['RESPALDO_CLIENTES', 'RESPALDO_PAGOS', 'RESPALDO_RENDICIONES'].map((n) => tipoDeRespaldo(hoja(n)[0]))).toEqual(['clientes', 'pagos', 'rendiciones']);
+    expect(['RESPALDO_CLIENTES', 'RESPALDO_PAGOS', 'RESPALDO_RENDICIONES', 'RESPALDO_PEDIDOS_FIJOS', 'RESPALDO_DIAS_SIN_REPARTO'].map((n) => tipoDeRespaldo(hoja(n)[0]))).toEqual(['clientes', 'pagos', 'rendiciones', 'fijos', 'dias']);
     expect(tipoDeRespaldo([...ENCABEZADO_PEDIDOS])).toBe('pedidos');
     expect(() => tipoDeRespaldo(['Nombre', 'Telefono'])).toThrow('le faltan columnas');
   });
