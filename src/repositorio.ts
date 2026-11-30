@@ -620,8 +620,8 @@ export class RepositorioD1 {
     const condiciones: string[] = [];
     const valores: unknown[] = [];
     if (filtro.estados && filtro.estados.length > 0) {
-      // Con un día o con "cambiados desde", ese es el filtro que acota: el "+" evita que SQLite prefiera el índice de
-      // estado y recorra todos los entregados de la historia (D122, D135).
+      // Con un día o con "cambiados desde", ese es el filtro que acota: el "+" le dice a SQLite que no use el índice del
+      // estado ("Entregado" son casi todos los pedidos) y recorra solo los de ese día o los cambiados hace poco (D122, D135).
       const acotado = Boolean(filtro.fecha) || filtro.cambiadosDesde !== undefined;
       condiciones.push(`${acotado ? '+' : ''}estado IN (${filtro.estados.map(() => '?').join(', ')})`);
       valores.push(...filtro.estados);
