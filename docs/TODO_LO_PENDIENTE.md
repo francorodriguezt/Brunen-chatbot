@@ -162,4 +162,4 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 
 ## Mensaje para pegar en el Proyecto
 
-> Parte desde la última versión de `main`. Los PR 2 a 8 ya están unidos y publicados (D117 corrige dos fallas: léela). El PR 9 queda en revisión: no lo toques. Construye en pull requests separados, en este orden: (1) una forma explícita de "abrir a todos" en `NUMEROS_PERMITIDOS`, sin que una lista vacía signifique todos; (2) ver la foto de los comprobantes en el panel, con acceso solo de administrador y plazo de borrado, sin costo mensual; (3) quitar los botones sin uso de Telegram, sumar `npm audit`, CodeQL y Dependabot y subir wrangler; (4) borrador del registro de tratamientos y un plan B escrito si el bot se cae; (5) la "y" repetida en la app del repartidor y acotar por fecha "Cerrados" y "Todos". No uses el nombre de la operadora. No publiques nada. Si algo necesita una decisión mía, pregúntamelo antes de construir.
+Está al final de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md), para no tener dos versiones.
