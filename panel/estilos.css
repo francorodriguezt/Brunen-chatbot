@@ -484,7 +484,3 @@ body.documento { background: var(--fondo); color: var(--texto); }
 .documento-contenido pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; padding: 0.75rem; }
 .documento-contenido dd { margin: 0 0 0.5rem 1rem; overflow-wrap: anywhere; }
 .documento-contenido code { overflow-wrap: anywhere; }
-
-/* Foto del comprobante en un aviso (D132). */
-.comprobante { margin: 0.4rem 0; }
-.foto-comprobante { display: block; max-width: 100%; max-height: 32rem; border-radius: 8px; border: 1px solid var(--borde, #ccc); }
