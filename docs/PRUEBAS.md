@@ -1,0 +1,120 @@
+# Cómo empezar a probar
+
+Foto al 2026-11-30. Todo lo de aquí usa datos inventados o de prueba. Lo que pide permiso (publicar, aplicar migraciones, cargar secretos, tocar la planilla) lo dice cada paso.
+
+**En una línea:** hoy ya se puede probar sin nada, con `npm run probar-bot`. Para probar por WhatsApp faltan tres cosas: publicar lo nuevo, escribir "hola" desde un número permitido y poner los datos de transferencia.
+
+---
+
+## Nivel 1: en el computador (sin permisos y sin WhatsApp)
+
+**El bot.** Conversa en la terminal con la misma lógica que atiende WhatsApp. No envía nada ni gasta mensajes.
+
+```powershell
+npm.cmd run probar-bot
+```
+
+Dentro: `/cliente` (alguien con ficha y un vacío pendiente), `/nuevo`, `/reiniciar`, `/salir`.
+
+**El guion completo de una vez** (como si fuera el martes 1 de diciembre a las 8:00):
+
+```powershell
+npm.cmd run probar-bot -- --hora 2026-12-01T08:00 "hola" "/cliente" "2 de 20" "gracias" "no me ha llegado" "/nuevo" "cuanto salen 3 de 20?" "si" "Prueba Uno, Calle Falsa 123, Nunoa" "/nuevo" "se me acabo el agua" "hacen entregas en maipu?" "a que hora reparten el sabado?" "como les pago?" "necesito factura" "el bidon llego roto"
+```
+
+**El panel**, con pedidos ficticios y sin tocar la base real:
+
+```powershell
+npm.cmd run datos-locales
+```
+
+```powershell
+npm.cmd run dev:panel -- --var PANEL_DEV_CORREO:tu@correo.test --var PANEL_SECRETO:solo-para-probar-en-mi-computador-0123456789
+```
+
+Luego abre http://localhost:8787. La primera vez pide crear una cuenta: usa un RUT de prueba válido (por ejemplo `11.111.111-1`) y una clave de 4 dígitos que no sea obvia. Esas dos variables sirven solo en tu computador; nunca van a Cloudflare.
+
+---
+
+## Nivel 2: por WhatsApp, con el número de prueba
+
+| # | Qué falta | Quién | Cómo |
+|---|---|---|---|
+| 1 | **Publicar lo nuevo** (D121 a D123 y D130 a D136) | Claude, con tu permiso | Anota el punto de restauración, aplica las migraciones `0023` y `0024`, publica administración, pública y bot, y corre `npm run comprobar`. Sin publicar, el número de prueba contesta con la versión anterior, que entiende menos. |
+| 2 | **Escribir "hola"** al número de prueba desde tu celular | Cada probador | WhatsApp solo deja contestar con texto libre dentro de las 24 horas desde tu último mensaje. |
+| 3 | **Datos de transferencia** | Una persona | Fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION. Sin ella, "¿cómo pago?" pasa a una persona. |
+| 4 | **Sumar probadores** (opcional, hasta 5 números) | Tú | Dos pasos, abajo. |
+
+**Sumar probadores:**
+
+1. En Meta (developers.facebook.com → tu app → WhatsApp → API Setup), agrega el número en la lista de destinatarios ("To"). A ese celular le llega un código que hay que ingresar. Meta permite como máximo 5 ([documentación](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started), revisada el 2026-11-30).
+2. Carga la lista completa de números permitidos, separados por comas y con el código de país (por ejemplo `569XXXXXXXX,569YYYYYYYY`). El comando **reemplaza** el valor anterior: incluye también el tuyo.
+
+```powershell
+npx.cmd wrangler secret put NUMEROS_PERMITIDOS
+```
+
+**Opcional, no bloquea las pruebas:**
+
+| Qué | Para qué | Cómo |
+|---|---|---|
+| Acceso de la operadora | Que ella vea el panel | Su correo en la política de Access y su cuenta en el panel (pasos 4 y 5 de [PASOS_FRANCO.md](PASOS_FRANCO.md)). |
+| Avisos al teléfono | Enterarse de un reclamo sin tener el panel abierto | Claves nuevas y publicar (con permiso). |
+| Telegram | Lo mismo, por Telegram | Paso 2 de [PASOS_FRANCO.md](PASOS_FRANCO.md). |
+| Foto de los comprobantes en el panel | Revisar transferencias | Crear el espacio de KV, descomentar su bloque y publicar (con permiso). |
+
+### Guion por WhatsApp
+
+Las respuestas de la tabla son las de la versión nueva (paso 1). El bot tarda unos 10 segundos: espera por si llegan más mensajes seguidos y contesta una sola vez. Manda un mensaje y espera la respuesta antes del siguiente.
+
+| # | Manda | Deberías recibir | En el panel |
+|---|---|---|---|
+| 1 | `hola` | Saludo y la pregunta de cuántos y de qué litros | Nada |
+| 2 | `cuanto salen 3 de 20?` | $9.900 y "¿Te los anoto?" | Nada |
+| 3 | `si` | Pedido anotado. Si tu número no tiene ficha, te pide nombre y dirección | Un pedido por confirmar |
+| 4 | `Prueba Uno, Calle Falsa 123, Ñuñoa` (solo si te la pidió) | Gracias por la dirección | El pedido queda con dirección |
+| 5 | `cuando llega?` | En qué está tu pedido | Nada |
+| 6 | 👍 | Nada (así no gasta mensajes) | Nada |
+| 7 | `hacen entregas en maipu?` | Que no, y la lista de comunas | Nada |
+| 8 | `a que hora reparten el sabado?` | Los horarios | Nada |
+| 9 | `como les pago?` | Los datos de transferencia | Nada (si falta la fila, un aviso) |
+| 10 | `necesito factura` | Que una persona responderá | Aviso de factura |
+| 11 | `quiero cancelar mi pedido` | Que una persona responderá | Aviso para revisar el pedido |
+| 12 | `no me ha llegado` | Disculpa y que se contactarán | Aviso urgente de reclamo |
+| 13 | Una foto (de cualquier cosa, no un comprobante real) | "Recibimos tu imagen. Una persona del equipo la revisará." | Aviso de posible comprobante |
+| 14 | Un audio | Nada: los audios los atiende una persona | Aviso con el texto del audio |
+| 15 | Tu ubicación | Gracias | El punto queda en la dirección o hay un aviso |
+| 16 | `2 de 20` después de las 9:00 | Entrega el siguiente día de despacho | Un pedido para ese día |
+
+Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
+
+### Si el bot no contesta
+
+1. ¿Tu número está en la lista de Meta **y** en `NUMEROS_PERMITIDOS`?
+2. ¿Le escribiste en las últimas 24 horas?
+3. En el panel, pestaña Avisos: ¿dice que el token de WhatsApp venció o que la planilla falla?
+4. Mira los registros en vivo mientras mandas otro mensaje:
+
+```powershell
+npx.cmd wrangler tail
+```
+
+---
+
+## Nivel 3: un día de reparto completo
+
+1. La operadora entra al panel (necesita su acceso y su cuenta).
+2. En **Equipo**, crear al repartidor; él instala la app en su teléfono y acepta compartir la ubicación.
+3. Crear 3 o 4 pedidos de prueba para hoy (por WhatsApp o con **Nuevo pedido**), con direcciones reales de las comunas que atienden pero sin datos de clientes.
+4. Confirmarlos, armar y publicar la ruta en **Reparto**.
+5. El repartidor toca **Iniciar ruta**, marca entregas, un faltante de vacíos y un cliente ausente.
+6. Desde WhatsApp, preguntar `cuando llega?` mientras la ruta está en curso.
+7. **Terminar jornada** y revisar el cierre del día y los cobros.
+
+Antes de abrir a clientes, borrar los pedidos de prueba (con permiso).
+
+---
+
+## Cuando algo falle
+
+Anota qué mandaste, qué contestó y a qué hora. Si el bot entendió mal, el mensaje se agrega (sin datos personales) a `tests/mensajes.json` y se corrige con su prueba.

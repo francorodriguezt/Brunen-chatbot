@@ -13,6 +13,9 @@ npm run check      # typecheck + pruebas: deben pasar todas
 ```
 
 ## Probar en local
+Qué falta para empezar las pruebas y el guion de mensajes: [PRUEBAS.md](PRUEBAS.md). Sin claves ni red, `npm run probar-bot` conversa con el bot en la terminal.
+
+Para probar el Worker con WhatsApp:
 1. Copia `.dev.vars.example` a `.dev.vars` y completa las 5 variables: `WHATSAPP_VERIFY_TOKEN` (la inventas tú), `WHATSAPP_APP_SECRET`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` y `NUMEROS_PERMITIDOS` (tu celular, `569XXXXXXXX`). El archivo está en `.gitignore`.
 2. `npm run verificar-config`: revisa el formato sin mostrar ningún valor.
 3. `npm run dev` en una terminal y, en otra, `npm run simular-mensaje -- "hola 2 bidones de 20"`.
@@ -32,6 +35,7 @@ Todo corre en tu computador y no toca la base real (`--local`):
 | `npm test` | Solo pruebas |
 | `npm run dev` | Worker local en http://localhost:8787 (lee `.dev.vars`) |
 | `npm run deploy` | Publica el bot en Cloudflare |
+| `npm run probar-bot` | Conversa con el bot en la terminal, con datos inventados y sin enviar nada |
 | `npm run dev:panel` | Worker del panel en local (`wrangler.panel.toml`); ver "Probar el panel" |
 | `npm run deploy:panel` | Publica el panel. No lo hagas sin Cloudflare Access (ver `docs/ETAPAS.md`) |
 | `npm run datos-locales` | Aplica las migraciones y carga pedidos y avisos ficticios en la base D1 **local** |
