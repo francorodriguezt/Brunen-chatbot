@@ -1,16 +1,15 @@
 # Todo lo pendiente para dejar el proyecto al 100%
 
-Foto al 2026-11-30. Reúne `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md` y `PROXIMA_SESION.md`, sin lo ya resuelto. Entre paréntesis, el número de `LO_QUE_FALTA.md` cuando existe.
+Foto al 2026-11-30 (noche). Reúne `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md` y `PROXIMA_SESION.md`, sin lo ya resuelto. Entre paréntesis, el número de `LO_QUE_FALTA.md` cuando existe.
 
-**Estado:** publicado todo hasta D120 (migraciones 0001 a 0022) el 2026-11-30. 1.851 pruebas en verde. La base real está vacía. El bot contesta solo a números de prueba.
+**Estado:** publicado todo hasta D120 (migraciones 0001 a 0022). En `main`, **sin publicar**: D121 a D123, D130 a D136 y dos arreglos del panel. 2.057 pruebas en verde y 0 vulnerabilidades conocidas. La base real está vacía. El bot contesta solo a números de prueba.
 
-## 0. Lo último que hizo el Proyecto
+**Para empezar a probar:** [PRUEBAS.md](PRUEBAS.md).
 
-- Su última entrega es el [PR 9, Brunen como su propio Tech Provider](https://github.com/francorodriguezt/Brunen-chatbot/pull/9) (D116), del 2026-11-27 a la 01:28 de Chile. No hay ramas ni PR posteriores.
-- Con eso **entregó los 8 puntos** del mensaje que se le pegó (PR 2 al 9). Los PR 2 a 8 ya están unidos y publicados.
-- El PR 9 pasa sus pruebas, pero **choca con `main`** en `DECISIONES.md` y `PENDIENTES.md` (solo documentos).
-- En GitHub no dejó preguntas ni comentarios. Su conversación no se puede leer desde este computador: si preguntó algo en el chat, solo se ve en la pestaña Proyectos.
-- Dejó dos cosas por confirmar: una duda sobre vacíos (sección 4, punto 7) y lo que no pudo probar contra Meta (`docs/TECH_PROVIDER.md`, dentro del PR 9).
+## 0. Lo último que se hizo
+- El Proyecto entregó P1 a P5 y P8 (PR 10 a 15 y 17), ya unidos: abrir con `TODOS`, avisos que no llegan a nadie, foto del comprobante en el panel, revisión automática más estricta, registro de tratamientos y plan B, la "y" repetida, "Cerrados" acotado a 30 días y copia de pedidos fijos y días sin reparto.
+- Aquí: el bot entiende muchas más formas de escribir (D121, D123), índice por día de entrega (D122), simulador `npm run probar-bot`, guía de pruebas, y dos arreglos del panel (un pedido antiguo se encuentra desde un aviso; Equipo describe todas las copias).
+- Actualizado vitest a 5.1.2.
 
 ---
 
@@ -19,14 +18,12 @@ Foto al 2026-11-30. Reúne `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERT
 Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o cambio real pide tu permiso.
 
 ### 1.1 Ahora
-- [x] Revisar el PR 9, resolver el choque, correr las pruebas y unirlo (hecho el 2026-11-29).
-- [x] Respaldo con cobros, rendiciones y condiciones de clientes (D118).
-- [x] Publicar D116, D118, D119 y D120 (2026-11-30; `npm run comprobar` 9 de 9).
-- [x] Bajar el uso de CPU de la tarea programada del bot (D119).
-- [x] Copiar fichas, cobros y rendiciones por tandas y avisar si una copia no se completa (D120).
-- [ ] Comprobar en la planilla real que se crean `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES` y que las tres copias de la noche quedan completas.
-- [ ] Avisos al teléfono: generar las claves (`npm run generar-vapid`), cargarlas, publicar y probar en un iPhone (86).
-- [ ] Revisar contigo el panel publicado (Cobros, Avisos, Equipo): solo se probó en la copia local.
+- [ ] **Publicar lo que está en `main`:** punto de restauración, migraciones `0023` y `0024`, administración, pública, bot y `npm run comprobar`.
+- [ ] Desde el 2026-12-01: comprobar en la planilla que las copias nocturnas quedan completas (tras publicar, también `RESPALDO_PEDIDOS_FIJOS` y `RESPALDO_DIAS_SIN_REPARTO`).
+- [ ] Mirar en la analítica la CPU del bot (antes de publicar D120: 8 ms de mediana y 14 en el 10 % peor; el límite gratis es 10).
+- [ ] Avisos al teléfono: generar claves, cargarlas, publicar y probar en un iPhone (86). La clave privada no se muestra en el chat.
+- [ ] Foto de comprobantes: crear el espacio de KV, descomentar su bloque en `wrangler.toml` y `wrangler.panel.toml`, publicar.
+- [ ] Revisar contigo el panel publicado (Cobros, Avisos, Equipo).
 - [ ] Aplicar lo que comente el dueño sobre el panel y actualizar la guía.
 - [ ] Comparar Workers AI con Groq (`npm run comparar-ia`); necesita tus claves en `.dev.vars` (66).
 
@@ -35,38 +32,23 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] Publicar `/privacidad` cuando haya aprobación, RUT y correo (4).
 - [ ] Activar `/conectar` solo el día de la conexión del número y apagarlo después (1).
 - [ ] Pasar a la planilla definitiva: copiarla, `npm run preparar-planilla`, cambiar `GOOGLE_SHEET_ID` (117).
-- [ ] Cargar el historial del Excel (21).
-- [ ] Borrar los pedidos de prueba que queden antes de abrir (6).
-- [ ] Abrir el bot a todos (necesita el cambio de la sección 2.1) y publicar.
-- [ ] Medir el CPU otra vez en la analítica después de publicar.
-- [ ] Ensayar de nuevo la restauración del respaldo, ahora que hay tablas de cobros.
-
-### 1.3 Orden y cierre
-- [x] Subir al repositorio este archivo, `PROXIMA_SESION.md` y `VERIFICACION_META.md`.
-- [x] Marcar en `PENDIENTES.md` y `PREGUNTAS_ABIERTAS.md` lo ya respondido.
-- [x] `GUIA_PANEL.md` incluye lo de D116 a D118.
+- [ ] Cargar el historial del Excel (21), siempre después de aplicar la `0023`.
+- [ ] Borrar los pedidos de prueba antes de abrir (6).
+- [ ] Abrir el bot a todos: `NUMEROS_PERMITIDOS=TODOS` y publicar.
+- [ ] Ensayar de nuevo la restauración del respaldo, ahora con cobros y pedidos fijos.
 
 ---
 
 ## 2. Lo trabaja el PROYECTO (código y documentos, por pull request)
 
-### 2.1 Necesario antes de abrir a clientes
-- [x] Una forma explícita de "abrir a todos" en `NUMEROS_PERMITIDOS` (7): se escribe `TODOS` (D130). La lista vacía sigue siendo nadie.
-- [x] Ver la foto del comprobante en el panel (D132). Para activarlo: crear el espacio de KV, aplicar la migración 0024 y publicar los dos Workers.
-- [x] Revisar que ningún texto del bot ni del panel prometa avisos que nadie recibe (D131).
-- [x] Borrador del registro de tratamientos y plazos de conservación (115): [REGISTRO_TRATAMIENTOS.md](REGISTRO_TRATAMIENTOS.md) (D134). Falta que el dueño lo apruebe y un abogado lo revise.
-- [x] Plan B escrito si el bot o el panel se caen: [PLAN_B.md](PLAN_B.md) (D134).
-- [x] Copiar a la planilla los pedidos fijos y los días sin reparto, y devolverlos al restaurar (D136).
+### 2.1 Antes de abrir a clientes
+- [x] Todo hecho: abrir con `TODOS` (D130), avisos que nadie recibe (D131), foto del comprobante (D132), registro de tratamientos y plan B (D134), copia de pedidos fijos y días sin reparto (D136).
 
 ### 2.2 Calidad del código
-- [x] Quitar de `telegram.ts` los botones Confirmar y Cambiar (91, D133).
-- [x] Sumar `npm audit`, CodeQL y Dependabot a GitHub (94, D133).
-- [ ] Subir la `compatibility_date` (92); wrangler ya está al día (D133).
+- [ ] Subir la `compatibility_date` (92).
 - [ ] Tipos de `Env` con `wrangler types` (93).
 - [ ] Prettier y ESLint (95).
-- [ ] Separar `panel/admin/app.js` (3.053 líneas) en módulos con pruebas de pantalla (89).
-- [x] La app del repartidor escribe "16 de 20 L y 1 de 12 L y 1 de 10 L" (sobra una "y"): ahora "16 de 20 L, 1 de 12 L y 1 de 10 L" (D135).
-- [ ] Revisar modo oscuro, lector de pantalla y el panel con miles de registros.
+- [ ] Separar `panel/admin/app.js` (más de 3.000 líneas) en módulos con pruebas de pantalla (89).
 
 ### 2.3 Ruta, reparto y pantallas (no esperan a nadie)
 - [ ] Avisar al repartidor si la ruta cambia sin volver a publicarse; confirmar antes cuánto cubre D102 (78).
@@ -77,7 +59,6 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] Estado "En curso" en una parada (83).
 - [ ] Navegación abajo en el teléfono (84), notch y tablas anchas (85).
 - [ ] Panel de administración instalable en el celular (87).
-- [x] Acotar por fecha "Cerrados" y "Todos" (88): los últimos 30 días si no se elige un día (D135).
 - [ ] Espejo nocturno de pedidos en la planilla (96).
 - [ ] Confirmar el `changes = 0` de D1 (97).
 
@@ -99,6 +80,12 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 
 ## 3. Lo haces TÚ (Franco)
 
+### Para empezar a probar ([PRUEBAS.md](PRUEBAS.md))
+- [ ] Dar permiso para publicar.
+- [ ] Escribir "hola" al número de prueba desde tu celular.
+- [ ] Que una persona agregue la fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION (42).
+- [ ] Si prueban más personas (máximo 5): agregarlas en Meta y en `NUMEROS_PERMITIDOS`.
+
 ### Panel y reparto
 - [ ] Mandar la guía al dueño y recoger sus comentarios (15).
 - [ ] Cuenta de la operadora (17), crear al repartidor (18) e instalar su app (19).
@@ -113,14 +100,13 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] App de Meta, App Review con dos videos y día de la conexión: `TECH_PROVIDER.md`.
 
 ### Datos y cuentas
-- [ ] Fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION (42).
 - [ ] UptimeRobot apuntando a `/salud` (5).
 - [ ] Secreto del panel y clave de Google al gestor de claves (13, 14).
 - [ ] Pasar a nombre de Brunen Google Cloud, la planilla y la app de Meta (113).
 - [ ] Bajarte a Administrator en Cloudflare al final (112) y revisar los correos de facturación (25).
 - [ ] Dominio propio para el panel (50, 111).
 - [ ] Historial del Excel: correr la simulación cuando tengas el archivo (21).
-- [ ] Más chats para medir el bot (61).
+- [ ] Más chats para medir el bot (61): `npm run medir-bot`.
 - [ ] Opcional: pedir a GitHub Support que borre los commits antiguos.
 
 ### Se repite cada cierto tiempo
@@ -138,7 +124,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 2. La web dice envío "de 24 a 48 hrs" y el bot promete el mismo día. ¿Cuál se corrige?
 3. Carga inicial de 10 L: ¿$4.000 o $4.500? ¿Y de 12 y 10 L desde 3 envases?
 4. Precios especiales: ¿valen para 12 y 10 L? ¿La carga mayorista es por envase?
-5. Aviso de privacidad y plazos: ¿aprueba? Dar RUT y correo de contacto.
+5. Aviso de privacidad, registro de tratamientos y plazos: ¿aprueba? Dar RUT y correo de contacto.
 6. ¿Aprueba los textos nuevos del bot (cotización, "Entrega en", recordatorio de vacíos)?
 7. En la primera entrega de un cliente no se anota deuda de vacíos. ¿Está bien, también para clientes antiguos sin historial cargado?
 8. Hora de llegada: ¿a quién se le avisa y con cuánto margen?
@@ -154,7 +140,26 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 
 ---
 
-## 5. Cuándo está al 100%
+## 5. Qué falta por mejorar (no bloquea las pruebas)
+
+**Bot**
+- Casi todo lo aprendido es con frases inventadas y pocos chats: lo que más lo mejorará son los mensajes reales de las pruebas (`npm run medir-bot` con chats exportados).
+- "¿Cuánto es?" justo después de pedir responde con la tabla de precios; podría decir el total del pedido recién hecho.
+- "Mejor que sean 3" lo ve una persona. Cambiar solo un pedido pendiente es posible, pero es decidir que el bot modifique sin una persona.
+- "Plan mensual" de un cliente sin ficha se anota como pedido por confirmar (igual lo revisa una persona). Falta decidir si debe solo derivarse.
+
+**Panel**
+- Con el historial cargado, la pestaña Clientes lee unas 15.000 filas por carga y Cobros todos los pagos. Está dentro del plan gratis, pero conviene revisarlo con datos reales.
+- `app.js` es un solo archivo muy largo (2.2).
+- Los avisos urgentes solo se ven en el panel mientras no haya notificaciones ni Telegram.
+
+**Operación**
+- Nadie recibe aviso si el sitio se cae hasta que haya UptimeRobot.
+- La restauración del respaldo no se ha ensayado con las hojas nuevas.
+
+---
+
+## 6. Cuándo está al 100%
 
 1. El número real conectado y el bot abierto a todos.
 2. Los avisos urgentes llegan a un teléfono y alguien los atiende.
