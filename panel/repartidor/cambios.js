@@ -9,9 +9,19 @@ const quien = ({ nombre, comuna }) => {
   return comuna ? `${n} (${comuna})` : n;
 };
 
-function enLista(nombres) {
+/** "a", "a y b", "a, b y c": una sola "y", antes del último (D135). */
+export function enLista(nombres) {
   if (nombres.length <= 1) return nombres.join('');
   return `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
+}
+
+/** "16 de 20 L, 1 de 12 L y 1 de 10 L": los bidones de cada tamaño, con una sola "y" (D135). */
+export function textoBidones(bidones) {
+  return enLista(
+    [['20L', '20 L'], ['12L', '12 L'], ['10L', '10 L']]
+      .filter(([tipo]) => (bidones?.[tipo] ?? 0) > 0)
+      .map(([tipo, nombre]) => `${bidones[tipo]} de ${nombre}`),
+  );
 }
 
 /** "Se agregó Ana (Ñuñoa) al final. Ya no va Pedro (Macul)." o '' si no hay cambios. */
