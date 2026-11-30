@@ -26,10 +26,11 @@ const ESTADOS = {
 
 function pintar() {
   datosEl.replaceChildren();
+  // Con coexistencia Meta entrega la cuenta pero no el número: el comando lo busca en la cuenta.
   const filas = [
     ['Evento', recibido.evento],
     ['Cuenta de WhatsApp (waba_id)', recibido.waba],
-    ['Número (phone_number_id)', recibido.telefono],
+    ['Número (phone_number_id)', recibido.telefono || (recibido.waba ? 'Meta no lo manda: lo busca el comando' : '')],
     ['Código de un solo uso', recibido.codigo],
   ];
   for (const [nombre, valor] of filas) {
@@ -39,11 +40,12 @@ function pintar() {
     dd.textContent = valor || 'todavía no llega';
     datosEl.append(dt, dd);
   }
-  const listo = recibido.waba && recibido.telefono && recibido.codigo;
+  const listo = Boolean(recibido.waba && recibido.codigo);
+  const telefono = recibido.telefono ? ` --telefono ${recibido.telefono}` : '';
   resultado.hidden = !(recibido.evento || recibido.codigo);
   comandoEl.textContent = listo
-    ? `npm run conectar-numero -- --code ${recibido.codigo} --waba ${recibido.waba} --telefono ${recibido.telefono} --guardar`
-    : 'Falta que lleguen los tres datos: espera unos segundos o vuelve a intentarlo.';
+    ? `npm run conectar-numero -- --code ${recibido.codigo} --waba ${recibido.waba}${telefono} --guardar`
+    : 'Faltan el código o la cuenta: espera unos segundos o vuelve a intentarlo.';
   copiar.disabled = !listo;
 }
 

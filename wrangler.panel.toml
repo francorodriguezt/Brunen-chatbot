@@ -29,6 +29,8 @@ PRIVACIDAD_FECHA = ""
 # CONECTAR_ACTIVO = "SI" (el día de la conexión; después se vuelve a dejar vacío). No son secretos: el secreto de la app
 # y el token del número NUNCA van aquí ni en el Worker; los usa solo `npm run conectar-numero`, en el computador.
 CONECTAR_ACTIVO = ""
+# La misma versión de la Graph API que el bot (wrangler.toml); una prueba comprueba que no se separen.
+GRAPH_API_VERSION = "v25.0"
 META_APP_ID = ""
 META_CONFIG_ID = ""
 # Opcional, segunda barrera con los correos autorizados (PANEL_CORREOS, separados por coma): se carga con

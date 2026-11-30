@@ -140,7 +140,6 @@ async function atiendeUnaPersona(mensaje: MensajeEntrante, env: Env): Promise<bo
   }
 }
 
-/** Anota que una persona escribió desde la app: el bot calla con esos clientes durante la pausa. */
 /** Si Meta desconecta el número de la API (D116), el bot queda mudo: se avisa como urgente. Nunca lanza errores. */
 async function avisarCambiosDeCuenta(cambios: readonly CambioDeCuenta[], env: Env): Promise<void> {
   try {
@@ -157,6 +156,7 @@ async function avisarCambiosDeCuenta(cambios: readonly CambioDeCuenta[], env: En
   }
 }
 
+/** Anota que una persona escribió desde la app: el bot calla con esos clientes durante la pausa. */
 async function anotarRelevo(ecos: readonly EcoDePersona[], env: Env): Promise<void> {
   const pausa = pausaPorPersona(env);
   if (!env.DB || pausa === 0) return;
