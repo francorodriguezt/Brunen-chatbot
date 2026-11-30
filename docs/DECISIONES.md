@@ -1059,7 +1059,7 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - **Publicado el 2026-11-30** junto con D116, D118 y D119 (bot `695a904c`).
 - **Falta comprobarlo publicado:** la primera noche, que las tres hojas queden completas; y en la analítica, la CPU entre las 3:00 y las 4:00. Cada vuelta con el Worker recién arrancado suma firmar la clave de Google (D119), que esta medición no incluye.
 
-### D121 · 2026-11-30 · "Abrir a todos" se escribe TODOS en `NUMEROS_PERMITIDOS`
+### D130 · 2026-11-30 · "Abrir a todos" se escribe TODOS en `NUMEROS_PERMITIDOS`
 **Para que el bot le conteste a cualquier número, `NUMEROS_PERMITIDOS` tiene que decir `TODOS`, sola. Una lista vacía sigue siendo "a nadie": abrir el bot nunca es el resultado de borrar la variable o de olvidarse de cargarla.**
 - **Por qué una palabra y no la lista vacía:** el valor vacío es lo que queda si el secreto no se cargó o se borró por error. Si eso abriera el bot, un descuido lo dejaría contestándoles a todos los clientes antes de tiempo (sin coexistencia, aviso de privacidad ni monitoreo listos, ver PASOS_FRANCO).
 - **Reglas:** `TODOS` vale sin importar mayúsculas ni espacios. Mezclada con números (`569…,TODOS`) **no abre**: el bot atiende solo a esos números, y `npm run verificar-config` lo marca como error. `*`, `SI` o `TODO` no abren nada.
@@ -1067,14 +1067,14 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - **Cómo se abre (lo hace Franco, cuando toque):** `npx wrangler secret put NUMEROS_PERMITIDOS` y escribir `TODOS`. Para volver a la prueba, el mismo comando con la lista de números. No pide migración ni publicar el código de nuevo, pero sí este cambio publicado.
 - Archivos: `src/index.ts` (`numerosPermitidos`, `estaPermitido`), `scripts/verificar-config.mjs`, pruebas en `tests/permitidos.test.ts`, `tests/planilla.test.ts` y `tests/atencion.test.ts`.
 
-### D122 · 2026-11-30 · Ningún texto promete un aviso que nadie recibe (Telegram sin configurar)
+### D131 · 2026-11-30 · Ningún texto promete un aviso que nadie recibe (Telegram sin configurar)
 **Se revisaron los textos del bot, del panel y de las guías. Telegram no está configurado y los avisos al teléfono (D115) tampoco tienen sus claves cargadas, así que hoy un aviso urgente solo se ve en el panel.**
 - **Lo que se revisó y quedó igual:** las respuestas al cliente no nombran Telegram. "Ya avisamos al equipo" (reclamo) es cierto: el aviso queda siempre en el panel. "Si algo cambia, te avisamos por aquí" lo cumple una persona (regla 13, opción A). El aviso de un comprobante solo dice "se reenvió a Telegram" cuando de verdad se reenvió.
 - **Pestaña Avisos:** si ningún teléfono del equipo recibe los urgentes (las claves VAPID no están cargadas o nadie los activó), muestra "Los avisos urgentes hoy solo se ven aquí" y cómo activarlos. `GET /api/push` suma `equipoConAvisos`: cuántos teléfonos, de cualquier cuenta, los reciben (solo el número, sin correos). Se pregunta una vez por carga de la página, no en cada sondeo. El panel no puede saber si Telegram está configurado (sus claves viven en el Worker del bot), por eso la nota habla solo de los teléfonos: es el canal que Franco eligió (D115).
 - **Textos corregidos:** la guía del panel decía que los urgentes "llegan también por Telegram"; los ejemplos de CONVERSACIONES.md decían "Aviso a la operadora (Telegram)" incluso para avisos que nunca van a Telegram (fuera de zona, pedido para revisar); al borrar un cliente, el panel pedía borrar sus comprobantes "en el grupo de Telegram" como si existiera: ahora dice "si usan el grupo de Telegram".
 - **Queda igual a propósito:** la política de privacidad (`/privacidad`) nombra a Telegram entre los servicios que se usan. Mientras no esté configurado dice de más, no de menos; se revisa cuando se decida si Telegram se usa.
 
-### D123 · 2026-11-30 · La foto del comprobante se ve en el panel y se borra sola
+### D132 · 2026-11-30 · La foto del comprobante se ve en el panel y se borra sola
 **El bot guarda la foto o el PDF del comprobante en Workers KV y la pestaña Avisos la muestra con "Ver comprobante". Antes solo se reenviaba a Telegram, que no está configurado, y el aviso decía "míralo en su chat".**
 - **Dónde y por qué ahí:** Workers KV, que viene en el plan gratis sin pedir tarjeta (R2 la pide y el dueño desconfía de ponerla, D45). Cada foto se guarda con `expirationTtl` y **Cloudflare la borra sola** al cumplir el plazo: el borrado no depende de una tarea programada que podría cortarse (D120). D1 se descartó: guarda los pedidos y su copia nocturna, y las fotos la acercarían a su límite.
 - **Plazo:** 60 días por defecto (`COMPROBANTES_DIAS`, de 1 a 365). Es la recomendación que se le planteó a Franco (30, 60 o 180 días); si elige otro, se cambia ese valor y el texto de la política. El aviso de privacidad (borrador y `/privacidad`) ya lo dice: la copia del sistema se borra a los 60 días; en el chat de WhatsApp sigue hasta que el cliente pida borrarla.

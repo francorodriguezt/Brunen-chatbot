@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { borrarComprobantes, diasDeComprobantes, guardarComprobante, leerComprobante, tipoPermitido } from '../src/comprobantes';
 import { kvFalso } from './ayudas';
 
-// D123: la foto del comprobante queda en Workers KV y se borra sola.
+// D132: la foto del comprobante queda en Workers KV y se borra sola.
 const FOTO = { datos: new Uint8Array([0xff, 0xd8, 0xff]).buffer, mime: 'image/jpeg' };
 const AHORA = 1_800_000_000;
 

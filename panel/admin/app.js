@@ -1552,7 +1552,7 @@ function tarjetaDeAviso(aviso) {
 }
 
 /**
- * La foto del comprobante (D123). Se pide solo al tocar el botón, con la sesión de administrador, y se muestra desde
+ * La foto del comprobante (D132). Se pide solo al tocar el botón, con la sesión de administrador, y se muestra desde
  * la memoria del navegador. Las fotos ya abiertas se recuerdan por aviso para que no desaparezcan cuando la lista se
  * vuelve a pintar con novedades; nada se guarda en el teléfono.
  */
@@ -1620,7 +1620,7 @@ function pintarAvisos(avisos) {
 }
 
 /**
- * Si ningún teléfono del equipo recibe los avisos urgentes, la pestaña Avisos lo dice (D122): sin eso parecería que un
+ * Si ningún teléfono del equipo recibe los avisos urgentes, la pestaña Avisos lo dice (D131): sin eso parecería que un
  * reclamo "ya le llegó a alguien". Se pregunta una vez por carga de la página (y otra al activar o desactivar los avisos),
  * no en cada sondeo. Si la consulta falla, no se muestra nada: es una ayuda, no un error.
  */

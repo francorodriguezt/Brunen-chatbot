@@ -1,5 +1,5 @@
 /**
- * La foto del comprobante de un aviso (D123). Solo administración: `index.ts` la atiende después de comprobar Access y
+ * La foto del comprobante de un aviso (D132). Solo administración: `index.ts` la atiende después de comprobar Access y
  * la sesión de un administrador. `url` ya viene sin el prefijo `/admin`.
  *
  *  GET /api/avisos/:id/comprobante   la foto (o el PDF) tal como la mandó el cliente

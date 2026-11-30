@@ -3,7 +3,7 @@
  * la sesión. `url` ya viene sin el prefijo `/admin`.
  *
  *  GET  /api/push            { disponible, clavePublica, dispositivos, equipoConAvisos }   si el servidor puede avisar, cuántos
- *                            teléfonos tiene este correo y cuántos de todo el equipo reciben los urgentes (D122)
+ *                            teléfonos tiene este correo y cuántos de todo el equipo reciben los urgentes (D131)
  *  POST /api/push/suscribir  { endpoint, keys: { p256dh, auth } }          activa los avisos en este dispositivo
  *  POST /api/push/baja       { endpoint }                                  los desactiva
  *  POST /api/push/prueba     {}                                            manda un aviso de prueba a los teléfonos de este correo
@@ -28,7 +28,7 @@ export async function manejarPush(request: Request, url: URL, ctx: ContextoPush)
 
   if (ruta === '/api/push' && request.method === 'GET') {
     // equipoConAvisos: cuántos teléfonos (de cualquier cuenta) reciben hoy los urgentes. Sin las claves del servidor es 0
-    // aunque haya suscripciones guardadas: nadie recibe nada. Solo un número, sin correos ni direcciones (D122).
+    // aunque haya suscripciones guardadas: nadie recibe nada. Solo un número, sin correos ni direcciones (D131).
     const equipoConAvisos = config ? (await repositorio.todas()).length : 0;
     return json({ disponible: config !== null, clavePublica: config?.clavePublica ?? null, dispositivos: (await repositorio.todas(ctx.correo)).length, equipoConAvisos });
   }

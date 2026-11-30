@@ -80,7 +80,7 @@ export interface ResultadoDeOlvido {
   aMano: string[];
   /** Lo que se borra solo, más adelante. */
   seBorraSolo: string;
-  /** Mensajes (wamid) que pudieron traer la foto de un comprobante: la API los borra de KV (D123). No se muestran. */
+  /** Mensajes (wamid) que pudieron traer la foto de un comprobante: la API los borra de KV (D132). No se muestran. */
   comprobantes: string[];
 }
 
@@ -567,7 +567,7 @@ export class RepositorioClientes {
       `UPDATE historial_pedidos SET detalle = 'Detalle borrado a pedido del cliente.' WHERE (accion IN ('no_entregado', 'entrega') OR accion LIKE 'estado:%') AND detalle != '' AND pedido_id IN (SELECT id FROM pedidos WHERE ${suyos})`,
       id,
     );
-    // Antes de borrarles el teléfono: los mensajes de sus comprobantes, para borrar las fotos guardadas (D123).
+    // Antes de borrarles el teléfono: los mensajes de sus comprobantes, para borrar las fotos guardadas (D132).
     const comprobantes = (
       await this.filas(
         `SELECT origen FROM avisos WHERE tipo = 'pago' AND origen IS NOT NULL AND (telefono IN (${telefonosDe}) OR id_pedido IN (SELECT id FROM pedidos WHERE ${suyos}))`,

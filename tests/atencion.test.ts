@@ -262,7 +262,7 @@ describe('mensajes seguidos del mismo cliente', () => {
     expect(mundo.enviados.map((e) => e.para).sort()).toEqual([CLIENTE, '56900000002']);
   });
 
-  it('con NUMEROS_PERMITIDOS = TODOS atiende a un número que no estaba en ninguna lista (D121)', async () => {
+  it('con NUMEROS_PERMITIDOS = TODOS atiende a un número que no estaba en ninguna lista (D130)', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno({ NUMEROS_PERMITIDOS: 'TODOS' });
     await enviarAviso(env, texto('hola', '56900000009'));
@@ -396,7 +396,7 @@ describe('lo que no es texto', () => {
     expect(aviso?.motivos).toContain('También tiene sin pagar: P261027-NUEVO');
   });
 
-  describe('la foto del comprobante queda para el panel (D123)', () => {
+  describe('la foto del comprobante queda para el panel (D132)', () => {
     /** Además del mundo falso, Meta entrega la foto del mensaje (dos pasos: datos del medio y el archivo). */
     function conFoto(mime = 'image/jpeg') {
       const mundo = stubMundo({ hojas: HOJAS });

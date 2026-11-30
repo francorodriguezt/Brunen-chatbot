@@ -115,7 +115,7 @@ export interface AvisoGuardado {
   estado: 'abierto' | 'resuelto';
   resueltoPor: string | null;
   resueltoEn: number | null;
-  /** Hasta cuándo se puede ver la foto del comprobante en el panel (D123); null si no tiene. */
+  /** Hasta cuándo se puede ver la foto del comprobante en el panel (D132); null si no tiene. */
   comprobanteHasta: number | null;
 }
 
@@ -402,7 +402,7 @@ export class RepositorioD1 {
         )) > 0
       );
     } catch (falla) {
-      // Sin la migración 0023 el aviso se guarda igual, sin el botón de la foto (D123): el aviso nunca se pierde por ella.
+      // Sin la migración 0023 el aviso se guarda igual, sin el botón de la foto (D132): el aviso nunca se pierde por ella.
       if (!esFaltaDeColumna(falla)) throw falla;
       console.warn('Falta la migración 0023: el aviso se guarda sin la foto del comprobante.');
       return (await this.cambios(sinFoto, ...valores)) > 0;
@@ -860,13 +860,13 @@ export class RepositorioD1 {
     try {
       return (await consulta(', comprobante_hasta')).map(aAviso);
     } catch (falla) {
-      // Sin la migración 0023 la bandeja se ve igual, sin los botones de las fotos (D123).
+      // Sin la migración 0023 la bandeja se ve igual, sin los botones de las fotos (D132).
       if (!esFaltaDeColumna(falla)) throw falla;
       return (await consulta('')).map(aAviso);
     }
   }
 
-  /** El wamid del mensaje que trajo el comprobante, si el aviso tiene foto vigente (D123). null si no tiene o ya venció. */
+  /** El wamid del mensaje que trajo el comprobante, si el aviso tiene foto vigente (D132). null si no tiene o ya venció. */
   async origenDelComprobante(id: number, ahoraSegundos: number): Promise<string | null> {
     try {
       const [fila] = await this.filas('SELECT origen FROM avisos WHERE id = ?1 AND comprobante_hasta > ?2 AND origen IS NOT NULL', id, ahoraSegundos);

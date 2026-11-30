@@ -1042,7 +1042,7 @@ describe('la API: clientes (D53)', () => {
     expect(db.sql("SELECT DISTINCT quien FROM historial_pedidos WHERE accion = 'datos borrados'")).toEqual([{ quien: 'operadora@brunen.test' }]);
   });
 
-  it('al borrar los datos de un cliente se borran también las fotos de sus comprobantes (D123)', async () => {
+  it('al borrar los datos de un cliente se borran también las fotos de sus comprobantes (D132)', async () => {
     const kv = kvFalso();
     const { env, db, repositorio } = await entornoPanel({ COMPROBANTES: kv });
     const foto = { datos: new Uint8Array([1]).buffer, mime: 'image/jpeg' };
@@ -1167,7 +1167,7 @@ describe('la API: avisos en el teléfono (D115)', () => {
     expect(sinMarca.status).toBe(400);
   });
 
-  it('equipoConAvisos cuenta los teléfonos de todas las cuentas, y es 0 sin las claves del servidor (D122)', async () => {
+  it('equipoConAvisos cuenta los teléfonos de todas las cuentas, y es 0 sin las claves del servidor (D131)', async () => {
     const otro = "INSERT INTO suscripciones_push (endpoint, p256dh, auth, correo, creado_en) VALUES ('https://web.push.apple.com/otro', 'p', 'a', 'otra@brunen.test', 1)";
     const conClaves = await entornoConPush();
     conClaves.db.sql(otro);
@@ -1197,7 +1197,7 @@ describe('la API: avisos en el teléfono (D115)', () => {
   });
 });
 
-describe('la foto del comprobante en el panel (D123)', () => {
+describe('la foto del comprobante en el panel (D132)', () => {
   async function conFoto(cambios: Partial<EntornoPanel> = {}) {
     const kv = kvFalso();
     const base = await entornoPanel({ COMPROBANTES: kv, ...cambios });

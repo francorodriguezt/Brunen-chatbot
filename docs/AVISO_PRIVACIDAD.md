@@ -45,7 +45,7 @@ Estos servicios pueden guardar los datos fuera de Chile.
 - Tu último pedido, para ofrecerte "lo de siempre": 6 meses desde ese pedido.
 - Tus pedidos: 6 años, porque respaldan boletas y facturas **(recomendado)**.
 - Tu ficha de cliente (nombre, teléfonos, direcciones): hasta que nos pidas borrarla.
-- Los comprobantes de pago: quedan en los chats privados de Brunen hasta que nos pidas borrarlos. La copia que guarda nuestro sistema para revisarlos se borra sola a los 60 días. (D123)
+- Los comprobantes de pago: quedan en los chats privados de Brunen hasta que nos pidas borrarlos. La copia que guarda nuestro sistema para revisarlos se borra sola a los 60 días. (D132)
 - Las copias de seguridad: 7 días en la base de datos; en la planilla de respaldo, lo mismo que tus pedidos **(recomendado)**.
 
 **Tus derechos.** Puedes pedirnos ver qué datos tuyos tenemos, corregirlos, que los borremos, que dejemos de usarlos o que te los entreguemos para llevarlos a otro lado. Escríbenos por WhatsApp o al correo de arriba. Acusaremos recibo y te responderemos dentro de 30 días corridos; si el caso lo exige, podemos extender el plazo una vez por otros 30 (Ley 21.719, artículo 11). Si borras tus datos, no podremos recordar tu dirección ni tus pedidos anteriores. Las boletas y facturas emitidas se guardan el tiempo que exige la ley.
@@ -78,7 +78,7 @@ Lo que pide la Ley 21.719 como "registro": qué datos, para qué, dónde y por c
 | Conversación en curso y mensajes por agrupar | Entender mensajes seguidos | D1 (`conversaciones`, `mensajes_pendientes`) | Nadie: los usa el sistema | 12 horas y 1 hora |
 | Último pedido por teléfono | Ofrecer "lo de siempre" | D1 (`ultimos_pedidos`) | Nadie: los usa el sistema | 6 meses desde ese pedido |
 | Mensajes ya procesados (identificador y teléfono) | No responder dos veces | D1 (`mensajes_procesados`) | Nadie | 7 días |
-| Comprobantes de pago (foto o PDF) | Verificar pagos | Cloudflare KV (panel, D123) y Telegram si se configura | Administradores del panel; integrantes del grupo de Telegram | 60 días en el panel, se borran solos (D123); en el chat, hasta que el cliente pida borrarlos |
+| Comprobantes de pago (foto o PDF) | Verificar pagos | Cloudflare KV (panel, D132) y Telegram si se configura | Administradores del panel; integrantes del grupo de Telegram | 60 días en el panel, se borran solos (D132); en el chat, hasta que el cliente pida borrarlos |
 | Audios | Que la operadora sepa de qué se trata | Se transcriben en Cloudflare; no se guardan | Dueño, operadora (el texto) | Como los avisos |
 | Ubicación que comparte el cliente | Punto de la dirección en el mapa | D1 (`puntos`) | Dueño, operadora, repartidor | Mientras exista la dirección |
 | Cuentas del panel (RUT, nombre, huella de la clave) | Entrar al panel | D1 (`usuarios`, `sesiones`) | Administradores | Mientras la cuenta exista |

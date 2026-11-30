@@ -1,5 +1,5 @@
 /**
- * Fotos de los comprobantes en el panel (D123). Hasta ahora la foto o el PDF que manda el cliente solo se reenviaba a
+ * Fotos de los comprobantes en el panel (D132). Hasta ahora la foto o el PDF que manda el cliente solo se reenviaba a
  * Telegram, que no está configurado: en el panel quedaba "míralo en su chat". Ahora el bot la guarda en Workers KV y
  * el panel de administración la muestra.
  *

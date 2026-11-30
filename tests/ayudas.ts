@@ -164,7 +164,7 @@ export function stubMundo(
   return mundo;
 }
 
-/** Un espacio de Workers KV en memoria, con el plazo de cada valor (D123). `fallar` simula KV lleno o caído. */
+/** Un espacio de Workers KV en memoria, con el plazo de cada valor (D132). `fallar` simula KV lleno o caído. */
 export function kvFalso(opciones: { fallar?: boolean } = {}) {
   const valores = new Map<string, { valor: ArrayBuffer; mime: string; ttl: number }>();
   return {

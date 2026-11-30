@@ -198,7 +198,7 @@ export async function atenderTextoConFlujo(
 }
 
 /**
- * Baja una sola vez la foto o el PDF y lo deja donde una persona lo pueda revisar: guardado para el panel (D123) y, si
+ * Baja una sola vez la foto o el PDF y lo deja donde una persona lo pueda revisar: guardado para el panel (D132) y, si
  * Telegram está configurado, en el grupo con el nombre del cliente (D68). Nunca lanza errores.
  */
 async function guardarYReenviar(env: EntornoAtencion, mensaje: MensajeEntrante, ahoraSegundos: number): Promise<{ hasta: number | null; reenviado: boolean }> {
@@ -277,7 +277,7 @@ export async function atenderNoTexto(mensaje: MensajeEntrante, env: EntornoAtenc
     // Aviso de WhatsApp, no del cliente (por ejemplo, que cambió de número): no se le responde; una persona revisa la ficha.
     efectos = { respuesta: null, alerta: aviso('escalamiento', 'WhatsApp avisa un cambio en este contacto (por ejemplo, que cambió de número): revisa su chat y agrega el número nuevo a su ficha.'), textoDelCliente: '' };
   } else if (mensaje.tipo === 'document' || mensaje.tipo === 'image') {
-    // Posible comprobante (los bancos chilenos lo mandan como foto o PDF): queda para verlo en el panel (D123) y, si
+    // Posible comprobante (los bancos chilenos lo mandan como foto o PDF): queda para verlo en el panel (D132) y, si
     // Telegram está configurado, se reenvía al grupo (D68).
     const guardado = await guardarYReenviar(env, mensaje, Math.floor(ahora.getTime() / 1000));
     const queEs = mensaje.tipo === 'image' ? 'una imagen' : 'un archivo';

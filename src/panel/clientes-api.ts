@@ -27,7 +27,7 @@ export interface ContextoClientes {
   ahoraSegundos: number;
   /** Quién usa el panel: queda en el historial al borrar los datos de un cliente (D87). */
   correo?: string;
-  /** Fotos de los comprobantes (D123): al borrar los datos de un cliente se borran también las suyas. */
+  /** Fotos de los comprobantes (D132): al borrar los datos de un cliente se borran también las suyas. */
   comprobantes?: EspacioKV;
 }
 
@@ -128,7 +128,7 @@ export async function manejarClientes(request: Request, url: URL, ctx: ContextoC
     if (cuerpo.confirmar !== true) return error(400, 'Solicitud no válida.');
     const r = await clientes.olvidar(id, ctx.correo ?? 'panel', ahoraSegundos);
     if (!r.ok) return errorDeCliente(r.error);
-    // Sus fotos de comprobantes (D123): si alguna no se pudo borrar, queda en lo que hay que hacer a mano.
+    // Sus fotos de comprobantes (D132): si alguna no se pudo borrar, queda en lo que hay que hacer a mano.
     const { comprobantes, ...valor } = r.valor;
     const fallidas = await borrarComprobantes(ctx.comprobantes, comprobantes);
     const aMano = fallidas > 0 ? [...valor.aMano, `No se pudieron borrar ${fallidas} fotos de comprobantes: se borran solas al cumplir su plazo, o vuelve a intentarlo más tarde.`] : valor.aMano;

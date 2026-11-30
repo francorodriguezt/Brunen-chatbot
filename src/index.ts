@@ -8,7 +8,7 @@
  *     envía desde la app: mientras ella atiende a un cliente, el bot no le responde (relevo.ts).
  *   - Tarea programada (cada 5 minutos) -> el vigía: mensajes que quedaron sin atender y la revisión diaria (vigia.ts).
  *
- * Procesamiento de cada mensaje (solo de los números de `NUMEROS_PERMITIDOS`, o de todos con `TODOS`, D121):
+ * Procesamiento de cada mensaje (solo de los números de `NUMEROS_PERMITIDOS`, o de todos con `TODOS`, D130):
  *   - Con `FLUJO_PEDIDO = "SI"` y D1: el flujo de pedido completo (atencion.ts): ficha del cliente, precio, entrega,
  *     respuesta única, pedido y aviso guardados en D1 para el panel.
  *   - Sin eso: modo prueba. Responde lo que entendió el intérprete, sin tomar pedidos.
@@ -61,7 +61,7 @@ export interface Env extends EntornoAtencion {
   WHATSAPP_APP_SECRET: string;
   /**
    * A quién atiende el bot. Teléfonos separados por coma (formato 569XXXXXXXX) mientras dura la prueba, o la palabra
-   * TODOS (sola) para abrirlo a todos los clientes. Vacío = no responde a nadie: abrirlo nunca es un olvido (D121).
+   * TODOS (sola) para abrirlo a todos los clientes. Vacío = no responde a nadie: abrirlo nunca es un olvido (D130).
    */
   NUMEROS_PERMITIDOS?: string;
   /** "NO" apaga el bot (regla 11). */
@@ -84,7 +84,7 @@ export interface EventoProgramado {
   cron: string;
 }
 
-/** Palabra que abre el bot a todos los números (D121). Tiene que ir sola en `NUMEROS_PERMITIDOS`. */
+/** Palabra que abre el bot a todos los números (D130). Tiene que ir sola en `NUMEROS_PERMITIDOS`. */
 export const ABRIR_A_TODOS = 'TODOS';
 
 /** A quién atiende el bot: a todos, o solo a una lista (que puede estar vacía: a nadie). */
@@ -138,7 +138,7 @@ async function motivoParaIgnorar(mensaje: MensajeEntrante, env: Env): Promise<Re
     return { resultado: 'ignorado_modo_prueba' };
   }
   // Abierto a todos, el modo prueba (contestar lo que entendió el intérprete) no se le muestra a un cliente: sin el
-  // flujo de pedido encendido el bot calla (D121). Con una lista de números de prueba sigue igual que antes.
+  // flujo de pedido encendido el bot calla (D130). Con una lista de números de prueba sigue igual que antes.
   if (numerosPermitidos(env).todos && !flujoActivo(env)) {
     console.log(`Abierto a todos sin FLUJO_PEDIDO: ${enmascararTelefono(mensaje.de)} no recibe respuesta`);
     return { resultado: 'ignorado_modo_prueba' };
