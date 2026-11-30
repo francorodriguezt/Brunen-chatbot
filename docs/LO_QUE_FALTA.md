@@ -174,7 +174,7 @@ Y además, del diseño de la plataforma ([DISENO_PLATAFORMA.md](DISENO_PLATAFORM
 112. Bajarte a Administrator en la cuenta de Cloudflare cuando todo funcione (hoy eres Super Administrador). — Franco.
 113. Pasar a nombre de Brunen lo que todavía esté a tu nombre: Google Cloud y la planilla, y la app de Meta. La cuenta de Cloudflare ya es de Brunen SpA. — Franco y Felipe.
 114. Definir quiénes están en el grupo de Telegram que recibe comprobantes y cuánto se guardan. — Felipe y la operadora.
-115. Registro de tratamientos y plazos de conservación (con el aviso de privacidad, punto 4). — Felipe, con un borrador de Claude.
+115. Registro de tratamientos y plazos de conservación (con el aviso de privacidad, punto 4). — Borrador listo: [REGISTRO_TRATAMIENTOS.md](REGISTRO_TRATAMIENTOS.md) (D134); lo aprueba Felipe.
 116. Si la operadora no acepta figurar en el repositorio, sacar su nombre de los documentos (punto 31). — Claude.
 117. Planilla real: confirmar si la que usa el bot es la definitiva o la de desarrollo. Si es la de desarrollo: copiarla, correr `npm run preparar-planilla` y cambiar `GOOGLE_SHEET_ID`. — Franco + Claude, Aquí.
 
