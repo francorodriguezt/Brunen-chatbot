@@ -1056,4 +1056,5 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - Si una tanda falla, las otras copias siguen y esa se reintenta desde el mismo punto. La revisión de las 7:30 **avisa si una copia lleva más de un día sin completarse**, aunque se haya cortado sin dejar error.
 - Antes de la primera tanda la hoja se crea o **se agranda a 20.000 filas**, así que la `RESPALDO_CLIENTES` que ya existe con 1.000 filas se arregla sola (el pendiente de D118). Usa `updateSheetProperties` de la [API de Google Sheets](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/request) (revisada el 2026-11-30); **no se ha probado contra la planilla real**.
 - Sin migración: se usan las mismas columnas de la tabla `respaldos`.
+- **Publicado el 2026-11-30** junto con D116, D118 y D119 (bot `695a904c`).
 - **Falta comprobarlo publicado:** la primera noche, que las tres hojas queden completas; y en la analítica, la CPU entre las 3:00 y las 4:00. Cada vuelta con el Worker recién arrancado suma firmar la clave de Google (D119), que esta medición no incluye.

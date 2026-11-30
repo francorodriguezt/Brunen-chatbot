@@ -1,12 +1,12 @@
 # Próxima sesión (escrito el 2026-11-30)
 
-Estado: **publicado hasta D115 y D117** (bot `634ff28a`, administración `44628b24`, pública `c2ecdb73`). En `main`, **sin publicar**: D116 (conexión del número y aviso de privacidad, con sus páginas apagadas), D118 (el respaldo copia cobros, rendiciones y condiciones de clientes), D119 (menos CPU en la tarea programada) y D120 (las copias nocturnas van por tandas). 1.851 pruebas en verde. Sin migraciones pendientes. La base real está vacía. El detalle sigue en [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md) y [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
+Estado: **publicado todo hasta D120** el 2026-11-30 a las 17:43 (bot `695a904c`, administración `7f5451fd`, pública `b4736546`; `npm run comprobar` 9 de 9; `/privacidad` y `/conectar` apagadas). Punto de restauración previo: `0000168f-00000000-00005133-accfb0a2b72776e463ee58ad8d2920e0`; versiones anteriores, para volver atrás con `wrangler rollback`: bot `634ff28a`, administración `44628b24`, pública `c2ecdb73`. 1.851 pruebas en verde. Sin migraciones pendientes. La base real está vacía. El detalle sigue en [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md) y [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
 
 ## 1. Primero
 
-1. [ ] **Decidir si se publica lo de `main`** (quedó preguntado). Pasos: punto de restauración, `npm run deploy:panel-admin`, `npm run deploy:panel`, `npm run deploy` y `npm run comprobar`.
-2. [ ] Unas horas después de publicar: mirar en la analítica que la CPU del bot baje (hoy 8 ms de mediana y 14 en el 10 % peor; el límite gratis es 10; antes de D98 eran unos 4,5 y 8).
-3. [ ] Al día siguiente de publicar: ver en la planilla que aparecieron `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES` y que **Equipo > Respaldo** muestra las tres copias de la noche (empiezan a las 3:00). En la analítica, mirar la CPU entre las 3:00 y las 4:00.
+1. [x] Publicar D116, D118, D119 y D120.
+2. [ ] Mirar en la analítica que la CPU del bot haya bajado (antes de publicar: 8 ms de mediana y 14 en el 10 % peor; el límite gratis es 10; antes de D98 eran unos 4,5 y 8).
+3. [ ] Desde el 2026-12-01: ver en la planilla que aparecieron `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES` y que **Equipo > Respaldo** muestra las tres copias de la noche (empiezan a las 3:00). En la analítica, mirar la CPU entre las 3:00 y las 4:00.
 4. [ ] Si no se ha hecho, pegar en el Proyecto el mensaje del final de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
 5. [ ] Agregar la fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION real (la escribe una persona).
 6. [ ] Avisos al teléfono: claves, secretos y prueba en el iPhone (con permiso).

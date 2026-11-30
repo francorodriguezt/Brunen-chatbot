@@ -2,7 +2,7 @@
 
 Foto al 2026-11-30. Reúne `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md` y `PROXIMA_SESION.md`, sin lo ya resuelto. Entre paréntesis, el número de `LO_QUE_FALTA.md` cuando existe.
 
-**Estado:** publicado hasta D115 y D117 (migraciones 0001 a 0022). D116, D118, D119 y D120 en `main`, sin publicar. 1.851 pruebas en verde. La base real está vacía. El bot contesta solo a números de prueba.
+**Estado:** publicado todo hasta D120 (migraciones 0001 a 0022) el 2026-11-30. 1.851 pruebas en verde. La base real está vacía. El bot contesta solo a números de prueba.
 
 ## 0. Lo último que hizo el Proyecto
 
@@ -21,7 +21,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 ### 1.1 Ahora
 - [x] Revisar el PR 9, resolver el choque, correr las pruebas y unirlo (hecho el 2026-11-29).
 - [x] Respaldo con cobros, rendiciones y condiciones de clientes (D118).
-- [ ] Publicar D116, D118, D119 y D120 (con tu permiso).
+- [x] Publicar D116, D118, D119 y D120 (2026-11-30; `npm run comprobar` 9 de 9).
 - [x] Bajar el uso de CPU de la tarea programada del bot (D119).
 - [x] Copiar fichas, cobros y rendiciones por tandas y avisar si una copia no se completa (D120).
 - [ ] Comprobar en la planilla real que se crean `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES` y que las tres copias de la noche quedan completas.

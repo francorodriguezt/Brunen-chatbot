@@ -8,12 +8,11 @@ Al 2026-11-30. La lista completa, con lo que te toca a ti, al dueño y a la oper
 
 ## Le toca a este computador (en este orden)
 
-Ya hechos: revisar y unir el PR 9, el respaldo de cobros (D118), poner al día la guía y las listas, bajar la CPU de la tarea de cada 5 minutos (D119) y hacer las copias nocturnas por tandas, con aviso si no se completan (D120).
+Ya hechos: revisar y unir el PR 9, el respaldo de cobros (D118), poner al día la guía y las listas, bajar la CPU de la tarea de cada 5 minutos (D119) hacer las copias nocturnas por tandas, con aviso si no se completan (D120), y publicar todo hasta D120 (2026-11-30).
 
 | # | Qué | Archivos que toma |
 |---|---|---|
-| C5 | Publicar D116, D118, D119 y D120, y correr `npm run comprobar` (con permiso) | — |
-| C11 | Unas horas después: medir la CPU; al día siguiente: ver las hojas de respaldo en la planilla | — |
+| C11 | Medir la CPU en la analítica; desde el 2026-12-01, ver las hojas de respaldo en la planilla | — |
 | C6 | Avisos al teléfono: claves, secretos y prueba en un iPhone (con permiso) | `wrangler.toml`, `wrangler.panel.toml` |
 | C7 | Cuando haya datos o respuestas: acceso de la operadora, planilla definitiva, historial del Excel, privacidad, conexión del número | — |
 
