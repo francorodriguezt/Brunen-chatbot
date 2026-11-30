@@ -53,7 +53,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 ### 2.1 Necesario antes de abrir a clientes
 - [x] Una forma explícita de "abrir a todos" en `NUMEROS_PERMITIDOS` (7): se escribe `TODOS` (D130). La lista vacía sigue siendo nadie.
 - [x] Ver la foto del comprobante en el panel (D132). Para activarlo: crear el espacio de KV, aplicar la migración 0023 y publicar los dos Workers.
-- [ ] Revisar que ningún texto del bot prometa avisos que nadie recibe.
+- [x] Revisar que ningún texto del bot ni del panel prometa avisos que nadie recibe (D131).
 - [ ] Borrador del registro de tratamientos y plazos de conservación (115).
 - [ ] Plan B escrito si el bot o el panel se caen (revisar si `INCIDENTES.md` ya lo cubre).
 - [ ] Copiar a la planilla los pedidos fijos y los días sin reparto, y devolverlos al restaurar.
