@@ -20,15 +20,15 @@ Las preguntas vienen de [PENDIENTES.md](PENDIENTES.md), [PROPUESTA_SIGUIENTES_PA
 
 ## Le preguntas a Felipe (dueño)
 
-10. **Número de WhatsApp:** ¿proveedor autorizado de Meta (y cuánto se puede pagar al mes) o Brunen como su propio Tech Provider (gratis, pero más trámites)? Es el bloqueo más grande para abrir el bot a todos.
+10. **Número de WhatsApp:** ¿proveedor autorizado de Meta (y cuánto se puede pagar al mes) o Brunen como su propio Tech Provider (gratis, pero más trámites)? Es el bloqueo más grande para abrir el bot a todos. **Respondida: Brunen como su propio Tech Provider (D116, 2026-11-27).**
 11. **Costo:** si un mes se pasan de 1.000 mensajes, el peor caso es de unos USD 6 al mes. ¿Está bien?
 12. ~~**¿Todo minimarket paga precio mayorista?**~~ Sí (Franco, 2026-11-27): todo minimarket paga mayorista, salvo un cliente con un precio propio de $1.311 por bidón, que irá como precio especial en su ficha (D104). Hogar se toma como precio normal. ¿Y "hogar" es el precio normal?
 13. **Carga inicial de 10 L:** ¿$4.000 o $4.500? El bot hoy tiene $4.500.
 14. **Carga inicial de 12 L y 10 L desde 3 envases:** ¿cuánto cuesta cada uno?
 15. **Precios especiales** ($3.500 y $3.000 por el de 20 L): ¿valen también para 12 L y 10 L? ¿A qué precio?
 16. **Carga inicial mayorista** ($3.250 en 20 L y $2.000 en 12 L y 10 L): ¿es por envase?
-17. **Entrega el mismo día:** ¿sigue valiendo para los pedidos hechos hasta las 9:00? El bot hoy la ofrece.
-18. **¿El bot puede dar los datos de transferencia** a quien pregunta cómo pagar? Hoy siempre responde una persona.
+17. **Entrega el mismo día:** ¿sigue valiendo para los pedidos hechos hasta las 9:00? El bot hoy la ofrece. **Respondida: sigue vigente (Franco, 2026-11-27). Falta resolver que la web dice "de 24 a 48 hrs".**
+18. **¿El bot puede dar los datos de transferencia** a quien pregunta cómo pagar? Hoy siempre responde una persona. **Respondida: sí, desde `DATOS_TRANSFERENCIA` (D109). Falta escribir esa fila en la hoja.**
 19. **¿Hay un mínimo de pedido?** El bot podría responderlo solo. **Respondida: no hay (D109).**
 20. **Aviso de privacidad** ([AVISO_PRIVACIDAD.md](AVISO_PRIVACIDAD.md)): ¿lo aprueba? ¿Cuánto tiempo se guardan los pedidos y las fichas de clientes?
 21. **Hora de llegada al cliente:** hoy se le da una ventana de al menos 20 minutos ("entre las 12:05 y las 12:25"). ¿Le parece bien?
@@ -46,7 +46,7 @@ Las preguntas vienen de [PENDIENTES.md](PENDIENTES.md), [PROPUESTA_SIGUIENTES_PA
 ## Le preguntas a la operadora
 
 32. **¿Acepta recibir los avisos urgentes por Telegram?** Son reclamos y fallas del sistema.
-33. **¿Acepta que su nombre y su horario figuren en el repositorio público?** Si no, los saco.
+33. **¿Acepta que su nombre y su horario figuren en el repositorio público?** Si no, los saco. **Resuelta (Franco, 2026-11-27): su nombre no figura.**
 34. **Empresas con plan mensual:** ¿cuáles son, qué reciben y cada cuánto? Con eso cargo sus pedidos fijos.
 35. **¿Qué significan "plan", "abono" y "debe"** en la forma de pago del Excel? ¿Y qué controlan las hojas CONTROL EFECTIVO, CONTROL BIDONES, CUOTAS y DETALLE HOTEL?
 36. **Un vacío que falta** después de justificarlo: ¿se retira al día siguiente, queda como deuda del cliente o se cobra? **Respondida (deuda, D108).** Queda una duda: en la *primera* entrega de un cliente (carga inicial) no se anota deuda, porque no tiene vacíos que devolver; ¿está bien así, aunque un cliente antiguo con historial sin cargar quede sin deuda en esa primera entrega?

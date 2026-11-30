@@ -19,7 +19,7 @@ Mientras quedan entregas, Hoy también dice dónde está el repartidor ("en vivo
 
 ## Clientes
 - Cada cliente reúne sus teléfonos, sus direcciones y sus pedidos. Las fichas se crean solas con los pedidos que llegan (por teléfono).
-- **Buscar**: por nombre, parte del teléfono, dirección o comuna.
+- **Buscar**: por nombre, parte del teléfono, dirección o comuna. La lista muestra las fichas que pidieron hace menos y dice cuántas hay en total ("50 de N"); para las demás, usa el buscador.
 - **Ver ficha**: cambiar el nombre, el tipo de cliente, el precio especial por bidón de 20 L, los vacíos que debe, si está bloqueado y las notas (D104). **El bot cotiza con esto:** minimarket paga mayorista y, si tiene precio especial, ese precio; bloqueado, no anota sus pedidos y lo atiende una persona. Si la hoja CLIENTES dice otra cosa, manda la ficha y el pedido queda para revisión; agregar otro teléfono; ver todas sus direcciones (la primera es la vigente) y sus últimos pedidos.
 - **Unir con otro cliente**: si alguien aparece dos veces, escribe un teléfono de la otra ficha y todo pasa a esta. No se puede deshacer.
 - **Borrar sus datos**: solo si el cliente lo pide (su derecho por la ley de datos personales). Se borra todo lo que lo identifica; sus pedidos quedan sin nombre, teléfono ni dirección, para la contabilidad. No se puede si tiene un pedido sin entregar. Al terminar, el panel dice lo que falta hacer a mano en la planilla y en Telegram. No se puede deshacer.
@@ -29,7 +29,7 @@ Mientras quedan entregas, Hoy también dice dónde está el repartidor ("en vivo
 En **Reparto > Días sin reparto** se marca un día que no se reparte (un feriado que no está en la planilla, un cierre, una falla del furgón) con un motivo corto: el cliente lo lee. Desde ese momento el bot no ofrece ese día y le explica al cliente por qué ("El jueves 19 de noviembre no hay reparto (mantención del furgón); la entrega más cercana es el viernes 20"). Si ese día ya tenía pedidos, el panel avisa cuántos y te lleva a verlos: hay que cambiarlos de día a mano. "Quitar" lo devuelve a la normalidad.
 
 ## Respaldo
-En **Equipo > Respaldo** se ve cuándo se copiaron por última vez los pedidos y las fichas a la planilla de Google, y se pueden descargar todos los pedidos en Excel. Guarda ese archivo en un lugar seguro: tiene datos de clientes. Cómo restaurar: [RESPALDO.md](RESPALDO.md).
+En **Equipo > Respaldo** se ve cuándo se copiaron por última vez a la planilla de Google los pedidos, las fichas, los pagos y las rendiciones (D118), y se pueden descargar todos los pedidos en Excel. Guarda ese archivo en un lugar seguro: tiene datos de clientes. Cómo restaurar: [RESPALDO.md](RESPALDO.md).
 
 ## Equipo
 - Lista de quienes pueden entrar, con cuántos dispositivos tienen la sesión abierta.
@@ -86,7 +86,7 @@ Una pestaña con tres cosas, de arriba abajo (D107):
 - En cada pedido, el botón **Pagos** muestra lo que se ha pagado y deja anotar otro (un abono, una transferencia). Un pedido puede quedar *Pendiente*, *Abonado* (pagó una parte), *Por verificar* (pagó todo y falta ver el dinero) o *Pagado*.
 
 ## Avisos
-Lo que el bot no resuelve solo y deja para una persona: reclamos, facturas, comprobantes de pago, audios, mensajes que no entendió y fallas del sistema. Atiende el caso por WhatsApp y toca "Marcar resuelto". Los de borde rojo son urgentes y llegan también por Telegram y, si lo activaste, como notificación en tu teléfono (D115): en **Equipo ▸ Avisos en este teléfono** toca "Activar en este dispositivo" y luego "Mandar una prueba". En iPhone, primero agrega el panel a la pantalla de inicio y ábrelo desde ese ícono. La notificación solo dice el tipo de aviso; el detalle lo ves aquí.
+Lo que el bot no resuelve solo y deja para una persona: reclamos, facturas, comprobantes de pago, audios, mensajes que no entendió y fallas del sistema. Atiende el caso por WhatsApp y toca "Marcar resuelto". Si te equivocaste, toca "Deshacer" en el momento, o "Reabrir" en el aviso ya resuelto (D117). Los de borde rojo son urgentes y llegan también por Telegram y, si lo activaste, como notificación en tu teléfono (D115): en **Equipo ▸ Avisos en este teléfono** toca "Activar en este dispositivo" y luego "Mandar una prueba". En iPhone, primero agrega el panel a la pantalla de inicio y ábrelo desde ese ícono. La notificación solo dice el tipo de aviso; el detalle lo ves aquí.
 
 ## Si algo falla
 | Qué ves | Qué significa | Qué hacer |
@@ -94,6 +94,7 @@ Lo que el bot no resuelve solo y deja para una persona: reclamos, facturas, comp
 | "Se cerró tu sesión" | Pasaron 24 horas | "Volver a entrar" y pedir un código nuevo |
 | "Sin conexión con el panel" | Se cayó el internet de tu equipo | Revisa tu conexión. El bot sigue anotando pedidos: aparecen cuando vuelvas |
 | Aviso "El bot no terminó de atender un mensaje" | El bot se interrumpió antes de responder | Abre el chat de ese cliente y respóndele |
+| Aviso "WhatsApp desconectó el número de la API" | El bot no recibe ni responde mensajes (D116) | Atiende a mano desde la app y avisa a Franco de inmediato: hay que volver a conectar el número |
 | Aviso "El token de WhatsApp venció" | El bot no puede responderle a nadie | Avisa a Franco de inmediato y atiende a mano mientras tanto |
 | Aviso "No llega la ubicación del repartidor hace … minutos" | Con la ruta iniciada, su teléfono dejó de mandar la ubicación (sin señal, app cerrada o teléfono apagado) | Llámalo. El tiempo se cambia en CONFIGURACION con `ALERTA_SIN_SENAL_MINUTOS` (por defecto 20; `NO` la apaga) |
 | Aviso "nadie tocó Iniciar ruta" | Son más de las 10:30, hay entregas para hoy y la ruta no empezó en la app | Pregúntale al repartidor si ya salió. La hora se cambia con `ALERTA_RUTA_NO_INICIADA` (por defecto 10:30; `NO` la apaga) |
