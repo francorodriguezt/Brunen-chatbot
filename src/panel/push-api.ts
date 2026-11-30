@@ -2,7 +2,8 @@
  * Rutas de las notificaciones del teléfono (D115). Solo para administradores: `index.ts` las atiende después de comprobar
  * la sesión. `url` ya viene sin el prefijo `/admin`.
  *
- *  GET  /api/push            { disponible, clavePublica, dispositivos }   si el servidor puede avisar y cuántos teléfonos tiene este correo
+ *  GET  /api/push            { disponible, clavePublica, dispositivos, equipoConAvisos }   si el servidor puede avisar, cuántos
+ *                            teléfonos tiene este correo y cuántos de todo el equipo reciben los urgentes (D131)
  *  POST /api/push/suscribir  { endpoint, keys: { p256dh, auth } }          activa los avisos en este dispositivo
  *  POST /api/push/baja       { endpoint }                                  los desactiva
  *  POST /api/push/prueba     {}                                            manda un aviso de prueba a los teléfonos de este correo
@@ -26,7 +27,10 @@ export async function manejarPush(request: Request, url: URL, ctx: ContextoPush)
   const repositorio = new RepositorioPush(ctx.db);
 
   if (ruta === '/api/push' && request.method === 'GET') {
-    return json({ disponible: config !== null, clavePublica: config?.clavePublica ?? null, dispositivos: (await repositorio.todas(ctx.correo)).length });
+    // equipoConAvisos: cuántos teléfonos (de cualquier cuenta) reciben hoy los urgentes. Sin las claves del servidor es 0
+    // aunque haya suscripciones guardadas: nadie recibe nada. Solo un número, sin correos ni direcciones (D131).
+    const equipoConAvisos = config ? (await repositorio.todas()).length : 0;
+    return json({ disponible: config !== null, clavePublica: config?.clavePublica ?? null, dispositivos: (await repositorio.todas(ctx.correo)).length, equipoConAvisos });
   }
   if (request.method !== 'POST') return null;
   const rechazo = esperadoComoEscritura(request, url);

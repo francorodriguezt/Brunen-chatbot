@@ -1557,8 +1557,24 @@ function pintarAvisos(avisos) {
   else lista.replaceChildren(...avisos.map(tarjetaDeAviso));
 }
 
+/**
+ * Si ningún teléfono del equipo recibe los avisos urgentes, la pestaña Avisos lo dice (D131): sin eso parecería que un
+ * reclamo "ya le llegó a alguien". Se pregunta una vez por carga de la página (y otra al activar o desactivar los avisos),
+ * no en cada sondeo. Si la consulta falla, no se muestra nada: es una ayuda, no un error.
+ */
+let equipoConAvisos = null;
+async function pintarNotaDeUrgentes() {
+  try {
+    if (equipoConAvisos === null) equipoConAvisos = (await api('/api/push')).equipoConAvisos ?? null;
+  } catch {
+    return;
+  }
+  $('nota-urgentes').hidden = equipoConAvisos !== 0;
+}
+
 async function cargarAvisos() {
   const turno = ++estado.turnoDeCarga;
+  void pintarNotaDeUrgentes();
   const { avisos } = await api(`/api/avisos?estado=${estado.estadoDeAvisos}`);
   if (turno !== estado.turnoDeCarga) return;
   const firma = JSON.stringify([estado.estadoDeAvisos, avisos]);
@@ -2738,7 +2754,7 @@ async function activarAvisosDelNavegador() {
 // ---- Avisos en el teléfono (D115) ----
 
 const SOPORTA_PUSH = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-let infoPush = null; // lo que dice el servidor: { disponible, clavePublica, dispositivos }
+let infoPush = null; // lo que dice el servidor: { disponible, clavePublica, dispositivos, equipoConAvisos }
 
 function bytesDeBase64Url(texto) {
   const limpio = texto.replace(/-/g, '+').replace(/_/g, '/');
@@ -2805,6 +2821,7 @@ async function activarPush({ silencioso = false } = {}) {
       (await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytesDeBase64Url(infoPush.clavePublica) }));
     await api('/api/push/suscribir', suscripcion.toJSON());
     infoPush = null;
+    equipoConAvisos = null; // que la pestaña Avisos vuelva a preguntar
     await pintarPush();
   } catch (falla) {
     if (!silencioso) texto.textContent = falla.message || 'No se pudieron activar los avisos en este dispositivo.';
@@ -2823,6 +2840,7 @@ async function desactivarPush() {
     return;
   }
   infoPush = null;
+  equipoConAvisos = null;
   await pintarPush();
 }
 
