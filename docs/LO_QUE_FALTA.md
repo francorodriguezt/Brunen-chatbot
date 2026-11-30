@@ -133,7 +133,7 @@ Hoy el bot solo contesta a los números de prueba. Para abrirlo a todos, en este
 85. Revisar el borde de la pantalla del iPhone (notch) y las tablas que quedan anchas.
 86. Avisos en el iPhone con la app cerrada (instalada en la pantalla de inicio).
 87. Panel de administración instalable en el celular.
-88. Acotar por fecha las listas "Cerrados" y "Todos" cuando haya miles de pedidos.
+88. ~~Acotar por fecha las listas "Cerrados" y "Todos" cuando haya miles de pedidos.~~ Hecho (D135): sin día elegido, los cambiados en los últimos 30 días.
 
 **Calidad y mantenimiento del código**
 

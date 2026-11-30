@@ -65,7 +65,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] Tipos de `Env` con `wrangler types` (93).
 - [ ] Prettier y ESLint (95).
 - [ ] Separar `panel/admin/app.js` (3.053 líneas) en módulos con pruebas de pantalla (89).
-- [ ] La app del repartidor escribe "16 de 20 L y 1 de 12 L y 1 de 10 L" (sobra una "y").
+- [x] La app del repartidor escribe "16 de 20 L y 1 de 12 L y 1 de 10 L" (sobra una "y"): ahora "16 de 20 L, 1 de 12 L y 1 de 10 L" (D135).
 - [ ] Revisar modo oscuro, lector de pantalla y el panel con miles de registros.
 
 ### 2.3 Ruta, reparto y pantallas (no esperan a nadie)
@@ -77,7 +77,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] Estado "En curso" en una parada (83).
 - [ ] Navegación abajo en el teléfono (84), notch y tablas anchas (85).
 - [ ] Panel de administración instalable en el celular (87).
-- [ ] Acotar por fecha "Cerrados" y "Todos" (88).
+- [x] Acotar por fecha "Cerrados" y "Todos" (88): los últimos 30 días si no se elige un día (D135).
 - [ ] Espejo nocturno de pedidos en la planilla (96).
 - [ ] Confirmar el `changes = 0` de D1 (97).
 

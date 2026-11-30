@@ -29,7 +29,7 @@ Estado: **publicado todo hasta D120** el 2026-11-30 a las 17:43 (bot `695a904c`,
 
 ## 4. Detalles vistos y sin arreglar
 
-- La app del repartidor escribe "16 de 20 L y 1 de 12 L y 1 de 10 L" (sobra una "y"); está en la lista del Proyecto.
+- ~~La app del repartidor escribe "16 de 20 L y 1 de 12 L y 1 de 10 L" (sobra una "y")~~: corregido en D135.
 - Los pedidos fijos y los días sin reparto no tienen copia en la planilla (solo base y Time Travel).
 - Sin revisar: modo oscuro, lector de pantalla y el panel con miles de registros.
 
