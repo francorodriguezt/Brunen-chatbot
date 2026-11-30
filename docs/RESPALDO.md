@@ -1,4 +1,4 @@
-# Respaldo de la base (D66, D118, D120)
+# Respaldo de la base (D66, D118, D120, D136)
 
 Los pedidos, los clientes y los cobros viven en la base D1 de Cloudflare. Para no depender solo de ella hay varias copias,
 de la más automática a la más manual.
@@ -8,6 +8,7 @@ de la más automática a la más manual.
 | Google Sheets, hoja `RESPALDO_PEDIDOS` | Cada pedido nuevo o que cambió, con todos sus datos | Cada 30 minutos | La planilla de Brunen |
 | Google Sheets, hoja `RESPALDO_CLIENTES` | Las fichas: nombre, teléfonos, dirección vigente, notas y condiciones (precio especial, vacíos que debe, bloqueo, crédito) | Cada noche, desde las 3:00 | La planilla de Brunen |
 | Google Sheets, hojas `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES` | Cada pago anotado y cada rendición del día | Cada noche, después de las fichas | La planilla de Brunen |
+| Google Sheets, hojas `RESPALDO_PEDIDOS_FIJOS` y `RESPALDO_DIAS_SIN_REPARTO` | Los pedidos fijos (cliente, bidones, cada cuántos días, la próxima entrega) y los días marcados sin reparto con su motivo | Cada noche, al final | La planilla de Brunen |
 | Excel desde el panel | Todos los pedidos, en su estado actual | Cuando alguien lo descarga | El computador de quien lo baja |
 | Time Travel de Cloudflare | La base completa, minuto a minuto | Siempre | Cloudflare, 7 días hacia atrás |
 
@@ -19,11 +20,13 @@ de la más automática a la más manual.
 - No borres filas ni cambies el nombre de la hoja o de las columnas: el respaldo sigue escribiendo ahí.
 - Se escribe "tal cual": un nombre que empieza con "=" queda como texto, no como fórmula.
 
-## Las copias de cada noche (fichas, pagos y rendiciones)
+## Las copias de cada noche (fichas, pagos, rendiciones, pedidos fijos y días sin reparto)
 - Se hacen **por tandas** de 400 registros, una cada 5 minutos entre las 3:00 y las 9:00, para no pasarse de la CPU del
   plan gratis (D120). Con pocos datos terminan en 15 minutos; con 20.000 pagos, antes de las 7:30.
 - Mientras se están haciendo (o si una se cortó), la hoja tiene arriba lo de esta noche y abajo lo de la anterior, y
   puede haber alguna fila repetida. Se puede restaurar igual: las repetidas se ignoran.
+- Los pedidos fijos y los días sin reparto son pocos: cada uno cabe en una sola tanda y sus hojas se crean con 5.000
+  filas, no 20.000. En `RESPALDO_DIAS_SIN_REPARTO` los días que vienen quedan arriba.
 
 ## Si algo falla
 - Si el respaldo de pedidos no se actualiza en un día y hay pedidos esperando, o si una copia nocturna lleva más de un
@@ -46,7 +49,7 @@ escriben encima y sus condiciones hay que ponerlas a mano.
 2. Arma el SQL. Imprime solo totales, sin datos de clientes:
 
    ```bash
-   npm run restaurar-respaldo -- "clientes.csv" "pedidos.csv" "pagos.csv" "rendiciones.csv"
+   npm run restaurar-respaldo -- "clientes.csv" "pedidos.csv" "pagos.csv" "rendiciones.csv" "fijos.csv" "dias.csv"
    ```
 
 3. Revisa los totales. Antes de tocar la base real, anota un punto de restauración:
@@ -55,14 +58,23 @@ escriben encima y sus condiciones hay que ponerlas a mano.
    npx.cmd wrangler d1 time-travel info brunen-chatbot
    ```
 
-4. Aplica los SQL **en este orden** (el comando lo repite al terminar): fichas, pedidos, pagos, rendiciones.
+4. Aplica los SQL **en este orden** (el comando lo repite al terminar): días sin reparto, fichas, pedidos, pagos,
+   rendiciones y pedidos fijos. Los días van primero para que la tarea programada no cree un pedido fijo en un día
+   cerrado si corre a mitad de la restauración; los fijos van después de las fichas y los pedidos porque apuntan a ellos.
 
    ```bash
+   npx.cmd wrangler d1 execute brunen-chatbot --remote --file "ruta/restaurar-dias.sql"
    npx.cmd wrangler d1 execute brunen-chatbot --remote --file "ruta/restaurar-clientes.sql"
    npx.cmd wrangler d1 execute brunen-chatbot --remote --file "ruta/restaurar-pedidos.sql"
    npx.cmd wrangler d1 execute brunen-chatbot --remote --file "ruta/restaurar-pagos.sql"
    npx.cmd wrangler d1 execute brunen-chatbot --remote --file "ruta/restaurar-rendiciones.sql"
+   npx.cmd wrangler d1 execute brunen-chatbot --remote --file "ruta/restaurar-fijos.sql"
    ```
+
+   - Un pedido fijo vuelve con su número: los pedidos que ya había creado llevan ese número en su código, así que no se
+     crea dos veces el mismo. No se escribe si falta su ficha o si ese cliente ya tiene otro fijo en la base.
+   - Un día sin reparto que ya está en la base no se cambia. Un día que alguien borró después de la última copia
+     vuelve: revisa **Reparto ▸ Días sin reparto** después de restaurar.
 
 Lo que en la base está más nuevo que en el respaldo no se toca, y aplicarlo dos veces no duplica nada. Los archivos
 `restaurar-….sql` y los `.csv` tienen datos de clientes: bórralos después y nunca los subas al repositorio.
@@ -72,5 +84,4 @@ Lo que en la base está más nuevo que en el respaldo no se toca, y aplicarlo do
   Access y crea las cuentas.
 - Los avisos y el historial de cambios de cada pedido: sirven para el día a día, no para reconstruir.
 - Los puntos del mapa: se vuelven a aprender con el GPS del repartidor o con un pin.
-- **Los pedidos fijos y los días sin reparto:** hay que volver a anotarlos en el panel.
 - Las direcciones anteriores de cada ficha (la copia lleva la vigente; las demás quedan escritas en sus pedidos).

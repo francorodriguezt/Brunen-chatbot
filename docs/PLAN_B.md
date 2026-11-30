@@ -13,7 +13,8 @@ pero Brunen vendió 100 % a mano por WhatsApp antes de tenerlo y puede volver a 
 - **El Excel de pedidos.** Al final de cada día, descarga los pedidos desde el panel (**Equipo ▸ Respaldo ▸ Descargar en
   Excel**) y guárdalo en el computador. Con esa copia se arma el reparto aunque el panel no abra.
 - **La planilla de Google.** Tiene una copia de los pedidos (cada 30 minutos) y de las fichas, pagos y rendiciones (cada
-  noche): hojas `RESPALDO_PEDIDOS`, `RESPALDO_CLIENTES`, `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES`.
+  noche): hojas `RESPALDO_PEDIDOS`, `RESPALDO_CLIENTES`, `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES`, más los pedidos
+  fijos y los días sin reparto (`RESPALDO_PEDIDOS_FIJOS` y `RESPALDO_DIAS_SIN_REPARTO`).
 
 ## Qué hacer, según lo que se cayó
 
