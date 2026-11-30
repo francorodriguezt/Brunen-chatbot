@@ -262,7 +262,7 @@ describe('mensajes seguidos del mismo cliente', () => {
     expect(mundo.enviados.map((e) => e.para).sort()).toEqual([CLIENTE, '56900000002']);
   });
 
-  it('con NUMEROS_PERMITIDOS = TODOS atiende a un número que no estaba en ninguna lista (D121)', async () => {
+  it('con NUMEROS_PERMITIDOS = TODOS atiende a un número que no estaba en ninguna lista (D130)', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno({ NUMEROS_PERMITIDOS: 'TODOS' });
     await enviarAviso(env, texto('hola', '56900000009'));

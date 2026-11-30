@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estaPermitido, numerosPermitidos } from '../src/index';
 
-// D121: abrir el bot a todos tiene que ser explícito. Teléfonos ficticios.
+// D130: abrir el bot a todos tiene que ser explícito. Teléfonos ficticios.
 const UNO = '56900000001';
 const OTRO = '56900000002';
 
