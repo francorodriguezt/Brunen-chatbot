@@ -26,7 +26,7 @@ Hoy el bot solo contesta a los números de prueba. Para abrirlo a todos, en este
 4. **Aviso de privacidad** aprobado ([AVISO_PRIVACIDAD.md](AVISO_PRIVACIDAD.md)) y **cuánto tiempo se guardan** pedidos y fichas. La ley rige desde el 15-oct-2027, pero conviene tenerlo antes de abrir. — Felipe (P20).
 5. **Monitoreo de `/salud`** con una cuenta gratis de UptimeRobot que avise al correo. — Franco.
 6. **Borrar los pedidos de prueba** de la base real, para que no se mezclen con los de verdad. — Claude con permiso, Aquí.
-7. **Una forma explícita de "abrir a todos"** en `NUMEROS_PERMITIDOS` (hoy la lista vacía significa "a nadie"). — Claude, Proyecto o Aquí; publicarlo, Aquí.
+7. **Una forma explícita de "abrir a todos"** en `NUMEROS_PERMITIDOS`: hecho, se escribe `TODOS` (D121); la lista vacía sigue siendo "a nadie". — Publicarlo, Aquí; abrirlo, Franco cuando lo demás esté listo.
 8. **Aprobar los textos nuevos del bot** (cotización, horario y pago dentro de un pedido, D95). — Felipe (P45). Franco respondió: guiarse por los chats reales (D110); los textos nuevos están en [CONVERSACIONES.md](CONVERSACIONES.md).
 9. **Confirmar que el costo es aceptable** si un mes se pasan de 1.000 mensajes (peor caso, unos USD 6). — Franco dijo que es aceptable; el contador con aviso a los 800 está hecho (D113). Si se pasan, decide Felipe (P11).
 10. **Contarle a Felipe que cambió el texto aprobado**: la respuesta ahora dice "Entrega en: …" (D55, D57), y desde D110 recuerda dejar los vacíos listos. — Franco (respuesta: guiarse por los chats).

@@ -230,7 +230,7 @@ Ninguna bloquea la salida a prueba; van de más a menos útiles para el piloto.
 - [x] Guía de uso del panel para la operadora, con "qué hacer si falla": `docs/GUIA_PANEL.md` (2026-11-10). Falta revisarla con la operadora.
 - [x] Capturas del panel con datos ficticios en el README (2026-11-10).
 - [x] Buscar pedidos por nombre, teléfono, dirección o número de pedido en el panel (D42, 2026-11-10).
-- [ ] Abrir el bot a todos los números: hoy solo responde a los de `NUMEROS_PERMITIDOS`. Para el piloto se agregan los teléfonos de los clientes invitados; para abrirlo del todo falta una forma explícita de decir "todos". Antes de eso conviene que, sin el flujo de pedido encendido, el bot no responda nada: el modo prueba (contestar lo que entendió el intérprete) ya no se usa.
+- [x] (Hecho, D121) Abrir el bot a todos los números: `NUMEROS_PERMITIDOS = TODOS`. La lista vacía sigue siendo "a nadie", y abierto a todos sin el flujo de pedido encendido el bot no responde. Para el piloto se siguen agregando los teléfonos de los clientes invitados.
 - [ ] Quitar de `telegram.ts` los botones Confirmar y Cambiar, que quedaron sin uso cuando la bandeja pasó al panel (D32).
 - [ ] Bajar el CPU del bot pasando CLIENTES, PRECIOS, CONFIGURACION y FERIADOS de Google Sheets a D1 (D31 y D32: la firma del token de Google y las lecturas de las hojas son lo que más gasta). Llega con las fases P3 y P5.
 - [ ] Espejo de PEDIDOS en la planilla cada noche, como segunda copia y para quien prefiera ver Excel durante la transición.

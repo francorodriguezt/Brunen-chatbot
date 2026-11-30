@@ -8,7 +8,7 @@
  *     envía desde la app: mientras ella atiende a un cliente, el bot no le responde (relevo.ts).
  *   - Tarea programada (cada 5 minutos) -> el vigía: mensajes que quedaron sin atender y la revisión diaria (vigia.ts).
  *
- * Procesamiento de cada mensaje (solo de los números de `NUMEROS_PERMITIDOS` mientras dure la prueba):
+ * Procesamiento de cada mensaje (solo de los números de `NUMEROS_PERMITIDOS`, o de todos con `TODOS`, D121):
  *   - Con `FLUJO_PEDIDO = "SI"` y D1: el flujo de pedido completo (atencion.ts): ficha del cliente, precio, entrega,
  *     respuesta única, pedido y aviso guardados en D1 para el panel.
  *   - Sin eso: modo prueba. Responde lo que entendió el intérprete, sin tomar pedidos.
@@ -59,7 +59,10 @@ export type { ResultadoMensaje } from './atencion';
 export interface Env extends EntornoAtencion {
   WHATSAPP_VERIFY_TOKEN: string;
   WHATSAPP_APP_SECRET: string;
-  /** Teléfonos de prueba separados por coma (formato 569XXXXXXXX). Vacío = no responde a nadie. */
+  /**
+   * A quién atiende el bot. Teléfonos separados por coma (formato 569XXXXXXXX) mientras dura la prueba, o la palabra
+   * TODOS (sola) para abrirlo a todos los clientes. Vacío = no responde a nadie: abrirlo nunca es un olvido (D121).
+   */
   NUMEROS_PERMITIDOS?: string;
   /** "NO" apaga el bot (regla 11). */
   BOT_ACTIVO?: string;
@@ -81,13 +84,33 @@ export interface EventoProgramado {
   cron: string;
 }
 
-export function numerosPermitidos(env: Env): Set<string> {
-  return new Set(
-    (env.NUMEROS_PERMITIDOS ?? '')
-      .split(',')
-      .map((n) => n.trim().replace(/^\+/, ''))
-      .filter(Boolean),
-  );
+/** Palabra que abre el bot a todos los números (D121). Tiene que ir sola en `NUMEROS_PERMITIDOS`. */
+export const ABRIR_A_TODOS = 'TODOS';
+
+/** A quién atiende el bot: a todos, o solo a una lista (que puede estar vacía: a nadie). */
+export type Permitidos = { todos: true } | { todos: false; numeros: Set<string> };
+
+/**
+ * Lee `NUMEROS_PERMITIDOS`. Solo la palabra TODOS, sola y sin importar mayúsculas, abre el bot a todos; una lista
+ * vacía sigue siendo "a nadie". Si TODOS viene mezclada con números (un error al escribirla), no abre: atiende solo a
+ * los números escritos, porque ante la duda es mejor no contestarle a un desconocido. `npm run verificar-config` lo avisa.
+ */
+export function numerosPermitidos(env: Pick<Env, 'NUMEROS_PERMITIDOS'>): Permitidos {
+  const partes = (env.NUMEROS_PERMITIDOS ?? '')
+    .split(',')
+    .map((n) => n.trim())
+    .filter(Boolean);
+  if (partes.length === 1 && partes[0]?.toUpperCase() === ABRIR_A_TODOS) return { todos: true };
+  return {
+    todos: false,
+    numeros: new Set(partes.filter((n) => n.toUpperCase() !== ABRIR_A_TODOS).map((n) => n.replace(/^\+/, ''))),
+  };
+}
+
+/** true si el bot debe atender a este teléfono según `NUMEROS_PERMITIDOS`. */
+export function estaPermitido(env: Pick<Env, 'NUMEROS_PERMITIDOS'>, telefono: string): boolean {
+  const permitidos = numerosPermitidos(env);
+  return permitidos.todos || permitidos.numeros.has(telefono);
 }
 
 /** La fecha es una ayuda: si no se puede calcular (por ejemplo, Google caído), el pedido se atiende igual sin ella. */
@@ -110,8 +133,14 @@ async function motivoParaIgnorar(mensaje: MensajeEntrante, env: Env): Promise<Re
     return { resultado: 'ignorado_bot_apagado' };
   };
   if ((env.BOT_ACTIVO ?? 'SI').toUpperCase() === 'NO') return botApagado();
-  if (!numerosPermitidos(env).has(mensaje.de)) {
+  if (!estaPermitido(env, mensaje.de)) {
     console.log(`Modo prueba: ${enmascararTelefono(mensaje.de)} no está en NUMEROS_PERMITIDOS`);
+    return { resultado: 'ignorado_modo_prueba' };
+  }
+  // Abierto a todos, el modo prueba (contestar lo que entendió el intérprete) no se le muestra a un cliente: sin el
+  // flujo de pedido encendido el bot calla (D121). Con una lista de números de prueba sigue igual que antes.
+  if (numerosPermitidos(env).todos && !flujoActivo(env)) {
+    console.log(`Abierto a todos sin FLUJO_PEDIDO: ${enmascararTelefono(mensaje.de)} no recibe respuesta`);
     return { resultado: 'ignorado_modo_prueba' };
   }
   // También se apaga con NO en la hoja CONFIGURACION; se lee después de filtrar para no gastar Google en números ajenos.
@@ -126,7 +155,7 @@ async function motivoParaIgnorar(mensaje: MensajeEntrante, env: Env): Promise<Re
  */
 async function atiendeUnaPersona(mensaje: MensajeEntrante, env: Env): Promise<boolean> {
   if (!env.DB || pausaPorPersona(env) === 0) return false;
-  if ((env.BOT_ACTIVO ?? 'SI').toUpperCase() === 'NO' || !numerosPermitidos(env).has(mensaje.de)) return false;
+  if ((env.BOT_ACTIVO ?? 'SI').toUpperCase() === 'NO' || !estaPermitido(env, mensaje.de)) return false;
   try {
     const ahoraSegundos = Math.floor(Date.now() / 1000);
     if (!(await conversacionTomada(env.DB, mensaje.de, ahoraSegundos))) return false;

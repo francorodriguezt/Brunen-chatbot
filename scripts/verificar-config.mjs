@@ -46,7 +46,15 @@ if (errores.length === 0) {
     errores.push('WHATSAPP_PHONE_NUMBER_ID debe ser solo números (es el ID, no el teléfono con +).');
   }
 
-  for (const numero of (vars.NUMEROS_PERMITIDOS ?? '').split(',').map((n) => n.trim()).filter(Boolean)) {
+  // TODOS (sola) abre el bot a todos los números (D121); mezclada con números no abre nada y es un error.
+  const permitidos = (vars.NUMEROS_PERMITIDOS ?? '').split(',').map((n) => n.trim()).filter(Boolean);
+  const conTodos = permitidos.filter((n) => n.toUpperCase() === 'TODOS');
+  if (conTodos.length > 0 && permitidos.length > 1) {
+    errores.push('NUMEROS_PERMITIDOS: TODOS va sola. Mezclada con números el bot solo atiende a esos números.');
+  } else if (conTodos.length === 1) {
+    avisos.push('NUMEROS_PERMITIDOS = TODOS: el bot les contesta a todos los números.');
+  }
+  for (const numero of permitidos.filter((n) => n.toUpperCase() !== 'TODOS')) {
     if (numero.startsWith('+')) {
       avisos.push('NUMEROS_PERMITIDOS: el "+" no hace falta (se ignora), basta con 569XXXXXXXX.');
     } else if (!/^\d{8,15}$/.test(numero)) {

@@ -13,5 +13,6 @@ WHATSAPP_TOKEN=
 # Meta > WhatsApp > API Setup > Phone number ID (del número de prueba)
 WHATSAPP_PHONE_NUMBER_ID=
 
-# Tus números verificados de prueba, separados por coma, formato 569XXXXXXXX
+# Tus números verificados de prueba, separados por coma, formato 569XXXXXXXX.
+# Vacío = el bot no le contesta a nadie. Para abrirlo a todos se escribe TODOS, sola (D121).
 NUMEROS_PERMITIDOS=

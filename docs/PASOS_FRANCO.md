@@ -32,7 +32,7 @@ Los que dicen "Claude" los hago yo cuando me des permiso; los demás son tuyos (
 Lo que pide permiso cada vez: aplicar migraciones, publicar (`deploy`), cargar secretos y tocar la planilla real. Los secretos los escribe Franco en su terminal: nunca se pegan en el chat.
 
 ## Antes de abrir el bot a todos los clientes
-El bot hoy solo le contesta a los números de prueba (`NUMEROS_PERMITIDOS`). Para abrirlo a todos falta:
+El bot hoy solo le contesta a los números de prueba (`NUMEROS_PERMITIDOS`). Abrirlo es cargar ese secreto con la palabra `TODOS` (D121: `npx wrangler secret put NUMEROS_PERMITIDOS`); vacío no le contesta a nadie. Antes de abrirlo falta:
 
 | Qué | Por qué | Quién |
 |---|---|---|
