@@ -402,9 +402,9 @@ export class RepositorioD1 {
         )) > 0
       );
     } catch (falla) {
-      // Sin la migración 0023 el aviso se guarda igual, sin el botón de la foto (D132): el aviso nunca se pierde por ella.
+      // Sin la migración 0024 el aviso se guarda igual, sin el botón de la foto (D132): el aviso nunca se pierde por ella.
       if (!esFaltaDeColumna(falla)) throw falla;
-      console.warn('Falta la migración 0023: el aviso se guarda sin la foto del comprobante.');
+      console.warn('Falta la migración 0024: el aviso se guarda sin la foto del comprobante.');
       return (await this.cambios(sinFoto, ...valores)) > 0;
     }
   }
@@ -860,7 +860,7 @@ export class RepositorioD1 {
     try {
       return (await consulta(', comprobante_hasta')).map(aAviso);
     } catch (falla) {
-      // Sin la migración 0023 la bandeja se ve igual, sin los botones de las fotos (D132).
+      // Sin la migración 0024 la bandeja se ve igual, sin los botones de las fotos (D132).
       if (!esFaltaDeColumna(falla)) throw falla;
       return (await consulta('')).map(aAviso);
     }

@@ -1,4 +1,4 @@
-# Dependabot (D124): propone, con un pull request, subir las dependencias de npm y las acciones de GitHub. Nada se une
+# Dependabot (D133): propone, con un pull request, subir las dependencias de npm y las acciones de GitHub. Nada se une
 # solo: cada pull request corre las pruebas y lo revisa una persona. Una vez por semana y agrupado, para no llenar la
 # bandeja; las alertas de seguridad llegan aparte, apenas se publican.
 version: 2

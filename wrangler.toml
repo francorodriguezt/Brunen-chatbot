@@ -56,7 +56,7 @@ database_id = "9d7c66b0-679b-47d3-8d38-a0223b3eab63"
 migrations_dir = "migrations"
 
 # Fotos de los comprobantes en el panel (D132). Para activarlo (una vez): `npx wrangler kv namespace create COMPROBANTES`,
-# aplicar la migración 0023 y descomentar este bloque con el id que entrega (el mismo id en [[env.admin.kv_namespaces]]
+# aplicar la migración 0024 y descomentar este bloque con el id que entrega (el mismo id en [[env.admin.kv_namespaces]]
 # de wrangler.panel.toml). Sin él, todo sigue como antes. Gratis: 1 GB y 1.000 escrituras al día, sin tarjeta.
 # [[kv_namespaces]]
 # binding = "COMPROBANTES"

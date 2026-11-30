@@ -52,7 +52,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 
 ### 2.1 Necesario antes de abrir a clientes
 - [x] Una forma explícita de "abrir a todos" en `NUMEROS_PERMITIDOS` (7): se escribe `TODOS` (D130). La lista vacía sigue siendo nadie.
-- [x] Ver la foto del comprobante en el panel (D132). Para activarlo: crear el espacio de KV, aplicar la migración 0023 y publicar los dos Workers.
+- [x] Ver la foto del comprobante en el panel (D132). Para activarlo: crear el espacio de KV, aplicar la migración 0024 y publicar los dos Workers.
 - [x] Revisar que ningún texto del bot ni del panel prometa avisos que nadie recibe (D131).
 - [ ] Borrador del registro de tratamientos y plazos de conservación (115).
 - [ ] Plan B escrito si el bot o el panel se caen (revisar si `INCIDENTES.md` ya lo cubre).
@@ -60,8 +60,8 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 
 ### 2.2 Calidad del código
 - [x] Quitar de `telegram.ts` los botones Confirmar y Cambiar (91, D133).
-- [ ] Sumar `npm audit`, CodeQL y Dependabot a GitHub (94).
-- [ ] Subir wrangler y la `compatibility_date` (92).
+- [x] Sumar `npm audit`, CodeQL y Dependabot a GitHub (94, D133).
+- [ ] Subir la `compatibility_date` (92); wrangler ya está al día (D133).
 - [ ] Tipos de `Env` con `wrangler types` (93).
 - [ ] Prettier y ESLint (95).
 - [ ] Separar `panel/admin/app.js` (3.053 líneas) en módulos con pruebas de pantalla (89).

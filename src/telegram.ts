@@ -2,7 +2,7 @@
  * Avisos a la operadora por Telegram (D7, Etapa 5): gratis, sin la ventana de 24 horas de WhatsApp y sin
  * gastar el cupo de mensajes. Aquí está el envío y el formato del aviso. Falta conectarlo: crear el bot (con
  * @BotFather) y cargar TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID como secretos. Sin ellos, `enviarAlerta` no hace nada y
- * devuelve false. Los botones Confirmar y Cambiar se quitaron (D124): solo los urgentes van a Telegram y los pedidos se
+ * devuelve false. Los botones Confirmar y Cambiar se quitaron (D133): solo los urgentes van a Telegram y los pedidos se
  * confirman en el panel.
  *
  * Privacidad: el aviso lleva el teléfono completo y lo que escribió el cliente, porque la operadora los necesita
