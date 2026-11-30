@@ -4,14 +4,19 @@ import { RepositorioD1 } from '../src/repositorio';
 import { RepositorioClientes } from '../src/fichas';
 import {
   ENCABEZADO_CLIENTES,
+  ENCABEZADO_DIAS_SIN_REPARTO,
   ENCABEZADO_PAGOS,
   ENCABEZADO_PEDIDOS,
+  ENCABEZADO_PEDIDOS_FIJOS,
   ENCABEZADO_RENDICIONES,
   FILAS_DE_COPIA,
+  FILAS_DE_COPIA_CHICA,
   FILAS_POR_VUELTA,
   HOJA_CLIENTES,
+  HOJA_DIAS_SIN_REPARTO,
   HOJA_PAGOS,
   HOJA_PEDIDOS,
+  HOJA_PEDIDOS_FIJOS,
   HOJA_RENDICIONES,
   PEDIDOS_POR_VUELTA,
   RepositorioRespaldo,
@@ -209,6 +214,34 @@ describe('respaldo de cobros, rendiciones y condiciones (D118)', () => {
     expect(hojas.get(HOJA_PAGOS)).toHaveLength(1);
   });
 
+  it('copia los pedidos fijos con el nombre de su ficha y los días sin reparto, los próximos arriba (D136)', async () => {
+    const db = crearBaseSqlite();
+    await new RepositorioD1(db, () => 1).guardarPedido(pedido('P261114-AAAAA'), AHORA - 300);
+    await new RepositorioClientes(db).vincularPendientes(AHORA);
+    db.sql(
+      `INSERT INTO pedidos_fijos (cliente_id, telefono, lineas, cada_dias, proxima_fecha, activo, notas, creado_en, actualizado_en)
+       VALUES ((SELECT MIN(id) FROM clientes), '56911111111', '[{"tipo":"20L","cantidad":10}]', 7, '2026-11-17', 1, 'Portería', ?1, ?1) RETURNING id`,
+      AHORA,
+    );
+    db.sql("INSERT INTO dias_sin_reparto (fecha, motivo, creado_por, creado_en) VALUES ('2026-11-20', 'Mantención', 'operadora@brunen.test', ?1), ('2026-12-25', 'Navidad', 'operadora@brunen.test', ?1) RETURNING fecha", AHORA);
+    const { destino, hojas } = planillaFalsa();
+
+    expect(await copiarTodo(db, destino, AHORA)).toMatchObject({ [HOJA_PEDIDOS_FIJOS]: 1, [HOJA_DIAS_SIN_REPARTO]: 2 });
+    const fijos = hojas.get(HOJA_PEDIDOS_FIJOS) as Array<Array<string | number>>;
+    expect(fijos[0]).toEqual([...ENCABEZADO_PEDIDOS_FIJOS]);
+    expect(filaPorNombre(fijos, 1)).toMatchObject({ Nombre: 'Ana Prueba', Telefono: '56911111111', Bidones: '10 × 20 L', Cada_Dias: 7, Proxima_Fecha: '2026-11-17', Activo: 1, Notas: 'Portería', Actualizado_Unix: AHORA });
+    const dias = hojas.get(HOJA_DIAS_SIN_REPARTO) as Array<Array<string | number>>;
+    expect(dias[0]).toEqual([...ENCABEZADO_DIAS_SIN_REPARTO]);
+    expect(dias.slice(1).map((d) => [d[0], d[1]])).toEqual([['2026-12-25', 'Navidad'], ['2026-11-20', 'Mantención']]);
+
+    // Un fijo o un día que se borran en la base también salen de la copia de la noche siguiente.
+    db.sql('DELETE FROM pedidos_fijos RETURNING id');
+    db.sql("DELETE FROM dias_sin_reparto WHERE fecha = '2026-11-20' RETURNING fecha");
+    await copiarTodo(db, destino, AHORA + 86_400);
+    expect(hojas.get(HOJA_PEDIDOS_FIJOS)).toHaveLength(1);
+    expect(hojas.get(HOJA_DIAS_SIN_REPARTO)).toHaveLength(2);
+  });
+
   it('si Google falla queda anotado en el estado del respaldo', async () => {
     const db = crearBaseSqlite();
     await expect(copiarTanda(db, planillaFalsa({ fallar: true }).destino, AHORA)).rejects.toThrow('503');
@@ -226,7 +259,7 @@ describe('copias nocturnas por tandas (D120)', () => {
     );
   const estadoDe = async (db: ReturnType<typeof crearBaseSqlite>, hoja: string) => (await new RepositorioRespaldo(db).estado()).find((e) => e.hoja === hoja);
 
-  it('cada vuelta copia una sola tanda: las fichas, después los pagos y al final las rendiciones', async () => {
+  it('cada vuelta copia una sola tanda: las fichas, los pagos, las rendiciones, los pedidos fijos y los días sin reparto', async () => {
     const db = crearBaseSqlite();
     await new RepositorioD1(db, () => 1).guardarPedido(pedido('P261114-AAAAA'), AHORA - 300);
     await new RepositorioClientes(db).vincularPendientes(AHORA);
@@ -236,9 +269,14 @@ describe('copias nocturnas por tandas (D120)', () => {
     expect(await copiarTanda(db, destino, AHORA)).toEqual({ hoja: HOJA_CLIENTES, filas: 1, terminada: true });
     expect(await copiarTanda(db, destino, AHORA + 300)).toEqual({ hoja: HOJA_PAGOS, filas: 2, terminada: true });
     expect(await copiarTanda(db, destino, AHORA + 600)).toEqual({ hoja: HOJA_RENDICIONES, filas: 0, terminada: true });
-    expect(await copiarTanda(db, destino, AHORA + 900)).toBeNull();
-    // Cada hoja se prepara con espacio para años antes de escribir en ella.
-    expect(llamadas.filter((l) => l.startsWith('preparar'))).toEqual([HOJA_CLIENTES, HOJA_PAGOS, HOJA_RENDICIONES].map((h) => `preparar ${h} ${FILAS_DE_COPIA}`));
+    expect(await copiarTanda(db, destino, AHORA + 900)).toEqual({ hoja: HOJA_PEDIDOS_FIJOS, filas: 0, terminada: true });
+    expect(await copiarTanda(db, destino, AHORA + 1200)).toEqual({ hoja: HOJA_DIAS_SIN_REPARTO, filas: 0, terminada: true });
+    expect(await copiarTanda(db, destino, AHORA + 1500)).toBeNull();
+    // Cada hoja se prepara con espacio para años antes de escribir en ella; las de pocos registros, con menos filas.
+    expect(llamadas.filter((l) => l.startsWith('preparar'))).toEqual([
+      ...[HOJA_CLIENTES, HOJA_PAGOS, HOJA_RENDICIONES].map((h) => `preparar ${h} ${FILAS_DE_COPIA}`),
+      ...[HOJA_PEDIDOS_FIJOS, HOJA_DIAS_SIN_REPARTO].map((h) => `preparar ${h} ${FILAS_DE_COPIA_CHICA}`),
+    ]);
     // La noche siguiente empieza de nuevo.
     expect((await copiarTanda(db, destino, AHORA + 86_400))?.hoja).toBe(HOJA_CLIENTES);
   });
@@ -284,7 +322,8 @@ describe('copias nocturnas por tandas (D120)', () => {
     };
     await expect(copiarTanda(db, caida, AHORA)).rejects.toThrow('503');
 
-    expect((await copiarTanda(db, destino, AHORA))?.hoja).toBe(HOJA_RENDICIONES);
+    // Las otras copias siguen; después se retoma la que falló.
+    for (const hoja of [HOJA_RENDICIONES, HOJA_PEDIDOS_FIJOS, HOJA_DIAS_SIN_REPARTO]) expect((await copiarTanda(db, destino, AHORA))?.hoja).toBe(hoja);
     expect(await copiarTanda(db, destino, AHORA)).toEqual({ hoja: HOJA_PAGOS, filas: FILAS_POR_VUELTA + 5, terminada: true });
     expect(hojas.get(HOJA_PAGOS)).toHaveLength(FILAS_POR_VUELTA + 6);
     expect((await estadoDe(db, HOJA_PAGOS))?.ultimoError).toBe('');
@@ -301,7 +340,7 @@ describe('copias nocturnas por tandas (D120)', () => {
 
     await copiarTodo(db, destino, AHORA + 86_400);
     expect(await copiasAtrasadas(db, AHORA + 86_400 + 3600)).toBeNull();
-    expect((await copiasAtrasadas(db, AHORA + 86_400 + 27 * 3600))?.hojas).toEqual([HOJA_CLIENTES, HOJA_PAGOS, HOJA_RENDICIONES]);
+    expect((await copiasAtrasadas(db, AHORA + 86_400 + 27 * 3600))?.hojas).toEqual([HOJA_CLIENTES, HOJA_PAGOS, HOJA_RENDICIONES, HOJA_PEDIDOS_FIJOS, HOJA_DIAS_SIN_REPARTO]);
   });
 });
 

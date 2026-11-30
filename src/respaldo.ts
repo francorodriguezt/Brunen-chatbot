@@ -8,7 +8,9 @@
  * - RESPALDO_CLIENTES: cada noche, una copia completa de las fichas (teléfonos, dirección vigente y condiciones).
  * - RESPALDO_PAGOS y RESPALDO_RENDICIONES: cada noche, una copia completa (D118). Completa y no por cambios, porque un
  *   pago puede desaparecer de la base y en un registro quedaría contado dos veces al restaurar.
- * - Las tres copias nocturnas van por tandas, una en cada vuelta de la tarea (D120): copiar una hoja entera de una vez
+ * - RESPALDO_PEDIDOS_FIJOS y RESPALDO_DIAS_SIN_REPARTO: cada noche, una copia completa (D136). Son pocos registros,
+ *   pero sin ellos, al restaurar, los clientes con plan dejarían de recibir su pedido y el bot ofrecería días cerrados.
+ * - Las copias nocturnas van por tandas, una en cada vuelta de la tarea (D120): copiar una hoja entera de una vez
  *   se pasaba de la CPU del plan gratis con unos cientos de pagos.
  *
  * Las celdas se escriben "tal cual" (RAW): un nombre que empieza con "=" queda como texto, no como fórmula. No se
@@ -45,8 +47,15 @@ export const HOJA_PEDIDOS = 'RESPALDO_PEDIDOS';
 export const HOJA_CLIENTES = 'RESPALDO_CLIENTES';
 export const HOJA_PAGOS = 'RESPALDO_PAGOS';
 export const HOJA_RENDICIONES = 'RESPALDO_RENDICIONES';
+export const HOJA_PEDIDOS_FIJOS = 'RESPALDO_PEDIDOS_FIJOS';
+export const HOJA_DIAS_SIN_REPARTO = 'RESPALDO_DIAS_SIN_REPARTO';
 /** Filas con que se crea cada copia completa (encabezado incluido): a unos 20 pagos por día, más de dos años. */
 export const FILAS_DE_COPIA = 20_000;
+/**
+ * Filas de las copias chicas (D136): un pedido fijo por cliente como máximo y unos pocos días sin reparto al año. Más
+ * filas de las necesarias gastan celdas: la planilla entera admite 10 millones.
+ */
+export const FILAS_DE_COPIA_CHICA = 5_000;
 /** Registros por tanda de las copias nocturnas (D120): con más, una vuelta se acerca a los 10 ms de CPU del plan gratis. */
 export const FILAS_POR_VUELTA = 400;
 /** Pedidos por vuelta (cada 30 minutos): con el historial cargado (unos 7.000), la primera copia completa toma unas 12 horas. */
@@ -75,6 +84,13 @@ export const ENCABEZADO_PAGOS = [
 export const ENCABEZADO_RENDICIONES = [
   'Fecha', 'Efectivo_Cobrado', 'Bencina', 'Entregado', 'Nota', 'Registrado_Por', 'Registrado', 'Registrado_Unix',
 ] as const;
+
+export const ENCABEZADO_PEDIDOS_FIJOS = [
+  'Fijo_Id', 'Cliente_Id', 'Nombre', 'Telefono', 'Bidones', 'Cada_Dias', 'Proxima_Fecha', 'Activo', 'Notas', 'Lineas_JSON',
+  'Actualizado', 'Creado_Unix', 'Actualizado_Unix',
+] as const;
+
+export const ENCABEZADO_DIAS_SIN_REPARTO = ['Fecha', 'Motivo', 'Creado_Por', 'Creado', 'Creado_Unix'] as const;
 
 /** Lo que el respaldo necesita de la planilla (en las pruebas, un doble en memoria). */
 export interface HojasDeRespaldo {
@@ -322,6 +338,27 @@ export class RepositorioRespaldo {
       .run();
     return (r.results ?? []) as Fila[];
   }
+
+  /** Los pedidos fijos que siguen a `despuesDe`, por número, con el nombre de la ficha para leerlos en la planilla. */
+  async pedidosFijos(despuesDe: number, limite: number): Promise<Fila[]> {
+    const r = await this.db
+      .prepare(
+        `SELECT f.id, f.cliente_id, c.nombre, f.telefono, f.lineas, f.cada_dias, f.proxima_fecha, f.activo, f.notas, f.creado_en, f.actualizado_en
+         FROM pedidos_fijos f LEFT JOIN clientes c ON c.id = f.cliente_id WHERE f.id > ?1 ORDER BY f.id LIMIT ?2`,
+      )
+      .bind(despuesDe, limite)
+      .run();
+    return (r.results ?? []) as Fila[];
+  }
+
+  /** Los días sin reparto anteriores a `antesDe`, del más nuevo al más antiguo: los que vienen quedan arriba. */
+  async diasSinReparto(antesDe: string, limite: number): Promise<Fila[]> {
+    const r = await this.db
+      .prepare('SELECT fecha, motivo, creado_por, creado_en FROM dias_sin_reparto WHERE fecha < ?1 ORDER BY fecha DESC LIMIT ?2')
+      .bind(antesDe, limite)
+      .run();
+    return (r.results ?? []) as Fila[];
+  }
 }
 
 /** Crea la hoja con su encabezado si todavía no existe. */
@@ -400,6 +437,28 @@ function filaDeRendicion(r: Fila): Celda[] {
   ];
 }
 
+function filaDePedidoFijo(f: Fila): Celda[] {
+  return [
+    numero(f.id),
+    numero(f.cliente_id),
+    texto(f.nombre),
+    texto(f.telefono),
+    bidonesEnTexto(f.lineas),
+    numero(f.cada_dias),
+    texto(f.proxima_fecha),
+    numero(f.activo),
+    texto(f.notas),
+    texto(f.lineas),
+    fechaHoraLegible(f.actualizado_en),
+    numero(f.creado_en),
+    numero(f.actualizado_en),
+  ];
+}
+
+function filaDeDiaSinReparto(d: Fila): Celda[] {
+  return [texto(d.fecha), texto(d.motivo), texto(d.creado_por), fechaHoraLegible(d.creado_en), numero(d.creado_en)];
+}
+
 /** Una de las copias que se rehacen cada noche. */
 interface Copia {
   hoja: string;
@@ -410,6 +469,8 @@ interface Copia {
   /** Lo que identifica a un registro, para seguir desde él en la tanda siguiente. */
   clave: 'id' | 'fecha';
   fila(registro: Fila): Celda[];
+  /** Filas con que se crea la hoja (encabezado incluido); sin esto, `FILAS_DE_COPIA`. */
+  tope?: number;
 }
 
 /** En el orden en que se hacen. */
@@ -417,6 +478,8 @@ const COPIAS: readonly Copia[] = [
   { hoja: HOJA_CLIENTES, encabezado: ENCABEZADO_CLIENTES, inicio: '0', clave: 'id', fila: filaDeCliente, leer: (r, cursor, limite) => r.clientes(Number(cursor), limite) },
   { hoja: HOJA_PAGOS, encabezado: ENCABEZADO_PAGOS, inicio: String(Number.MAX_SAFE_INTEGER), clave: 'id', fila: filaDePago, leer: (r, cursor, limite) => r.pagos(Number(cursor), limite) },
   { hoja: HOJA_RENDICIONES, encabezado: ENCABEZADO_RENDICIONES, inicio: '9999-99-99', clave: 'fecha', fila: filaDeRendicion, leer: (r, cursor, limite) => r.rendiciones(cursor, limite) },
+  { hoja: HOJA_PEDIDOS_FIJOS, encabezado: ENCABEZADO_PEDIDOS_FIJOS, inicio: '0', clave: 'id', fila: filaDePedidoFijo, tope: FILAS_DE_COPIA_CHICA, leer: (r, cursor, limite) => r.pedidosFijos(Number(cursor), limite) },
+  { hoja: HOJA_DIAS_SIN_REPARTO, encabezado: ENCABEZADO_DIAS_SIN_REPARTO, inicio: '9999-99-99', clave: 'fecha', fila: filaDeDiaSinReparto, tope: FILAS_DE_COPIA_CHICA, leer: (r, cursor, limite) => r.diasSinReparto(cursor, limite) },
 ];
 
 export interface Tanda {
@@ -427,7 +490,7 @@ export interface Tanda {
 }
 
 /**
- * Hace la siguiente tanda de las copias de esta noche, o devuelve null si las tres ya están. Una copia que falló deja
+ * Hace la siguiente tanda de las copias de esta noche, o devuelve null si todas ya están. Una copia que falló deja
  * pasar a las otras y se reintenta desde el mismo punto.
  */
 export async function copiarTanda(db: BaseDatos, hojas: HojasDeRespaldo, ahora: number): Promise<Tanda | null> {
@@ -444,7 +507,8 @@ export async function copiarTanda(db: BaseDatos, hojas: HojasDeRespaldo, ahora: 
   const nueva = marca.hasta !== noche;
   const cursor = nueva ? copia.inicio : marca.ultimoId;
   const escritas = nueva ? 0 : marca.filas;
-  const limite = Math.min(FILAS_POR_VUELTA, FILAS_DE_COPIA - 2 - escritas);
+  const tope = copia.tope ?? FILAS_DE_COPIA;
+  const limite = Math.min(FILAS_POR_VUELTA, tope - 2 - escritas);
   try {
     if (nueva) await repo.empezarCopia(copia.hoja, noche, cursor);
     const registros = await copia.leer(repo, cursor, limite);
@@ -452,12 +516,12 @@ export async function copiarTanda(db: BaseDatos, hojas: HojasDeRespaldo, ahora: 
     const total = escritas + filas.length;
     // Primero se escribe lo nuevo encima de la copia anterior y solo al final se borra lo que sobra abajo.
     if (escritas === 0) {
-      await hojas.prepararHoja(copia.hoja, FILAS_DE_COPIA);
+      await hojas.prepararHoja(copia.hoja, tope);
       await hojas.escribirRango(`${copia.hoja}!A1`, [copia.encabezado, ...filas]);
     } else if (filas.length > 0) {
       await hojas.escribirRango(`${copia.hoja}!A${escritas + 2}`, filas);
     }
-    const terminada = filas.length < limite || total >= FILAS_DE_COPIA - 2;
+    const terminada = filas.length < limite || total >= tope - 2;
     if (terminada) await hojas.limpiarRango(`${copia.hoja}!A${total + 2}:Z`);
     await repo.anotarTanda(copia.hoja, noche, terminada ? FIN : texto(registros[registros.length - 1]?.[copia.clave]), total, terminada ? ahora : null);
     return { hoja: copia.hoja, filas: total, terminada };

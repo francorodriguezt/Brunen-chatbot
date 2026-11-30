@@ -31,7 +31,7 @@ import { TABLA_PRECIOS, type TramoPrecio } from './precios';
 import { cargarTablaPrecios } from './preciosHoja';
 import { RepositorioD1 } from './repositorio';
 import { RepositorioSeguimiento } from './seguimiento';
-import { HOJA_CLIENTES, HOJA_PAGOS, HOJA_RENDICIONES, copiarTanda, copiasAtrasadas, hojasDeRespaldo, respaldarPedidos, respaldoAtrasado } from './respaldo';
+import { HOJA_CLIENTES, HOJA_DIAS_SIN_REPARTO, HOJA_PAGOS, HOJA_PEDIDOS_FIJOS, HOJA_RENDICIONES, copiarTanda, copiasAtrasadas, hojasDeRespaldo, respaldarPedidos, respaldoAtrasado } from './respaldo';
 import { revisarToken } from './whatsapp';
 
 /** Atender un mensaje tarda, como mucho, la espera del agrupador más los 30 s que da Cloudflare: pasado esto, ya no va a terminar. */
@@ -136,7 +136,13 @@ export async function avisarClientesEnEspera(env: EntornoAtencion, ahora: Date =
 const AVISO_DE_PRECIOS = 'La hoja PRECIOS tiene precios distintos';
 
 /** Cómo se llama en un aviso cada copia nocturna. */
-const NOMBRE_DE_COPIA: Record<string, string> = { [HOJA_CLIENTES]: 'fichas de clientes', [HOJA_PAGOS]: 'pagos', [HOJA_RENDICIONES]: 'rendiciones' };
+const NOMBRE_DE_COPIA: Record<string, string> = {
+  [HOJA_CLIENTES]: 'fichas de clientes',
+  [HOJA_PAGOS]: 'pagos',
+  [HOJA_RENDICIONES]: 'rendiciones',
+  [HOJA_PEDIDOS_FIJOS]: 'pedidos fijos',
+  [HOJA_DIAS_SIN_REPARTO]: 'días sin reparto',
+};
 
 /** Si dos tablas de precios dicen algo distinto, sin importar el orden de las filas. */
 export function preciosDistintos(hoja: readonly TramoPrecio[], lista: readonly TramoPrecio[] = TABLA_PRECIOS): boolean {
