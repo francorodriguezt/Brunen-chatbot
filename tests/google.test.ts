@@ -121,6 +121,15 @@ describe('ClienteSheets', () => {
     expect((limpiar?.init?.headers as Record<string, string>).Authorization).toBe('Bearer token-falso');
   });
 
+  it('respaldo (D118): una hoja puede crearse con filas de sobra', async () => {
+    const llamadas = stubGoogle(() => new Response('{}', { status: 200 }));
+    await new ClienteSheets(cuenta, 'PLANILLA1').crearHoja('RESPALDO_PAGOS', 1000, 20_000);
+    const crear = llamadas.find((l) => l.url.includes(':batchUpdate'));
+    expect(JSON.parse(String(crear?.init?.body))).toEqual({
+      requests: [{ addSheet: { properties: { title: 'RESPALDO_PAGOS', gridProperties: { rowCount: 20_000, columnCount: 26 } } } }],
+    });
+  });
+
   it('respaldo: un error de Google se informa con su código', async () => {
     stubGoogle(() => new Response('sin permiso', { status: 403 }));
     const fallo = await new ClienteSheets(cuenta, 'P').escribirRango('X!A1', [['a']], 1000).catch((e: unknown) => e);

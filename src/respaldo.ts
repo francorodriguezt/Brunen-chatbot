@@ -5,7 +5,9 @@
  *
  * - RESPALDO_PEDIDOS: cada 30 minutos se agregan al final los pedidos nuevos o que cambiaron, con todos sus datos.
  *   Nunca se borra ni se reescribe nada: es un registro. El estado vigente de un pedido es su última fila.
- * - RESPALDO_CLIENTES: cada noche, una copia completa de las fichas (teléfonos y dirección vigente).
+ * - RESPALDO_CLIENTES: cada noche, una copia completa de las fichas (teléfonos, dirección vigente y condiciones).
+ * - RESPALDO_PAGOS y RESPALDO_RENDICIONES: cada noche, una copia completa (D118). Completa y no por cambios, porque un
+ *   pago puede desaparecer de la base y en un registro quedaría contado dos veces al restaurar.
  *
  * Las celdas se escriben "tal cual" (RAW): un nombre que empieza con "=" queda como texto, no como fórmula. No se
  * respaldan las cuentas del panel ni sus claves. Si Google falla, se reintenta en la vuelta siguiente desde el mismo
@@ -25,7 +27,7 @@ export function hojasDeRespaldo(env: { GOOGLE_SERVICE_ACCOUNT_JSON?: string; GOO
     const cliente = new ClienteSheets({ client_email: cuenta.client_email, private_key: cuenta.private_key }, env.GOOGLE_SHEET_ID);
     return {
       titulosDeHojas: () => cliente.titulosDeHojas(),
-      crearHoja: (titulo) => cliente.crearHoja(titulo),
+      crearHoja: (titulo, filas) => cliente.crearHoja(titulo, undefined, filas),
       agregarFilas: (hoja, filas) => cliente.agregarFilas(hoja, filas),
       escribirRango: (rango, filas) => cliente.escribirRango(rango, filas),
       limpiarRango: (rango) => cliente.limpiarRango(rango),
@@ -37,6 +39,10 @@ export function hojasDeRespaldo(env: { GOOGLE_SERVICE_ACCOUNT_JSON?: string; GOO
 
 export const HOJA_PEDIDOS = 'RESPALDO_PEDIDOS';
 export const HOJA_CLIENTES = 'RESPALDO_CLIENTES';
+export const HOJA_PAGOS = 'RESPALDO_PAGOS';
+export const HOJA_RENDICIONES = 'RESPALDO_RENDICIONES';
+/** Filas con que se crea cada copia completa (encabezado incluido): a unos 20 pagos por día, más de dos años. */
+export const FILAS_DE_COPIA = 20_000;
 /** Pedidos por vuelta (cada 30 minutos): con el historial cargado (unos 7.000), la primera copia completa toma unas 12 horas. */
 export const PEDIDOS_POR_VUELTA = 300;
 /** Más de esto sin respaldar, con cambios pendientes, deja un aviso. */
@@ -52,13 +58,22 @@ export const ENCABEZADO_PEDIDOS = [
 
 export const ENCABEZADO_CLIENTES = [
   'Cliente_Id', 'Nombre', 'Tipo_Cliente', 'Telefonos', 'Direccion_Vigente', 'Comuna', 'Notas_Repartidor', 'Direcciones_Usadas', 'Notas',
-  'Actualizado',
+  'Actualizado', 'Precio_Especial_20L', 'Vacios_Pendientes', 'Bloqueado', 'Credito', 'Actualizado_Unix',
+] as const;
+
+export const ENCABEZADO_PAGOS = [
+  'ID_Pago', 'ID_Pedido', 'Monto', 'Forma', 'Origen', 'Fecha', 'Estado', 'Nota', 'Informado_Por', 'Informado',
+  'Verificado_Por', 'Verificado', 'Informado_Unix', 'Verificado_Unix',
+] as const;
+
+export const ENCABEZADO_RENDICIONES = [
+  'Fecha', 'Efectivo_Cobrado', 'Bencina', 'Entregado', 'Nota', 'Registrado_Por', 'Registrado', 'Registrado_Unix',
 ] as const;
 
 /** Lo que el respaldo necesita de la planilla (en las pruebas, un doble en memoria). */
 export interface HojasDeRespaldo {
   titulosDeHojas(): Promise<string[]>;
-  crearHoja(titulo: string): Promise<void>;
+  crearHoja(titulo: string, filas?: number): Promise<void>;
   agregarFilas(hoja: string, filas: ReadonlyArray<ReadonlyArray<string | number>>): Promise<void>;
   escribirRango(rango: string, filas: ReadonlyArray<ReadonlyArray<string | number>>): Promise<void>;
   limpiarRango(rango: string): Promise<void>;
@@ -235,6 +250,7 @@ export class RepositorioRespaldo {
     const r = await this.db
       .prepare(
         `SELECT c.id, c.nombre, c.tipo_cliente, c.notas, c.actualizado_en,
+           c.precio_especial_20l, c.vacios_pendientes, c.bloqueado, c.credito,
            (SELECT group_concat(t.telefono, ' ') FROM telefonos_cliente t WHERE t.cliente_id = c.id) AS telefonos,
            d.direccion, d.comuna, d.notas_repartidor,
            (SELECT COUNT(*) FROM direcciones_cliente x WHERE x.cliente_id = c.id) AS direcciones
@@ -244,6 +260,26 @@ export class RepositorioRespaldo {
          ORDER BY c.id LIMIT 20000`,
       )
       .bind()
+      .run();
+    return (r.results ?? []) as Fila[];
+  }
+
+  async pagos(): Promise<Fila[]> {
+    // Los más nuevos primero: si algún día no caben, se quedan fuera los más antiguos.
+    const r = await this.db
+      .prepare(
+        `SELECT id, pedido_id, monto, forma, origen, fecha, estado, nota, informado_por, informado_en, verificado_por, verificado_en
+         FROM pagos ORDER BY id DESC LIMIT ?1`,
+      )
+      .bind(FILAS_DE_COPIA - 2)
+      .run();
+    return (r.results ?? []) as Fila[];
+  }
+
+  async rendiciones(): Promise<Fila[]> {
+    const r = await this.db
+      .prepare('SELECT fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en FROM rendiciones ORDER BY fecha DESC LIMIT ?1')
+      .bind(FILAS_DE_COPIA - 2)
       .run();
     return (r.results ?? []) as Fila[];
   }
@@ -288,19 +324,63 @@ export async function respaldarClientes(db: BaseDatos, hojas: HojasDeRespaldo, a
     numero(c.direcciones),
     texto(c.notas),
     fechaHoraLegible(c.actualizado_en),
+    numero(c.precio_especial_20l),
+    numero(c.vacios_pendientes),
+    numero(c.bloqueado),
+    numero(c.credito),
+    numero(c.actualizado_en),
   ]);
+  await copiaCompleta(repo, hojas, HOJA_CLIENTES, ENCABEZADO_CLIENTES, filas, ahora);
+  return filas.length;
+}
+
+/** Reescribe una hoja entera con la copia de hoy y anota cómo salió. */
+async function copiaCompleta(repo: RepositorioRespaldo, hojas: HojasDeRespaldo, hoja: string, encabezado: readonly string[], filas: Celda[][], ahora: number): Promise<void> {
   try {
-    if (!(await hojas.titulosDeHojas()).includes(HOJA_CLIENTES)) await hojas.crearHoja(HOJA_CLIENTES);
+    if (!(await hojas.titulosDeHojas()).includes(hoja)) await hojas.crearHoja(hoja, FILAS_DE_COPIA);
     // Primero se escribe lo nuevo y después se borra lo que sobra abajo: si algo falla, queda la copia anterior.
-    await hojas.escribirRango(`${HOJA_CLIENTES}!A1`, [ENCABEZADO_CLIENTES, ...filas]);
-    await hojas.limpiarRango(`${HOJA_CLIENTES}!A${filas.length + 2}:Z`);
+    await hojas.escribirRango(`${hoja}!A1`, [encabezado, ...filas]);
+    await hojas.limpiarRango(`${hoja}!A${filas.length + 2}:Z`);
   } catch (falla) {
-    await repo.anotarError(HOJA_CLIENTES, falla instanceof Error ? falla.message : String(falla));
+    await repo.anotarError(hoja, falla instanceof Error ? falla.message : String(falla));
     throw falla;
   }
-  const marca = await repo.marca(HOJA_CLIENTES);
-  await repo.avanzar(HOJA_CLIENTES, marca.hasta, marca.ultimoId, 0, ahora);
-  return filas.length;
+  const marca = await repo.marca(hoja);
+  await repo.avanzar(hoja, marca.hasta, marca.ultimoId, 0, ahora);
+}
+
+/** La copia completa de los pagos y de las rendiciones. Devuelve cuántas filas escribió de cada una. */
+export async function respaldarCobros(db: BaseDatos, hojas: HojasDeRespaldo, ahora: number): Promise<{ pagos: number; rendiciones: number }> {
+  const repo = new RepositorioRespaldo(db);
+  const pagos: Celda[][] = (await repo.pagos()).map((p) => [
+    numero(p.id),
+    texto(p.pedido_id),
+    numero(p.monto),
+    texto(p.forma),
+    texto(p.origen),
+    texto(p.fecha),
+    texto(p.estado),
+    texto(p.nota),
+    texto(p.informado_por),
+    fechaHoraLegible(p.informado_en),
+    texto(p.verificado_por),
+    fechaHoraLegible(p.verificado_en),
+    numero(p.informado_en),
+    numero(p.verificado_en),
+  ]);
+  await copiaCompleta(repo, hojas, HOJA_PAGOS, ENCABEZADO_PAGOS, pagos, ahora);
+  const rendiciones: Celda[][] = (await repo.rendiciones()).map((r) => [
+    texto(r.fecha),
+    numero(r.efectivo_cobrado),
+    numero(r.bencina),
+    numero(r.entregado),
+    texto(r.nota),
+    texto(r.registrado_por),
+    fechaHoraLegible(r.registrado_en),
+    numero(r.registrado_en),
+  ]);
+  await copiaCompleta(repo, hojas, HOJA_RENDICIONES, ENCABEZADO_RENDICIONES, rendiciones, ahora);
+  return { pagos: pagos.length, rendiciones: rendiciones.length };
 }
 
 /**

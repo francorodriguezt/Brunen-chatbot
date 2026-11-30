@@ -1,38 +1,69 @@
 /**
- * Restaura los pedidos desde el respaldo (D66), por si la base D1 se pierde o se daña.
+ * Restaura desde el respaldo (D66, D118), por si la base D1 se pierde o se daña.
  *
- * 1. Descarga el respaldo: en la planilla, hoja RESPALDO_PEDIDOS, "Archivo > Descargar > Valores separados por comas
- *    (.csv)"; o en el panel, Equipo > "Descargar todos los pedidos (Excel)".
- * 2. Corre:  npm run restaurar-respaldo -- "ruta/del/archivo.csv"
- *    Imprime solo totales (ningún dato de clientes) y escribe restaurar-pedidos.sql junto al archivo.
- * 3. Revisa los totales y aplica el SQL (en la base real, con un punto de restauración antes; ver docs/RESPALDO.md):
- *    npx wrangler d1 execute brunen-chatbot --remote --file "ruta/restaurar-pedidos.sql"
+ * 1. Descarga el respaldo: en la planilla, cada hoja RESPALDO_… con "Archivo > Descargar > Valores separados por comas
+ *    (.csv)"; los pedidos también salen del panel, Equipo > "Descargar todos los pedidos (Excel)".
+ * 2. Corre:  npm run restaurar-respaldo -- "clientes.csv" "pedidos.csv" "pagos.csv" "rendiciones.csv"
+ *    Reconoce cada archivo por sus columnas (pueden ser uno o varios), imprime solo totales (ningún dato de clientes) y
+ *    escribe un restaurar-….sql junto a cada uno.
+ * 3. Revisa los totales y aplica los SQL en el orden que indica (en la base real, con un punto de restauración antes;
+ *    ver docs/RESPALDO.md).
  *
- * Un pedido que en la base está más nuevo que en el respaldo no se toca.
+ * Lo que en la base está más nuevo que en el respaldo no se toca.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { leerCsv, pedidosVigentes, sqlDeRestauracion } from './restaurar/nucleo.mjs';
+import {
+  clientesDelRespaldo,
+  leerCsv,
+  pagosDelRespaldo,
+  pedidosVigentes,
+  rendicionesDelRespaldo,
+  sentenciasDeClientes,
+  sentenciasDePagos,
+  sentenciasDeRendiciones,
+  sqlDeRestauracion,
+  tipoDeRespaldo,
+} from './restaurar/nucleo.mjs';
 
-const archivo = process.argv[2];
-if (!archivo) {
-  console.log('Uso: npm run restaurar-respaldo -- "ruta/del/respaldo.csv"');
+const archivos = process.argv.slice(2);
+if (archivos.length === 0) {
+  console.log('Uso: npm run restaurar-respaldo -- "ruta/del/respaldo.csv" ["otra/hoja.csv" …]');
   process.exit(1);
 }
 
-const filas = leerCsv(readFileSync(archivo, 'utf8'));
-const { pedidos, descartadas } = pedidosVigentes(filas);
-const salida = join(dirname(archivo), 'restaurar-pedidos.sql');
-writeFileSync(salida, `${sqlDeRestauracion(pedidos)}\n`);
+const copia = (leer, sentencias) => (filas) => {
+  const { filas: registros, descartadas } = leer(filas);
+  return { sql: sentencias(registros).join('\n'), total: registros.length, descartadas };
+};
 
-const porEstado = {};
-for (const p of pedidos) porEstado[p.estado] = (porEstado[p.estado] ?? 0) + 1;
-console.log(`Filas leídas: ${filas.length - 1}`);
-console.log(`Pedidos distintos (versión más nueva de cada uno): ${pedidos.length}`);
-for (const [estado, n] of Object.entries(porEstado).sort()) console.log(`  ${estado}: ${n}`);
-if (descartadas.length > 0) {
-  console.log(`Filas que no sirven (revisar a mano en el archivo): ${descartadas.length}`);
-  for (const d of descartadas.slice(0, 20)) console.log(`  fila ${d.fila}: ${d.motivo}`);
+/** En el orden en que hay que aplicarlos: los pedidos apuntan a las fichas, y los pagos a los pedidos. */
+const TIPOS = {
+  clientes: copia(clientesDelRespaldo, sentenciasDeClientes),
+  pedidos: (filas) => {
+    const { pedidos, descartadas } = pedidosVigentes(filas);
+    return { sql: sqlDeRestauracion(pedidos), total: pedidos.length, descartadas };
+  },
+  pagos: copia(pagosDelRespaldo, sentenciasDePagos),
+  rendiciones: copia(rendicionesDelRespaldo, sentenciasDeRendiciones),
+};
+
+const salidas = new Map();
+for (const archivo of archivos) {
+  const filas = leerCsv(readFileSync(archivo, 'utf8'));
+  const tipo = tipoDeRespaldo(filas[0]);
+  if (salidas.has(tipo)) throw new Error(`Hay dos archivos de ${tipo}: deja uno solo.`);
+  const { sql, total, descartadas } = TIPOS[tipo](filas);
+  const salida = join(dirname(archivo), `restaurar-${tipo}.sql`);
+  writeFileSync(salida, `${sql}\n`);
+  salidas.set(tipo, salida);
+  console.log(`${tipo}: ${filas.length - 1} filas leídas, ${total} para restaurar.`);
+  if (descartadas.length > 0) {
+    console.log(`  Filas que no sirven (revisar a mano en el archivo): ${descartadas.length}`);
+    for (const d of descartadas.slice(0, 20)) console.log(`    fila ${d.fila}: ${d.motivo}`);
+  }
 }
-console.log(`SQL escrito en: ${salida}`);
+
+console.log('\nAplica los SQL en este orden:');
+for (const tipo of Object.keys(TIPOS)) if (salidas.has(tipo)) console.log(`  ${salidas.get(tipo)}`);

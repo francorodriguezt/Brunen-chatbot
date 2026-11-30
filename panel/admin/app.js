@@ -2520,7 +2520,7 @@ async function anotarPago(evento) {
 
 // ---- Respaldo (D66) ----
 
-const NOMBRES_DE_RESPALDO = { RESPALDO_PEDIDOS: 'Pedidos', RESPALDO_CLIENTES: 'Fichas de clientes' };
+const NOMBRES_DE_RESPALDO = { RESPALDO_PEDIDOS: 'Pedidos', RESPALDO_CLIENTES: 'Fichas de clientes', RESPALDO_PAGOS: 'Pagos', RESPALDO_RENDICIONES: 'Rendiciones' };
 
 async function mostrarEstadoDelRespaldo() {
   const lista = $('estado-respaldo');

@@ -4,13 +4,20 @@ import { RepositorioD1 } from '../src/repositorio';
 import { RepositorioClientes } from '../src/fichas';
 import {
   ENCABEZADO_CLIENTES,
+  ENCABEZADO_PAGOS,
   ENCABEZADO_PEDIDOS,
+  ENCABEZADO_RENDICIONES,
+  FILAS_DE_COPIA,
   HOJA_CLIENTES,
+  HOJA_PAGOS,
   HOJA_PEDIDOS,
+  HOJA_RENDICIONES,
   PEDIDOS_POR_VUELTA,
+  RepositorioRespaldo,
   bidonesEnTexto,
   fechaHoraLegible,
   respaldarClientes,
+  respaldarCobros,
   respaldarPedidos,
   respaldoAtrasado,
   type HojasDeRespaldo,
@@ -50,9 +57,9 @@ function planillaFalsa(opciones: { fallar?: boolean } = {}) {
       revisar();
       return [...hojas.keys()];
     },
-    async crearHoja(titulo) {
+    async crearHoja(titulo, filas) {
       revisar();
-      llamadas.push(`crear ${titulo}`);
+      llamadas.push(filas ? `crear ${titulo} ${filas}` : `crear ${titulo}`);
       hojas.set(titulo, []);
     },
     async agregarFilas(hoja, filas) {
@@ -154,6 +161,51 @@ describe('respaldo de las fichas de clientes', () => {
       ['Ana Prueba', '56911111111', 'Calle Falsa 123', 'Ñuñoa'],
       ['Luis Ficticio', '56922222222', 'Pasaje Uno 9', 'Macul'],
     ]);
+  });
+});
+
+describe('respaldo de cobros, rendiciones y condiciones (D118)', () => {
+  const filaPorNombre = (hoja: Array<Array<string | number>>, n: number) => Object.fromEntries((hoja[0] as string[]).map((c, i) => [c, hoja[n]?.[i]]));
+
+  it('la copia de las fichas lleva el precio especial, los vacíos que debe, el bloqueo y el crédito', async () => {
+    const db = crearBaseSqlite();
+    await new RepositorioD1(db, () => 1).guardarPedido(pedido('P261114-AAAAA'), AHORA - 300);
+    await new RepositorioClientes(db).vincularPendientes(AHORA);
+    db.sql('UPDATE clientes SET precio_especial_20l = 3500, vacios_pendientes = 2, bloqueado = 1, credito = 1 RETURNING id');
+    const { destino, hojas } = planillaFalsa();
+    await respaldarClientes(db, destino, AHORA);
+    const fila = filaPorNombre(hojas.get(HOJA_CLIENTES) as Array<Array<string | number>>, 1);
+    expect(fila).toMatchObject({ Precio_Especial_20L: 3500, Vacios_Pendientes: 2, Bloqueado: 1, Credito: 1 });
+  });
+
+  it('copia los pagos y las rendiciones completos, en hojas con espacio para años', async () => {
+    const db = crearBaseSqlite();
+    db.sql(
+      "INSERT INTO pagos (pedido_id, monto, forma, origen, fecha, estado, informado_por, informado_en) VALUES ('P261114-AAAAA', 9900, 'efectivo', 'repartidor', '2026-11-14', 'informado', 'Repartidor: Prueba', ?1) RETURNING id",
+      AHORA,
+    );
+    db.sql("INSERT INTO rendiciones (fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en) VALUES ('2026-11-14', 9900, 2000, 7900, '', 'operadora@brunen.test', ?1) RETURNING fecha", AHORA);
+    const { destino, hojas, llamadas } = planillaFalsa();
+
+    expect(await respaldarCobros(db, destino, AHORA)).toEqual({ pagos: 1, rendiciones: 1 });
+    const pagos = hojas.get(HOJA_PAGOS) as Array<Array<string | number>>;
+    expect(pagos[0]).toEqual([...ENCABEZADO_PAGOS]);
+    expect(filaPorNombre(pagos, 1)).toMatchObject({ ID_Pedido: 'P261114-AAAAA', Monto: 9900, Forma: 'efectivo', Estado: 'informado', Informado: '2026-11-14 10:30', Informado_Unix: AHORA, Verificado_Unix: '' });
+    const rendiciones = hojas.get(HOJA_RENDICIONES) as Array<Array<string | number>>;
+    expect(rendiciones[0]).toEqual([...ENCABEZADO_RENDICIONES]);
+    expect(filaPorNombre(rendiciones, 1)).toMatchObject({ Fecha: '2026-11-14', Efectivo_Cobrado: 9900, Bencina: 2000, Entregado: 7900, Registrado_Unix: AHORA });
+    expect(llamadas.filter((l) => l.startsWith('crear'))).toEqual([`crear ${HOJA_PAGOS} ${FILAS_DE_COPIA}`, `crear ${HOJA_RENDICIONES} ${FILAS_DE_COPIA}`]);
+
+    // Un pago que se borra en la base también sale de la copia.
+    db.sql('DELETE FROM pagos RETURNING id');
+    await respaldarCobros(db, destino, AHORA + 86_400);
+    expect(hojas.get(HOJA_PAGOS)).toHaveLength(1);
+  });
+
+  it('si Google falla queda anotado en el estado del respaldo', async () => {
+    const db = crearBaseSqlite();
+    await expect(respaldarCobros(db, planillaFalsa({ fallar: true }).destino, AHORA)).rejects.toThrow('503');
+    expect((await new RepositorioRespaldo(db).estado()).map((e) => e.hoja)).toContain(HOJA_PAGOS);
   });
 });
 

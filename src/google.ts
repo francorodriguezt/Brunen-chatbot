@@ -142,10 +142,12 @@ export class ClienteSheets {
   }
 
   /** Crea una hoja (pestaña) vacía. Falla si ya existe. */
-  async crearHoja(titulo: string, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<void> {
+  async crearHoja(titulo: string, ahoraSegundos: number = Math.floor(Date.now() / 1000), filas?: number): Promise<void> {
+    // Una hoja nueva trae 1.000 filas; para una copia que crece se pide más al crearla.
+    const properties = filas ? { title: titulo, gridProperties: { rowCount: filas, columnCount: 26 } } : { title: titulo };
     await this.pedir(
       `https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}:batchUpdate`,
-      { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: titulo } } }] }) },
+      { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties } }] }) },
       ahoraSegundos,
     );
   }

@@ -31,7 +31,7 @@ import { TABLA_PRECIOS, type TramoPrecio } from './precios';
 import { cargarTablaPrecios } from './preciosHoja';
 import { RepositorioD1 } from './repositorio';
 import { RepositorioSeguimiento } from './seguimiento';
-import { hojasDeRespaldo, respaldarClientes, respaldarPedidos, respaldoAtrasado } from './respaldo';
+import { hojasDeRespaldo, respaldarClientes, respaldarCobros, respaldarPedidos, respaldoAtrasado } from './respaldo';
 import { revisarToken } from './whatsapp';
 
 /** Atender un mensaje tarda, como mucho, la espera del agrupador más los 30 s que da Cloudflare: pasado esto, ya no va a terminar. */
@@ -217,12 +217,18 @@ async function respaldar(env: EntornoAtencion, ahora: Date, local: { hora: numbe
   } catch (falla) {
     console.error('No se pudo respaldar los pedidos en Google Sheets:', falla instanceof Error ? falla.message : falla);
   }
-  if (local.hora !== 3 || local.minuto >= 5) return;
+  if (local.hora !== 3) return;
+  // Las fichas a las 3:00 y los cobros a las 3:30: en vueltas distintas, para no pasarse de CPU en una sola.
   try {
-    const fichas = await respaldarClientes(env.DB, hojas, segundos);
-    console.log(`Respaldo: ${fichas} ficha(s) de clientes copiadas a Google Sheets.`);
+    if (local.minuto < 30) {
+      const fichas = await respaldarClientes(env.DB, hojas, segundos);
+      console.log(`Respaldo: ${fichas} ficha(s) de clientes copiadas a Google Sheets.`);
+    } else {
+      const { pagos, rendiciones } = await respaldarCobros(env.DB, hojas, segundos);
+      console.log(`Respaldo: ${pagos} pago(s) y ${rendiciones} rendición(es) copiados a Google Sheets.`);
+    }
   } catch (falla) {
-    console.error('No se pudo respaldar las fichas en Google Sheets:', falla instanceof Error ? falla.message : falla);
+    console.error('No se pudo respaldar las fichas o los cobros en Google Sheets:', falla instanceof Error ? falla.message : falla);
   }
 }
 

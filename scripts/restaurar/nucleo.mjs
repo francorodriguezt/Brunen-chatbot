@@ -3,8 +3,10 @@
  * el Excel que baja el panel, se queda con la versión más nueva de cada pedido y arma el SQL para la base.
  *
  * El SQL no pisa un pedido que en la base ya está más nuevo que en el respaldo: si la base sigue viva, solo completa
- * lo que falta. Sin dependencias, para poder correrlo en cualquier computador con Node.
+ * lo que falta. Sin paquetes externos: solo Node 22.18 o más y los archivos del proyecto.
  */
+
+import { claveDeDireccion } from '../../src/identidad.ts';
 
 const ESTADOS = new Set(['Pendiente_Confirmacion', 'Fuera_de_zona', 'Confirmado', 'En_Ruta', 'Entregado', 'Cancelado']);
 const ID = /^[PHF]\d{6}-[0-9A-Z]{5}$/;
@@ -126,6 +128,150 @@ export function pedidosVigentes(filas) {
 }
 
 const literal = (valor) => (valor === null ? 'NULL' : typeof valor === 'number' ? String(valor) : `'${String(valor).replace(/'/g, "''")}'`);
+
+// --- Fichas, pagos y rendiciones (D118): copias completas, una fila por registro ---
+
+const COLUMNAS_CLIENTES = [
+  ['Cliente_Id', 'id', 'entero'],
+  ['Nombre', 'nombre', 'texto'],
+  ['Tipo_Cliente', 'tipo_cliente', 'texto'],
+  ['Telefonos', 'telefonos', 'texto'],
+  ['Direccion_Vigente', 'direccion', 'texto'],
+  ['Comuna', 'comuna', 'texto'],
+  ['Notas_Repartidor', 'notas_repartidor', 'texto'],
+  ['Notas', 'notas', 'texto'],
+  ['Precio_Especial_20L', 'precio_especial_20l', 'enteroONulo'],
+  ['Vacios_Pendientes', 'vacios_pendientes', 'entero'],
+  ['Bloqueado', 'bloqueado', 'entero'],
+  ['Credito', 'credito', 'entero'],
+  ['Actualizado_Unix', 'actualizado_en', 'entero'],
+];
+
+const COLUMNAS_PAGOS = [
+  ['ID_Pedido', 'pedido_id', 'texto'],
+  ['Monto', 'monto', 'entero'],
+  ['Forma', 'forma', 'texto'],
+  ['Origen', 'origen', 'texto'],
+  ['Fecha', 'fecha', 'texto'],
+  ['Estado', 'estado', 'texto'],
+  ['Nota', 'nota', 'texto'],
+  ['Informado_Por', 'informado_por', 'texto'],
+  ['Informado_Unix', 'informado_en', 'entero'],
+  ['Verificado_Por', 'verificado_por', 'textoONulo'],
+  ['Verificado_Unix', 'verificado_en', 'enteroONulo'],
+];
+
+const COLUMNAS_RENDICIONES = [
+  ['Fecha', 'fecha', 'texto'],
+  ['Efectivo_Cobrado', 'efectivo_cobrado', 'entero'],
+  ['Bencina', 'bencina', 'entero'],
+  ['Entregado', 'entregado', 'entero'],
+  ['Nota', 'nota', 'texto'],
+  ['Registrado_Por', 'registrado_por', 'texto'],
+  ['Registrado_Unix', 'registrado_en', 'entero'],
+];
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** De qué hoja del respaldo salió un archivo, por los títulos de sus columnas. */
+export function tipoDeRespaldo(encabezado = []) {
+  const titulos = new Set(encabezado.map((t) => t.trim()));
+  if (titulos.has('ID_Pago')) return 'pagos';
+  if (titulos.has('Efectivo_Cobrado')) return 'rendiciones';
+  if (titulos.has('Lineas_JSON')) return 'pedidos';
+  if (titulos.has('Telefonos')) return 'clientes';
+  throw new Error('Al archivo le faltan columnas del respaldo: no parece ninguna de sus hojas.');
+}
+
+/** Las filas de una copia completa como objetos; las que no sirven se devuelven con el motivo. */
+function filasDeCopia(filas, columnas, motivoDe) {
+  const [encabezado, ...datos] = filas;
+  if (!encabezado) return { filas: [], descartadas: [] };
+  const posicion = new Map(encabezado.map((nombre, i) => [nombre.trim(), i]));
+  const faltan = columnas.map(([columna]) => columna).filter((c) => !posicion.has(c));
+  if (faltan.length > 0) throw new Error(`Al archivo le faltan columnas del respaldo: ${faltan.join(', ')}`);
+
+  const buenas = [];
+  const descartadas = [];
+  datos.forEach((fila, i) => {
+    const registro = {};
+    for (const [columna, destino, tipo] of columnas) {
+      const v = sinProteccion(String(fila[posicion.get(columna)] ?? '').trim());
+      if (tipo === 'texto') registro[destino] = v;
+      else if (tipo === 'textoONulo') registro[destino] = v === '' ? null : v;
+      else {
+        const n = v === '' ? null : Number(v);
+        if ((n !== null && !Number.isInteger(n)) || (n === null && tipo === 'entero')) return void descartadas.push({ fila: i + 2, motivo: `${columna} no es un número entero` });
+        registro[destino] = n;
+      }
+    }
+    const motivo = motivoDe(registro);
+    if (motivo) return void descartadas.push({ fila: i + 2, motivo });
+    buenas.push(registro);
+  });
+  return { filas: buenas, descartadas };
+}
+
+export const clientesDelRespaldo = (filas) => filasDeCopia(filas, COLUMNAS_CLIENTES, (c) => (c.id > 0 ? null : 'número de cliente no válido'));
+export const pagosDelRespaldo = (filas) => filasDeCopia(filas, COLUMNAS_PAGOS, (p) => (!ID.test(p.pedido_id) ? 'número de pedido no válido' : p.monto <= 0 ? 'monto no válido' : !FECHA.test(p.fecha) ? 'fecha no válida' : null));
+export const rendicionesDelRespaldo = (filas) => filasDeCopia(filas, COLUMNAS_RENDICIONES, (r) => (FECHA.test(r.fecha) ? null : 'fecha no válida'));
+
+const lista = (valores) => valores.map(literal).join(', ');
+
+/**
+ * El SQL de las fichas y sus condiciones. Los pedidos restaurados apuntan al número de cliente, así que se conserva. Una
+ * ficha no se escribe si alguno de sus teléfonos ya es de otra, ni pisa una más nueva o de otra persona.
+ */
+export function sentenciasDeClientes(fichas) {
+  return fichas.flatMap((f) => {
+    const telefonos = f.telefonos.split(' ').filter((t) => /^\d{8,15}$/.test(t));
+    const campos = ['nombre', 'tipo_cliente', 'notas', 'precio_especial_20l', 'vacios_pendientes', 'bloqueado', 'credito', 'actualizado_en'];
+    const esEsta = `EXISTS (SELECT 1 FROM clientes WHERE id = ${f.id} AND nombre = ${literal(f.nombre)} AND actualizado_en = ${f.actualizado_en})`;
+    const sentencias = [
+      `INSERT INTO clientes (id, creado_en, ${campos.join(', ')}) SELECT ${lista([f.id, f.actualizado_en, ...campos.map((c) => f[c])])}` +
+        ` WHERE NOT EXISTS (SELECT 1 FROM telefonos_cliente WHERE telefono IN (${lista(telefonos)}) AND cliente_id != ${f.id})` +
+        ` ON CONFLICT(id) DO UPDATE SET ${campos.map((c) => `${c} = excluded.${c}`).join(', ')}` +
+        ` WHERE excluded.actualizado_en > clientes.actualizado_en AND EXISTS (SELECT 1 FROM telefonos_cliente t WHERE t.cliente_id = clientes.id AND t.telefono IN (${lista(telefonos)}));`,
+      ...telefonos.map(
+        (t) => `INSERT INTO telefonos_cliente (telefono, cliente_id, agregado_en) SELECT ${lista([t, f.id, f.actualizado_en])} WHERE ${esEsta} ON CONFLICT(telefono) DO NOTHING;`,
+      ),
+    ];
+    if (f.direccion) {
+      sentencias.push(
+        'INSERT INTO direcciones_cliente (cliente_id, clave, direccion, comuna, notas_repartidor, usos, primer_uso, ultimo_uso)' +
+          ` SELECT ${lista([f.id, claveDeDireccion(f.direccion, f.comuna), f.direccion, f.comuna, f.notas_repartidor, 1, f.actualizado_en, f.actualizado_en])}` +
+          ` WHERE ${esEsta} ON CONFLICT(cliente_id, clave) DO NOTHING;`,
+      );
+    }
+    return sentencias;
+  });
+}
+
+/** El SQL de los pagos (sin repetir los que ya están) y las sumas de sus pedidos. Va después de restaurar los pedidos. */
+export function sentenciasDePagos(pagos) {
+  const columnas = COLUMNAS_PAGOS.map(([, destino]) => destino);
+  const insertar = pagos.map(
+    (p) =>
+      `INSERT INTO pagos (${columnas.join(', ')}) SELECT ${lista(columnas.map((c) => p[c]))}` +
+      ` WHERE NOT EXISTS (SELECT 1 FROM pagos WHERE pedido_id = ${literal(p.pedido_id)} AND informado_en = ${p.informado_en} AND monto = ${p.monto} AND origen = ${literal(p.origen)});`,
+  );
+  const sumas = [...new Set(pagos.map((p) => p.pedido_id))].map(
+    (id) =>
+      `UPDATE pedidos SET monto_pagado = (SELECT COALESCE(SUM(monto), 0) FROM pagos WHERE pedido_id = ${literal(id)} AND estado != 'rechazado'),` +
+      ` monto_verificado = (SELECT COALESCE(SUM(monto), 0) FROM pagos WHERE pedido_id = ${literal(id)} AND estado = 'verificado') WHERE id = ${literal(id)};`,
+  );
+  return [...insertar, ...sumas];
+}
+
+export function sentenciasDeRendiciones(rendiciones) {
+  const columnas = COLUMNAS_RENDICIONES.map(([, destino]) => destino);
+  const actualizar = columnas.filter((c) => c !== 'fecha').map((c) => `${c} = excluded.${c}`).join(', ');
+  return rendiciones.map(
+    (r) =>
+      `INSERT INTO rendiciones (${columnas.join(', ')}) VALUES (${lista(columnas.map((c) => r[c]))})` +
+      ` ON CONFLICT(fecha) DO UPDATE SET ${actualizar} WHERE excluded.registrado_en > rendiciones.registrado_en;`,
+  );
+}
 
 /** El SQL que vuelve a poner los pedidos en la base. Un pedido más nuevo en la base no se pisa. */
 export function sqlDeRestauracion(pedidos) {

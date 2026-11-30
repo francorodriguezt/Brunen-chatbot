@@ -1,12 +1,13 @@
-# Respaldo de la base (D66)
+# Respaldo de la base (D66, D118)
 
-Los pedidos y los clientes viven en la base D1 de Cloudflare. Para no depender solo de ella hay tres copias, de la más
-automática a la más manual.
+Los pedidos, los clientes y los cobros viven en la base D1 de Cloudflare. Para no depender solo de ella hay varias copias,
+de la más automática a la más manual.
 
 | Copia | Qué guarda | Cada cuánto | Dónde |
 |---|---|---|---|
 | Google Sheets, hoja `RESPALDO_PEDIDOS` | Cada pedido nuevo o que cambió, con todos sus datos | Cada 30 minutos | La planilla de Brunen |
-| Google Sheets, hoja `RESPALDO_CLIENTES` | Las fichas: nombre, teléfonos, dirección vigente, notas | Cada noche (3:00) | La planilla de Brunen |
+| Google Sheets, hoja `RESPALDO_CLIENTES` | Las fichas: nombre, teléfonos, dirección vigente, notas y condiciones (precio especial, vacíos que debe, bloqueo, crédito) | Cada noche (3:00) | La planilla de Brunen |
+| Google Sheets, hojas `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES` | Cada pago anotado y cada rendición del día | Cada noche (3:30) | La planilla de Brunen |
 | Excel desde el panel | Todos los pedidos, en su estado actual | Cuando alguien lo descarga | El computador de quien lo baja |
 | Time Travel de Cloudflare | La base completa, minuto a minuto | Siempre | Cloudflare, 7 días hacia atrás |
 
@@ -27,15 +28,18 @@ automática a la más manual.
 Solo si la base se perdió o se dañó. Antes, si la base sigue viva, prueba con Time Travel (vuelve la base a un minuto
 anterior): `npx wrangler d1 time-travel restore brunen-chatbot --timestamp=…`.
 
+Hazlo **antes de volver a encender el bot**: si el bot ya creó fichas nuevas, las antiguas con el mismo teléfono no se
+escriben encima y sus condiciones hay que ponerlas a mano.
+
 1. Descarga el respaldo:
-   - de la planilla: hoja `RESPALDO_PEDIDOS`, *Archivo > Descargar > Valores separados por comas (.csv)*; o
-   - del panel: *Equipo > Descargar todos los pedidos (Excel)*.
-   Usa el archivo **tal como se descargó**: si lo abres en Excel y lo vuelves a guardar, Excel cambia las fechas y los
-   números largos, y esas filas se descartan. Para mirarlo, abre una copia.
+   - de la planilla: cada hoja `RESPALDO_…`, *Archivo > Descargar > Valores separados por comas (.csv)*; o
+   - solo los pedidos, del panel: *Equipo > Descargar todos los pedidos (Excel)*.
+   Usa los archivos **tal como se descargaron**: si los abres en Excel y los vuelves a guardar, Excel cambia las fechas y
+   los números largos, y esas filas se descartan. Para mirarlos, abre una copia.
 2. Arma el SQL. Imprime solo totales, sin datos de clientes:
 
    ```bash
-   npm run restaurar-respaldo -- "ruta/del/archivo.csv"
+   npm run restaurar-respaldo -- "clientes.csv" "pedidos.csv" "pagos.csv" "rendiciones.csv"
    ```
 
 3. Revisa los totales. Antes de tocar la base real, anota un punto de restauración:
@@ -44,17 +48,22 @@ anterior): `npx wrangler d1 time-travel restore brunen-chatbot --timestamp=…`.
    npx.cmd wrangler d1 time-travel info brunen-chatbot
    ```
 
-4. Aplica el SQL:
+4. Aplica los SQL **en este orden** (el comando lo repite al terminar): fichas, pedidos, pagos, rendiciones.
 
    ```bash
+   npx.cmd wrangler d1 execute brunen-chatbot --remote --file "ruta/restaurar-clientes.sql"
    npx.cmd wrangler d1 execute brunen-chatbot --remote --file "ruta/restaurar-pedidos.sql"
+   npx.cmd wrangler d1 execute brunen-chatbot --remote --file "ruta/restaurar-pagos.sql"
+   npx.cmd wrangler d1 execute brunen-chatbot --remote --file "ruta/restaurar-rendiciones.sql"
    ```
 
-Un pedido que en la base está más nuevo que en el respaldo no se toca: se puede restaurar sobre una base viva sin
-perder lo último. El archivo `restaurar-pedidos.sql` tiene datos de clientes: bórralo después y nunca lo subas al repositorio.
+Lo que en la base está más nuevo que en el respaldo no se toca, y aplicarlo dos veces no duplica nada. Los archivos
+`restaurar-….sql` y los `.csv` tienen datos de clientes: bórralos después y nunca los subas al repositorio.
 
 ## Qué no se respalda
 - Las cuentas del panel y sus claves: por seguridad. Si se pierden, el administrador entra de nuevo con Cloudflare
   Access y crea las cuentas.
 - Los avisos y el historial de cambios de cada pedido: sirven para el día a día, no para reconstruir.
 - Los puntos del mapa: se vuelven a aprender con el GPS del repartidor o con un pin.
+- **Los pedidos fijos y los días sin reparto:** hay que volver a anotarlos en el panel.
+- Las direcciones anteriores de cada ficha (la copia lleva la vigente; las demás quedan escritas en sus pedidos).

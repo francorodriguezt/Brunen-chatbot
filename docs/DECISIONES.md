@@ -1032,3 +1032,11 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - **Vacíos:** "tengo que devolver 2 envases, ¿pueden pasar?" se contestaba como pregunta y no quedaba aviso. Ahora esas frases son pregunta solo con "?", sin cantidad y sin pedir que pasen.
 
 **Mejoras de la revisión en pantalla de computador (pedidas por Franco):** "Marcar resuelto" se puede deshacer y los avisos resueltos tienen "Reabrir"; la lista de clientes dice "50 de N"; en pantallas anchas el panel usa 72rem y clientes y avisos van en dos columnas; el cierre del día explica los vacíos en una frase; se separaron las tarjetas de Equipo y Cobros.
+
+### D118 · 2026-11-29 · El respaldo incluye cobros, rendiciones y condiciones de clientes
+**La copia en la planilla (D66) solo guardaba pedidos y fichas: no se actualizó cuando llegaron las condiciones (D104) ni los cobros (D108). Si se perdía la base, se perdía quién había pagado, y el bot habría atendido a un cliente bloqueado.**
+- `RESPALDO_CLIENTES` suma `Precio_Especial_20L`, `Vacios_Pendientes`, `Bloqueado`, `Credito` y `Actualizado_Unix`. Hojas nuevas `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES`. Sin migración.
+- **Copia completa cada noche**, no por cambios: un pago puede borrarse de la base (el repartidor vuelve a marcar una entrega) y en un registro por cambios quedaría contado dos veces. Fichas a las 3:00 y cobros a las 3:30, en vueltas distintas para no pasarse del límite de CPU. Entre una copia y otra queda Time Travel (7 días).
+- Las hojas nuevas se crean con 20.000 filas (una hoja de Google trae 1.000). **Por comprobar contra la planilla real:** `RESPALDO_CLIENTES`, si ya existe, tiene 1.000 filas y conviene agrandarla antes de pasar de 998 fichas.
+- La restauración (`npm run restaurar-respaldo`) acepta varios archivos, los reconoce por sus columnas y devuelve fichas, pedidos, pagos y rendiciones, en ese orden. Una ficha no se escribe sobre otra persona ni pisa una más nueva. Probado en pruebas y contra una base D1 local desechable.
+- **Siguen sin copia** (quedan solo en la base y en Time Travel): pedidos fijos, días sin reparto, puntos del mapa, las direcciones anteriores de cada ficha, los avisos, el historial de cada pedido y las cuentas del panel.
