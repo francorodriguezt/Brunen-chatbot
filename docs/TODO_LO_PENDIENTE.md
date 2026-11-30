@@ -1,6 +1,6 @@
 # Todo lo pendiente para dejar el proyecto al 100%
 
-Foto al 2026-11-27. Reúne `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md` y `PROXIMA_SESION.md`, sin lo ya resuelto. Entre paréntesis, el número de `LO_QUE_FALTA.md` cuando existe.
+Foto al 2026-11-30. Reúne `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md` y `PROXIMA_SESION.md`, sin lo ya resuelto. Entre paréntesis, el número de `LO_QUE_FALTA.md` cuando existe.
 
 **Estado:** publicado hasta D115 y D117 (migraciones 0001 a 0022). D116, D118 y D119 en `main`, sin publicar. 1.844 pruebas en verde. La base real está vacía. El bot contesta solo a números de prueba.
 
@@ -41,7 +41,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] Ensayar de nuevo la restauración del respaldo, ahora que hay tablas de cobros.
 
 ### 1.3 Orden y cierre
-- [ ] Subir al repositorio este archivo, `PROXIMA_SESION.md` y `VERIFICACION_META.md`.
+- [x] Subir al repositorio este archivo, `PROXIMA_SESION.md` y `VERIFICACION_META.md`.
 - [ ] Marcar en `PENDIENTES.md` y `PREGUNTAS_ABIERTAS.md` lo ya respondido.
 - [x] `GUIA_PANEL.md` incluye lo de D116 a D118.
 
