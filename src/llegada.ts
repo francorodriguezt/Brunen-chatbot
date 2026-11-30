@@ -38,6 +38,8 @@ const PREGUNTA_LLEGADA = new RegExp(
     // D121: "¿cuánto falta?", "¿se demora mucho?".
     String.raw`\b(?:cuanto (?:falta|demora|demoran|se demora|se demoran)|se demoran? (?:mucho|harto)|demoran? mucho)\b`,
     String.raw`\ben cuanto (?:rato|tiempo) (?:mas )?(?:llega|llegan|viene|vienen|pasa|pasan)\b`,
+    // "¿Qué pasó con mi pedido?" no está: suele ser un reclamo y lo ve una persona.
+    String.raw`\b(?:alguna novedad|hay novedades|como va) (?:con |de )?(?:el |mi )?pedido\b`,
   ].join('|'),
 );
 // "¿Llega hoy?", "¿me traen hoy?", "¿pasan hoy?". Con una cantidad ("me traen hoy 2 de 20") es un pedido nuevo.

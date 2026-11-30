@@ -51,6 +51,13 @@ describe('qué cuenta como "¿cuándo llega?" (D78)', () => {
     }
   });
 
+  it('reconoce "alguna novedad con mi pedido" y "cómo va mi pedido"; "qué pasó con mi pedido" lo ve una persona', () => {
+    for (const texto of ['alguna novedad con mi pedido?', 'cómo va mi pedido?']) {
+      expect(preguntaPorLlegada(texto), texto).toBe(true);
+    }
+    expect(preguntaPorLlegada('qué pasó con mi pedido?')).toBe(false);
+  });
+
   it('un "no llegó" es un reclamo, no una pregunta: sigue por el camino de siempre', () => {
     for (const texto of ['mi pedido no llegó', 'no me ha llegado el pedido', 'todavía no llegan', 'nunca vinieron']) {
       expect(preguntaPorLlegada(texto), texto).toBe(false);

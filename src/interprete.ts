@@ -449,6 +449,8 @@ const PREGUNTA_PRECIO = palabras(
   'cuanto es', 'cuanto seria', 'cuanto me sale', 'cuanto cobran', 'precio', 'precios', 'valor',
   'valores', 'tarifa', 'tarifas', 'a cuanto', 'a como', 'que tamanos', 'que formatos', 'que medidas', 'cobran el despacho',
   'cobran despacho', 'cobran el envio', 'cobran envio', 'cuanto esta el', 'cuanto esta la', 'cuanto estan los', 'cuanto estan las',
+  // Preguntando por los tamaños (no "2 bidones chicos porfa", que es un pedido).
+  'cuales son los tamanos', 'tienen bidones chicos', 'tienen bidones pequenos', 'tienen mas chicos',
 );
 // "¿Tienen bidones de 10?": se contesta con la tabla de precios, que dice los tamaños.
 const TIENEN_TAMANO = /\b(?:tienen|venden|manejan) (?:(?:bidones|recargas|agua|botellones) )?de (?:5|6|10|12|20)\b/;
@@ -462,7 +464,8 @@ const PREGUNTA_HORARIO = palabras(
   'reparten feriados', 'reparten festivos', 'trabajan feriados', 'trabajan festivos',
   'reparten los sabados', 'reparten los domingos', 'trabajan los sabados', 'trabajan los domingos',
   'llegan los sabados', 'llegan los domingos', 'llegan sabado', 'llegan domingo', 'atendiendo', 'estan repartiendo',
-  'estan despachando', 'estan trabajando',
+  'estan despachando', 'estan trabajando', 'siguen repartiendo', 'siguen despachando', 'siguen atendiendo',
+  'disponibilidad para hoy', 'disponibilidad para manana', 'disponibilidad hoy', 'disponibilidad manana',
 );
 // "¿Trabajan mañana?". Sin "entregan": "me entregan mañana 2 de 20" es un pedido.
 const HORARIO_HOY_O_MANANA = new RegExp(
@@ -506,12 +509,12 @@ const MENCION_PAGO = palabras(
   'aqui esta el pago', 'ahi va el pago', 'envio el pago',
   'comprobante', 'voucher', 'cancele', 'ya cancele', 'esta cancelado', 'ya esta cancelado',
   'hice la transferencia', 'hecha la transferencia', 'realice la transferencia', 'transferencia hecha', 'transferencia realizada',
-  'pago realizado', 'pago hecho',
+  'pago realizado', 'pago hecho', 'llego mi transferencia', 'llego la transferencia', 'llego mi pago', 'les llego el pago',
 );
 
 // Los saludos largos van antes que "buenas", para que no quede "tardes" suelto.
 const SALUDOS = new RegExp(
-  String.raw`\b(?:hola+|holi+|ola|buenas tardes|buenas noches|buenos dias|buen dia|buenas|wenas?|que tal|hey|saludos|estimad[oa]s?|como estan|como esta|como andan|todo bien)\b`,
+  String.raw`\b(?:hola+|holi+|ola|alo+|buenas tardes|buenas noches|buenos dias|buen dia|buenas|wenas?|que tal|hey|saludos|estimad[oa]s?|como estan|como esta|como andan|todo bien|hay alguien)\b`,
   'g',
 );
 // "Hola buenas, disculpen la demora" (chats reales, D103) sigue siendo solo un saludo; "hola, una consulta" también (D121;
@@ -523,7 +526,7 @@ const RELLENO = new RegExp(
 
 // Mensajes que solo cierran la conversación: no se responden (cada respuesta gasta el cupo gratis).
 const PALABRAS_CIERRE = new RegExp(
-  String.raw`\b(?:muchas|mil|gracias|ok+|okey|oka|listo|dale|perfecto|vale|genial|excelente|bacan|buenisimo|super|ya|de acuerdo|entendido|recibido|recibidas?|recibidos|nada mas|eso es todo|eso seria todo|eso nomas|por todo|saludos|si|no hay problema|sin problema|recargas recibidas|po|sipo|sip|yapo|ja(?:ja)+|je(?:je)+|jiji|nos vemos|chao+|chau|adios|hasta luego|hasta pronto|que (?:este|estes|esten) bien|buen finde|buen fin de semana|buena semana|igualmente|un abrazo|que tengas?n?|bonito dia|lindo dia)\b`,
+  String.raw`\b(?:muchas|mil|gracias|ok+|okey|oka|listo|dale|perfecto|vale|genial|excelente|bacan|buenisimo|super|ya|de acuerdo|entendido|recibido|recibidas?|recibidos|nada mas|eso es todo|eso seria todo|eso nomas|por todo|saludos|si|no hay problema|sin problema|recargas recibidas|po|sipo|sip|yapo|ja(?:ja)+|je(?:je)+|jiji|nos vemos|chao+|chau|adios|hasta luego|hasta pronto|que (?:este|estes|esten) bien|buen finde|buen fin de semana|buena semana|igualmente|un abrazo|que tengas?n?|bonito dia|lindo dia|(?:quedo|quedamos) atent[oa]s?|esperare|(?:los|las|te|les) espero)\b`,
   'g',
 );
 const CIERRA_CON_GRACIAS = /\b(?:ya llego todo|ya llego el pedido|me llego el pedido|llego todo bien|llego todo|1000|por el agua|por las recargas|por los bidones)\b/g;

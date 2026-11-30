@@ -88,7 +88,7 @@ export interface Decision {
 const SIN_ESPERA_HUMANA: ReadonlySet<TipoAlerta> = new Set<TipoAlerta>(['pedido', 'envases', 'fuera_de_zona']);
 
 /** Frases de quien avisa que se mudó ("me cambié", "la nueva es…", "ahora vivo en…"). */
-const CAMBIO_DE_DIRECCION = /me cambi[eé]|cambi[eé] de (casa|direcci[oó]n|depto|departamento)|nueva direcci[oó]n|direcci[oó]n nueva|la nueva es|ahora vivo|ahora estoy en|me mud[eé]|nos mudamos|nos cambiamos/i;
+const CAMBIO_DE_DIRECCION = /me cambi[eé]|cambi[eé] de (casa|direcci[oó]n|depto|departamento)|(?:cambiar (?:(?:la|mi|de) )?|cambio de )direcci[oó]n|nueva direcci[oó]n|direcci[oó]n nueva|la nueva es|ahora vivo|ahora estoy en|me mud[eé]|nos mudamos|nos cambiamos/i;
 
 const MANTENER: AccionMemoria = { accion: 'mantener' };
 const BORRAR: AccionMemoria = { accion: 'borrar' };

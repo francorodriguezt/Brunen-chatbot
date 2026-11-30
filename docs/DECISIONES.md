@@ -1085,6 +1085,7 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - "Suspendan mi pedido", "no vengan mañana" y "dejar de recibir" van a una persona. "No vengan antes de las 12" sigue siendo parte del pedido.
 - "¿Pasan hoy?" y "¿en cuánto rato llegan?" preguntan por el pedido.
 - Con un solo vacío pendiente, la respuesta lo dice en singular.
+- Otra tanda de 29 frases (abreviaturas, números en palabras): 16 antes, 26 después; las 3 restantes van a una persona a propósito. "¿Siguen repartiendo?" y "¿tienen disponibilidad para hoy?" dan los horarios; "aló" y "¿hay alguien?" saludan; "quedo atento" no gasta mensaje; "¿cómo va mi pedido?" dice en qué está; "¿llegó mi transferencia?" avisa del pago; "quiero cambiar mi dirección" deja el aviso claro de D55. "¿Qué pasó con mi pedido?" sigue yendo a una persona, porque suele ser un reclamo.
 - `npm run probar-bot` acepta `/cliente` y `/nuevo` también al pasar los mensajes en una línea, para correr el guion de [PRUEBAS.md](PRUEBAS.md).
 
 ### D130 · 2026-11-30 · "Abrir a todos" se escribe TODOS en `NUMEROS_PERMITIDOS`

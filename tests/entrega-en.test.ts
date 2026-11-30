@@ -19,7 +19,7 @@ function entrada(texto: string): EntradaMotor {
 }
 
 describe('cuando el cliente responde con su dirección nueva (D55)', () => {
-  it.each([['me cambié, ahora vivo en Av. Nueva 45, Providencia'], ['la nueva es Pasaje Uno 9 depto 302, Macul'], ['nos mudamos a Calle Dos 15 Ñuñoa']])(
+  it.each([['me cambié, ahora vivo en Av. Nueva 45, Providencia'], ['la nueva es Pasaje Uno 9 depto 302, Macul'], ['nos mudamos a Calle Dos 15 Ñuñoa'], ['quiero cambiar mi dirección de entrega'], ['cambio de direccion']])(
     '"%s" llega a una persona, dicho claro, y no se anota como pedido',
     (texto) => {
       const d = decidir(entrada(texto));

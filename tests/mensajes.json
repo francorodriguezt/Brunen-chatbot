@@ -589,6 +589,19 @@
     {"mensaje": "hola, quiero dejar de recibir pedidos", "esperado": {"intencion": "cambio", "accion": "escalar"}},
     {"mensaje": "suspendan mi pedido de esta semana", "esperado": {"intencion": "cambio", "accion": "escalar"}},
     {"mensaje": "por favor no vengan mañana", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "2 de 20, no vengan antes de las 12", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}}
+    {"mensaje": "2 de 20, no vengan antes de las 12", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
+    {"mensaje": "tienen disponibilidad para hoy?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "horario"}},
+    {"mensaje": "siguen repartiendo?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "horario"}},
+    {"mensaje": "me cambié de casa", "esperado": {"intencion": "desconocido"}},
+    {"mensaje": "quiero cambiar mi dirección de entrega", "esperado": {"intencion": "desconocido"}},
+    {"mensaje": "me puedes confirmar si llegó mi transferencia", "esperado": {"intencion": "pago"}},
+    {"mensaje": "hola, hay alguien?", "esperado": {"intencion": "saludo"}},
+    {"mensaje": "aló", "esperado": {"intencion": "saludo"}},
+    {"mensaje": "tienen bidones chicos?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "precio"}},
+    {"mensaje": "cuáles son los tamaños?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "precio"}},
+    {"mensaje": "dale, quedo atenta", "esperado": {"intencion": "cierre"}},
+    {"mensaje": "ok quedo atento", "esperado": {"intencion": "cierre"}},
+    {"mensaje": "ya, esperaré", "esperado": {"intencion": "cierre"}},
+    {"mensaje": "hay alguien en conserjería hasta las 6", "esperado": {"intencion": "desconocido"}}
   ]
 }
