@@ -9,7 +9,7 @@
 
 import type { EstadoConversacion } from './conversacion';
 import { diceQueNoHayEdificio, leerDatosDelCliente, leerEdificio, type DatosDelCliente } from './datos';
-import { accionDePedido, enteroValido, validarItems, type Interpretacion, type ItemInterpretado } from './interprete';
+import { accionDePedido, enteroValido, esVistoBueno, validarItems, type Interpretacion, type ItemInterpretado } from './interprete';
 import { preparar } from './texto';
 
 export type RespuestaContextual =
@@ -26,16 +26,19 @@ export type RespuestaContextual =
 const RELLENO = /\b(?:por favor|porfa|porfis|gracias|dale|ok|okey|si)\b/g;
 // "sí", "dale", "ya", "perfecto", "lo mismo", "sí, gracias"... para aceptar lo de siempre (D69).
 const ACEPTA =
-  /^(?:si+|sip|sii|dale|ya|ok|okey|oka|bueno|perfecto|claro|eso|eso mismo|lo mismo|lo de siempre|de una|obvio|correcto|exacto|confirmo)(?: (?:si|dale|porfa|por favor|gracias|igual|nomas|no mas|lo mismo|lo de siempre|eso|perfecto|muchas gracias))*$/;
+  /^(?:si+|sip|sii|sipo|yapo|dale|ya|ok|okey|oka|bueno|perfecto|claro|eso|eso mismo|lo mismo|lo de siempre|de una|obvio|correcto|exacto|confirmo)(?: (?:si|dale|po|porfa|por favor|gracias|igual|nomas|no mas|lo mismo|lo de siempre|eso|perfecto|muchas gracias|mandalo|mandamelo|mandemelo|traelo|traigalo|anotalo))*$/;
 // Después de una cotización (D95) "ok", "ya", "perfecto" o "bueno" suelen cerrar la charla, no pedir: solo un sí claro
 // la anota (D97). Con "lo de siempre" (D69) el cliente ya había dicho que quería pedir, y vale ACEPTA.
 const ACEPTA_COTIZACION =
-  /^(?:si+|sip|dale|confirmo|anotalo|anotamelo|anotelo|de una)(?: (?:si|dale|porfa|por favor|porfis|gracias|muchas gracias|anotalo|anotamelo|confirmo|po))*$/;
+  /^(?:si+|sip|sipo|dale|confirmo|anotalo|anotamelo|anotelo|de una)(?: (?:si|dale|porfa|por favor|porfis|gracias|muchas gracias|anotalo|anotamelo|confirmo|po))*$/;
 const CANCELAR = /^(?:no|nada|nada mas|ya no|no gracias|no quiero|no necesito|mejor no|cancela|cancelar|cancelalo|olvidalo|olvida|dejalo|dejalo asi|no importa)$/;
 // "20", "de 20", "los de 20 litros", "quiero 12"...
 const SOLO_TIPO = /^(?:(?:los|las|el|la|del|es|son|seria|serian|quiero|necesito|bidones|bidon|botellones|botellon|de) )*(10|12|20)(?: (?:l|lt|lts|ltr|ltrs|litros|litro))?$/;
-// "2", "son 3", "necesito 4 bidones"...
-const SOLO_CANTIDAD = /^(?:(?:son|seria|serian|necesito|quiero|dame|ponme|nomas|solo|solamente|y|de) )*(\d{1,3})(?: (?:bidones|bidon|botellones|botellon|unidades|unidad))?$/;
+// "2", "son 3", "necesito 4 bidones", "unos 3", "con 3 está bien"...
+const SOLO_CANTIDAD =
+  /^(?:(?:son|seria|serian|necesito|quiero|dame|ponme|nomas|solo|solamente|y|de|unos|unas|con) )*(\d{1,3})(?: (?:bidones|bidon|botellones|botellon|unidades|unidad))?(?: (?:esta bien|estan bien|estaria bien|seria))?$/;
+// "Los grandes" al preguntar "¿20, 12 o 10?": solo puede ser el de 20.
+const LOS_GRANDES = /^(?:(?:los|las|el|la|de|del|son|seria|serian|quiero|necesito|bidones|bidon) )*(?:mas )?grandes?$/;
 
 function comoPedido(estado: EstadoConversacion, items: ItemInterpretado[]): Interpretacion {
   const accion = accionDePedido(items);
@@ -63,16 +66,18 @@ export function responderEnContexto(texto: string, estado: EstadoConversacion): 
 
   // Se le ofreció lo de siempre (D69) o lo que cotizó (D95): un "sí" lo anota tal cual. Se mira antes de quitar el relleno, que borra el "si".
   const comoSi = preparar(texto).replace(/[?/!.]/g, ' ').replace(/\s+/g, ' ').trim();
-  if ((estado.espera === 'lo_de_siempre' && ACEPTA.test(comoSi)) || (estado.espera === 'cotizacion' && ACEPTA_COTIZACION.test(comoSi))) {
+  const aceptaSiempre = estado.espera === 'lo_de_siempre' && (ACEPTA.test(comoSi) || esVistoBueno(texto));
+  if (aceptaSiempre || (estado.espera === 'cotizacion' && ACEPTA_COTIZACION.test(comoSi))) {
     const items = validarItems(estado.items);
     return items && items.length > 0 ? { tipo: 'interpretacion', interpretacion: comoPedido(estado, items) } : null;
   }
 
-  const t = preparar(texto).replace(RELLENO, ' ').replace(/[?/]/g, ' ').replace(/\s+/g, ' ').trim();
+  // "20 nomás", "de 20 po": la muletilla del final no cambia la respuesta.
+  const t = preparar(texto).replace(RELLENO, ' ').replace(/[?/]/g, ' ').replace(/\s+/g, ' ').trim().replace(/ (?:no mas|nomas|po)$/, '');
   if (CANCELAR.test(t)) return { tipo: 'cancelar' };
 
   if (estado.espera === 'tipo') {
-    const litros = SOLO_TIPO.exec(t)?.[1];
+    const litros = SOLO_TIPO.exec(t)?.[1] ?? (LOS_GRANDES.test(t) ? '20' : undefined);
     if (!litros) return null;
     const items = validarItems(estado.items.map((item) => (item.tipo === 'no_especificado' ? { ...item, tipo: `${litros}L` } : item)));
     return items ? { tipo: 'interpretacion', interpretacion: comoPedido(estado, items) } : null;
