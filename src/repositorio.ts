@@ -302,6 +302,8 @@ export interface FiltroDePedidos {
   estados?: readonly EstadoDePedido[];
   /** Entrega propuesta o confirmada para ese día (YYYY-MM-DD). */
   fecha?: string;
+  /** Solo los cambiados desde ese instante (segundos): acota "Cerrados" y "Todos" cuando no se elige un día (D135). */
+  cambiadosDesde?: number;
   limite?: number;
 }
 
@@ -624,6 +626,11 @@ export class RepositorioD1 {
     if (filtro.fecha) {
       condiciones.push('COALESCE(fecha_confirmada, fecha_entrega) = ?');
       valores.push(filtro.fecha);
+    }
+    if (filtro.cambiadosDesde !== undefined) {
+      // Usa el índice de actualizado_en: con miles de pedidos la consulta no recorre la tabla entera.
+      condiciones.push('actualizado_en >= ?');
+      valores.push(filtro.cambiadosDesde);
     }
     const limite = Math.min(Math.max(Math.trunc(filtro.limite ?? 100), 1), 300);
     const sql = `SELECT ${COLUMNAS_PEDIDO} FROM pedidos ${condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : ''}
