@@ -84,6 +84,20 @@ describe('registro en la planilla', () => {
     expect(anexos.find((a) => a.hoja === 'MENSAJES_PROCESADOS')?.filas[0]?.[4]).toBe('ignorado_modo_prueba');
   });
 
+  it('con NUMEROS_PERMITIDOS = TODOS pero sin el flujo de pedido, el modo prueba no le contesta a nadie (D130)', async () => {
+    const meta = vi.fn(() => new Response('{}', { status: 200 }));
+    const anexos = stubs(meta);
+    await enviar('56900000001', 'wamid.T', { ...env, NUMEROS_PERMITIDOS: 'todos' });
+    expect(anexos.find((a) => a.hoja === 'MENSAJES_PROCESADOS')?.filas[0]?.[4]).toBe('ignorado_modo_prueba');
+    expect(meta).not.toHaveBeenCalled();
+  });
+
+  it('con NUMEROS_PERMITIDOS vacío no se atiende a nadie (D130)', async () => {
+    const anexos = stubs(() => new Response('{}', { status: 200 }));
+    await enviar('56900000001', 'wamid.V', { ...env, NUMEROS_PERMITIDOS: '' });
+    expect(anexos.find((a) => a.hoja === 'MENSAJES_PROCESADOS')?.filas[0]?.[4]).toBe('ignorado_modo_prueba');
+  });
+
   it('un fallo al responder queda en ERRORES y en MENSAJES_PROCESADOS', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const anexos = stubs(() => new Response('{"error":{"code":190}}', { status: 401 }));

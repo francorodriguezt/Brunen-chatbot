@@ -51,7 +51,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 ## 2. Lo trabaja el PROYECTO (código y documentos, por pull request)
 
 ### 2.1 Necesario antes de abrir a clientes
-- [ ] Una forma explícita de "abrir a todos" en `NUMEROS_PERMITIDOS` (7). Hoy la lista vacía significa nadie, y no se construyó.
+- [x] Una forma explícita de "abrir a todos" en `NUMEROS_PERMITIDOS` (7): se escribe `TODOS` (D130). La lista vacía sigue siendo nadie.
 - [ ] Ver la foto del comprobante en el panel: hoy solo llega a Telegram, que no está configurado.
 - [ ] Revisar que ningún texto del bot prometa avisos que nadie recibe.
 - [ ] Borrador del registro de tratamientos y plazos de conservación (115).

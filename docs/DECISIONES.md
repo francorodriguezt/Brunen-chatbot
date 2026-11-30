@@ -1076,3 +1076,11 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - Siguen recorriendo mucho, pero solo con su pestaña abierta: **Clientes** (unas 15.000 filas por carga) y **Cobros** (los pagos). Si alguien las deja abiertas muchas horas conviene revisarlas.
 - **Falta aplicar la migración en la base real** (con permiso). El código anda igual sin ella.
 - **Falta comprobarlo publicado:** la primera noche, que las tres hojas queden completas; y en la analítica, la CPU entre las 3:00 y las 4:00. Cada vuelta con el Worker recién arrancado suma firmar la clave de Google (D119), que esta medición no incluye.
+
+### D130 · 2026-11-30 · "Abrir a todos" se escribe TODOS en `NUMEROS_PERMITIDOS`
+**Para que el bot le conteste a cualquier número, `NUMEROS_PERMITIDOS` tiene que decir `TODOS`, sola. Una lista vacía sigue siendo "a nadie": abrir el bot nunca es el resultado de borrar la variable o de olvidarse de cargarla.**
+- **Por qué una palabra y no la lista vacía:** el valor vacío es lo que queda si el secreto no se cargó o se borró por error. Si eso abriera el bot, un descuido lo dejaría contestándoles a todos los clientes antes de tiempo (sin coexistencia, aviso de privacidad ni monitoreo listos, ver PASOS_FRANCO).
+- **Reglas:** `TODOS` vale sin importar mayúsculas ni espacios. Mezclada con números (`569…,TODOS`) **no abre**: el bot atiende solo a esos números, y `npm run verificar-config` lo marca como error. `*`, `SI` o `TODO` no abren nada.
+- **Sin flujo de pedido, calla:** abierto a todos y con `FLUJO_PEDIDO` apagado (o sin base), el bot no responde (antes habría contestado en modo prueba, lo que entendió el intérprete, a cualquier cliente). Con una lista de números de prueba sigue como antes.
+- **Cómo se abre (lo hace Franco, cuando toque):** `npx wrangler secret put NUMEROS_PERMITIDOS` y escribir `TODOS`. Para volver a la prueba, el mismo comando con la lista de números. No pide migración ni publicar el código de nuevo, pero sí este cambio publicado.
+- Archivos: `src/index.ts` (`numerosPermitidos`, `estaPermitido`), `scripts/verificar-config.mjs`, pruebas en `tests/permitidos.test.ts`, `tests/planilla.test.ts` y `tests/atencion.test.ts`.
