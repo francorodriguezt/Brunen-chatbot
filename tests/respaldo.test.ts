@@ -8,6 +8,7 @@ import {
   ENCABEZADO_PEDIDOS,
   ENCABEZADO_RENDICIONES,
   FILAS_DE_COPIA,
+  FILAS_POR_VUELTA,
   HOJA_CLIENTES,
   HOJA_PAGOS,
   HOJA_PEDIDOS,
@@ -15,15 +16,15 @@ import {
   PEDIDOS_POR_VUELTA,
   RepositorioRespaldo,
   bidonesEnTexto,
+  copiarTanda,
+  copiasAtrasadas,
   fechaHoraLegible,
-  respaldarClientes,
-  respaldarCobros,
   respaldarPedidos,
   respaldoAtrasado,
   type HojasDeRespaldo,
 } from '../src/respaldo';
 import { fechaHoraLocal } from '../src/despacho';
-import { crearBaseSqlite } from './ayudas';
+import { copiarTodo, crearBaseSqlite } from './ayudas';
 
 const AHORA = Math.floor(new Date('2026-11-14T10:30:00-03:00').getTime() / 1000);
 
@@ -57,9 +58,9 @@ function planillaFalsa(opciones: { fallar?: boolean } = {}) {
       revisar();
       return [...hojas.keys()];
     },
-    async crearHoja(titulo, filas) {
+    async crearHoja(titulo) {
       revisar();
-      llamadas.push(filas ? `crear ${titulo} ${filas}` : `crear ${titulo}`);
+      llamadas.push(`crear ${titulo}`);
       hojas.set(titulo, []);
     },
     async agregarFilas(hoja, filas) {
@@ -67,11 +68,18 @@ function planillaFalsa(opciones: { fallar?: boolean } = {}) {
       llamadas.push(`agregar ${hoja} ${filas.length}`);
       hojas.get(hoja)?.push(...filas.map((f) => [...f]));
     },
+    async prepararHoja(titulo, filas) {
+      revisar();
+      llamadas.push(`preparar ${titulo} ${filas}`);
+      if (!hojas.has(titulo)) hojas.set(titulo, []);
+    },
     async escribirRango(rango, filas) {
       revisar();
       llamadas.push(`escribir ${rango} ${filas.length}`);
-      const hoja = hojas.get(rango.split('!')[0] as string) as Array<Array<string | number>>;
-      filas.forEach((f, i) => (hoja[i] = [...f]));
+      const [nombre, celda] = rango.split('!') as [string, string];
+      const desde = Number(/A(\d+)/.exec(celda)?.[1] ?? 1) - 1;
+      const hoja = hojas.get(nombre) as Array<Array<string | number>>;
+      filas.forEach((f, i) => (hoja[desde + i] = [...f]));
     },
     async limpiarRango(rango) {
       revisar();
@@ -153,7 +161,7 @@ describe('respaldo de las fichas de clientes', () => {
     const { destino, hojas } = planillaFalsa();
     hojas.set(HOJA_CLIENTES, Array.from({ length: 10 }, () => ['viejo']));
 
-    expect(await respaldarClientes(db, destino, AHORA)).toBe(2);
+    expect(await copiarTodo(db, destino, AHORA)).toMatchObject({ [HOJA_CLIENTES]: 2 });
     const hoja = hojas.get(HOJA_CLIENTES) as Array<Array<string | number>>;
     expect(hoja).toHaveLength(3);
     expect(hoja[0]).toEqual([...ENCABEZADO_CLIENTES]);
@@ -173,7 +181,7 @@ describe('respaldo de cobros, rendiciones y condiciones (D118)', () => {
     await new RepositorioClientes(db).vincularPendientes(AHORA);
     db.sql('UPDATE clientes SET precio_especial_20l = 3500, vacios_pendientes = 2, bloqueado = 1, credito = 1 RETURNING id');
     const { destino, hojas } = planillaFalsa();
-    await respaldarClientes(db, destino, AHORA);
+    await copiarTodo(db, destino, AHORA);
     const fila = filaPorNombre(hojas.get(HOJA_CLIENTES) as Array<Array<string | number>>, 1);
     expect(fila).toMatchObject({ Precio_Especial_20L: 3500, Vacios_Pendientes: 2, Bloqueado: 1, Credito: 1 });
   });
@@ -185,27 +193,115 @@ describe('respaldo de cobros, rendiciones y condiciones (D118)', () => {
       AHORA,
     );
     db.sql("INSERT INTO rendiciones (fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en) VALUES ('2026-11-14', 9900, 2000, 7900, '', 'operadora@brunen.test', ?1) RETURNING fecha", AHORA);
-    const { destino, hojas, llamadas } = planillaFalsa();
+    const { destino, hojas } = planillaFalsa();
 
-    expect(await respaldarCobros(db, destino, AHORA)).toEqual({ pagos: 1, rendiciones: 1 });
-    const pagos = hojas.get(HOJA_PAGOS) as Array<Array<string | number>>;
+    expect(await copiarTodo(db, destino, AHORA)).toMatchObject({ [HOJA_PAGOS]: 1, [HOJA_RENDICIONES]: 1 });
+    const pagos =hojas.get(HOJA_PAGOS) as Array<Array<string | number>>;
     expect(pagos[0]).toEqual([...ENCABEZADO_PAGOS]);
     expect(filaPorNombre(pagos, 1)).toMatchObject({ ID_Pedido: 'P261114-AAAAA', Monto: 9900, Forma: 'efectivo', Estado: 'informado', Informado: '2026-11-14 10:30', Informado_Unix: AHORA, Verificado_Unix: '' });
     const rendiciones = hojas.get(HOJA_RENDICIONES) as Array<Array<string | number>>;
     expect(rendiciones[0]).toEqual([...ENCABEZADO_RENDICIONES]);
     expect(filaPorNombre(rendiciones, 1)).toMatchObject({ Fecha: '2026-11-14', Efectivo_Cobrado: 9900, Bencina: 2000, Entregado: 7900, Registrado_Unix: AHORA });
-    expect(llamadas.filter((l) => l.startsWith('crear'))).toEqual([`crear ${HOJA_PAGOS} ${FILAS_DE_COPIA}`, `crear ${HOJA_RENDICIONES} ${FILAS_DE_COPIA}`]);
 
     // Un pago que se borra en la base también sale de la copia.
     db.sql('DELETE FROM pagos RETURNING id');
-    await respaldarCobros(db, destino, AHORA + 86_400);
+    await copiarTodo(db, destino, AHORA + 86_400);
     expect(hojas.get(HOJA_PAGOS)).toHaveLength(1);
   });
 
   it('si Google falla queda anotado en el estado del respaldo', async () => {
     const db = crearBaseSqlite();
-    await expect(respaldarCobros(db, planillaFalsa({ fallar: true }).destino, AHORA)).rejects.toThrow('503');
-    expect((await new RepositorioRespaldo(db).estado()).map((e) => e.hoja)).toContain(HOJA_PAGOS);
+    await expect(copiarTanda(db, planillaFalsa({ fallar: true }).destino, AHORA)).rejects.toThrow('503');
+    expect((await new RepositorioRespaldo(db).estado()).find((e) => e.hoja === HOJA_CLIENTES)?.ultimoError).toContain('503');
+  });
+});
+
+describe('copias nocturnas por tandas (D120)', () => {
+  const agregarPagos = (db: ReturnType<typeof crearBaseSqlite>, cuantos: number) =>
+    db.sql(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
+       INSERT INTO pagos (pedido_id, monto, forma, origen, fecha, informado_por, informado_en)
+       SELECT 'P261114-AAAAA', 1000, 'efectivo', 'panel', '2026-11-14', 'operadora@brunen.test', i FROM n RETURNING id`,
+      cuantos,
+    );
+  const estadoDe = async (db: ReturnType<typeof crearBaseSqlite>, hoja: string) => (await new RepositorioRespaldo(db).estado()).find((e) => e.hoja === hoja);
+
+  it('cada vuelta copia una sola tanda: las fichas, después los pagos y al final las rendiciones', async () => {
+    const db = crearBaseSqlite();
+    await new RepositorioD1(db, () => 1).guardarPedido(pedido('P261114-AAAAA'), AHORA - 300);
+    await new RepositorioClientes(db).vincularPendientes(AHORA);
+    agregarPagos(db, 2);
+    const { destino, llamadas } = planillaFalsa();
+
+    expect(await copiarTanda(db, destino, AHORA)).toEqual({ hoja: HOJA_CLIENTES, filas: 1, terminada: true });
+    expect(await copiarTanda(db, destino, AHORA + 300)).toEqual({ hoja: HOJA_PAGOS, filas: 2, terminada: true });
+    expect(await copiarTanda(db, destino, AHORA + 600)).toEqual({ hoja: HOJA_RENDICIONES, filas: 0, terminada: true });
+    expect(await copiarTanda(db, destino, AHORA + 900)).toBeNull();
+    // Cada hoja se prepara con espacio para años antes de escribir en ella.
+    expect(llamadas.filter((l) => l.startsWith('preparar'))).toEqual([HOJA_CLIENTES, HOJA_PAGOS, HOJA_RENDICIONES].map((h) => `preparar ${h} ${FILAS_DE_COPIA}`));
+    // La noche siguiente empieza de nuevo.
+    expect((await copiarTanda(db, destino, AHORA + 86_400))?.hoja).toBe(HOJA_CLIENTES);
+  });
+
+  it('con muchos pagos, escribe una tanda a continuación de la otra y recién al terminar borra lo que sobra', async () => {
+    const db = crearBaseSqlite();
+    const total = 2 * FILAS_POR_VUELTA + 5;
+    agregarPagos(db, total);
+    const { destino, hojas, llamadas } = planillaFalsa();
+    hojas.set(HOJA_PAGOS, Array.from({ length: total + 50 }, () => ['copia anterior']));
+    await copiarTanda(db, destino, AHORA); // las fichas (no hay ninguna)
+    llamadas.length = 0;
+
+    expect(await copiarTanda(db, destino, AHORA)).toEqual({ hoja: HOJA_PAGOS, filas: FILAS_POR_VUELTA, terminada: false });
+    // Mientras no termine, abajo sigue la copia anterior y no se anota como hecha.
+    expect(hojas.get(HOJA_PAGOS)?.at(-1)).toEqual(['copia anterior']);
+    expect((await estadoDe(db, HOJA_PAGOS))?.ultimoOk).toBeNull();
+    await copiarTanda(db, destino, AHORA);
+    expect(await copiarTanda(db, destino, AHORA)).toEqual({ hoja: HOJA_PAGOS, filas: total, terminada: true });
+
+    expect(llamadas.filter((l) => !l.startsWith('preparar'))).toEqual([
+      `escribir ${HOJA_PAGOS}!A1 ${FILAS_POR_VUELTA + 1}`,
+      `escribir ${HOJA_PAGOS}!A${FILAS_POR_VUELTA + 2} ${FILAS_POR_VUELTA}`,
+      `escribir ${HOJA_PAGOS}!A${2 * FILAS_POR_VUELTA + 2} 5`,
+      `limpiar ${HOJA_PAGOS}!A${total + 2}:Z`,
+    ]);
+    // Del más nuevo al más antiguo, sin repetir ni saltarse ninguno.
+    expect(hojas.get(HOJA_PAGOS)?.slice(1).map((f) => f[0])).toEqual(Array.from({ length: total }, (_, i) => total - i));
+    expect((await estadoDe(db, HOJA_PAGOS))?.ultimoOk).toBe(AHORA);
+  });
+
+  it('una tanda que falla se reintenta desde el mismo punto, sin detener las otras copias', async () => {
+    const db = crearBaseSqlite();
+    agregarPagos(db, FILAS_POR_VUELTA + 5);
+    const { destino, hojas } = planillaFalsa();
+    await copiarTanda(db, destino, AHORA); // las fichas
+    await copiarTanda(db, destino, AHORA); // la primera tanda de pagos
+    const caida: HojasDeRespaldo = {
+      ...destino,
+      escribirRango: async () => {
+        throw new Error('Google Sheets respondió 503');
+      },
+    };
+    await expect(copiarTanda(db, caida, AHORA)).rejects.toThrow('503');
+
+    expect((await copiarTanda(db, destino, AHORA))?.hoja).toBe(HOJA_RENDICIONES);
+    expect(await copiarTanda(db, destino, AHORA)).toEqual({ hoja: HOJA_PAGOS, filas: FILAS_POR_VUELTA + 5, terminada: true });
+    expect(hojas.get(HOJA_PAGOS)).toHaveLength(FILAS_POR_VUELTA + 6);
+    expect((await estadoDe(db, HOJA_PAGOS))?.ultimoError).toBe('');
+  });
+
+  it('se sabe si una copia lleva más de un día sin completarse, aunque se haya cortado sin dejar error', async () => {
+    const db = crearBaseSqlite();
+    expect(await copiasAtrasadas(db, AHORA)).toBeNull(); // recién publicado: no ha corrido ninguna
+    const { destino } = planillaFalsa();
+    // La tarea se corta a mitad de la primera tanda (por ejemplo, por CPU): no queda ningún error anotado.
+    void copiarTanda(db, { ...destino, escribirRango: () => new Promise<void>(() => {}) }, AHORA);
+    await new Promise((listo) => setTimeout(listo, 20));
+    expect(await copiasAtrasadas(db, AHORA + 3600)).toEqual({ hojas: [HOJA_CLIENTES], error: '' });
+
+    await copiarTodo(db, destino, AHORA + 86_400);
+    expect(await copiasAtrasadas(db, AHORA + 86_400 + 3600)).toBeNull();
+    expect((await copiasAtrasadas(db, AHORA + 86_400 + 27 * 3600))?.hojas).toEqual([HOJA_CLIENTES, HOJA_PAGOS, HOJA_RENDICIONES]);
   });
 });
 

@@ -8,10 +8,13 @@
  * - RESPALDO_CLIENTES: cada noche, una copia completa de las fichas (teléfonos, dirección vigente y condiciones).
  * - RESPALDO_PAGOS y RESPALDO_RENDICIONES: cada noche, una copia completa (D118). Completa y no por cambios, porque un
  *   pago puede desaparecer de la base y en un registro quedaría contado dos veces al restaurar.
+ * - Las tres copias nocturnas van por tandas, una en cada vuelta de la tarea (D120): copiar una hoja entera de una vez
+ *   se pasaba de la CPU del plan gratis con unos cientos de pagos.
  *
  * Las celdas se escriben "tal cual" (RAW): un nombre que empieza con "=" queda como texto, no como fórmula. No se
- * respaldan las cuentas del panel ni sus claves. Si Google falla, se reintenta en la vuelta siguiente desde el mismo
- * punto, y si pasa un día sin respaldo con cambios pendientes, la revisión diaria deja un aviso.
+ * respaldan las cuentas del panel ni sus claves. Si Google falla, se reintenta en una vuelta siguiente desde el mismo
+ * punto, y si pasa un día sin respaldo con cambios pendientes, o sin completarse una copia nocturna, la revisión diaria
+ * deja un aviso.
  */
 
 import type { BaseDatos } from './almacen';
@@ -27,7 +30,8 @@ export function hojasDeRespaldo(env: { GOOGLE_SERVICE_ACCOUNT_JSON?: string; GOO
     const cliente = new ClienteSheets({ client_email: cuenta.client_email, private_key: cuenta.private_key }, env.GOOGLE_SHEET_ID);
     return {
       titulosDeHojas: () => cliente.titulosDeHojas(),
-      crearHoja: (titulo, filas) => cliente.crearHoja(titulo, undefined, filas),
+      crearHoja: (titulo) => cliente.crearHoja(titulo),
+      prepararHoja: (titulo, filas) => cliente.prepararHoja(titulo, filas),
       agregarFilas: (hoja, filas) => cliente.agregarFilas(hoja, filas),
       escribirRango: (rango, filas) => cliente.escribirRango(rango, filas),
       limpiarRango: (rango) => cliente.limpiarRango(rango),
@@ -43,6 +47,8 @@ export const HOJA_PAGOS = 'RESPALDO_PAGOS';
 export const HOJA_RENDICIONES = 'RESPALDO_RENDICIONES';
 /** Filas con que se crea cada copia completa (encabezado incluido): a unos 20 pagos por día, más de dos años. */
 export const FILAS_DE_COPIA = 20_000;
+/** Registros por tanda de las copias nocturnas (D120): con más, una vuelta se acerca a los 10 ms de CPU del plan gratis. */
+export const FILAS_POR_VUELTA = 400;
 /** Pedidos por vuelta (cada 30 minutos): con el historial cargado (unos 7.000), la primera copia completa toma unas 12 horas. */
 export const PEDIDOS_POR_VUELTA = 300;
 /** Más de esto sin respaldar, con cambios pendientes, deja un aviso. */
@@ -73,7 +79,9 @@ export const ENCABEZADO_RENDICIONES = [
 /** Lo que el respaldo necesita de la planilla (en las pruebas, un doble en memoria). */
 export interface HojasDeRespaldo {
   titulosDeHojas(): Promise<string[]>;
-  crearHoja(titulo: string, filas?: number): Promise<void>;
+  crearHoja(titulo: string): Promise<void>;
+  /** La crea o la agranda para que tenga al menos esas filas. */
+  prepararHoja(titulo: string, filas: number): Promise<void>;
   agregarFilas(hoja: string, filas: ReadonlyArray<ReadonlyArray<string | number>>): Promise<void>;
   escribirRango(rango: string, filas: ReadonlyArray<ReadonlyArray<string | number>>): Promise<void>;
   limpiarRango(rango: string): Promise<void>;
@@ -175,24 +183,53 @@ export function filaDePedido(p: Fila, respaldadoEn: number): Celda[] {
   ];
 }
 
+/**
+ * Hasta dónde llegó el respaldo de una hoja. En RESPALDO_PEDIDOS, `hasta` y `ultimoId` son el último pedido copiado. En
+ * las copias nocturnas, `hasta` es la noche (20261114), `ultimoId` el último registro de la tanda (o `FIN`) y `filas`
+ * las que lleva esa copia.
+ */
 interface Marca {
   hasta: number;
   ultimoId: string;
   filas: number;
   ultimoOk: number | null;
+  ultimoError: string;
 }
+
+/** En `ultimoId`, que la copia de esa noche ya terminó. */
+const FIN = 'fin';
 
 export class RepositorioRespaldo {
   constructor(private readonly db: BaseDatos) {}
 
   async marca(hoja: string): Promise<Marca> {
-    const [fila] = ((await this.db.prepare('SELECT hasta, ultimo_id, filas, ultimo_ok FROM respaldos WHERE hoja = ?1').bind(hoja).run()).results ?? []) as Fila[];
+    const [fila] = ((await this.db.prepare('SELECT hasta, ultimo_id, filas, ultimo_ok, ultimo_error FROM respaldos WHERE hoja = ?1').bind(hoja).run()).results ?? []) as Fila[];
     return {
       hasta: Number(fila?.hasta ?? 0),
       ultimoId: texto(fila?.ultimo_id),
       filas: Number(fila?.filas ?? 0),
       ultimoOk: typeof fila?.ultimo_ok === 'number' ? fila.ultimo_ok : null,
+      ultimoError: texto(fila?.ultimo_error),
     };
+  }
+
+  /** Anota que empieza la copia de una noche, antes de hacer nada: si la tarea se corta, queda rastro de que no terminó. */
+  async empezarCopia(hoja: string, noche: number, inicio: string): Promise<void> {
+    await this.db
+      .prepare(`INSERT INTO respaldos (hoja, hasta, ultimo_id, filas) VALUES (?1, ?2, ?3, 0) ON CONFLICT (hoja) DO UPDATE SET hasta = ?2, ultimo_id = ?3, filas = 0`)
+      .bind(hoja, noche, inicio)
+      .run();
+  }
+
+  /** Anota una tanda que salió bien. `completaEn` solo viene cuando fue la última. */
+  async anotarTanda(hoja: string, noche: number, ultimoId: string, filas: number, completaEn: number | null): Promise<void> {
+    await this.db
+      .prepare(
+        `INSERT INTO respaldos (hoja, hasta, ultimo_id, filas, ultimo_ok, ultimo_error) VALUES (?1, ?2, ?3, ?4, ?5, '')
+         ON CONFLICT (hoja) DO UPDATE SET hasta = ?2, ultimo_id = ?3, filas = ?4, ultimo_ok = COALESCE(?5, respaldos.ultimo_ok), ultimo_error = ''`,
+      )
+      .bind(hoja, noche, ultimoId, filas, completaEn)
+      .run();
   }
 
   async avanzar(hoja: string, hasta: number, ultimoId: string, filasNuevas: number, ahora: number): Promise<void> {
@@ -246,7 +283,8 @@ export class RepositorioRespaldo {
     }));
   }
 
-  async clientes(): Promise<Fila[]> {
+  /** Las fichas que siguen a `despuesDe`, por número. */
+  async clientes(despuesDe: number, limite: number): Promise<Fila[]> {
     const r = await this.db
       .prepare(
         `SELECT c.id, c.nombre, c.tipo_cliente, c.notas, c.actualizado_en,
@@ -257,29 +295,30 @@ export class RepositorioRespaldo {
          FROM clientes c
          LEFT JOIN direcciones_cliente d ON d.id = (
            SELECT id FROM direcciones_cliente WHERE cliente_id = c.id ORDER BY ultimo_uso DESC, id DESC LIMIT 1)
-         ORDER BY c.id LIMIT 20000`,
+         WHERE c.id > ?1 ORDER BY c.id LIMIT ?2`,
       )
-      .bind()
+      .bind(despuesDe, limite)
       .run();
     return (r.results ?? []) as Fila[];
   }
 
-  async pagos(): Promise<Fila[]> {
-    // Los más nuevos primero: si algún día no caben, se quedan fuera los más antiguos.
+  /** Los pagos anteriores a `antesDe`. Los más nuevos primero: si algún día no caben, quedan fuera los más antiguos. */
+  async pagos(antesDe: number, limite: number): Promise<Fila[]> {
     const r = await this.db
       .prepare(
         `SELECT id, pedido_id, monto, forma, origen, fecha, estado, nota, informado_por, informado_en, verificado_por, verificado_en
-         FROM pagos ORDER BY id DESC LIMIT ?1`,
+         FROM pagos WHERE id < ?1 ORDER BY id DESC LIMIT ?2`,
       )
-      .bind(FILAS_DE_COPIA - 2)
+      .bind(antesDe, limite)
       .run();
     return (r.results ?? []) as Fila[];
   }
 
-  async rendiciones(): Promise<Fila[]> {
+  /** Las rendiciones de días anteriores a `antesDe`, de la más nueva a la más antigua. */
+  async rendiciones(antesDe: string, limite: number): Promise<Fila[]> {
     const r = await this.db
-      .prepare('SELECT fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en FROM rendiciones ORDER BY fecha DESC LIMIT ?1')
-      .bind(FILAS_DE_COPIA - 2)
+      .prepare('SELECT fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en FROM rendiciones WHERE fecha < ?1 ORDER BY fecha DESC LIMIT ?2')
+      .bind(antesDe, limite)
       .run();
     return (r.results ?? []) as Fila[];
   }
@@ -309,11 +348,8 @@ export async function respaldarPedidos(db: BaseDatos, hojas: HojasDeRespaldo, ah
   return pedidos.length;
 }
 
-/** La copia completa de las fichas de clientes. Devuelve cuántas fichas escribió. */
-export async function respaldarClientes(db: BaseDatos, hojas: HojasDeRespaldo, ahora: number): Promise<number> {
-  const repo = new RepositorioRespaldo(db);
-  const clientes = await repo.clientes();
-  const filas: Celda[][] = clientes.map((c) => [
+function filaDeCliente(c: Fila): Celda[] {
+  return [
     numero(c.id),
     texto(c.nombre),
     texto(c.tipo_cliente),
@@ -329,30 +365,11 @@ export async function respaldarClientes(db: BaseDatos, hojas: HojasDeRespaldo, a
     numero(c.bloqueado),
     numero(c.credito),
     numero(c.actualizado_en),
-  ]);
-  await copiaCompleta(repo, hojas, HOJA_CLIENTES, ENCABEZADO_CLIENTES, filas, ahora);
-  return filas.length;
+  ];
 }
 
-/** Reescribe una hoja entera con la copia de hoy y anota cómo salió. */
-async function copiaCompleta(repo: RepositorioRespaldo, hojas: HojasDeRespaldo, hoja: string, encabezado: readonly string[], filas: Celda[][], ahora: number): Promise<void> {
-  try {
-    if (!(await hojas.titulosDeHojas()).includes(hoja)) await hojas.crearHoja(hoja, FILAS_DE_COPIA);
-    // Primero se escribe lo nuevo y después se borra lo que sobra abajo: si algo falla, queda la copia anterior.
-    await hojas.escribirRango(`${hoja}!A1`, [encabezado, ...filas]);
-    await hojas.limpiarRango(`${hoja}!A${filas.length + 2}:Z`);
-  } catch (falla) {
-    await repo.anotarError(hoja, falla instanceof Error ? falla.message : String(falla));
-    throw falla;
-  }
-  const marca = await repo.marca(hoja);
-  await repo.avanzar(hoja, marca.hasta, marca.ultimoId, 0, ahora);
-}
-
-/** La copia completa de los pagos y de las rendiciones. Devuelve cuántas filas escribió de cada una. */
-export async function respaldarCobros(db: BaseDatos, hojas: HojasDeRespaldo, ahora: number): Promise<{ pagos: number; rendiciones: number }> {
-  const repo = new RepositorioRespaldo(db);
-  const pagos: Celda[][] = (await repo.pagos()).map((p) => [
+function filaDePago(p: Fila): Celda[] {
+  return [
     numero(p.id),
     texto(p.pedido_id),
     numero(p.monto),
@@ -367,9 +384,11 @@ export async function respaldarCobros(db: BaseDatos, hojas: HojasDeRespaldo, aho
     fechaHoraLegible(p.verificado_en),
     numero(p.informado_en),
     numero(p.verificado_en),
-  ]);
-  await copiaCompleta(repo, hojas, HOJA_PAGOS, ENCABEZADO_PAGOS, pagos, ahora);
-  const rendiciones: Celda[][] = (await repo.rendiciones()).map((r) => [
+  ];
+}
+
+function filaDeRendicion(r: Fila): Celda[] {
+  return [
     texto(r.fecha),
     numero(r.efectivo_cobrado),
     numero(r.bencina),
@@ -378,9 +397,92 @@ export async function respaldarCobros(db: BaseDatos, hojas: HojasDeRespaldo, aho
     texto(r.registrado_por),
     fechaHoraLegible(r.registrado_en),
     numero(r.registrado_en),
-  ]);
-  await copiaCompleta(repo, hojas, HOJA_RENDICIONES, ENCABEZADO_RENDICIONES, rendiciones, ahora);
-  return { pagos: pagos.length, rendiciones: rendiciones.length };
+  ];
+}
+
+/** Una de las copias que se rehacen cada noche. */
+interface Copia {
+  hoja: string;
+  encabezado: readonly string[];
+  /** El cursor de la primera tanda: desde dónde se empieza a leer. */
+  inicio: string;
+  leer(repo: RepositorioRespaldo, cursor: string, limite: number): Promise<Fila[]>;
+  /** Lo que identifica a un registro, para seguir desde él en la tanda siguiente. */
+  clave: 'id' | 'fecha';
+  fila(registro: Fila): Celda[];
+}
+
+/** En el orden en que se hacen. */
+const COPIAS: readonly Copia[] = [
+  { hoja: HOJA_CLIENTES, encabezado: ENCABEZADO_CLIENTES, inicio: '0', clave: 'id', fila: filaDeCliente, leer: (r, cursor, limite) => r.clientes(Number(cursor), limite) },
+  { hoja: HOJA_PAGOS, encabezado: ENCABEZADO_PAGOS, inicio: String(Number.MAX_SAFE_INTEGER), clave: 'id', fila: filaDePago, leer: (r, cursor, limite) => r.pagos(Number(cursor), limite) },
+  { hoja: HOJA_RENDICIONES, encabezado: ENCABEZADO_RENDICIONES, inicio: '9999-99-99', clave: 'fecha', fila: filaDeRendicion, leer: (r, cursor, limite) => r.rendiciones(cursor, limite) },
+];
+
+export interface Tanda {
+  hoja: string;
+  /** Las filas que lleva la copia de esta noche. */
+  filas: number;
+  terminada: boolean;
+}
+
+/**
+ * Hace la siguiente tanda de las copias de esta noche, o devuelve null si las tres ya están. Una copia que falló deja
+ * pasar a las otras y se reintenta desde el mismo punto.
+ */
+export async function copiarTanda(db: BaseDatos, hojas: HojasDeRespaldo, ahora: number): Promise<Tanda | null> {
+  const repo = new RepositorioRespaldo(db);
+  const noche = Number(fechaHoraLocal(new Date(ahora * 1000)).fecha.replaceAll('-', ''));
+  const pendientes: Array<{ copia: Copia; marca: Marca }> = [];
+  for (const copia of COPIAS) {
+    const marca = await repo.marca(copia.hoja);
+    if (marca.hasta !== noche || marca.ultimoId !== FIN) pendientes.push({ copia, marca });
+  }
+  const turno = pendientes.find((p) => !p.marca.ultimoError) ?? pendientes[0];
+  if (!turno) return null;
+  const { copia, marca } = turno;
+  const nueva = marca.hasta !== noche;
+  const cursor = nueva ? copia.inicio : marca.ultimoId;
+  const escritas = nueva ? 0 : marca.filas;
+  const limite = Math.min(FILAS_POR_VUELTA, FILAS_DE_COPIA - 2 - escritas);
+  try {
+    if (nueva) await repo.empezarCopia(copia.hoja, noche, cursor);
+    const registros = await copia.leer(repo, cursor, limite);
+    const filas = registros.map(copia.fila);
+    const total = escritas + filas.length;
+    // Primero se escribe lo nuevo encima de la copia anterior y solo al final se borra lo que sobra abajo.
+    if (escritas === 0) {
+      await hojas.prepararHoja(copia.hoja, FILAS_DE_COPIA);
+      await hojas.escribirRango(`${copia.hoja}!A1`, [copia.encabezado, ...filas]);
+    } else if (filas.length > 0) {
+      await hojas.escribirRango(`${copia.hoja}!A${escritas + 2}`, filas);
+    }
+    const terminada = filas.length < limite || total >= FILAS_DE_COPIA - 2;
+    if (terminada) await hojas.limpiarRango(`${copia.hoja}!A${total + 2}:Z`);
+    await repo.anotarTanda(copia.hoja, noche, terminada ? FIN : texto(registros[registros.length - 1]?.[copia.clave]), total, terminada ? ahora : null);
+    return { hoja: copia.hoja, filas: total, terminada };
+  } catch (falla) {
+    await repo.anotarError(copia.hoja, falla instanceof Error ? falla.message : String(falla));
+    throw falla;
+  }
+}
+
+/**
+ * Las copias nocturnas que llevan más de `ATRASO_PARA_AVISAR_S` sin completarse (o que empezaron y nunca terminaron),
+ * con el primer error anotado; si no hay ninguna, null. Lo usa la revisión diaria.
+ */
+export async function copiasAtrasadas(db: BaseDatos, ahora: number): Promise<{ hojas: string[]; error: string } | null> {
+  const repo = new RepositorioRespaldo(db);
+  const hojas: string[] = [];
+  let error = '';
+  for (const { hoja } of COPIAS) {
+    const marca = await repo.marca(hoja);
+    // `hasta` en 0: todavía no ha empezado ninguna (recién publicado). No se avisa.
+    if (marca.hasta === 0 || (marca.ultimoOk !== null && ahora - marca.ultimoOk < ATRASO_PARA_AVISAR_S)) continue;
+    hojas.push(hoja);
+    error ||= marca.ultimoError;
+  }
+  return hojas.length > 0 ? { hojas, error } : null;
 }
 
 /**
@@ -393,8 +495,7 @@ export async function respaldoAtrasado(db: BaseDatos, ahora: number): Promise<{ 
   if (!(await repo.hayPendientes(marca.hasta, marca.ultimoId))) return null;
   const desde = marca.ultimoOk ?? 0;
   if (marca.ultimoOk !== null && ahora - desde < ATRASO_PARA_AVISAR_S) return null;
-  const [fila] = ((await db.prepare('SELECT ultimo_error FROM respaldos WHERE hoja = ?1').bind(HOJA_PEDIDOS).run()).results ?? []) as Fila[];
   // Nunca respaldado y sin error: todavía no corrió la primera vuelta (recién publicado). No se avisa.
-  if (marca.ultimoOk === null && !texto(fila?.ultimo_error)) return null;
-  return { segundos: ahora - desde, error: texto(fila?.ultimo_error) };
+  if (marca.ultimoOk === null && !marca.ultimoError) return null;
+  return { segundos: ahora - desde, error: marca.ultimoError };
 }

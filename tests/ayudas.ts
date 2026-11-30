@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { vi } from 'vitest';
 import type { BaseDatos } from '../src/almacen';
+import { copiarTanda, type HojasDeRespaldo } from '../src/respaldo';
 
 let clave: Promise<string> | undefined;
 
@@ -50,6 +51,17 @@ export function stubGoogle(porHoja: Record<string, string[][] | 'falla'>): strin
 }
 
 export const lecturasDe = (llamadas: string[], hoja: string): number => llamadas.filter((u) => u.includes(`/values/${hoja}`)).length;
+
+/** Corre las copias nocturnas hasta que no quede ninguna pendiente. Devuelve cuántas filas quedó en cada hoja. */
+export async function copiarTodo(db: BaseDatos, destino: HojasDeRespaldo, ahora: number): Promise<Record<string, number>> {
+  const filas: Record<string, number> = {};
+  for (let vuelta = 0; vuelta < 100; vuelta++) {
+    const tanda = await copiarTanda(db, destino, ahora);
+    if (!tanda) return filas;
+    filas[tanda.hoja] = tanda.filas;
+  }
+  throw new Error('Las copias nocturnas no terminan');
+}
 
 /**
  * Base D1 de prueba sobre SQLite en memoria, con el esquema real de `migrations/`.

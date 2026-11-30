@@ -130,6 +130,22 @@ describe('ClienteSheets', () => {
     });
   });
 
+  it('respaldo (D120): prepara una hoja con espacio: la crea, la agranda o la deja como está', async () => {
+    const hoja = (sheetId: number, title: string, rowCount: number) => ({ properties: { sheetId, title, gridProperties: { rowCount } } });
+    const llamadas = stubGoogle(() => new Response(JSON.stringify({ sheets: [hoja(7, 'RESPALDO_CLIENTES', 1000), hoja(8, 'RESPALDO_PAGOS', 20_000)] }), { status: 200 }));
+    const cliente = new ClienteSheets(cuenta, 'PLANILLA1');
+    const cambios = () => llamadas.filter((l) => l.url.includes(':batchUpdate')).map((l) => (JSON.parse(String(l.init?.body)) as { requests: unknown[] }).requests[0]);
+
+    await cliente.prepararHoja('RESPALDO_PAGOS', 20_000, 1000);
+    expect(cambios()).toEqual([]);
+    await cliente.prepararHoja('RESPALDO_CLIENTES', 20_000, 1000);
+    await cliente.prepararHoja('RESPALDO_RENDICIONES', 20_000, 1000);
+    expect(cambios()).toEqual([
+      { updateSheetProperties: { properties: { sheetId: 7, gridProperties: { rowCount: 20_000 } }, fields: 'gridProperties.rowCount' } },
+      { addSheet: { properties: { title: 'RESPALDO_RENDICIONES', gridProperties: { rowCount: 20_000, columnCount: 26 } } } },
+    ]);
+  });
+
   it('respaldo: un error de Google se informa con su código', async () => {
     stubGoogle(() => new Response('sin permiso', { status: 403 }));
     const fallo = await new ClienteSheets(cuenta, 'P').escribirRango('X!A1', [['a']], 1000).catch((e: unknown) => e);

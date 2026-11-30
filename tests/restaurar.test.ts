@@ -5,9 +5,9 @@ import { RepositorioCobros } from '../src/cobros';
 import { RepositorioEntregas } from '../src/entregas';
 import { RepositorioClientes } from '../src/fichas';
 import type { PedidoARegistrar } from '../src/pedidos';
-import { ENCABEZADO_PEDIDOS, RepositorioRespaldo, filaDePedido, respaldarClientes, respaldarCobros, type HojasDeRespaldo } from '../src/respaldo';
+import { ENCABEZADO_PEDIDOS, RepositorioRespaldo, filaDePedido, type HojasDeRespaldo } from '../src/respaldo';
 import { RepositorioD1 } from '../src/repositorio';
-import { crearBaseSqlite } from './ayudas';
+import { copiarTodo, crearBaseSqlite } from './ayudas';
 
 const AHORA = Math.floor(new Date('2026-11-14T10:30:00-03:00').getTime() / 1000);
 
@@ -119,11 +119,11 @@ async function copiasDe(db: ReturnType<typeof crearBaseSqlite>) {
     titulosDeHojas: async () => [...hojas.keys()],
     crearHoja: async (titulo) => void hojas.set(titulo, []),
     agregarFilas: async () => {},
+    prepararHoja: async (titulo) => void (hojas.has(titulo) || hojas.set(titulo, [])),
     escribirRango: async (rango, filas) => void hojas.set(rango.split('!')[0] as string, filas.map((f) => [...f])),
     limpiarRango: async () => {},
   };
-  await respaldarClientes(db, destino, AHORA);
-  await respaldarCobros(db, destino, AHORA);
+  await copiarTodo(db, destino, AHORA);
   return (nombre: string) => leerCsv(csvDeSheets(hojas.get(nombre) ?? []));
 }
 

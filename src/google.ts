@@ -152,6 +152,25 @@ export class ClienteSheets {
     );
   }
 
+  /** Deja la hoja con al menos `filas` filas: la crea si no existe y la agranda si quedó chica (D120). */
+  async prepararHoja(titulo: string, filas: number, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<void> {
+    const respuesta = await this.pedir(
+      `https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}?fields=sheets.properties(sheetId,title,gridProperties.rowCount)`,
+      { method: 'GET' },
+      ahoraSegundos,
+    );
+    const datos = (await respuesta.json()) as { sheets?: Array<{ properties?: { sheetId?: number; title?: string; gridProperties?: { rowCount?: number } } }> };
+    const hoja = (datos.sheets ?? []).find((h) => h.properties?.title === titulo)?.properties;
+    if (!hoja) return this.crearHoja(titulo, ahoraSegundos, filas);
+    if ((hoja.gridProperties?.rowCount ?? 0) >= filas) return;
+    const properties = { sheetId: hoja.sheetId, gridProperties: { rowCount: filas } };
+    await this.pedir(
+      `https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}:batchUpdate`,
+      { method: 'POST', body: JSON.stringify({ requests: [{ updateSheetProperties: { properties, fields: 'gridProperties.rowCount' } }] }) },
+      ahoraSegundos,
+    );
+  }
+
   /** Escribe filas desde la celda indicada (por ejemplo "HOJA!A1"), reemplazando lo que hubiera en esas celdas. */
   async escribirRango(rango: string, filas: ReadonlyArray<ReadonlyArray<string | number>>, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<void> {
     await this.pedir(

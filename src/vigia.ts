@@ -31,7 +31,7 @@ import { TABLA_PRECIOS, type TramoPrecio } from './precios';
 import { cargarTablaPrecios } from './preciosHoja';
 import { RepositorioD1 } from './repositorio';
 import { RepositorioSeguimiento } from './seguimiento';
-import { hojasDeRespaldo, respaldarClientes, respaldarCobros, respaldarPedidos, respaldoAtrasado } from './respaldo';
+import { HOJA_CLIENTES, HOJA_PAGOS, HOJA_RENDICIONES, copiarTanda, copiasAtrasadas, hojasDeRespaldo, respaldarPedidos, respaldoAtrasado } from './respaldo';
 import { revisarToken } from './whatsapp';
 
 /** Atender un mensaje tarda, como mucho, la espera del agrupador más los 30 s que da Cloudflare: pasado esto, ya no va a terminar. */
@@ -135,6 +135,9 @@ export async function avisarClientesEnEspera(env: EntornoAtencion, ahora: Date =
 
 const AVISO_DE_PRECIOS = 'La hoja PRECIOS tiene precios distintos';
 
+/** Cómo se llama en un aviso cada copia nocturna. */
+const NOMBRE_DE_COPIA: Record<string, string> = { [HOJA_CLIENTES]: 'fichas de clientes', [HOJA_PAGOS]: 'pagos', [HOJA_RENDICIONES]: 'rendiciones' };
+
 /** Si dos tablas de precios dicen algo distinto, sin importar el orden de las filas. */
 export function preciosDistintos(hoja: readonly TramoPrecio[], lista: readonly TramoPrecio[] = TABLA_PRECIOS): boolean {
   const clave = (tabla: readonly TramoPrecio[]) =>
@@ -178,6 +181,21 @@ export async function revisionDiaria(env: EntornoAtencion, ahora: Date = new Dat
     } catch (falla) {
       console.error('No se pudo revisar el respaldo:', falla instanceof Error ? falla.message : falla);
     }
+    // Las copias nocturnas (D120): si una se corta o falla varios días, nadie lo vería sin este aviso.
+    try {
+      const copias = await copiasAtrasadas(env.DB, Math.floor(ahora.getTime() / 1000));
+      if (copias) {
+        const nombres = copias.hojas.map((hoja) => NOMBRE_DE_COPIA[hoja] ?? hoja).join(', ');
+        await avisarFalla(
+          env,
+          'respaldo-copias',
+          `La copia nocturna de ${nombres} en Google Sheets no se completa hace más de un día${copias.error ? ` (${copias.error})` : ''}. Los datos están a salvo en la base; avisa a Franco.`,
+          ahora,
+        );
+      }
+    } catch (falla) {
+      console.error('No se pudieron revisar las copias nocturnas:', falla instanceof Error ? falla.message : falla);
+    }
   }
   // El panel sugiere los precios de la lista del código (D71); si el dueño cambió la hoja PRECIOS, la sugerencia quedó vieja.
   if (hayPlanilla) {
@@ -202,33 +220,35 @@ export async function revisionDiaria(env: EntornoAtencion, ahora: Date = new Dat
   }
 }
 
+/** Desde y hasta qué hora se hacen las copias nocturnas, una tanda en cada vuelta (D120). */
+const COPIAS_DESDE = 3;
+const COPIAS_HASTA = 9;
+
 /**
- * Respaldo en Google Sheets (D66): los pedidos cada 30 minutos (la tarea corre cada 5) y las fichas de clientes una vez
- * por noche. Si falla, se intenta de nuevo en la vuelta siguiente desde el mismo punto.
+ * Respaldo en Google Sheets (D66): los pedidos cada 30 minutos (la tarea corre cada 5) y, de madrugada, las copias de
+ * fichas, pagos y rendiciones. Si falla, se intenta de nuevo en una vuelta siguiente desde el mismo punto.
  */
 async function respaldar(env: EntornoAtencion, ahora: Date, local: { hora: number; minuto: number }): Promise<void> {
-  if (!env.DB || local.minuto % 30 >= 5) return;
+  const cadaMediaHora = local.minuto % 30 < 5;
+  const deMadrugada = local.hora >= COPIAS_DESDE && local.hora < COPIAS_HASTA;
+  if (!env.DB || (!cadaMediaHora && !deMadrugada)) return;
   const hojas = hojasDeRespaldo(env);
   if (!hojas) return;
   const segundos = Math.floor(ahora.getTime() / 1000);
-  try {
-    const copiados = await respaldarPedidos(env.DB, hojas, segundos);
-    if (copiados > 0) console.log(`Respaldo: ${copiados} pedido(s) copiados a Google Sheets.`);
-  } catch (falla) {
-    console.error('No se pudo respaldar los pedidos en Google Sheets:', falla instanceof Error ? falla.message : falla);
-  }
-  if (local.hora !== 3) return;
-  // Las fichas a las 3:00 y los cobros a las 3:30: en vueltas distintas, para no pasarse de CPU en una sola.
-  try {
-    if (local.minuto < 30) {
-      const fichas = await respaldarClientes(env.DB, hojas, segundos);
-      console.log(`Respaldo: ${fichas} ficha(s) de clientes copiadas a Google Sheets.`);
-    } else {
-      const { pagos, rendiciones } = await respaldarCobros(env.DB, hojas, segundos);
-      console.log(`Respaldo: ${pagos} pago(s) y ${rendiciones} rendición(es) copiados a Google Sheets.`);
+  if (cadaMediaHora) {
+    try {
+      const copiados = await respaldarPedidos(env.DB, hojas, segundos);
+      if (copiados > 0) console.log(`Respaldo: ${copiados} pedido(s) copiados a Google Sheets.`);
+    } catch (falla) {
+      console.error('No se pudo respaldar los pedidos en Google Sheets:', falla instanceof Error ? falla.message : falla);
     }
+  }
+  if (!deMadrugada) return;
+  try {
+    const tanda = await copiarTanda(env.DB, hojas, segundos);
+    if (tanda) console.log(`Respaldo: ${tanda.hoja}, ${tanda.filas} fila(s)${tanda.terminada ? ' (completa)' : ''}.`);
   } catch (falla) {
-    console.error('No se pudo respaldar las fichas o los cobros en Google Sheets:', falla instanceof Error ? falla.message : falla);
+    console.error('No se pudo copiar a Google Sheets:', falla instanceof Error ? falla.message : falla);
   }
 }
 

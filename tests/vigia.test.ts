@@ -231,6 +231,34 @@ describe('revisionDiaria: enterarse antes que el cliente', () => {
   });
 });
 
+describe('las copias nocturnas en la tarea programada (D120)', () => {
+  const correr = (env: Env, instante: string) => {
+    vi.setSystemTime(new Date(instante));
+    return tareaProgramada(env, new Date(instante));
+  };
+  const copias = (db: Base) => db.sql("SELECT hoja, ultimo_id, ultimo_ok IS NOT NULL AS hecha FROM respaldos WHERE hoja != 'RESPALDO_PEDIDOS' ORDER BY hoja") as Array<{ hoja: string; ultimo_id: string; hecha: number }>;
+
+  it('de madrugada hace una tanda en cada vuelta hasta completarlas; de día no copia', async () => {
+    stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    await correr(env, '2026-11-10T14:05:00-03:00');
+    expect(copias(env.DB)).toEqual([]);
+    await correr(env, '2026-11-11T03:05:00-03:00');
+    expect(copias(env.DB)).toEqual([{ hoja: 'RESPALDO_CLIENTES', ultimo_id: 'fin', hecha: 1 }]);
+    await correr(env, '2026-11-11T03:10:00-03:00');
+    await correr(env, '2026-11-11T03:15:00-03:00');
+    expect(copias(env.DB).map((c) => [c.hoja, c.hecha])).toEqual([['RESPALDO_CLIENTES', 1], ['RESPALDO_PAGOS', 1], ['RESPALDO_RENDICIONES', 1]]);
+  });
+
+  it('si una copia lleva más de un día sin completarse, la revisión diaria deja un aviso', async () => {
+    stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    env.DB.sql(`INSERT INTO respaldos (hoja, hasta, ultimo_id, filas, ultimo_ok, ultimo_error) VALUES ('RESPALDO_PAGOS', 20261108, 'fin', 3, ${T - 30 * 3600}, 'Google Sheets respondió 503') RETURNING hoja`);
+    await revisionDiaria(env, AHORA);
+    expect(avisosEn(env.DB).map((a) => a.resumen)).toEqual([expect.stringContaining('copia nocturna de pagos en Google Sheets no se completa hace más de un día (Google Sheets respondió 503)')]);
+  });
+});
+
 describe('la tarea programada del Worker (cada 5 minutos)', () => {
   async function correr(env: Env, instante: Date) {
     const pendientes: Promise<unknown>[] = [];
