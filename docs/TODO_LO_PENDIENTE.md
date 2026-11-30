@@ -52,7 +52,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 
 ### 2.1 Necesario antes de abrir a clientes
 - [x] Una forma explícita de "abrir a todos" en `NUMEROS_PERMITIDOS` (7): se escribe `TODOS` (D121). La lista vacía sigue siendo nadie.
-- [ ] Ver la foto del comprobante en el panel: hoy solo llega a Telegram, que no está configurado.
+- [x] Ver la foto del comprobante en el panel (D123). Para activarlo: crear el espacio de KV, aplicar la migración 0023 y publicar los dos Workers.
 - [ ] Revisar que ningún texto del bot prometa avisos que nadie recibe.
 - [ ] Borrador del registro de tratamientos y plazos de conservación (115).
 - [ ] Plan B escrito si el bot o el panel se caen (revisar si `INCIDENTES.md` ya lo cubre).

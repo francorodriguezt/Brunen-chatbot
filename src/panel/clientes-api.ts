@@ -14,6 +14,7 @@ import type { RepositorioClientes } from '../fichas';
 import type { RepositorioFijos } from '../fijos';
 import type { RepositorioD1 } from '../repositorio';
 import { normalizarTelefono } from '../whatsapp';
+import { borrarComprobantes, type EspacioKV } from '../comprobantes';
 import { error, esperadoComoEscritura, json, leerCuerpo } from './api';
 
 export interface ContextoClientes {
@@ -26,6 +27,8 @@ export interface ContextoClientes {
   ahoraSegundos: number;
   /** Quién usa el panel: queda en el historial al borrar los datos de un cliente (D87). */
   correo?: string;
+  /** Fotos de los comprobantes (D123): al borrar los datos de un cliente se borran también las suyas. */
+  comprobantes?: EspacioKV;
 }
 
 const MENSAJES = {
@@ -124,7 +127,12 @@ export async function manejarClientes(request: Request, url: URL, ctx: ContextoC
   if (accion[2] === 'olvidar') {
     if (cuerpo.confirmar !== true) return error(400, 'Solicitud no válida.');
     const r = await clientes.olvidar(id, ctx.correo ?? 'panel', ahoraSegundos);
-    return r.ok ? json({ ok: true, ...r.valor }) : errorDeCliente(r.error);
+    if (!r.ok) return errorDeCliente(r.error);
+    // Sus fotos de comprobantes (D123): si alguna no se pudo borrar, queda en lo que hay que hacer a mano.
+    const { comprobantes, ...valor } = r.valor;
+    const fallidas = await borrarComprobantes(ctx.comprobantes, comprobantes);
+    const aMano = fallidas > 0 ? [...valor.aMano, `No se pudieron borrar ${fallidas} fotos de comprobantes: se borran solas al cumplir su plazo, o vuelve a intentarlo más tarde.`] : valor.aMano;
+    return json({ ok: true, ...valor, aMano });
   }
 
   if (accion[2] === 'editar') {
