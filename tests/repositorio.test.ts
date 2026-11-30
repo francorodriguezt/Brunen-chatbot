@@ -460,6 +460,19 @@ describe('costo de lo que el panel repite', () => {
       expect(plan, sql).toContain('idx_pedidos_dia');
     }
   });
+
+  it('"Cerrados" acotado a los últimos cambios, o a un día, no recorre todos los entregados de la historia (D135)', async () => {
+    const db = crearBaseSqlite();
+    const consultas: Array<[string, unknown[]]> = [];
+    const anotando = { prepare: (sql: string) => ({ bind: (...v: unknown[]) => (consultas.push([sql, v]), db.prepare(sql).bind(...v)) }) };
+    const r = new RepositorioD1(anotando, () => 1);
+    await r.listarPedidos({ estados: ['Entregado', 'Cancelado'], cambiadosDesde: 1 });
+    await r.listarPedidos({ estados: ['Entregado', 'Cancelado'], fecha: '2026-10-29' });
+
+    const planes = consultas.map(([sql, valores]) => db.sql(`EXPLAIN QUERY PLAN ${sql}`, ...valores).map((fila) => String((fila as { detail: unknown }).detail)).join(' | '));
+    expect(planes[0]).toContain('idx_pedidos_actualizado');
+    expect(planes[1]).toContain('idx_pedidos_dia');
+  });
 });
 
 describe('limpieza', () => {

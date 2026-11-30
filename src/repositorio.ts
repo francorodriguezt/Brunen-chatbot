@@ -620,7 +620,10 @@ export class RepositorioD1 {
     const condiciones: string[] = [];
     const valores: unknown[] = [];
     if (filtro.estados && filtro.estados.length > 0) {
-      condiciones.push(`estado IN (${filtro.estados.map(() => '?').join(', ')})`);
+      // Con un día o con "cambiados desde", ese es el filtro que acota: el "+" evita que SQLite prefiera el índice de
+      // estado y recorra todos los entregados de la historia (D122, D135).
+      const acotado = Boolean(filtro.fecha) || filtro.cambiadosDesde !== undefined;
+      condiciones.push(`${acotado ? '+' : ''}estado IN (${filtro.estados.map(() => '?').join(', ')})`);
       valores.push(...filtro.estados);
     }
     if (filtro.fecha) {
@@ -628,8 +631,7 @@ export class RepositorioD1 {
       valores.push(filtro.fecha);
     }
     if (filtro.cambiadosDesde !== undefined) {
-      // Usa el índice de actualizado_en: con miles de pedidos la consulta no recorre la tabla entera.
-      condiciones.push('actualizado_en >= ?');
+      condiciones.push('actualizado_en >= ?'); // con el índice de actualizado_en
       valores.push(filtro.cambiadosDesde);
     }
     const limite = Math.min(Math.max(Math.trunc(filtro.limite ?? 100), 1), 300);
