@@ -3,6 +3,7 @@
 Separados por quién decide o actúa. Franco decide lo que no es de dinero, de número ni de cómo se presenta Brunen; al dueño solo se le consulta lo muy importante, en un documento que Franco le envía ("Chatbot de WhatsApp de Brunen: lo que necesito de ti", en Claude Docs; no vive en este repositorio).
 
 ## Próxima sesión
+ACTUALIZACIÓN 2026-11-30 (D120, sin publicar): las copias nocturnas de fichas, pagos y rendiciones van **por tandas**, porque la copia entera de D118 se pasaba de la CPU gratis desde unos cientos de pagos. Sin migración. Publicar junto con D116, D118 y D119, y la primera noche comprobar que las tres hojas quedan completas.
 ACTUALIZACIÓN 2026-11-29 (D116 y D118, sin publicar): **PR 9 unido** tras corregir cuatro fallas que habrían impedido conectar el número o prometido borrados que no existen, y **el respaldo ahora incluye cobros, rendiciones y condiciones de clientes**. Sin migración. Falta publicar (con permiso), comprobar en la planilla real que las hojas nuevas se crean, y decidir si los pedidos fijos y los días sin reparto también se copian.
 **CPU de la tarea programada (D119, 2026-11-30, sin publicar):** corregido en `main`: la hoja se lee solo cuando un aviso del reparto puede salir o cerrarse. La causa era D98 (leerla en cada vuelta, firmando la clave de Google). **Después de publicar:** mirar en la analítica que la mediana vuelva a unos 4,5 ms.
 ACTUALIZACIÓN 2026-11-27: **publicado D107 a D115 y D117** con las migraciones `0019` a `0022` (administración `44628b24`, pública `c2ecdb73`, bot `634ff28a`; `npm run comprobar` 9 de 9; punto de restauración previo `00001271-00000012-00005130-ad83c11aaf093107c1d4442d87e5e560`). Las líneas de abajo que dicen "sin publicar" de esas decisiones quedan superadas. Falta: la fila `DATOS_TRANSFERENCIA` en la hoja, las claves de los avisos al teléfono y revisar el PR 9 (Tech Provider).
@@ -82,8 +83,8 @@ Franco aceptó las recomendaciones el 2026-10-28 y delegó la del acceso al pane
 - [x] Espera del agrupador de mensajes seguidos: 7 s (D27). Recomendación: 7 s y ajustar con uso real.
 - [x] Texto del aviso de contingencia (`MENSAJE_EXCEPCION`) y tono de los textos (`docs/CONVERSACIONES.md`). Recomendación: aprobar el borrador y ajustar con lo que diga el dueño.
 - [x] Licencia del repositorio público (por ejemplo MIT, o ninguna): hoy no tiene y, sin licencia, nadie puede reutilizar el código.
-- [ ] Historial de git: ¿se reescribe para quitar el correo personal, el apellido de la operadora y los avisos de coautoría de los commits? Exige reescribir y forzar el push (D15); se decide después de la respuesta de la operadora (pregunta 14 del cuestionario).
-- [ ] Preguntar a la operadora si acepta que su nombre y horario figuren en el repo público (`docs/conocimiento_brunen.md`, sección 8) y si acepta recibir los avisos urgentes por Telegram.
+- [x] (Hecho, D106) Historial de git: ¿se reescribe para quitar el correo personal, el apellido de la operadora y los avisos de coautoría de los commits? Exige reescribir y forzar el push (D15); se decide después de la respuesta de la operadora (pregunta 14 del cuestionario).
+- [ ] Preguntar a la operadora si acepta recibir los avisos urgentes por Telegram. (Su nombre ya no figura en el repositorio: Franco, 2026-11-27.)
 
 ## Decide el dueño (solo lo muy importante)
 Respondió el cuestionario el 2026-10-29 (D36). Marcadas las que quedaron resueltas; en las demás, lo que falta:
@@ -112,7 +113,7 @@ Respondió el cuestionario el 2026-10-29 (D36). Marcadas las que quedaron resuel
 - [ ] **La tabla de pasos para publicar y probar todo está en [PASOS_FRANCO.md](PASOS_FRANCO.md).**
 - [ ] **Análisis del Prompt Maestro BRUNEN ERP 2.7 (2026-11-25); el defecto de la app del repartidor que encontró se corrigió en D84: [ANALISIS_PROMPT_MAESTRO.md](ANALISIS_PROMPT_MAESTRO.md).**
 - [ ] **Resumen completo del proyecto (pasado, presente y futuro), listo para pegar en otra conversación: [PROMPT_PROYECTO.md](PROMPT_PROYECTO.md).**
-- [ ] **Antes de publicar lo del 2026-11-18 (D70–D80):** aplicar las migraciones `0014_dias_sin_reparto.sql` y `0015_seguimiento.sql` en la D1 real (`wrangler d1 migrations apply brunen-chatbot --remote`, con permiso de Franco y anotando el punto de restauración), y después publicar el bot y el panel. Si el panel se publica antes, carga igual (las lecturas de días sin reparto no lanzan), pero "Días sin reparto" no se puede usar hasta aplicarla.
+- [x] (Hecho) **Antes de publicar lo del 2026-11-18 (D70–D80):** aplicar las migraciones `0014_dias_sin_reparto.sql` y `0015_seguimiento.sql` en la D1 real (`wrangler d1 migrations apply brunen-chatbot --remote`, con permiso de Franco y anotando el punto de restauración), y después publicar el bot y el panel. Si el panel se publica antes, carga igual (las lecturas de días sin reparto no lanzan), pero "Días sin reparto" no se puede usar hasta aplicarla.
 - [ ] Cuando la hoja PRECIOS cambie, igualar `TABLA_PRECIOS` (`src/precios.ts`): el precio sugerido del panel sale de ahí (D71) y el vigía avisa una vez si son distintos.
 - [x] Respaldo con IA activo: migración `0002` aplicada, `GROQ_API_KEY` cargada y probado con una llamada real (D24).
 - [x] Fila `BOT_ACTIVO` = `SI` agregada en la hoja CONFIGURACION de la planilla de desarrollo.
@@ -130,7 +131,7 @@ Respondió el cuestionario el 2026-10-29 (D36). Marcadas las que quedaron resuel
 - [ ] Panel, fases P2 a P5. Hecha la primera parte de P2 (D42, 2026-11-10): reparto del día con copiar y descargar, pedidos a mano y búsqueda. De P2 falta la plataforma propia de reparto (D38) y ajustar las columnas al archivo de la app de rutas; P3 (clientes y mapa), P4 (estadísticas) y P5 (configuración) siguen sin empezar (ver `docs/ETAPAS.md`).
 - [x] Precios nuevos del dueño (D36) en `src/precios.ts`, con pruebas primero (2026-10-29): la recarga mayorista de 12 L y 10 L ya se cotiza en el flujo. La carga inicial por tipo y la mayorista están calculadas y probadas, pero el bot todavía no las usa: a un cliente nuevo no se le promete precio. Lo que sigue sin respuesta va a revisión.
 - [x] Audios (D36), hecho el 2026-10-29: el bot ya no responde y deja un aviso de tipo escalamiento para la operadora (`atencion.ts`, con prueba). `docs/CONVERSACIONES.md` no tenía ejemplo de audio.
-- [ ] Coexistencia (D36, D45): verificado el 2026-11-10 en la documentación de Meta que el alta exige un Solution Partner o un Tech Provider, así que Franco no puede hacerla directo. El número se mantiene (reiterado el 2026-11-10), así que falta elegir el proveedor (o que Brunen sea su propio Tech Provider) y construir el manejo de los ecos (`smb_message_echoes`): el bot no debe responder una conversación que la operadora ya tomó desde la app.
+- [x] (Decidido: Tech Provider propio, D116; el bot calla cuando una persona escribe desde la app, D46) Coexistencia (D36, D45): verificado el 2026-11-10 en la documentación de Meta que el alta exige un Solution Partner o un Tech Provider, así que Franco no puede hacerla directo. El número se mantiene (reiterado el 2026-11-10), así que falta elegir el proveedor (o que Brunen sea su propio Tech Provider) y construir el manejo de los ecos (`smb_message_echoes`): el bot no debe responder una conversación que la operadora ya tomó desde la app.
 - [ ] Reparto (idea de Franco, 2026-10-28; el proceso está en `docs/conocimiento_brunen.md`, sección 15): ruta, carga por punto, vacíos por parada (avisando y justificando los faltantes) y cierre del turno (vacíos en la planta o en el furgón). Dirección de Franco (D38, 2026-10-29): la plataforma que usan hoy es Optiroute, donde ven punto por punto al repartidor, su ubicación en vivo y cuánto demora entre puntos, pero lo que se busca es crear una propia con las mismas funciones: la ruta con los puntos de la forma más eficiente posible y el seguimiento en vivo, más el control de los bidones que sobran de cada turno ("saco 60, sobran 5, al día siguiente saca 55"), los vacíos por parada con justificación de faltantes y la hora de llegada para el cliente. Es un proyecto aparte, con su propio diseño antes de construir (coordenadas, distancias, seguimiento en vivo y cómo entra el repartidor). Amplía la fase P2 del panel y no depende de Meta.
 - [x] El bot pide nombre, dirección y edificio al cliente nuevo (D37, hecho el 2026-10-29, con pruebas primero). Falta que el dueño apruebe los textos nuevos (se cambian en `src/textos.ts`), incluir a los clientes con ficha pero sin dirección y la referencia de la hora de llegada, que sigue como propuesta y depende de la plataforma propia (D38).
 - [x] Reconocer al cliente por sus pedidos (D40, hecho el 2026-11-01 a pedido de Franco, con pruebas primero; desplegado ese día, versión `16e04d3c`; falta probarlo con un mensaje real): un teléfono que no está en CLIENTES pero ya pidió por el bot usa los datos de su último pedido (no cancelado, con dirección) y no recibe otra vez la pregunta de nombre y dirección. Sin ficha no se le promete el precio: lo confirma la operadora. Falta decidir con el dueño si a estos clientes se les promete el precio y cómo pasan a la hoja CLIENTES.
@@ -148,7 +149,7 @@ Respondió el cuestionario el 2026-10-29 (D36). Marcadas las que quedaron resuel
 ## Antes de salir a producción (Etapa 7)
 Datos de Meta tomados de fuentes secundarias el 2026-10-28: confirmar todo en la documentación oficial de Meta antes de actuar.
 - [ ] **No abrir a clientes reales hasta que el panel y Telegram estén activos:** hoy el bot le dice a quien reclama «ya avisamos al equipo», pero el aviso queda en la base y nadie lo ve ni lo recibe (no hay panel desplegado ni bot de Telegram). Con los números de prueba no importa.
-- [ ] Número definitivo. Lo más simple es un número nuevo solo para la API. La "coexistencia" (usar el mismo número en la app de WhatsApp Business y en la API) parece estar disponible en Chile, pero su alta pasa por un flujo de registro ("Embedded Signup") pensado para proveedores de tecnología: verificar si Franco puede hacerlo directo.
+- [x] (Decidido: el actual, con coexistencia y Tech Provider propio, D116) Número definitivo. Lo más simple es un número nuevo solo para la API. La "coexistencia" (usar el mismo número en la app de WhatsApp Business y en la API) parece estar disponible en Chile, pero su alta pasa por un flujo de registro ("Embedded Signup") pensado para proveedores de tecnología: verificar si Franco puede hacerlo directo.
 - [ ] Verificación de empresa en Meta y aprobación del nombre visible. Sin verificar, el límite es de unos 250 contactos nuevos por día iniciados por la empresa (los clientes que escriben primero no cuentan); con verificación sube. Puede tardar de días a semanas.
 - [ ] Mensajes que inicia la empresa fuera de las 24 horas (por ejemplo, avisar la hora aproximada a los clientes con `Aviso_Hora`) exigen plantillas aprobadas por Meta y pueden cobrarse: decidir si se hacen.
 - [ ] Monitoreo: cuenta gratuita de UptimeRobot (o similar) apuntando a `/salud`, con aviso por correo.
@@ -161,13 +162,13 @@ Datos de Meta tomados de fuentes secundarias el 2026-10-28: confirmar todo en la
 Franco pidió guardarlas y que se le recuerden cuando una fase las necesite. Ordenadas por cuándo bloquean algo. La lista de 2026-10-29 (más abajo) sigue vigente; aquí está lo que de verdad falta.
 
 **Antes de abrir el bot a todos los clientes**
-- [ ] (Dueño) Coexistencia del número actual: proveedor autorizado o Brunen como su propio Tech Provider (D45, D46). Es el bloqueo más grande.
+- [x] (Respondido, D116) (Dueño) Coexistencia del número actual: proveedor autorizado o Brunen como su propio Tech Provider (D45, D46). Es el bloqueo más grande.
 - [ ] (Dueño) Cuentas a nombre de Brunen: aceptar la invitación de Cloudflare con el correo de Brunen y poner la tarjeta de Brunen para Zero Trust Free, que no cobra ([CUENTAS.md](CUENTAS.md)).
 - [ ] (Dueño) Avisarle que cambió el texto aprobado: la respuesta ahora dice "Entrega en: …" (D55) y no muestra lo que va entre paréntesis (D57).
 - [ ] (la operadora) Si acepta recibir los avisos urgentes por Telegram y desde qué teléfono se crea el bot de Telegram.
 - [ ] (Dueño) Precios: carga inicial de 10 L, ¿$4.000 o $4.500? Carga inicial de 12 L y 10 L desde 3 envases. Si los precios especiales valen para 12 L y 10 L. Si la carga inicial mayorista ($3.250 y $2.000) es por envase.
-- [ ] (Dueño) ¿"Minimarket" del Excel es "mayorista" en el precio? ¿"Hogar" es "normal"? Mientras no se confirme, el bot no les aplica precio mayorista a los minimarket.
-- [ ] (Ambos) El corte de las 9:00 con entrega el mismo día, ¿sigue? Hoy los pedidos del día se arman para el día siguiente.
+- [x] (Respondido: sí a ambas, D104) (Dueño) ¿"Minimarket" del Excel es "mayorista" en el precio? ¿"Hogar" es "normal"? Mientras no se confirme, el bot no les aplica precio mayorista a los minimarket.
+- [x] (Respondido: sigue, 2026-11-27) (Ambos) El corte de las 9:00 con entrega el mismo día, ¿sigue? Hoy los pedidos del día se arman para el día siguiente.
 
 **Para la ruta del día y el panel del repartidor (fases C y D)**
 - [x] (Dueño) Plantas: la ruta parte y termina en Padre Orellana 1989 (Santiago); Actum (Isabel La Católica 5019, Las Condes) es la recarga a mitad de ruta (2026-11-12).
@@ -178,7 +179,7 @@ Franco pidió guardarlas y que se le recuerden cuando una fase las necesite. Ord
 
 **Para los pedidos fijos y "les toca pedir" (D58, D59)**
 - [ ] (la operadora) Qué empresas tienen plan mensual, qué reciben y cada cuánto, para cargar sus pedidos fijos.
-- [ ] (Dueño) Si quiere que a los clientes atrasados se les escriba. Desde la app WhatsApp Business lo hace una persona; si lo hiciera el bot, Meta lo cobra como plantilla.
+- [x] (Hecho: botón "Escribirle", D112) (Dueño) Si quiere que a los clientes atrasados se les escriba. Desde la app WhatsApp Business lo hace una persona; si lo hiciera el bot, Meta lo cobra como plantilla.
 
 **Cuando haya tiempo (fase G y orden del Excel)**
 - [ ] (Ambos) Qué controlan las hojas CONTROL EFECTIVO, CONTROL BIDONES, CUOTAS y DETALLE HOTEL del Excel.
@@ -219,8 +220,8 @@ Segunda ronda: lo que falta después del cuestionario respondido y de los audios
 **Franco**
 - [x] Coordenadas de los clientes (decidido en D63: pin a mano o GPS del repartidor al entregar, sin servicios externos). Antes: (D32: las direcciones no salen de Brunen). Las necesita la ruta propia (D38) y también el mapa del panel (P3). Opciones: guardar el punto exacto con el GPS del celular del repartidor o con la ubicación que comparta el cliente, o permitir un servicio externo de geocodificación para pasar cada dirección a un punto una sola vez. Decide Franco.
 - [ ] Permisos del panel: hoy todos los que pasan por Access ven y cambian todo. El repartidor va a usar la plataforma propia (D38), así que hay que separar roles: él solo debería ver su ruta del día.
-- [ ] Qué se le dice al cliente cuando la operadora cambia o cancela un pedido en el panel (hoy no se le escribe y cada mensaje cuenta en el cupo gratis).
-- [ ] Comprobantes: a qué pedido se asocia la imagen cuando el cliente tiene varios sin pagar.
+- [x] (Hecho, D99) Qué se le dice al cliente cuando la operadora cambia o cancela un pedido en el panel (hoy no se le escribe y cada mensaje cuenta en el cupo gratis).
+- [x] (Hecho, D100) Comprobantes: a qué pedido se asocia la imagen cuando el cliente tiene varios sin pagar.
 - [ ] Datos de Meta que vienen de fuentes secundarias (límite de unos 250 contactos nuevos al día, costos, países de la coexistencia): confirmarlos en la documentación oficial.
 
 ## Mejoras posibles
@@ -236,4 +237,4 @@ Ninguna bloquea la salida a prueba; van de más a menos útiles para el piloto.
 - [ ] Pruebas automáticas de la pantalla (hoy se probó a mano en el navegador): sacar la lógica de `panel/app.js` a módulos que se puedan probar.
 - [ ] Dependabot y `npm audit` en la revisión automática (hoy solo corre `npm ci` y `npm run check`), y subir wrangler a 4.155.0 (parche).
 - [ ] Formateador y linter (hoy no hay): estilo uniforme con Prettier y ESLint.
-- [ ] Reescribir el historial de git (correo personal y coautoría): ver "Decide Franco".
+- [x] (Hecho, D106) Reescribir el historial de git (correo personal y coautoría): ver "Decide Franco".

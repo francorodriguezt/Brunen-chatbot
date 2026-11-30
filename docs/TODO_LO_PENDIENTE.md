@@ -2,7 +2,7 @@
 
 Foto al 2026-11-30. Reúne `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md` y `PROXIMA_SESION.md`, sin lo ya resuelto. Entre paréntesis, el número de `LO_QUE_FALTA.md` cuando existe.
 
-**Estado:** publicado hasta D115 y D117 (migraciones 0001 a 0022). D116, D118 y D119 en `main`, sin publicar. 1.844 pruebas en verde. La base real está vacía. El bot contesta solo a números de prueba.
+**Estado:** publicado hasta D115 y D117 (migraciones 0001 a 0022). D116, D118, D119 y D120 en `main`, sin publicar. 1.851 pruebas en verde. La base real está vacía. El bot contesta solo a números de prueba.
 
 ## 0. Lo último que hizo el Proyecto
 
@@ -21,9 +21,10 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 ### 1.1 Ahora
 - [x] Revisar el PR 9, resolver el choque, correr las pruebas y unirlo (hecho el 2026-11-29).
 - [x] Respaldo con cobros, rendiciones y condiciones de clientes (D118).
-- [ ] Publicar D116, D118 y D119 (con tu permiso).
+- [ ] Publicar D116, D118, D119 y D120 (con tu permiso).
 - [x] Bajar el uso de CPU de la tarea programada del bot (D119).
-- [ ] Comprobar en la planilla real que se crean `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES`.
+- [x] Copiar fichas, cobros y rendiciones por tandas y avisar si una copia no se completa (D120).
+- [ ] Comprobar en la planilla real que se crean `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES` y que las tres copias de la noche quedan completas.
 - [ ] Avisos al teléfono: generar las claves (`npm run generar-vapid`), cargarlas, publicar y probar en un iPhone (86).
 - [ ] Revisar contigo el panel publicado (Cobros, Avisos, Equipo): solo se probó en la copia local.
 - [ ] Aplicar lo que comente el dueño sobre el panel y actualizar la guía.
@@ -42,7 +43,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 
 ### 1.3 Orden y cierre
 - [x] Subir al repositorio este archivo, `PROXIMA_SESION.md` y `VERIFICACION_META.md`.
-- [ ] Marcar en `PENDIENTES.md` y `PREGUNTAS_ABIERTAS.md` lo ya respondido.
+- [x] Marcar en `PENDIENTES.md` y `PREGUNTAS_ABIERTAS.md` lo ya respondido.
 - [x] `GUIA_PANEL.md` incluye lo de D116 a D118.
 
 ---
@@ -55,6 +56,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] Revisar que ningún texto del bot prometa avisos que nadie recibe.
 - [ ] Borrador del registro de tratamientos y plazos de conservación (115).
 - [ ] Plan B escrito si el bot o el panel se caen (revisar si `INCIDENTES.md` ya lo cubre).
+- [ ] Copiar a la planilla los pedidos fijos y los días sin reparto, y devolverlos al restaurar.
 
 ### 2.2 Calidad del código
 - [ ] Quitar de `telegram.ts` los botones Confirmar y Cambiar (91).

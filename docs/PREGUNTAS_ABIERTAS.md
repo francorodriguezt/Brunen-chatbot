@@ -8,15 +8,15 @@ Las preguntas vienen de [PENDIENTES.md](PENDIENTES.md), [PROPUESTA_SIGUIENTES_PA
 
 1. ~~**¿Publico lo que está listo?**~~ Sí, publicado el 2026-11-26 (D97). Son el arreglo de D87 y D90 a D93: en la app del repartidor, la siguiente parada y la observación al entregar; en el panel, al repartidor en Hoy; y la marca vieja que ya no cae en el pedido de hoy. No necesita migraciones. **Recomiendo: sí.**
 2. ~~**Versiones de la ruta (D94):**~~ Sí, migración 0017 aplicada y publicada el 2026-11-26 (D97). cuando esté terminada, ¿aplico la migración 0017 en la base real (con su punto de restauración) y la publico? **Recomiendo: sí.**
-3. ~~**Clientes en un solo lugar** (propuesta 1):~~ Construido (D104), sin publicar: falta aplicar la migración 0018 en la base real y publicar. Después, cargar en el panel el precio de $1.311 en la ficha de ese cliente. ¿la construyo? Cambia cómo cotiza el bot.
+3. ~~**Clientes en un solo lugar** (propuesta 1):~~ Publicado (D104, 2026-11-27, migración 0018). Falta cargar en el panel el precio de $1.311 en la ficha de ese cliente. ¿la construyo? Cambia cómo cotiza el bot.
 4. ~~**Alertas del reparto:**~~ 20 minutos y 10:30 (Franco, 2026-11-27; D98, construido). Se cambian en CONFIGURACION. ¿cuándo avisa el panel?
    - "Sin señal": la jornada está abierta y no llega su ubicación hace más de ___ minutos. **Recomiendo: 20.**
    - "Ruta no iniciada": a las ___ hay entregas y no tocó Iniciar ruta. **Recomiendo: 10:30.**
 5. ~~**Cuando la operadora cambia o cancela un pedido en el panel,**~~ Hecho (Franco aceptó la recomendación, 2026-11-27; D99). ¿qué se le dice al cliente? Hoy no se le escribe nada. **Recomiendo:** un botón "Avisar al cliente" que abre su chat de WhatsApp con el texto listo, y lo envía la operadora.
 6. ~~**Comprobante de un cliente con varios pedidos sin pagar:**~~ Hecho (Franco aceptó la recomendación, 2026-11-27; D100). ¿a cuál se asocia? **Recomiendo:** al más antiguo, y que la operadora lo pueda cambiar.
 7. **Distancia real de calle para la ruta** (Mapbox, plan gratis, solo coordenadas; D62): ¿la usamos? **Recomiendo: esperar al día de prueba real** y ver si la ruta en línea recta se equivoca.
-8. **Historial de git:** ¿lo reescribimos para quitar tu correo personal y el apellido de la operadora de los commits antiguos? Hay que forzar la subida. **Recomiendo: solo si la operadora no acepta figurar (pregunta 33).**
-9. **Mejoras del bot que necesitan datos de Felipe:** ¿le pregunto lo de las preguntas 18 y 19, o lo dejamos para después? **Recomiendo: preguntarle junto con la 12.**
+8. ~~**Historial de git:**~~ Reescrito y subido (D106, 2026-11-27).
+9. ~~**Mejoras del bot que necesitan datos del dueño**~~ Ya no hace falta: las preguntas 18 y 19 están respondidas.
 
 ## Le preguntas a Felipe (dueño)
 
@@ -37,9 +37,9 @@ Las preguntas vienen de [PENDIENTES.md](PENDIENTES.md), [PROPUESTA_SIGUIENTES_PA
 24. **¿Hay pagos parciales o abonos de verdad?** En el Excel aparecen "abono" y "debe".
 25. **¿Hay clientes que pagan a fin de mes (crédito)?** ¿Cuáles y con qué plazo? ¿Es eso lo que significa `Credito` en su hoja de clientes?
 26. **Cliente bloqueado:** ¿se le contesta algo? Hoy el bot le dice que una persona lo revisará.
-27. **Furgón:** ¿cuántos bidones de 12 L y de 10 L caben, y cuál es el peso máximo? Hoy se cuentan 65 sin importar el tamaño.
+27. **Furgón:** ¿cuál es el peso máximo? (Franco, 2026-11-27: los 65 son solo de 20 L; los de 12 y 10 L no se cuentan, D111.)
 28. **Hora de salida del repartidor** y **minutos promedio por parada.** Hoy se usan valores de referencia.
-29. **Clientes atrasados** ("Les toca pedir"): ¿les escribe la operadora desde la app (gratis) o el bot con una plantilla de Meta (se paga cada mensaje)? **Recomiendo: la operadora.**
+29. ~~**Clientes atrasados** ("Les toca pedir")~~ Hecho: botón "Escribirle", que abre el chat con el texto listo y lo envía una persona (D112).
 30. **Dominio propio** (por ejemplo `app.brunen.cl`) para el panel: Cloudflare no recomienda dejar en `workers.dev` lo que es crítico para el negocio.
 31. **El celular del repartidor:** ¿es de la empresa o personal?
 

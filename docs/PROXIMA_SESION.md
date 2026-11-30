@@ -1,12 +1,12 @@
 # Próxima sesión (escrito el 2026-11-30)
 
-Estado: **publicado hasta D115 y D117** (bot `634ff28a`, administración `44628b24`, pública `c2ecdb73`). En `main`, **sin publicar**: D116 (conexión del número y aviso de privacidad, con sus páginas apagadas), D118 (el respaldo copia cobros, rendiciones y condiciones de clientes) y D119 (menos CPU en la tarea programada). 1.844 pruebas en verde. Sin migraciones pendientes. La base real está vacía. El detalle sigue en [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md) y [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
+Estado: **publicado hasta D115 y D117** (bot `634ff28a`, administración `44628b24`, pública `c2ecdb73`). En `main`, **sin publicar**: D116 (conexión del número y aviso de privacidad, con sus páginas apagadas), D118 (el respaldo copia cobros, rendiciones y condiciones de clientes), D119 (menos CPU en la tarea programada) y D120 (las copias nocturnas van por tandas). 1.851 pruebas en verde. Sin migraciones pendientes. La base real está vacía. El detalle sigue en [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md) y [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
 
 ## 1. Primero
 
 1. [ ] **Decidir si se publica lo de `main`** (quedó preguntado). Pasos: punto de restauración, `npm run deploy:panel-admin`, `npm run deploy:panel`, `npm run deploy` y `npm run comprobar`.
 2. [ ] Unas horas después de publicar: mirar en la analítica que la CPU del bot baje (hoy 8 ms de mediana y 14 en el 10 % peor; el límite gratis es 10; antes de D98 eran unos 4,5 y 8).
-3. [ ] Al día siguiente de publicar: ver en la planilla que aparecieron `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES` (se crean a las 3:30).
+3. [ ] Al día siguiente de publicar: ver en la planilla que aparecieron `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES` y que **Equipo > Respaldo** muestra las tres copias de la noche (empiezan a las 3:00). En la analítica, mirar la CPU entre las 3:00 y las 4:00.
 4. [ ] Si no se ha hecho, pegar en el Proyecto el mensaje del final de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
 5. [ ] Agregar la fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION real (la escribe una persona).
 6. [ ] Avisos al teléfono: claves, secretos y prueba en el iPhone (con permiso).
@@ -31,7 +31,6 @@ Estado: **publicado hasta D115 y D117** (bot `634ff28a`, administración `44628b
 
 - La app del repartidor escribe "16 de 20 L y 1 de 12 L y 1 de 10 L" (sobra una "y"); está en la lista del Proyecto.
 - Los pedidos fijos y los días sin reparto no tienen copia en la planilla (solo base y Time Travel).
-- `RESPALDO_CLIENTES`, si ya existe en la planilla real, tiene 1.000 filas: agrandarla antes de pasar de 998 fichas.
 - Sin revisar: modo oscuro, lector de pantalla y el panel con miles de registros.
 
 ## 5. Otras cosas
