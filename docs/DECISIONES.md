@@ -1068,4 +1068,11 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - **Resultado:** los bancos usados para corregir quedan completos, pero esa cifra no dice cuánto generaliza. Un banco nuevo, escrito después de corregir y medido antes de ajustar, dio **25 de 30** contra 23 de 30 del código publicado. La medida que vale es con chats reales: `npm run medir-bot` (lo corre Franco, D96).
 - CPU de interpretar sin cambios (0,04 ms un mensaje común; 1,4 ms uno de 4.096 caracteres): las partes de un mensaje se miran por separado solo hasta 600 caracteres.
 - **Probar sin WhatsApp:** `npm run probar-bot` conversa en la terminal con la misma lógica, sin red, sin secretos y con datos inventados.
+
+### D122 · 2026-11-30 · Índice por día de entrega, antes de cargar el historial
+**El panel, el reparto y la tarea programada filtran por el día de entrega (`COALESCE(fecha_confirmada, fecha_entrega)`), que no tenía índice: cada pantalla recorría la tabla de pedidos entera. Medido con 7.000 pedidos inventados, "Hoy" recorría unas 35.000 filas y se vuelve a pedir cada minuto: un solo panel abierto habría leído 2 millones de filas por hora.** El plan gratis permite 5 millones de filas leídas al día y, al pasarlas, la base responde con error, también al bot ([precios de D1](https://developers.cloudflare.com/d1/platform/pricing/), revisado el 2026-11-30).
+- Migración `0023_pedidos_por_dia.sql`: índice sobre esa expresión. Con ella las pantallas que se repiten no recorren la tabla. La consulta de estadísticas escribe `+estado` para que SQLite use este índice y no el del estado.
+- "A quién le toca pedir" convertía la misma fecha miles de veces: de 4,8 a unos 2 ms aquí.
+- Siguen recorriendo mucho, pero solo con su pestaña abierta: **Clientes** (unas 15.000 filas por carga) y **Cobros** (los pagos). Si alguien las deja abiertas muchas horas conviene revisarlas.
+- **Falta aplicar la migración en la base real** (con permiso). El código anda igual sin ella.
 - **Falta comprobarlo publicado:** la primera noche, que las tres hojas queden completas; y en la analítica, la CPU entre las 3:00 y las 4:00. Cada vuelta con el Worker recién arrancado suma firmar la clave de Google (D119), que esta medición no incluye.
