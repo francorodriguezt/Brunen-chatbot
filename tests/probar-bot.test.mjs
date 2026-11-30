@@ -39,6 +39,17 @@ describe('simulador del bot en la terminal (sin WhatsApp ni red)', () => {
     expect(lineas).toContain('aviso (reclamo)');
   });
 
+  it('los comandos sirven igual al conversar y al mandar los mensajes de una vez', async () => {
+    const sim = simulador();
+    expect(sim.comando('/cliente')).toContain('Ana Prueba');
+    expect((await sim.enviar('2 de 20')).respuesta).toContain('$6.600');
+    expect(sim.comando('/nuevo')).toContain('nuevo');
+    expect((await sim.enviar('2 de 20')).respuesta).not.toContain('$6.600');
+    expect(sim.comando('/reiniciar')).toContain('olvidada');
+    expect(sim.comando('/otro')).toContain('/cliente');
+    expect(sim.comando('2 de 20')).toBeNull(); // no es un comando: es un mensaje
+  });
+
   it('reiniciar olvida la conversación y el cliente vuelve a ser nuevo', async () => {
     const sim = simulador();
     await sim.enviar('2 de 20');

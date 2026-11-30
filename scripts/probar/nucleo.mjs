@@ -49,14 +49,30 @@ export function crearSimulador(m, { feriados, ahora = new Date() }) {
     estadoDeMiPedido: async () => (ultimo ? { tipo: 'por_confirmar', fecha: ultimo.fechaEntrega } : null),
   });
 
+  const reiniciar = () => {
+    memoria = memoriaEnRam();
+    ultimo = null;
+    usados = 0;
+  };
+
   return {
     comoCliente(nuevoTipo) {
       tipo = nuevoTipo;
     },
-    reiniciar() {
-      memoria = memoriaEnRam();
-      ultimo = null;
-      usados = 0;
+    reiniciar,
+    /** Si `texto` es un comando (empieza con "/"), lo hace y devuelve qué decir; si es un mensaje, null. */
+    comando(texto) {
+      if (!texto.startsWith('/')) return null;
+      if (texto === '/cliente' || texto === '/nuevo') {
+        tipo = texto === '/cliente' ? 'conocido' : 'nuevo';
+        reiniciar();
+        return tipo === 'conocido' ? 'Ahora eres Ana Prueba, de Ñuñoa, con 1 vacío por devolver.' : 'Ahora eres un cliente nuevo.';
+      }
+      if (texto === '/reiniciar') {
+        reiniciar();
+        return 'Conversación olvidada.';
+      }
+      return '/cliente (ya tiene ficha) · /nuevo · /reiniciar · /salir';
     },
     get mensajesUsados() {
       return usados;

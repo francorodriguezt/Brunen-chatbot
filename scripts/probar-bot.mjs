@@ -58,6 +58,11 @@ async function enviar(texto) {
 
 if (argumentos.length > 0) {
   for (const texto of argumentos) {
+    const dicho = simulador.comando(texto);
+    if (dicho !== null) {
+      console.log(`\n${dicho}`);
+      continue;
+    }
     console.log(`\ntú: ${texto}`);
     await enviar(texto);
   }
@@ -65,24 +70,14 @@ if (argumentos.length > 0) {
   process.exit(0);
 }
 
-const AYUDA = '/cliente (ya tiene ficha) · /nuevo · /reiniciar · /salir';
-console.log(`Escribe como un cliente. Datos inventados; no se envía nada.\n${AYUDA}\n`);
+console.log('Escribe como un cliente. Datos inventados; no se envía nada.\n/cliente (ya tiene ficha) · /nuevo · /reiniciar · /salir\n');
 const entrada = createInterface({ input: process.stdin, output: process.stdout });
 for (;;) {
   const texto = (await entrada.question('tú: ').catch(() => '/salir')).trim();
   if (texto === '/salir') break;
-  if (texto === '/cliente' || texto === '/nuevo') {
-    simulador.comoCliente(texto === '/cliente' ? 'conocido' : 'nuevo');
-    simulador.reiniciar();
-    console.log(texto === '/cliente' ? 'Ahora eres Ana Prueba, de Ñuñoa, con 1 vacío por devolver.' : 'Ahora eres un cliente nuevo.');
-  } else if (texto === '/reiniciar') {
-    simulador.reiniciar();
-    console.log('Conversación olvidada.');
-  } else if (texto.startsWith('/')) {
-    console.log(AYUDA);
-  } else if (texto) {
-    await enviar(texto);
-  }
+  const dicho = simulador.comando(texto);
+  if (dicho !== null) console.log(dicho);
+  else if (texto) await enviar(texto);
 }
 console.log(`Mensajes de WhatsApp que habría usado: ${simulador.mensajesUsados}`);
 entrada.close();
