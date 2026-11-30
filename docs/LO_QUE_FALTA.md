@@ -139,10 +139,10 @@ Hoy el bot solo contesta a los números de prueba. Para abrirlo a todos, en este
 
 89. Separar `panel/admin/app.js` (2.566 líneas) en módulos con pruebas automáticas de pantalla.
 90. Medir la CPU del bot en producción (límite de 10 ms) y, si hace falta, pasar CLIENTES, PRECIOS, CONFIGURACION y FERIADOS de Google Sheets a D1.
-91. Quitar de `telegram.ts` los botones Confirmar y Cambiar, que quedaron sin uso.
-92. Subir wrangler (hay una versión nueva) y la `compatibility_date` de los Workers, revisando los cambios.
+91. ~~Quitar de `telegram.ts` los botones Confirmar y Cambiar~~: hecho (D133).
+92. ~~Subir wrangler~~: 4.169.1 (D133). Falta la `compatibility_date` de los Workers, revisando los cambios.
 93. Generar los tipos de `Env` con `wrangler types` en vez de escribirlos a mano.
-94. CodeQL y `npm audit` en la revisión automática de GitHub.
+94. ~~CodeQL y `npm audit` en la revisión automática de GitHub~~: hecho, con Dependabot (D133).
 95. Formateador y linter (Prettier y ESLint).
 96. Espejo de los pedidos en la planilla cada noche, para quien prefiera ver Excel en la transición.
 97. Confirmar en la base real que un `INSERT … ON CONFLICT … WHERE` que no cambia nada devuelve `changes = 0` (D27, prioridad baja).

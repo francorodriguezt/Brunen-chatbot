@@ -4,13 +4,8 @@ import {
   configTelegram,
   enviarAlerta,
   escaparHtml,
-  esChatAutorizado,
   esUrgente,
-  extraerAccionBoton,
   formatearAlerta,
-  quitarBotones,
-  responderBoton,
-  secretoValido,
   telefonoLegible,
 } from '../src/telegram';
 
@@ -46,17 +41,10 @@ describe('configTelegram', () => {
 });
 
 describe('formatearAlerta', () => {
-  it('un pedido lleva el cliente, el contacto de WhatsApp y los botones Confirmar y Cambiar', () => {
-    const { texto, botones } = formatearAlerta(PEDIDO);
-    expect(texto).toBe(
-      '<b>🟢 Pedido nuevo</b> · <code>P261028-3K7Q9</code>\nAna Prueba · <a href="https://wa.me/56911111111">+56 9 1111 1111</a>\n2 bidones de 20 L · Ñuñoa',
-    );
-    expect(botones).toEqual([
-      [
-        { text: '✅ Confirmar', callback_data: 'c:P261028-3K7Q9' },
-        { text: '✏️ Cambiar', callback_data: 'x:P261028-3K7Q9' },
-      ],
-    ]);
+  it('un pedido lleva el cliente y el contacto de WhatsApp, sin botones (D124)', () => {
+    expect(formatearAlerta(PEDIDO)).toEqual({
+      texto: '<b>🟢 Pedido nuevo</b> · <code>P261028-3K7Q9</code>\nAna Prueba · <a href="https://wa.me/56911111111">+56 9 1111 1111</a>\n2 bidones de 20 L · Ñuñoa',
+    });
   });
 
   it('los motivos de revisión y lo que escribió el cliente salen en el aviso', () => {
@@ -72,20 +60,6 @@ describe('formatearAlerta', () => {
     expect(texto).toContain('Ana &lt;b&gt;x&lt;/b&gt;');
     expect(texto).toContain('&lt;a href="x"&gt;hola&lt;/a&gt; &amp; chao');
     expect(texto).toContain('a &lt; b');
-  });
-
-  it('un reclamo o una pregunta no llevan botones de confirmación', () => {
-    for (const tipo of ['reclamo', 'factura', 'pago', 'no_entendido', 'error', 'fuera_de_zona', 'envases'] as const) {
-      expect(formatearAlerta({ ...PEDIDO, tipo }).botones).toEqual([]);
-    }
-  });
-
-  it('un pedido de cliente nuevo también se puede confirmar', () => {
-    expect(formatearAlerta({ ...PEDIDO, tipo: 'cliente_nuevo' }).botones).toHaveLength(1);
-  });
-
-  it('sin ID de pedido no hay botones (no habría qué confirmar)', () => {
-    expect(formatearAlerta({ ...PEDIDO, idPedido: undefined }).botones).toEqual([]);
   });
 
   it('un aviso enorme se recorta por partes: no pasa el máximo de Telegram ni deja una etiqueta HTML cortada', () => {
@@ -105,11 +79,6 @@ describe('formatearAlerta', () => {
     const cerradas = texto.match(/<\/(?:b|i|code|a)>/g)?.length;
     expect(abiertas).toBe(cerradas);
   });
-
-  it('el ID de cada botón cabe en los 64 bytes que admite Telegram', () => {
-    const { botones } = formatearAlerta(PEDIDO);
-    for (const boton of botones.flat()) expect(new TextEncoder().encode(boton.callback_data).length).toBeLessThanOrEqual(64);
-  });
 });
 
 describe('telefonoLegible y escaparHtml', () => {
@@ -124,7 +93,7 @@ describe('telefonoLegible y escaparHtml', () => {
 });
 
 describe('enviarAlerta', () => {
-  it('envía el aviso al chat de la operadora, con los botones', async () => {
+  it('envía el aviso al chat de la operadora, sin teclado de botones (D124)', async () => {
     const llamadas = stubTelegram();
     expect(await enviarAlerta(CONFIG, PEDIDO)).toBe(true);
     expect(llamadas.mock.calls[0]?.[0]).toBe('https://api.telegram.org/bot123456:TOKEN-DE-PRUEBA/sendMessage');
@@ -132,13 +101,7 @@ describe('enviarAlerta', () => {
       chat_id: '777',
       parse_mode: 'HTML',
       disable_web_page_preview: true,
-      reply_markup: { inline_keyboard: [[{ callback_data: 'c:P261028-3K7Q9' }, { callback_data: 'x:P261028-3K7Q9' }]] },
     });
-  });
-
-  it('un aviso sin botones no manda teclado', async () => {
-    const llamadas = stubTelegram();
-    await enviarAlerta(CONFIG, { ...PEDIDO, tipo: 'reclamo' });
     expect(cuerpoDe(llamadas).reply_markup).toBeUndefined();
   });
 
@@ -167,81 +130,11 @@ describe('enviarAlerta', () => {
   });
 });
 
-describe('extraerAccionBoton', () => {
-  const update = (data: string, extra: Record<string, unknown> = {}) => ({
-    update_id: 1,
-    callback_query: { id: 'cb1', data, from: { id: 5, first_name: 'La operadora' }, message: { message_id: 42, chat: { id: 777 } }, ...extra },
-  });
-
-  it('lee el botón Confirmar y quién lo tocó', () => {
-    expect(extraerAccionBoton(update('c:P261028-3K7Q9'))).toEqual({
-      accion: 'confirmar',
-      idPedido: 'P261028-3K7Q9',
-      quien: 'La operadora',
-      chatId: '777',
-      mensajeId: 42,
-      callbackId: 'cb1',
-    });
-  });
-
-  it('lee el botón Cambiar', () => {
-    expect(extraerAccionBoton(update('x:P261028-3K7Q9'))?.accion).toBe('cambiar');
-  });
-
-  it('usa el nombre de usuario si no hay nombre, y un nombre genérico si no hay ninguno', () => {
-    expect(extraerAccionBoton(update('c:P261028-3K7Q9', { from: { username: 'cons' } }))?.quien).toBe('cons');
-    expect(extraerAccionBoton(update('c:P261028-3K7Q9', { from: {} }))?.quien).toBe('operadora');
-  });
-
-  it('descarta lo que no es un botón nuestro', () => {
-    expect(extraerAccionBoton(null)).toBeNull();
-    expect(extraerAccionBoton({ message: { text: 'hola' } })).toBeNull();
-    expect(extraerAccionBoton(update('otra cosa'))).toBeNull();
-    expect(extraerAccionBoton(update('c:no-es-un-id'))).toBeNull();
-    expect(extraerAccionBoton(update('c:P261028-3K7Q9; DROP'))).toBeNull();
-    expect(extraerAccionBoton(update('c:P261028-3K7Q9', { message: undefined }))).toBeNull();
-  });
-});
-
-describe('seguridad de los botones', () => {
-  it('solo se obedecen los botones tocados en el chat de la operadora', () => {
-    const accion = { accion: 'confirmar' as const, idPedido: 'P261028-3K7Q9', quien: 'x', chatId: '777', mensajeId: 1, callbackId: 'c' };
-    expect(esChatAutorizado(accion, CONFIG)).toBe(true);
-    expect(esChatAutorizado({ ...accion, chatId: '999' }, CONFIG)).toBe(false);
-  });
-
-  it('el secreto del webhook se compara completo y no acepta vacío', () => {
-    expect(secretoValido('secreto-largo', 'secreto-largo')).toBe(true);
-    expect(secretoValido('otro', 'secreto-largo')).toBe(false);
-    expect(secretoValido(null, 'secreto-largo')).toBe(false);
-    expect(secretoValido('', '')).toBe(false);
-  });
-});
-
-describe('responderBoton y quitarBotones', () => {
-  const accion = { accion: 'confirmar' as const, idPedido: 'P261028-3K7Q9', quien: 'La operadora', chatId: '777', mensajeId: 42, callbackId: 'cb1' };
-
-  it('avisa a Telegram que el botón se recibió', async () => {
-    const llamadas = stubTelegram();
-    expect(await responderBoton(CONFIG, accion, 'Confirmado')).toBe(true);
-    expect(String(llamadas.mock.calls[0]?.[0])).toMatch(/\/answerCallbackQuery$/);
-    expect(cuerpoDe(llamadas)).toEqual({ callback_query_id: 'cb1', text: 'Confirmado' });
-  });
-
-  it('quita los botones del aviso para que no se toquen dos veces', async () => {
-    const llamadas = stubTelegram();
-    expect(await quitarBotones(CONFIG, accion)).toBe(true);
-    expect(String(llamadas.mock.calls[0]?.[0])).toMatch(/\/editMessageReplyMarkup$/);
-    expect(cuerpoDe(llamadas)).toEqual({ chat_id: '777', message_id: 42, reply_markup: { inline_keyboard: [] } });
-  });
-});
-
 describe('avisos del sistema y avisos urgentes', () => {
   it('un aviso del sistema no lleva nombre ni enlace de WhatsApp', () => {
-    const { texto, botones } = formatearAlerta({ tipo: 'error', telefono: '', resumen: 'El token de WhatsApp venció', motivos: [] });
+    const { texto } = formatearAlerta({ tipo: 'error', telefono: '', resumen: 'El token de WhatsApp venció', motivos: [] });
     expect(texto).toBe('<b>🛠 Error del sistema</b>\nEl token de WhatsApp venció');
     expect(texto).not.toContain('wa.me');
-    expect(botones).toEqual([]);
   });
 
   it('solo los reclamos y las fallas del sistema son urgentes', () => {

@@ -232,11 +232,11 @@ Ninguna bloquea la salida a prueba; van de más a menos útiles para el piloto.
 - [x] Capturas del panel con datos ficticios en el README (2026-11-10).
 - [x] Buscar pedidos por nombre, teléfono, dirección o número de pedido en el panel (D42, 2026-11-10).
 - [x] (Hecho, D130) Abrir el bot a todos los números: `NUMEROS_PERMITIDOS = TODOS`. La lista vacía sigue siendo "a nadie", y abierto a todos sin el flujo de pedido encendido el bot no responde. Para el piloto se siguen agregando los teléfonos de los clientes invitados.
-- [ ] Quitar de `telegram.ts` los botones Confirmar y Cambiar, que quedaron sin uso cuando la bandeja pasó al panel (D32).
+- [x] (Hecho, D133) Quitar de `telegram.ts` los botones Confirmar y Cambiar, que quedaron sin uso cuando la bandeja pasó al panel (D32).
 - [ ] Bajar el CPU del bot pasando CLIENTES, PRECIOS, CONFIGURACION y FERIADOS de Google Sheets a D1 (D31 y D32: la firma del token de Google y las lecturas de las hojas son lo que más gasta). Llega con las fases P3 y P5.
 - [ ] Espejo de PEDIDOS en la planilla cada noche, como segunda copia y para quien prefiera ver Excel durante la transición.
 - [ ] Panel instalable en el celular ("Agregar a la pantalla de inicio") y botón "Salir".
 - [ ] Pruebas automáticas de la pantalla (hoy se probó a mano en el navegador): sacar la lógica de `panel/app.js` a módulos que se puedan probar.
-- [ ] Dependabot y `npm audit` en la revisión automática (hoy solo corre `npm ci` y `npm run check`), y subir wrangler a 4.155.0 (parche).
+- [x] (Hecho, D133) Dependabot, CodeQL y `npm audit` en la revisión automática, y wrangler 4.169.1.
 - [ ] Formateador y linter (hoy no hay): estilo uniforme con Prettier y ESLint.
 - [x] (Hecho, D106) Reescribir el historial de git (correo personal y coautoría): ver "Decide Franco".
