@@ -10,7 +10,7 @@ Al 2026-11-30 (tarde). La lista completa, con lo que te toca a ti, al dueño y a
 
 | Quién | Archivos que toma |
 |---|---|
-| Este computador | `src/interprete.ts`, `src/motor.ts`, `src/textos.ts`, `src/flujo.ts`, `src/llm.ts`, `src/fechas.ts`, `src/comunas.ts`, `tests/mensajes.json` y sus pruebas, `panel/estilos.css` y los documentos de pruebas |
+| Este computador | `src/interprete.ts`, `src/contexto.ts`, `src/llegada.ts`, `src/motor.ts`, `src/textos.ts`, `src/flujo.ts`, `src/llm.ts`, `src/fechas.ts`, `src/comunas.ts`, `tests/mensajes.json` y sus pruebas, `panel/estilos.css`, `scripts/probar*` (más una línea en `package.json`) y los documentos de pruebas |
 | Proyecto | El resto de lo que pidan sus puntos; `src/atencion.ts` solo lo mínimo para P2; si necesita una migración, es la `0023` |
 
 ## Le toca a este computador

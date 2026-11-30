@@ -1057,4 +1057,15 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - Antes de la primera tanda la hoja se crea o **se agranda a 20.000 filas**, así que la `RESPALDO_CLIENTES` que ya existe con 1.000 filas se arregla sola (el pendiente de D118). Usa `updateSheetProperties` de la [API de Google Sheets](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/request) (revisada el 2026-11-30); **no se ha probado contra la planilla real**.
 - Sin migración: se usan las mismas columnas de la tabla `respaldos`.
 - **Publicado el 2026-11-30** junto con D116, D118 y D119 (bot `695a904c`).
+
+### D121 · 2026-11-30 · El bot entiende más formas de escribir y no pierde pedidos que hablan de vacíos
+**Franco pidió mejorar el bot lo más posible antes de las pruebas. Medido con mensajes inventados como los que llegan en Chile: el intérprete publicado entendía 28 de 102, 12 de 24 respuestas cortas y 8 de 12 preguntas por la llegada. Además, "2 de 20, tengo los vacíos" se tomaba como devolución y el pedido se perdía; "me quedan 2 bidones, mándame 3 más" anotaba 2; y respondiendo "3" a "¿qué necesitas?" se mandaba a una persona.**
+- Entiende "recargas" y "aguas", "2 d 20", "de a 20", "los grandes", cantidades sin tamaño ("mándenme 2"), "mñn", apodos de comunas atendidas, más formas de preguntar precio, zona, horario, pago y llegada, y más reclamos, cambios, avisos de pago y repeticiones.
+- **No gasta mensaje** ante un 👍, 🙏 o 😊 solos, "no gracias", "nos vemos" y parecidos (antes iban a una persona con "Recibimos tu mensaje").
+- Si un mensaje pide y además habla de vacíos o de lo que tiene, el pedido sale de la parte que pide y la nota lo dice. Lo que ya llegó, se debe o se paga ("ayer me dejaron 3", "paso a pagar las 3") no se anota como pedido.
+- Mientras espera la dirección, un cambio de idea, un reclamo o un aviso de pago no se guardan como dirección.
+- A la IA de respaldo se le explican las mismas dos reglas.
+- **Resultado:** los bancos usados para corregir quedan completos, pero esa cifra no dice cuánto generaliza. Un banco nuevo, escrito después de corregir y medido antes de ajustar, dio **25 de 30** contra 23 de 30 del código publicado. La medida que vale es con chats reales: `npm run medir-bot` (lo corre Franco, D96).
+- CPU de interpretar sin cambios (0,04 ms un mensaje común; 1,4 ms uno de 4.096 caracteres): las partes de un mensaje se miran por separado solo hasta 600 caracteres.
+- **Probar sin WhatsApp:** `npm run probar-bot` conversa en la terminal con la misma lógica, sin red, sin secretos y con datos inventados.
 - **Falta comprobarlo publicado:** la primera noche, que las tres hojas queden completas; y en la analítica, la CPU entre las 3:00 y las 4:00. Cada vuelta con el Worker recién arrancado suma firmar la clave de Google (D119), que esta medición no incluye.
