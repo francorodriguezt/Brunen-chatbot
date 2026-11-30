@@ -387,6 +387,9 @@ const CAMBIO = palabras(
   'no puedo recibir', 'no puedo recibirlo', 'no podre recibir', 'no me traigan', 'no traigan', 'no vengan hoy', 'me equivoque',
   'nos equivocamos', 'en vez del', 'en lugar del',
 );
+// "No, mejor 3": cambia lo que acaba de pedir (D121). Con el tamaño ("mejor 3 de 12") es un pedido que reemplaza al
+// que estaba a medias.
+const MEJOR_CANTIDAD = /\bmejor \d{1,3}\b/;
 // "Agrega 1 de 12 a mi pedido": cambia el que ya hizo (D121).
 const AGREGAR_AL_PEDIDO = /\b(?:agrega|agregar|agregue|agreguen|agregame|agregueme|sumar|suma|sumen|sumame)\b.*\b(?:al|mi|el) (?:pedido|encargo)\b/;
 // "Mejor mañana", "pueden venir más tarde": sin nombrar bidones, mueven el pedido que ya tiene.
@@ -473,6 +476,8 @@ const PREGUNTA_PAGO = palabras(
   'datos para transferirte', 'datos para transferirle', 'datos para depositar', 'datos bancarios', 'como hago el pago',
   'como se hace el pago', 'como realizo el pago',
 );
+// "¿Se aceptan tarjetas?", "¿reciben transferencias?" (D121).
+const ACEPTAN_PAGO = /\b(?:aceptan|reciben) (?:las? )?(?:tarjetas?|debito|credito|efectivo|transferencias?|maquinita)\b/;
 // "llegan a", "despachan hasta", "reparten en": solo es pregunta de zona si además hay una comuna.
 const VERBO_ZONA = new RegExp(
   String.raw`\b(?:llegan?|despachan?|reparten?|entregan?|cubren|van|hacen (?:despachos?|entregas?|repartos?))\s+(?:a|hasta|en|por|para)\b`,
@@ -541,7 +546,7 @@ function tipoDePregunta(t: string, hayComuna: boolean): TipoPregunta | undefined
   if (PREGUNTA_ENVASES.test(t) || esDudaDeDevolucion(t)) return 'envases';
   if (PREGUNTA_PRECIO.test(t) || TIENEN_TAMANO.test(t)) return 'precio';
   if (PREGUNTA_HORARIO.test(t) || HORARIO_POR_DIA.test(t)) return 'horario';
-  if (PREGUNTA_PAGO.test(t)) return 'pago';
+  if (PREGUNTA_PAGO.test(t) || ACEPTAN_PAGO.test(t)) return 'pago';
   return undefined;
 }
 
@@ -625,7 +630,8 @@ export function interpretar(texto: string): Interpretacion {
   if (escalada) return resultado(escalada, { accion: 'escalar' });
 
   const verbo = VERBO_PEDIDO.test(t);
-  if (CAMBIO.test(t.replace(CANCELAR_ES_PAGAR, ' ')) || AGREGAR_AL_PEDIDO.test(t) || (items.length === 0 && !verbo && OTRO_MOMENTO.test(t))) {
+  const sinItems = items.length === 0 && (MEJOR_CANTIDAD.test(t) || (!verbo && OTRO_MOMENTO.test(t)));
+  if (CAMBIO.test(t.replace(CANCELAR_ES_PAGAR, ' ')) || AGREGAR_AL_PEDIDO.test(t) || sinItems) {
     return resultado('cambio', { accion: 'escalar' });
   }
 

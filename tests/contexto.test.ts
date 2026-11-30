@@ -75,6 +75,32 @@ describe('responderEnContexto: respuestas como se escriben en Chile (D121)', () 
   });
 });
 
+describe('responderEnContexto: el bot preguntó qué necesita (D121)', () => {
+  it('solo la cantidad: pregunta después el tamaño', () => {
+    for (const texto of ['3', 'tres', 'son 3 porfa']) {
+      expect(interpretacionDe(texto, SIN_NADA), texto).toMatchObject({ items: [{ tipo: 'no_especificado', cantidad: 3 }], accion: 'preguntar_tipo' });
+    }
+  });
+
+  it('solo el tamaño: pregunta después la cantidad', () => {
+    for (const texto of ['de 20', 'de los grandes', '12 litros']) {
+      expect(interpretacionDe(texto, SIN_NADA)?.accion, texto).toBe('preguntar_cantidad');
+    }
+    expect(interpretacionDe('de 12', SIN_NADA)?.items).toEqual([{ tipo: '12L', cantidad: null }]);
+  });
+});
+
+describe('responderEnContexto: cambiar de idea no es dar la dirección (D121)', () => {
+  const PIDE_DATOS: EstadoConversacion = { espera: 'datos', items: [], id_pedido: 'P261028-AAAAA', intentos: 0 };
+
+  it.each(['no, mejor 3', 'mejor 2 de 12', 'mejor que sean 2, Calle Falsa 5', 'ya transferí 5000', 'el bidón llegó roto, Los Leones 5'])(
+    '"%s" no se guarda como dirección',
+    (texto) => {
+      expect(responderEnContexto(texto, PIDE_DATOS)).toBeNull();
+    },
+  );
+});
+
 describe('responderEnContexto: el bot preguntó la cantidad', () => {
   it.each([['2', 2], ['dos', 2], ['son 3', 3], ['necesito 4 bidones', 4], ['uno', 1], ['un par', 2], ['5 por favor', 5]])(
     'entiende "%s" como %i bidones',

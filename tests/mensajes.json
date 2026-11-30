@@ -563,6 +563,10 @@
     {"mensaje": "el bidon tiene una fuga", "esperado": {"intencion": "reclamo"}},
     {"mensaje": "el agua sabe raro", "esperado": {"intencion": "reclamo"}},
     {"mensaje": "pueden pasar el lunes en vez del viernes?", "esperado": {"intencion": "cambio"}},
-    {"mensaje": "ya muchas gracias, que tengan buen dia", "esperado": {"intencion": "cierre"}}
+    {"mensaje": "ya muchas gracias, que tengan buen dia", "esperado": {"intencion": "cierre"}},
+    {"mensaje": "se aceptan tarjetas?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
+    {"mensaje": "reciben transferencias?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
+    {"mensaje": "se puede pagar en efectivo?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
+    {"mensaje": "no, mejor 3", "esperado": {"intencion": "cambio", "accion": "escalar"}}
   ]
 }

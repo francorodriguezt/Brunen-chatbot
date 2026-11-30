@@ -9,7 +9,7 @@
 
 import type { EstadoConversacion } from './conversacion';
 import { diceQueNoHayEdificio, leerDatosDelCliente, leerEdificio, type DatosDelCliente } from './datos';
-import { accionDePedido, enteroValido, esVistoBueno, validarItems, type Interpretacion, type ItemInterpretado } from './interprete';
+import { accionDePedido, enteroValido, esVistoBueno, interpretar, validarItems, type Interpretacion, type ItemInterpretado, type TipoBidonPedido } from './interprete';
 import { preparar } from './texto';
 
 export type RespuestaContextual =
@@ -37,6 +37,11 @@ const SOLO_TIPO = /^(?:(?:los|las|el|la|del|es|son|seria|serian|quiero|necesito|
 // "2", "son 3", "necesito 4 bidones", "unos 3", "con 3 está bien"...
 const SOLO_CANTIDAD =
   /^(?:(?:son|seria|serian|necesito|quiero|dame|ponme|nomas|solo|solamente|y|de|unos|unas|con) )*(\d{1,3})(?: (?:bidones|bidon|botellones|botellon|unidades|unidad))?(?: (?:esta bien|estan bien|estaria bien|seria))?$/;
+// A "¿qué necesitas?": "de 12" o "20 litros" son un tamaño; un "20" a secas podría ser 20 bidones y no se adivina.
+const TAMANO_CLARO = /^(?:(?:los|las|el|la) )?(?:de (10|12|20)(?: (?:l|lt|lts|ltr|ltrs|litros|litro))?|(10|12|20) (?:l|lt|lts|ltr|ltrs|litros|litro))$/;
+const TAMANOS: ReadonlySet<number> = new Set([10, 12, 20]);
+// Mientras el bot espera la dirección, esto no es la dirección: lo ve una persona.
+const NO_SON_DATOS: ReadonlySet<string> = new Set(['cambio', 'reclamo', 'factura', 'proveedor', 'pago']);
 // "Los grandes" al preguntar "¿20, 12 o 10?": solo puede ser el de 20.
 const LOS_GRANDES = /^(?:(?:los|las|el|la|de|del|son|seria|serian|quiero|necesito|bidones|bidon) )*(?:mas )?grandes?$/;
 
@@ -55,6 +60,10 @@ export function responderEnContexto(texto: string, estado: EstadoConversacion): 
   // Con estas dos preguntas el pedido ya está anotado: un "no" no lo cancela, y la respuesta (el nombre y la dirección)
   // no pasa por el intérprete ni por la IA.
   if (estado.espera === 'datos') {
+    const dice = interpretar(texto);
+    // "Mejor 2 de 12" tampoco: nombra bidones con tamaño y ninguna comuna.
+    const pideOtraCosa = dice.intencion === 'pedido' && !dice.comuna_mencionada && dice.items.some((item) => item.tipo !== 'no_especificado');
+    if (NO_SON_DATOS.has(dice.intencion) || pideOtraCosa) return null;
     const datos = leerDatosDelCliente(texto);
     return datos ? { tipo: 'datos', datos } : null;
   }
@@ -75,6 +84,15 @@ export function responderEnContexto(texto: string, estado: EstadoConversacion): 
   // "20 nomás", "de 20 po": la muletilla del final no cambia la respuesta.
   const t = preparar(texto).replace(RELLENO, ' ').replace(/[?/]/g, ' ').replace(/\s+/g, ' ').trim().replace(/ (?:no mas|nomas|po)$/, '');
   if (CANCELAR.test(t)) return { tipo: 'cancelar' };
+
+  if (estado.espera === 'pedido') {
+    const tamano = TAMANO_CLARO.exec(t);
+    const litros = tamano?.[1] ?? tamano?.[2] ?? (LOS_GRANDES.test(t) ? '20' : undefined);
+    if (litros) return { tipo: 'interpretacion', interpretacion: comoPedido(estado, [{ tipo: `${litros}L` as TipoBidonPedido, cantidad: null }]) };
+    const cantidad = enteroValido(Number(SOLO_CANTIDAD.exec(t)?.[1]));
+    if (cantidad === null || TAMANOS.has(cantidad)) return null;
+    return { tipo: 'interpretacion', interpretacion: comoPedido(estado, [{ tipo: 'no_especificado', cantidad }]) };
+  }
 
   if (estado.espera === 'tipo') {
     const litros = SOLO_TIPO.exec(t)?.[1] ?? (LOS_GRANDES.test(t) ? '20' : undefined);
