@@ -19,6 +19,8 @@ VAPID_SUBJECT = ""
 # solo atiende a los números de NUMEROS_PERMITIDOS (secreto), los demás se ignoran. Con NUMEROS_PERMITIDOS = TODOS atiende a
 # todos; vacío no atiende a nadie (D130).
 FLUJO_PEDIDO = "SI"
+# Días que se guarda la foto de cada comprobante antes de borrarse sola (D132; por defecto 60). El espacio de KV va al final.
+# COMPROBANTES_DIAS = "60"
 # Espera para juntar los mensajes seguidos de un cliente, en milisegundos (D27; por defecto 7000).
 # ESPERA_AGRUPADOR_MS = "7000"
 # El registro de cada mensaje en las hojas MENSAJES_PROCESADOS y ERRORES queda apagado (D44): los pedidos y los avisos ya
@@ -52,3 +54,10 @@ binding = "DB"
 database_name = "brunen-chatbot"
 database_id = "9d7c66b0-679b-47d3-8d38-a0223b3eab63"
 migrations_dir = "migrations"
+
+# Fotos de los comprobantes en el panel (D132). Para activarlo (una vez): `npx wrangler kv namespace create COMPROBANTES`,
+# aplicar la migración 0023 y descomentar este bloque con el id que entrega (el mismo id en [[env.admin.kv_namespaces]]
+# de wrangler.panel.toml). Sin él, todo sigue como antes. Gratis: 1 GB y 1.000 escrituras al día, sin tarjeta.
+# [[kv_namespaces]]
+# binding = "COMPROBANTES"
+# id = "<id que entrega el comando>"

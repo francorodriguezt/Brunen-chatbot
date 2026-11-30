@@ -115,6 +115,8 @@ export interface AvisoGuardado {
   estado: 'abierto' | 'resuelto';
   resueltoPor: string | null;
   resueltoEn: number | null;
+  /** Hasta cuándo se puede ver la foto del comprobante en el panel (D132); null si no tiene. */
+  comprobanteHasta: number | null;
 }
 
 export interface LineaEditable {
@@ -279,7 +281,13 @@ function aAviso(fila: Record<string, unknown>): AvisoGuardado {
     estado: fila.estado === 'resuelto' ? 'resuelto' : 'abierto',
     resueltoPor: typeof fila.resuelto_por === 'string' ? fila.resuelto_por : null,
     resueltoEn: typeof fila.resuelto_en === 'number' ? fila.resuelto_en : null,
+    comprobanteHasta: typeof fila.comprobante_hasta === 'number' ? fila.comprobante_hasta : null,
   };
+}
+
+/** La base todavía no tiene una columna de una migración nueva (se aplica a mano, antes de publicar). */
+export function esFaltaDeColumna(falla: unknown): boolean {
+  return /no such column|has no column named/i.test(falla instanceof Error ? falla.message : String(falla));
 }
 
 /** Los tipos son constantes del código (no vienen del usuario), así que se pueden escribir directo en el SQL. */
@@ -382,12 +390,23 @@ export class RepositorioD1 {
 
   /** true si el aviso era nuevo. `origen` es el wamid del mensaje: el mismo mensaje no genera dos avisos del mismo tipo. */
   async guardarAviso(a: Alerta, origen: string | null, ahoraSegundos: number): Promise<boolean> {
-    return (
-      (await this.cambios(
-        'INSERT OR IGNORE INTO avisos (creado_en, tipo, telefono, nombre, resumen, motivos, texto, id_pedido, origen) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)',
-        ahoraSegundos, a.tipo, a.telefono, a.nombre ?? '', a.resumen.slice(0, MAX_TEXTO), JSON.stringify(a.motivos), (a.texto ?? '').slice(0, MAX_TEXTO), a.idPedido ?? null, origen,
-      )) > 0
-    );
+    const valores = [ahoraSegundos, a.tipo, a.telefono, a.nombre ?? '', a.resumen.slice(0, MAX_TEXTO), JSON.stringify(a.motivos), (a.texto ?? '').slice(0, MAX_TEXTO), a.idPedido ?? null, origen];
+    const sinFoto = 'INSERT OR IGNORE INTO avisos (creado_en, tipo, telefono, nombre, resumen, motivos, texto, id_pedido, origen) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)';
+    if (a.comprobanteHasta === undefined) return (await this.cambios(sinFoto, ...valores)) > 0;
+    try {
+      return (
+        (await this.cambios(
+          'INSERT OR IGNORE INTO avisos (creado_en, tipo, telefono, nombre, resumen, motivos, texto, id_pedido, origen, comprobante_hasta) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)',
+          ...valores,
+          a.comprobanteHasta,
+        )) > 0
+      );
+    } catch (falla) {
+      // Sin la migración 0023 el aviso se guarda igual, sin el botón de la foto (D132): el aviso nunca se pierde por ella.
+      if (!esFaltaDeColumna(falla)) throw falla;
+      console.warn('Falta la migración 0023: el aviso se guarda sin la foto del comprobante.');
+      return (await this.cambios(sinFoto, ...valores)) > 0;
+    }
   }
 
   /**
@@ -832,12 +851,30 @@ export class RepositorioD1 {
   /** La bandeja de avisos: sin los que nacen con un pedido, que se ven en el pedido (ver `TIPOS_DE_AVISO_DE_PEDIDO`). */
   async listarAvisos(estado: 'abierto' | 'resuelto' = 'abierto', limite = 100): Promise<AvisoGuardado[]> {
     const tope = Math.min(Math.max(Math.trunc(limite), 1), 300);
-    const filas = await this.filas(
-      `SELECT id, creado_en, tipo, telefono, nombre, resumen, motivos, texto, id_pedido, estado, resuelto_por, resuelto_en FROM avisos
-       WHERE estado = ?1 AND tipo NOT IN (${TIPOS_DE_PEDIDO_SQL}) ORDER BY creado_en DESC, id DESC LIMIT ${tope}`,
-      estado,
-    );
-    return filas.map(aAviso);
+    const consulta = (foto: string) =>
+      this.filas(
+        `SELECT id, creado_en, tipo, telefono, nombre, resumen, motivos, texto, id_pedido, estado, resuelto_por, resuelto_en${foto} FROM avisos
+         WHERE estado = ?1 AND tipo NOT IN (${TIPOS_DE_PEDIDO_SQL}) ORDER BY creado_en DESC, id DESC LIMIT ${tope}`,
+        estado,
+      );
+    try {
+      return (await consulta(', comprobante_hasta')).map(aAviso);
+    } catch (falla) {
+      // Sin la migración 0023 la bandeja se ve igual, sin los botones de las fotos (D132).
+      if (!esFaltaDeColumna(falla)) throw falla;
+      return (await consulta('')).map(aAviso);
+    }
+  }
+
+  /** El wamid del mensaje que trajo el comprobante, si el aviso tiene foto vigente (D132). null si no tiene o ya venció. */
+  async origenDelComprobante(id: number, ahoraSegundos: number): Promise<string | null> {
+    try {
+      const [fila] = await this.filas('SELECT origen FROM avisos WHERE id = ?1 AND comprobante_hasta > ?2 AND origen IS NOT NULL', id, ahoraSegundos);
+      return fila ? String(fila.origen) : null;
+    } catch (falla) {
+      if (esFaltaDeColumna(falla)) return null;
+      throw falla;
+    }
   }
 
   /** false si el aviso no existe o ya estaba resuelto. */

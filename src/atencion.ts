@@ -34,11 +34,12 @@ import { cargarTablaPrecios } from './preciosHoja';
 import { RepositorioPuntos } from './puntos';
 import { RepositorioD1 } from './repositorio';
 import { configTelegram, enviarAlerta, esUrgente, type EntornoTelegram } from './telegram';
+import { guardarComprobante, type EntornoComprobantes } from './comprobantes';
 import * as textos from './textos';
 import { MAXIMO_AUDIO_BYTES, pistaDePedido, reenviarComprobante, transcribir, type IA } from './medios';
 import { descargarMedio, enviarTexto, type ConfigWhatsApp, type MensajeEntrante } from './whatsapp';
 
-export interface EntornoAtencion extends EntornoHojas, EntornoLlm, EntornoTelegram, EntornoPush {
+export interface EntornoAtencion extends EntornoHojas, EntornoLlm, EntornoTelegram, EntornoPush, EntornoComprobantes {
   WHATSAPP_TOKEN: string;
   WHATSAPP_PHONE_NUMBER_ID: string;
   GRAPH_API_VERSION: string;
@@ -196,19 +197,31 @@ export async function atenderTextoConFlujo(
   return { resultado: respuesta === null ? 'sin_respuesta' : 'respondido', intencion: decision.intencion };
 }
 
-/** Baja la foto o el PDF y lo manda al grupo de Telegram con el nombre del cliente, si se conoce. Nunca lanza errores. */
-async function reenviarAlGrupo(env: EntornoAtencion, mensaje: MensajeEntrante): Promise<boolean> {
+/**
+ * Baja una sola vez la foto o el PDF y lo deja donde una persona lo pueda revisar: guardado para el panel (D132) y, si
+ * Telegram está configurado, en el grupo con el nombre del cliente (D68). Nunca lanza errores.
+ */
+async function guardarYReenviar(env: EntornoAtencion, mensaje: MensajeEntrante, ahoraSegundos: number): Promise<{ hasta: number | null; reenviado: boolean }> {
   const telegram = configTelegram(env);
-  if (!telegram || !mensaje.medio) return false;
+  if ((!telegram && !env.COMPROBANTES) || !mensaje.medio) return { hasta: null, reenviado: false };
   try {
     const archivo = await descargarMedio(configWhatsApp(env), mensaje.medio.id);
-    if (!archivo) return false;
+    if (!archivo) return { hasta: null, reenviado: false };
+    const hasta = await guardarComprobante(env, mensaje.id, archivo, ahoraSegundos);
+    if (!telegram) return { hasta, reenviado: false };
     const nombre = env.DB ? ((await new RepositorioD1(env.DB).datosDelUltimoPedido(mensaje.de))?.nombre ?? '') : '';
-    return await reenviarComprobante(telegram, { ...archivo, nombre: mensaje.medio.nombre }, { telefono: mensaje.de, nombre, pie: mensaje.pie });
+    const reenviado = await reenviarComprobante(telegram, { ...archivo, nombre: mensaje.medio.nombre }, { telefono: mensaje.de, nombre, pie: mensaje.pie });
+    return { hasta, reenviado };
   } catch (error) {
-    console.error('No se pudo reenviar el comprobante:', error instanceof Error ? error.message : error);
-    return false;
+    console.error('No se pudo guardar o reenviar el comprobante:', error instanceof Error ? error.message : error);
+    return { hasta: null, reenviado: false };
   }
+}
+
+/** Dónde se puede ver el comprobante, para el aviso del panel. */
+function dondeVerlo(guardado: { hasta: number | null; reenviado: boolean }): string {
+  if (guardado.hasta !== null) return guardado.reenviado ? ' Toca "Ver comprobante" (también se reenvió a Telegram): revisa que sea real.' : ' Toca "Ver comprobante" y revisa que sea real.';
+  return guardado.reenviado ? ' Se reenvió a Telegram: revisa que sea real.' : ' Míralo en su chat.';
 }
 
 /**
@@ -264,14 +277,16 @@ export async function atenderNoTexto(mensaje: MensajeEntrante, env: EntornoAtenc
     // Aviso de WhatsApp, no del cliente (por ejemplo, que cambió de número): no se le responde; una persona revisa la ficha.
     efectos = { respuesta: null, alerta: aviso('escalamiento', 'WhatsApp avisa un cambio en este contacto (por ejemplo, que cambió de número): revisa su chat y agrega el número nuevo a su ficha.'), textoDelCliente: '' };
   } else if (mensaje.tipo === 'document' || mensaje.tipo === 'image') {
-    // Posible comprobante (los bancos chilenos lo mandan como foto o PDF): se reenvía a Telegram para revisarlo (D68).
-    const reenviado = await reenviarAlGrupo(env, mensaje);
+    // Posible comprobante (los bancos chilenos lo mandan como foto o PDF): queda para verlo en el panel (D132) y, si
+    // Telegram está configurado, se reenvía al grupo (D68).
+    const guardado = await guardarYReenviar(env, mensaje, Math.floor(ahora.getTime() / 1000));
     const queEs = mensaje.tipo === 'image' ? 'una imagen' : 'un archivo';
     efectos = {
       respuesta: mensaje.tipo === 'image' ? textos.imagenRecibida() : textos.archivoRecibido(),
       alerta: {
-        ...aviso('pago', `Envió ${queEs} (posible comprobante de pago).${reenviado ? ' Se reenvió a Telegram: revisa que sea real.' : ' Míralo en su chat.'}`),
+        ...aviso('pago', `Envió ${queEs} (posible comprobante de pago).${dondeVerlo(guardado)}`),
         ...(mensaje.pie && { texto: mensaje.pie }),
+        ...(guardado.hasta !== null && { comprobanteHasta: guardado.hasta }),
       },
       textoDelCliente: mensaje.pie ?? '',
       esComprobante: true,

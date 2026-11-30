@@ -10,7 +10,8 @@ import { RepositorioPuntos } from '../src/puntos';
 import { RepositorioD1 } from '../src/repositorio';
 import { AUD, DOMINIO, crearAccesoFalso, type AccesoFalso } from './acceso-falso';
 import { aBase64Url } from '../src/push';
-import { crearBaseSqlite } from './ayudas';
+import { crearBaseSqlite, kvFalso } from './ayudas';
+import { guardarComprobante } from '../src/comprobantes';
 
 const AHORA = 1793000000;
 const ENTORNO_ACCESS: EntornoAcceso = { ACCESS_TEAM_DOMAIN: DOMINIO, ACCESS_AUD: AUD };
@@ -1041,6 +1042,24 @@ describe('la API: clientes (D53)', () => {
     expect(db.sql("SELECT DISTINCT quien FROM historial_pedidos WHERE accion = 'datos borrados'")).toEqual([{ quien: 'operadora@brunen.test' }]);
   });
 
+  it('al borrar los datos de un cliente se borran también las fotos de sus comprobantes (D132)', async () => {
+    const kv = kvFalso();
+    const { env, db, repositorio } = await entornoPanel({ COMPROBANTES: kv });
+    const foto = { datos: new Uint8Array([1]).buffer, mime: 'image/jpeg' };
+    const hasta = (await guardarComprobante({ COMPROBANTES: kv }, 'wamid.FOTO', foto, AHORA)) ?? 0;
+    await guardarComprobante({ COMPROBANTES: kv }, 'wamid.AJENA', foto, AHORA);
+    await repositorio.guardarAviso({ tipo: 'pago', telefono: '56911111111', resumen: 'comprobante', motivos: [], comprobanteHasta: hasta }, 'wamid.FOTO', AHORA);
+    await repositorio.guardarAviso({ tipo: 'pago', telefono: '56999999999', resumen: 'comprobante', motivos: [], comprobanteHasta: hasta }, 'wamid.AJENA', AHORA);
+    db.sql("UPDATE pedidos SET estado = 'Entregado'");
+    const { clientes } = (await (await pedir(env, '/api/clientes')).json()) as { clientes: Array<{ id: number; nombre: string }> };
+    const ana = clientes.find((c) => c.nombre === 'Ana Prueba')?.id;
+    const r = await pedir(env, `/api/clientes/${ana}/olvidar`, { metodo: 'POST', cuerpo: { confirmar: true } });
+    const cuerpo = (await r.json()) as Record<string, unknown>;
+    expect(cuerpo.aMano).toHaveLength(3);
+    expect(cuerpo).not.toHaveProperty('comprobantes'); // los wamid no salen hacia la pantalla
+    expect([...kv.valores.keys()]).toEqual(['comprobante:wamid.AJENA']);
+  });
+
   it('corregir la dirección de un pedido la suma al historial de su cliente', async () => {
     const { env } = await entornoPanel();
     const { clientes } = (await (await pedir(env, '/api/clientes')).json()) as { clientes: Array<{ id: number }> };
@@ -1175,5 +1194,69 @@ describe('la API: avisos en el teléfono (D115)', () => {
     expect((await pedir(env, '/sw.js', { token: null })).status).toBe(401);
     expect((await pedir(env, '/sw.js')).status).toBe(200);
     expect(archivos).toEqual(['/admin/sw.js']);
+  });
+});
+
+describe('la foto del comprobante en el panel (D132)', () => {
+  async function conFoto(cambios: Partial<EntornoPanel> = {}) {
+    const kv = kvFalso();
+    const base = await entornoPanel({ COMPROBANTES: kv, ...cambios });
+    const hasta = (await guardarComprobante({ COMPROBANTES: kv }, 'wamid.FOTO', { datos: new Uint8Array([0xff, 0xd8]).buffer, mime: 'image/jpeg' }, AHORA)) ?? 0;
+    await base.repositorio.guardarAviso({ tipo: 'pago', telefono: '56911111111', resumen: 'Envió una imagen', motivos: [], comprobanteHasta: hasta }, 'wamid.FOTO', AHORA);
+    const [fila] = base.db.sql("SELECT id FROM avisos WHERE origen = 'wamid.FOTO'") as Array<{ id: number }>;
+    return { ...base, kv, hasta, id: fila?.id ?? 0 };
+  }
+
+  it('la lista de avisos dice hasta cuándo está la foto', async () => {
+    const { env, hasta } = await conFoto();
+    const { avisos } = (await (await pedir(env, '/api/avisos')).json()) as { avisos: Array<{ tipo: string; comprobanteHasta: number | null }> };
+    expect(avisos.find((a) => a.tipo === 'pago')?.comprobanteHasta).toBe(hasta);
+    expect(avisos.find((a) => a.tipo === 'reclamo')?.comprobanteHasta).toBeNull();
+  });
+
+  it('la administración la ve con su tipo exacto, sin caché y con la marca del panel', async () => {
+    const { env, id } = await conFoto();
+    const r = await pedir(env, `/api/avisos/${id}/comprobante`, { cabeceras: { 'x-panel': '1' } });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-type')).toBe('image/jpeg');
+    expect(r.headers.get('cache-control')).toBe('no-store');
+    expect(r.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(new Uint8Array(await r.arrayBuffer())).toEqual(new Uint8Array([0xff, 0xd8]));
+    expect((await pedir(env, `/api/avisos/${id}/comprobante`)).status).toBe(400); // sin la marca: no sirve como <img> de otro sitio
+  });
+
+  it('sin sesión de administrador o sin Access no hay foto', async () => {
+    const { env, id } = await conFoto();
+    expect((await pedir(env, `/api/avisos/${id}/comprobante`, { token: null, cabeceras: { 'x-panel': '1' } })).status).toBe(401);
+    const sinSesion = await panel.fetch(
+      new Request(`https://panel.example/admin/api/avisos/${id}/comprobante`, { headers: { 'cf-access-jwt-assertion': await acceso.token(), 'x-panel': '1' } }),
+      env,
+    );
+    expect(sinSesion.status).toBe(401);
+  });
+
+  it('vencida, borrada, de otro aviso o sin KV configurado, no se entrega', async () => {
+    const { env, db, kv, id } = await conFoto();
+    expect((await pedir(env, '/api/avisos/1/comprobante', { cabeceras: { 'x-panel': '1' } })).status).toBe(404); // el reclamo no tiene foto
+    kv.valores.clear();
+    expect((await pedir(env, `/api/avisos/${id}/comprobante`, { cabeceras: { 'x-panel': '1' } })).status).toBe(404);
+    db.sql('UPDATE avisos SET comprobante_hasta = ?1 WHERE id = ?2', AHORA - 1, id);
+    expect((await pedir(env, `/api/avisos/${id}/comprobante`, { cabeceras: { 'x-panel': '1' } })).status).toBe(404);
+    const sinKv = await conFoto({ COMPROBANTES: undefined });
+    expect((await pedir(sinKv.env, `/api/avisos/${sinKv.id}/comprobante`, { cabeceras: { 'x-panel': '1' } })).status).toBe(503);
+  });
+
+  it('su hoja de estilos se sirve solo con sesión, desde /admin/', async () => {
+    const { env, archivos } = await entornoPanel();
+    expect((await pedir(env, '/comprobante.css', { token: null })).status).toBe(401);
+    expect((await pedir(env, '/comprobante.css')).status).toBe(200);
+    expect(archivos).toEqual(['/admin/comprobante.css']);
+  });
+
+  it('sin la migración 0023 la bandeja de avisos se ve igual', async () => {
+    const repositorio = new RepositorioD1(crearBaseSqlite('0023'));
+    await repositorio.guardarAviso({ tipo: 'reclamo', telefono: '56911111111', resumen: 'Reclamo', motivos: [] }, 'wamid.1', AHORA);
+    expect((await repositorio.listarAvisos()).map((a) => [a.tipo, a.comprobanteHasta])).toEqual([['reclamo', null]]);
+    expect(await repositorio.origenDelComprobante(1, AHORA)).toBeNull();
   });
 });

@@ -1543,11 +1543,73 @@ function tarjetaDeAviso(aviso) {
     aviso.motivos.length > 0 ? h('ul', { clase: 'motivos' }, aviso.motivos.map((m) => h('li', {}, m))) : null,
     aviso.texto ? h('blockquote', { clase: 'cita' }, h('small', {}, 'El cliente escribió'), h('div', {}, aviso.texto)) : null,
     aviso.idPedido ? h('p', { clase: 'suave' }, 'Pedido ', h('span', { clase: 'id' }, aviso.idPedido), ' ', boton('Ver pedido', 'boton boton-chico', () => verPedido(aviso.idPedido))) : null,
+    bloqueDeComprobante(aviso),
     aviso.estado === 'abierto'
       ? h('div', { clase: 'acciones' }, boton('Marcar resuelto', 'boton boton-principal', (evento) => resolverAviso(aviso, evento.currentTarget)))
       : h('p', { clase: 'suave' }, ['Resuelto', aviso.resueltoPor ? `por ${aviso.resueltoPor}` : '', cuando(aviso.resueltoEn)].filter(Boolean).join(' · ')),
     aviso.estado === 'abierto' ? null : h('div', { clase: 'acciones' }, boton('Reabrir', 'boton', (evento) => void reabrirAviso(aviso, evento.currentTarget))),
   );
+}
+
+/**
+ * La foto del comprobante (D132). Se pide solo al tocar el botón, con la sesión de administrador, y se muestra desde
+ * la memoria del navegador. Las fotos ya abiertas se recuerdan por aviso para que no desaparezcan cuando la lista se
+ * vuelve a pintar con novedades; nada se guarda en el teléfono.
+ */
+const fotosAbiertas = new Map(); // id del aviso → { url, mime }
+
+function bloqueDeComprobante(aviso) {
+  if (!aviso.comprobanteHasta || aviso.comprobanteHasta * 1000 <= Date.now()) return null;
+  const caja = h('div', { clase: 'comprobante' });
+  const pintar = ({ url, mime }) => {
+    if (mime === 'application/pdf') {
+      caja.replaceChildren(h('a', { href: url, download: `comprobante-${aviso.id}.pdf`, clase: 'boton boton-chico' }, 'Descargar el PDF'));
+    } else {
+      caja.replaceChildren(h('img', { src: url, alt: 'Comprobante que mandó el cliente', clase: 'foto-comprobante', loading: 'lazy' }));
+    }
+  };
+  const abierta = fotosAbiertas.get(aviso.id);
+  if (abierta) pintar(abierta);
+  else {
+    const hasta = new Date(aviso.comprobanteHasta * 1000).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', timeZone: 'America/Santiago' });
+    caja.replaceChildren(
+      boton('Ver comprobante', 'boton boton-chico', async (evento) => {
+        const elBoton = evento.currentTarget;
+        elBoton.disabled = true;
+        try {
+          const foto = await pedirComprobante(aviso.id);
+          fotosAbiertas.set(aviso.id, foto);
+          pintar(foto);
+        } catch (falla) {
+          elBoton.disabled = false;
+          avisar(falla.message, true);
+        }
+      }),
+      h('small', { clase: 'suave' }, ` Se borra sola el ${hasta}.`),
+    );
+  }
+  return caja;
+}
+
+async function pedirComprobante(id) {
+  let respuesta;
+  try {
+    respuesta = await fetch(`/admin/api/avisos/${encodeURIComponent(id)}/comprobante`, { headers: { 'x-panel': '1' }, cache: 'no-store', redirect: 'manual' });
+  } catch {
+    throw new ErrorApi('Sin conexión con el panel. Revisa tu internet.', 0);
+  }
+  if (respuesta.type === 'opaqueredirect' || respuesta.status === 401) fallarPorSesion();
+  if (!respuesta.ok) {
+    let datos = null;
+    try {
+      datos = await respuesta.json();
+    } catch {
+      /* no era JSON */
+    }
+    throw new ErrorApi(datos?.error ?? 'No se pudo abrir la foto.', respuesta.status);
+  }
+  const mime = (respuesta.headers.get('content-type') ?? '').split(';')[0];
+  return { url: URL.createObjectURL(await respuesta.blob()), mime };
 }
 
 function pintarAvisos(avisos) {

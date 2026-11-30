@@ -23,6 +23,8 @@ import { RepositorioFijos } from '../fijos';
 import { manejarClientes } from './clientes-api';
 import { manejarCobros } from './cobros-api';
 import { manejarPush } from './push-api';
+import { manejarComprobantes } from './comprobantes-api';
+import type { EntornoComprobantes } from '../comprobantes';
 import type { EntornoPush } from '../push';
 import { RepositorioCobros } from '../cobros';
 import { RepositorioEntregas } from '../entregas';
@@ -37,7 +39,7 @@ import { datosDePrivacidad, pintarPrivacidad, type EntornoPrivacidad } from '../
 import { Cuentas } from './cuentas';
 import { cookieDeSesion, esDelAdministrador, manejarSesionAdmin, manejarSesionPublica, manejarUsuarios, tokenDeCookie, type ContextoDeIngreso } from './ingreso';
 
-export interface EntornoPanel extends EntornoAcceso, EntornoPush, EntornoPrivacidad, EntornoConectar {
+export interface EntornoPanel extends EntornoAcceso, EntornoPush, EntornoPrivacidad, EntornoConectar, Pick<EntornoComprobantes, 'COMPROBANTES'> {
   DB?: BaseDatos;
   /** Archivos de la pantalla (carpeta `panel/`). */
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -174,7 +176,8 @@ async function apiDeAdministracion(request: Request, url: URL, env: EntornoPanel
     const respuesta =
       (await manejarUsuarios(request, interna, { ...ctx, yo: sesion.usuario })) ??
       (await manejarRuta(request, interna, { repositorio: ctx.repositorio, puntos: new RepositorioPuntos(env.DB as BaseDatos), seguimiento: new RepositorioSeguimiento(env.DB as BaseDatos), ahoraSegundos })) ??
-      (await manejarClientes(request, interna, { clientes, repositorio: ctx.repositorio, fijos: new RepositorioFijos(env.DB as BaseDatos), puntos: new RepositorioPuntos(env.DB as BaseDatos), ahoraSegundos, correo })) ??
+      (await manejarClientes(request, interna, { clientes, repositorio: ctx.repositorio, fijos: new RepositorioFijos(env.DB as BaseDatos), puntos: new RepositorioPuntos(env.DB as BaseDatos), ahoraSegundos, correo, comprobantes: env.COMPROBANTES })) ??
+      (await manejarComprobantes(request, interna, { repositorio: ctx.repositorio, kv: env.COMPROBANTES, ahoraSegundos })) ??
       (await manejarPush(request, interna, { db: env.DB as BaseDatos, entorno: env, correo, ahoraSegundos })) ??
       (await manejarCobros(request, interna, { cobros: new RepositorioCobros(env.DB as BaseDatos), repositorio: ctx.repositorio, ahoraSegundos, correo })) ??
       (await manejarApi(request, interna, { repositorio: ctx.repositorio, correo, ahoraSegundos, clientes, cobros: new RepositorioCobros(env.DB as BaseDatos), entregas: new RepositorioEntregas(env.DB as BaseDatos), respaldo: new RepositorioRespaldo(env.DB as BaseDatos), dias: new RepositorioDiasSinReparto(env.DB as BaseDatos), seguimiento: new RepositorioSeguimiento(env.DB as BaseDatos), baseDeMensajes: env.DB as BaseDatos }));

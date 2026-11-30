@@ -163,3 +163,22 @@ export function stubMundo(
   });
   return mundo;
 }
+
+/** Un espacio de Workers KV en memoria, con el plazo de cada valor (D132). `fallar` simula KV lleno o caído. */
+export function kvFalso(opciones: { fallar?: boolean } = {}) {
+  const valores = new Map<string, { valor: ArrayBuffer; mime: string; ttl: number }>();
+  return {
+    valores,
+    async put(clave: string, valor: ArrayBuffer, o: { expirationTtl: number; metadata: { mime: string } }) {
+      if (opciones.fallar) throw new Error('KV put failed: 429 Too Many Requests');
+      valores.set(clave, { valor, mime: o.metadata.mime, ttl: o.expirationTtl });
+    },
+    async getWithMetadata(clave: string) {
+      const v = valores.get(clave);
+      return { value: v?.valor ?? null, metadata: v ? { mime: v.mime } : null };
+    },
+    async delete(clave: string) {
+      valores.delete(clave);
+    },
+  };
+}

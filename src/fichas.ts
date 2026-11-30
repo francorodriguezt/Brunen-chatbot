@@ -80,6 +80,8 @@ export interface ResultadoDeOlvido {
   aMano: string[];
   /** Lo que se borra solo, más adelante. */
   seBorraSolo: string;
+  /** Mensajes (wamid) que pudieron traer la foto de un comprobante: la API los borra de KV (D132). No se muestran. */
+  comprobantes: string[];
 }
 
 /** Las tareas a mano después de borrar a un cliente: la planilla guarda su historial y Telegram (si se usa), sus comprobantes. */
@@ -578,6 +580,13 @@ export class RepositorioClientes {
       `UPDATE historial_pedidos SET detalle = 'Detalle borrado a pedido del cliente.' WHERE (accion IN ('no_entregado', 'entrega') OR accion LIKE 'estado:%') AND detalle != '' AND pedido_id IN (SELECT id FROM pedidos WHERE ${suyos})`,
       id,
     );
+    // Antes de borrarles el teléfono: los mensajes de sus comprobantes, para borrar las fotos guardadas (D132).
+    const comprobantes = (
+      await this.filas(
+        `SELECT origen FROM avisos WHERE tipo = 'pago' AND origen IS NOT NULL AND (telefono IN (${telefonosDe}) OR id_pedido IN (SELECT id FROM pedidos WHERE ${suyos}))`,
+        id,
+      )
+    ).map((f) => String(f.origen));
     const avisos = await this.cambios(
       `UPDATE avisos SET telefono = '', nombre = '', texto = '', motivos = '[]', resumen = 'Datos del cliente borrados a su pedido.'
        WHERE telefono IN (${telefonosDe}) OR id_pedido IN (SELECT id FROM pedidos WHERE ${suyos})`,
@@ -611,6 +620,7 @@ export class RepositorioClientes {
         telefonos: ficha.telefonos.length,
         direcciones,
         aMano: tareasAMano(ficha.telefonos),
+        comprobantes,
         seBorraSolo: 'La hoja RESPALDO_CLIENTES se actualiza sola esta noche y la copia de seguridad de la base se borra sola en 7 días.',
       },
     };

@@ -6,7 +6,7 @@ import { olvidarTokens } from '../src/google';
 import { olvidarHojas } from '../src/hojas';
 import worker, { procesarMensaje, type Contexto, type Env } from '../src/index';
 import { RepositorioD1 } from '../src/repositorio';
-import { FERIADOS_2026_2027, crearBaseSqlite, entornoGoogle, stubMundo } from './ayudas';
+import { FERIADOS_2026_2027, crearBaseSqlite, entornoGoogle, kvFalso, stubMundo } from './ayudas';
 
 // Miércoles 28 de octubre de 2026, 10:00 en Chile. Solo se falsea la fecha: las esperas siguen siendo reales (de 0 ms).
 const HORA = new Date('2026-10-28T10:00:00-03:00');
@@ -394,6 +394,61 @@ describe('lo que no es texto', () => {
     const [aviso] = env.DB.sql("SELECT id_pedido, motivos FROM avisos WHERE tipo = 'pago'") as Array<{ id_pedido: string; motivos: string }>;
     expect(aviso?.id_pedido).toBe('P261022-VIEJO');
     expect(aviso?.motivos).toContain('También tiene sin pagar: P261027-NUEVO');
+  });
+
+  describe('la foto del comprobante queda para el panel (D132)', () => {
+    /** Además del mundo falso, Meta entrega la foto del mensaje (dos pasos: datos del medio y el archivo). */
+    function conFoto(mime = 'image/jpeg') {
+      const mundo = stubMundo({ hojas: HOJAS });
+      const base = globalThis.fetch;
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/MEDIA1')) return new Response(JSON.stringify({ url: 'https://lookaside.example/foto', mime_type: mime, file_size: 3 }));
+        if (url.startsWith('https://lookaside.example')) return new Response(new Uint8Array([1, 2, 3]));
+        return base(url, init);
+      });
+      return mundo;
+    }
+    const foto = (id: string) => ({ id, from: CLIENTE, timestamp: '1793000000', type: 'image', image: { id: 'MEDIA1', mime_type: 'image/jpeg' } });
+
+    it('con KV se guarda con su plazo y el aviso dice cómo verla; el cliente recibe la misma respuesta', async () => {
+      const mundo = conFoto();
+      const kv = kvFalso();
+      const env = await entorno({ COMPROBANTES: kv });
+      await enviarAviso(env, foto('wamid.FOTO1'));
+      expect(mundo.enviados[0]?.texto).toBe('Recibimos tu imagen. Una persona del equipo la revisará.');
+      expect(kv.valores.get('comprobante:wamid.FOTO1')).toMatchObject({ mime: 'image/jpeg', ttl: 60 * 86_400 });
+      const [aviso] = env.DB.sql("SELECT resumen, comprobante_hasta FROM avisos WHERE tipo = 'pago'") as Array<{ resumen: string; comprobante_hasta: number }>;
+      expect(aviso?.resumen).toContain('Ver comprobante');
+      expect(aviso?.comprobante_hasta).toBe(Math.floor(HORA.getTime() / 1000) + 60 * 86_400);
+      expect(mundo.telegram).toEqual([]);
+    });
+
+    it('si KV falla, el aviso queda igual y dice que se mire en el chat', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      conFoto();
+      const env = await entorno({ COMPROBANTES: kvFalso({ fallar: true }) });
+      await enviarAviso(env, foto('wamid.FOTO2'));
+      expect(env.DB.sql("SELECT resumen, comprobante_hasta FROM avisos WHERE tipo = 'pago'")).toEqual([
+        { resumen: 'Envió una imagen (posible comprobante de pago). Míralo en su chat.', comprobante_hasta: null },
+      ]);
+    });
+
+    it('sin la migración 0023 el aviso se guarda igual, sin la foto', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      conFoto();
+      const env = await entorno({ COMPROBANTES: kvFalso(), DB: crearBaseSqlite('0023') });
+      await enviarAviso(env, foto('wamid.FOTO3'));
+      expect(env.DB.sql("SELECT tipo FROM avisos WHERE tipo = 'pago'")).toEqual([{ tipo: 'pago' }]);
+    });
+
+    it('un archivo que no es foto ni PDF no se guarda', async () => {
+      conFoto('text/html');
+      const kv = kvFalso();
+      const env = await entorno({ COMPROBANTES: kv });
+      await enviarAviso(env, foto('wamid.FOTO4'));
+      expect(kv.valores.size).toBe(0);
+      expect(env.DB.sql("SELECT comprobante_hasta FROM avisos WHERE tipo = 'pago'")).toEqual([{ comprobante_hasta: null }]);
+    });
   });
 
   it('un comprobante sin pedidos por pagar queda como aviso suelto', async () => {

@@ -43,4 +43,6 @@ export interface Alerta {
   idPedido?: string;
   /** Lo que escribió el cliente, para darle contexto a la operadora. */
   texto?: string;
+  /** Hasta cuándo (segundos Unix) está guardada la foto del comprobante en el panel (D132). */
+  comprobanteHasta?: number;
 }
