@@ -1683,8 +1683,16 @@ async function verPedido(idDePedido) {
   $('filtro-fecha').value = '';
   pintarFiltros();
   await activarVista('pedidos');
-  const tarjeta = document.querySelector(`[id="pedido-${idDePedido}"]`);
-  if (!tarjeta) return avisar('No encontré ese pedido entre los más recientes.', true);
+  const buscarTarjeta = () => document.querySelector(`[id="pedido-${idDePedido}"]`);
+  let tarjeta = buscarTarjeta();
+  if (!tarjeta) {
+    // "Todos" muestra solo lo cambiado hace poco (D135): uno más antiguo se encuentra con el buscador, por su número.
+    estado.buscar = idDePedido;
+    $('buscar-pedidos').value = idDePedido;
+    await recargarVistaActual();
+    tarjeta = buscarTarjeta();
+  }
+  if (!tarjeta) return avisar('No encontré ese pedido.', true);
   tarjeta.scrollIntoView({ block: 'center', behavior: 'smooth' });
   tarjeta.classList.add('destacada');
   setTimeout(() => tarjeta.classList.remove('destacada'), 2500);
