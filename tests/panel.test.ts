@@ -1246,6 +1246,13 @@ describe('la foto del comprobante en el panel (D132)', () => {
     expect((await pedir(sinKv.env, `/api/avisos/${sinKv.id}/comprobante`, { cabeceras: { 'x-panel': '1' } })).status).toBe(503);
   });
 
+  it('su hoja de estilos se sirve solo con sesión, desde /admin/', async () => {
+    const { env, archivos } = await entornoPanel();
+    expect((await pedir(env, '/comprobante.css', { token: null })).status).toBe(401);
+    expect((await pedir(env, '/comprobante.css')).status).toBe(200);
+    expect(archivos).toEqual(['/admin/comprobante.css']);
+  });
+
   it('sin la migración 0023 la bandeja de avisos se ve igual', async () => {
     const repositorio = new RepositorioD1(crearBaseSqlite('0023'));
     await repositorio.guardarAviso({ tipo: 'reclamo', telefono: '56911111111', resumen: 'Reclamo', motivos: [] }, 'wamid.1', AHORA);
