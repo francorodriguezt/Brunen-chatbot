@@ -193,6 +193,46 @@ async function cerrarSiVolvio(db: BaseDatos, jornadas: readonly JornadaAbierta[]
   }
 }
 
+/** Los valores más sensibles que admite la hoja: si con estos no saldría ningún aviso, con ningún otro. */
+const MAS_SENSIBLES: UmbralesReparto = { sinSenalMinutos: MINIMO_SIN_SENAL, rutaNoIniciada: { hora: SEGUIMIENTO_DESDE, minuto: 0 } };
+
+/** El origen no se repite: un aviso ya anotado no vuelve a salir. */
+async function yaAnotado(db: BaseDatos, origen: string): Promise<boolean> {
+  return (await filas(db, 'SELECT 1 AS n FROM avisos WHERE origen = ?1', origen)).length > 0;
+}
+
+/** La app está en uso y hoy nadie inició una ruta: solo así puede salir "ruta no iniciada". Es una sola consulta. */
+async function rutaSinIniciar(db: BaseDatos, hoy: string, ahoraSegundos: number): Promise<boolean> {
+  const sql = 'SELECT 1 AS n FROM jornadas WHERE iniciada_en >= ?1 AND NOT EXISTS (SELECT 1 FROM jornadas WHERE fecha = ?2) LIMIT 1';
+  return (await filas(db, sql, ahoraSegundos - DIAS_EN_USO * 86400, hoy)).length > 0;
+}
+
+/** Si hay un aviso "sin señal" abierto y desde entonces llegó una posición: puede que haya que cerrarlo. */
+async function pudoVolver(db: BaseDatos, jornada: JornadaAbierta): Promise<boolean> {
+  const abiertos = await filas(db, "SELECT origen FROM avisos WHERE origen LIKE ?1 AND estado = 'abierto'", `sin-senal:${jornada.id}:%`);
+  return abiertos.some((aviso) => (jornada.ultimaPosicion ?? 0) > Number(String(aviso.origen).split(':')[2]));
+}
+
+/**
+ * Si en esta vuelta podría salir o cerrarse algún aviso del reparto. Los umbrales viven en la hoja CONFIGURACION y leerla
+ * cada 5 minutos obligaba a firmar la clave de Google y gastaba más CPU que el resto de la tarea (D119), así que solo se
+ * lee cuando esto dice que sí. Nunca lanza errores.
+ */
+export async function hayAlgoQueRevisar(db: BaseDatos, local: { fecha: string; hora: number; minuto: number }, ahoraSegundos: number): Promise<boolean> {
+  try {
+    const jornadas = await jornadasAbiertas(db, local.fecha);
+    for (const { origen } of revisarSinSenal(jornadas, MAS_SENSIBLES, local, ahoraSegundos)) if (!(await yaAnotado(db, origen))) return true;
+    for (const jornada of jornadas) if (await pudoVolver(db, jornada)) return true;
+    // De lo más barato a lo más caro: la hora, el uso de la app, si ya se avisó y recién ahí las entregas del día.
+    if (local.hora < SEGUIMIENTO_DESDE || local.hora >= RUTA_NO_INICIADA_HASTA || !(await rutaSinIniciar(db, local.fecha, ahoraSegundos))) return false;
+    if (await yaAnotado(db, `ruta-no-iniciada:${local.fecha}`)) return false;
+    return revisarRutaNoIniciada(await estadoDelDia(db, local.fecha, ahoraSegundos), MAS_SENSIBLES, local) !== null;
+  } catch (falla) {
+    console.error('El vigía no pudo revisar el reparto:', falla instanceof Error ? falla.message : falla);
+    return false;
+  }
+}
+
 /**
  * Revisa las dos alertas y guarda las nuevas en el panel. Devuelve cuántos avisos nuevos quedaron. Nunca lanza
  * errores: sin las tablas de seguimiento (antes de la migración 0015) simplemente no avisa.

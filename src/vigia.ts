@@ -19,7 +19,7 @@
  */
 
 import type { Alerta } from './alertas';
-import { UMBRALES_POR_DEFECTO, vigilarReparto } from './alertasReparto';
+import { UMBRALES_POR_DEFECTO, hayAlgoQueRevisar, vigilarReparto } from './alertasReparto';
 import { AlmacenD1, type BaseDatos } from './almacen';
 import { FALLA_DEL_TOKEN, avisarFalla, avisarUrgente, type EntornoAtencion } from './atencion';
 import { leerConfiguracion } from './configuracion';
@@ -252,7 +252,8 @@ export async function tareaProgramada(env: EntornoAtencion, ahora: Date): Promis
       }
     }
     const local = fechaHoraLocal(ahora);
-    if (env.DB) {
+    // Avisos del reparto (D98). La hoja se lee solo si alguno podría salir o cerrarse: leerla siempre gastaba CPU (D119).
+    if (env.DB && (await hayAlgoQueRevisar(env.DB, local, Math.floor(ahora.getTime() / 1000)))) {
       // Sin planilla (o si no se puede leer) valen los umbrales por defecto: 20 minutos y 10:30.
       const hayPlanilla = Boolean(env.GOOGLE_SERVICE_ACCOUNT_JSON && env.GOOGLE_SHEET_ID);
       const umbrales = (hayPlanilla ? (await leerConfiguracion(env))?.reparto : undefined) ?? UMBRALES_POR_DEFECTO;

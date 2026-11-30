@@ -12,7 +12,7 @@ Al 2026-11-29. La lista completa, con lo que te toca a ti, al dueño y a la oper
 | C2 ✔ | Respaldo completo: que la copia en la planilla incluya pagos, rendiciones y condiciones de clientes, y que la restauración los devuelva | `src/respaldo.ts`, `scripts/restaurar*`, `docs/RESPALDO.md` |
 | C3 ✔ | Poner al día la guía de uso y las listas de pendientes | `docs/GUIA_PANEL.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md` |
 | C4 ✔ | Medido el 2026-11-29: la tarea de cada 5 minutos pasa de los 10 ms del plan gratis (detalle en PENDIENTES) | ninguno |
-| C4b | Bajar ese uso de CPU | `src/vigia.ts` y lo que llama |
+| C4b ✔ | Bajar ese uso de CPU (D119); falta medirlo publicado | `src/vigia.ts`, `src/alertasReparto.ts` |
 | C5 | Publicar y correr `npm run comprobar` (con permiso) | — |
 | C6 | Avisos al teléfono: claves, secretos y prueba en un iPhone (con permiso) | `wrangler.toml`, `wrangler.panel.toml` |
 | C7 | Cuando haya datos o respuestas: acceso de la operadora, planilla definitiva, historial del Excel, privacidad, conexión del número | — |
@@ -28,7 +28,7 @@ Al 2026-11-29. La lista completa, con lo que te toca a ti, al dueño y a la oper
 | P5 | La "y" repetida en la app del repartidor; acotar por fecha "Cerrados" y "Todos" | 88 |
 | P6 | Después: tipos con `wrangler types`, Prettier y ESLint, separar `app.js`, mejoras de ruta y pantallas | 79–85, 87, 89, 93, 95–97 |
 
-C2 y C3 ya terminaron. **El Proyecto no toca `src/vigia.ts`** mientras C4b esté abierta.
+C2, C3 y C4b ya terminaron: el Proyecto puede tocar todo desde la última versión de `main`.
 
 ## Mensaje para pegar en el Proyecto
 

@@ -4,8 +4,9 @@ import { olvidarFallas } from '../src/atencion';
 import { olvidarTokens } from '../src/google';
 import { olvidarHojas } from '../src/hojas';
 import worker, { type Contexto, type Env } from '../src/index';
-import { mensajesSinAtender, revisionDiaria, vigilar } from '../src/vigia';
-import { crearBaseSqlite, entornoGoogle, stubMundo } from './ayudas';
+import { RepositorioD1 } from '../src/repositorio';
+import { mensajesSinAtender, revisionDiaria, tareaProgramada, vigilar } from '../src/vigia';
+import { crearBaseSqlite, entornoGoogle, lecturasDe, stubGoogle, stubMundo } from './ayudas';
 
 // Martes 10 de noviembre de 2026, 10:00 en Chile. Los teléfonos son ficticios.
 const AHORA = new Date('2026-11-10T10:00:00-03:00');
@@ -51,6 +52,46 @@ async function entorno(cambios: Partial<Env> = {}): Promise<Env & { DB: Base }> 
 /** Un mensaje que llegó hace `haceSegundos` y cuya atención nunca terminó (el Worker se interrumpió). */
 const recibido = (db: Base, wamid: string, telefono: string, haceSegundos: number) => new AlmacenD1(db).registrarSiEsNuevo(wamid, T - haceSegundos, telefono);
 const avisosEn = (db: Base) => db.sql('SELECT tipo, telefono, resumen, estado FROM avisos ORDER BY id') as Array<{ tipo: string; telefono: string; resumen: string; estado: string }>;
+
+describe('la tarea programada y la hoja CONFIGURACION (D119)', () => {
+  const lecturas = (llamadas: string[]) => lecturasDe(llamadas, 'CONFIGURACION');
+  const correr = (env: Env, hora: string) => {
+    const ahora = new Date(`2026-11-10T${hora}:00-03:00`);
+    vi.setSystemTime(ahora);
+    olvidarHojas(); // en producción la caché de un minuto ya venció cuando llega la vuelta siguiente
+    return tareaProgramada(env, ahora);
+  };
+
+  it('sin nada que mirar en el reparto, no la lee', async () => {
+    const llamadas = stubGoogle(HOJAS);
+    const env = await entorno();
+    for (const hora of ['10:00', '10:05', '14:35']) await correr(env, hora);
+    expect(lecturas(llamadas)).toBe(0);
+  });
+
+  it('con la ruta sin iniciar la lee, respeta la hora escrita en la hoja y deja de leerla una vez avisado', async () => {
+    const llamadas = stubGoogle({ CONFIGURACION: [['BOT_ACTIVO', 'SI'], ['ALERTA_RUTA_NO_INICIADA', '11:00']] });
+    const env = await entorno();
+    env.DB.sql("INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (7, '222222222', 'Repartidor Prueba', 'repartidor', 's', 'h', 1, 1) RETURNING id");
+    env.DB.sql("INSERT INTO jornadas (usuario_id, fecha, iniciada_en, terminada_en) VALUES (7, '2026-11-09', ?1, ?2) RETURNING id", T - 86400, T - 60000);
+    const repo = new RepositorioD1(env.DB);
+    await repo.guardarPedido(
+      { idPedido: 'P261110-AAAAA', telefono: ANA, nombre: 'Ana Prueba', lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: 3300, subtotal: 6600 }], fechaEntrega: '2026-11-10', estado: 'Pendiente_Confirmacion', comuna: 'Ñuñoa', direccion: 'Calle Uno 1', notasRepartidor: '', envasesARetirar: 0, observaciones: '' },
+      T - 7200,
+    );
+    await repo.cambiarEstado('P261110-AAAAA', 'Confirmado', 'prueba', T - 7000);
+
+    await correr(env, '10:35');
+    expect(lecturas(llamadas)).toBe(1);
+    expect(avisosEn(env.DB)).toEqual([]); // la hoja dice 11:00
+
+    await correr(env, '11:00');
+    expect(avisosEn(env.DB).map((a) => a.resumen)).toEqual([expect.stringContaining('nadie tocó "Iniciar ruta"')]);
+
+    await correr(env, '11:05');
+    expect(lecturas(llamadas)).toBe(2);
+  });
+});
 
 describe('mensajesSinAtender', () => {
   it('trae solo los que llevan más de dos minutos sin terminar, de las últimas 24 horas y con teléfono', async () => {

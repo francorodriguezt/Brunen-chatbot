@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   UMBRALES_POR_DEFECTO,
+  hayAlgoQueRevisar,
   parsearRutaNoIniciada,
   parsearSinSenal,
   revisarRutaNoIniciada,
@@ -175,5 +176,56 @@ describe('vigilarReparto con la base', () => {
     const rota = { prepare: () => ({ bind: () => ({ run: async () => { throw new Error('caída'); } }) }) };
     expect(await vigilarReparto(rota, UMBRALES_POR_DEFECTO, local(11), a('11:00'))).toBe(0);
     vi.restoreAllMocks();
+  });
+
+  // D119: los umbrales viven en la hoja y leerla gasta CPU, así que antes se mira si algún aviso podría salir o cerrarse.
+  describe('hayAlgoQueRevisar', () => {
+    const appUsadaAyer = async (s: RepositorioSeguimiento) => {
+      const ayer = await s.iniciar(7, '2026-11-17', a('09:00') - 86400);
+      await s.terminar(7, ayer.fecha, a('17:00') - 86400);
+    };
+    const jornadaConSenal = async (s: RepositorioSeguimiento) => {
+      await s.decidir(7, true, a('08:50'));
+      await s.iniciar(7, HOY, a('09:00'));
+      await s.guardarPosiciones(7, [{ lat: -33.4569, lng: -70.5976, precision: 15, en: a('09:05') }], a('09:05'));
+    };
+
+    it('sin repartidor en la app no hay nada que revisar', async () => {
+      expect(await hayAlgoQueRevisar(crearBaseSqlite(), local(11), a('11:00'))).toBe(false);
+      const { db } = await base(); // hay entregas, pero la app no se usa todavía
+      expect(await hayAlgoQueRevisar(db, local(10, 30), a('10:30'))).toBe(false);
+    });
+
+    it('con entregas y la ruta sin iniciar: desde las 6:00 (lo más temprano que admite la hoja) hasta que queda avisado', async () => {
+      const { db, s } = await base();
+      await appUsadaAyer(s);
+      expect(await hayAlgoQueRevisar(db, local(5, 55), a('05:55'))).toBe(false);
+      expect(await hayAlgoQueRevisar(db, local(6, 0), a('06:00'))).toBe(true);
+      await vigilarReparto(db, UMBRALES_POR_DEFECTO, local(10, 30), a('10:30'));
+      expect(await hayAlgoQueRevisar(db, local(10, 35), a('10:35'))).toBe(false);
+    });
+
+    it('con la ruta en marcha solo si el teléfono calla 5 minutos (el mínimo que admite la hoja)', async () => {
+      const { db, s } = await base();
+      await jornadaConSenal(s);
+      expect(await hayAlgoQueRevisar(db, local(9, 9), a('09:09'))).toBe(false);
+      expect(await hayAlgoQueRevisar(db, local(9, 10), a('09:10'))).toBe(true);
+    });
+
+    it('ya avisado y todavía callado no; cuando vuelve la señal sí, para cerrar el aviso', async () => {
+      const { db, s } = await base();
+      await jornadaConSenal(s);
+      await vigilarReparto(db, UMBRALES_POR_DEFECTO, local(9, 30), a('09:30'));
+      expect(await hayAlgoQueRevisar(db, local(9, 35), a('09:35'))).toBe(false);
+      await s.guardarPosiciones(7, [{ lat: -33.4569, lng: -70.5976, precision: 15, en: a('09:40') }], a('09:40'));
+      expect(await hayAlgoQueRevisar(db, local(9, 41), a('09:41'))).toBe(true);
+    });
+
+    it('si la base falla, no lanza el error y no pide la hoja', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const rota = { prepare: () => ({ bind: () => ({ run: async () => { throw new Error('caída'); } }) }) };
+      expect(await hayAlgoQueRevisar(rota, local(11), a('11:00'))).toBe(false);
+      vi.restoreAllMocks();
+    });
   });
 });

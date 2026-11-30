@@ -2,7 +2,7 @@
 
 Foto al 2026-11-27. Reúne `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md` y `PROXIMA_SESION.md`, sin lo ya resuelto. Entre paréntesis, el número de `LO_QUE_FALTA.md` cuando existe.
 
-**Estado:** publicado hasta D115 y D117 (migraciones 0001 a 0022). D116 y D118 unidos a `main` el 2026-11-29, sin publicar. 1.837 pruebas en verde. La base real está vacía. El bot contesta solo a números de prueba.
+**Estado:** publicado hasta D115 y D117 (migraciones 0001 a 0022). D116, D118 y D119 en `main`, sin publicar. 1.844 pruebas en verde. La base real está vacía. El bot contesta solo a números de prueba.
 
 ## 0. Lo último que hizo el Proyecto
 
@@ -21,8 +21,8 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 ### 1.1 Ahora
 - [x] Revisar el PR 9, resolver el choque, correr las pruebas y unirlo (hecho el 2026-11-29).
 - [x] Respaldo con cobros, rendiciones y condiciones de clientes (D118).
-- [ ] Publicar D116 y D118 (con tu permiso).
-- [ ] Bajar el uso de CPU de la tarea programada del bot (pasa de los 10 ms gratis).
+- [ ] Publicar D116, D118 y D119 (con tu permiso).
+- [x] Bajar el uso de CPU de la tarea programada del bot (D119).
 - [ ] Comprobar en la planilla real que se crean `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES`.
 - [ ] Avisos al teléfono: generar las claves (`npm run generar-vapid`), cargarlas, publicar y probar en un iPhone (86).
 - [ ] Revisar contigo el panel publicado (Cobros, Avisos, Equipo): solo se probó en la copia local.
@@ -37,7 +37,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] Cargar el historial del Excel (21).
 - [ ] Borrar los pedidos de prueba que queden antes de abrir (6).
 - [ ] Abrir el bot a todos (necesita el cambio de la sección 2.1) y publicar.
-- [ ] Medir el CPU otra vez después de bajarlo.
+- [ ] Medir el CPU otra vez en la analítica después de publicar.
 - [ ] Ensayar de nuevo la restauración del respaldo, ahora que hay tablas de cobros.
 
 ### 1.3 Orden y cierre
