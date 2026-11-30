@@ -311,6 +311,10 @@ const RECLAMO = palabras(
   'demoraron mucho', 'demoraron demasiado', 'pedido atrasado', 'pedido esta atrasado', 'viene atrasado', 'van atrasados',
   'no funciona', 'sarro', 'hongos', 'moho', 'tapa mala', 'tapa rota', 'tapa suelta', 'mal sellado', 'mal sellada', 'sin tapa',
   'trizado', 'trizada', 'mal estado', 'fuga', 'se esta filtrando', 'sabe raro', 'sabe mal', 'sabe feo',
+  // "No me ha llegado" es un reclamo (D78); también un envase ajeno o que llegó abierto.
+  'no me ha llegado', 'no me han llegado', 'no me llega', 'no me llegaron', 'sabor extrano', 'olor extrano', 'agua extrana',
+  'no es mio', 'no es nuestro', 'estaba abierto', 'estaba abierta', 'venia abierto', 'venia abierta', 'llego abierto',
+  'llego abierta', 'vino abierto', 'vino abierta',
 );
 // PENDIENTE (dueño): ¿el bot maneja boletas o también las deriva? Mientras tanto se derivan.
 const FACTURA = palabras(
@@ -363,7 +367,12 @@ const PAGA_LO_PEDIDO = /\b(?:las|los|de las|de los|por las|por los) \d{1,3} (?:r
 const PAGO_DE_ALGO = /\b(?:pague|transferi|transferimos|transferir|deposite|abone|pago de|el pago|dejo pago|paso a pagar)\b/;
 // "Mándenme 2", "necesito 3 para mañana": cuántos, sin decir el tamaño. Solo de 1 a 9, para no leer "quiero 12" como doce.
 const CANTIDAD_SUELTA =
-  /\b(?:quiero|necesito|necesitamos|mandame|mandeme|mandenme|traeme|traiganme|enviame|envieme|envienme|dejame) ([1-9])(?= ?(?:$|\?|porfa|porfis|por favor|x favor|para |pa ))/;
+  /\b(?:quiero|necesito|necesitamos|mandame|mandeme|mandenme|manden|manda|traeme|traiganme|traigan|enviame|envieme|envienme|envien|dejame|me traen|me mandan|me envian) ([1-9])(?= ?(?:$|\?|porfa|porfis|porfavor|por favor|x favor|para |pa ))/;
+// "Se me acabó el agua", "nos quedamos sin agua": quiere pedir, aunque no diga cuánto.
+const SE_QUEDO_SIN =
+  /\b(?:se (?:me |nos )?(?:acabo|termino|acabaron|terminaron) (?:el |la |los )?(?:agua|bidones|recargas)|(?:me quede|nos quedamos|quede|quedamos) sin (?:agua|bidones|recargas)|no (?:me |nos )?quedan? (?:nada de )?(?:agua|bidones|recargas))\b/;
+// "Quiero ser cliente": se le pregunta cuánto quiere.
+const QUIERE_SER_CLIENTE = /\b(?:(?:quiero|quisiera|como puedo|como) (?:ser|hacerme) cliente|me hago cliente)\b/;
 // Sin verbo, pero pide: "agua para mañana porfa".
 const PIDE_SIN_VERBO = /^(?:hola |buenas )?(?:agua|recargas?|bidones)\b/;
 const CON_PORFA = /\b(?:por ?fa(?:vor)?|porfis|x ?fa(?:vor)?|x favor)\b/;
@@ -386,6 +395,9 @@ const CAMBIO = palabras(
   'no lo voy a necesitar', 'no la voy a necesitar', 'no los voy a necesitar', 'no voy a poder recibir', 'no voy a poder recibirlo',
   'no puedo recibir', 'no puedo recibirlo', 'no podre recibir', 'no me traigan', 'no traigan', 'no vengan hoy', 'me equivoque',
   'nos equivocamos', 'en vez del', 'en lugar del',
+  // Dejar el reparto o no venir. "No vengan antes de las 12" es una hora, no un cambio: por eso va con el día.
+  'dejar de recibir', 'no quiero recibir', 'suspendan', 'suspender', 'suspende', 'suspendo', 'no vengan manana', 'no pasen hoy',
+  'no pasen manana',
 );
 // "No, mejor 3": cambia lo que acaba de pedir (D121). Con el tamaño ("mejor 3 de 12") es un pedido que reemplaza al
 // que estaba a medias.
@@ -474,7 +486,9 @@ const PREGUNTA_PAGO = palabras(
   'cuanto me cobraron', 'cuanto les debo', 'cuanto debo', 'cuanto les pague', 'cuanto pague',
   'aceptan debito', 'aceptan credito', 'reciben tarjeta', 'reciben debito', 'tienen maquina', 'tienen maquinita', 'tienen redcompra',
   'datos para transferirte', 'datos para transferirle', 'datos para depositar', 'datos bancarios', 'como hago el pago',
-  'como se hace el pago', 'como realizo el pago',
+  'como se hace el pago', 'como realizo el pago', 'como les pago', 'como le pago', 'como te pago', 'como les puedo pagar',
+  'como le puedo pagar', 'como pagamos', 'como les pagamos', 'donde les pago', 'donde le pago', 'donde pago',
+  'como les cancelo', 'como le cancelo', 'donde les cancelo', 'datos para pagar', 'datos para el pago',
 );
 // "¿Se aceptan tarjetas?", "¿reciben transferencias?" (D121).
 const ACEPTAN_PAGO = /\b(?:aceptan|reciben) (?:las? )?(?:tarjetas?|debito|credito|efectivo|transferencias?|maquinita)\b/;
@@ -681,6 +695,8 @@ export function interpretar(texto: string): Interpretacion {
       ? aparte.length > 0 || pideEnvases || !DEVOLUCION.test(t) || (verbo && !/\bdevolver\b/.test(t))
       : (verbo && (MENCIONA_PRODUCTO.test(t) || PEDIR_EXPLICITO.test(t))) ||
         (PIDE_SIN_VERBO.test(t) && (fecha !== undefined || CON_PORFA.test(t))) ||
+        (SE_QUEDO_SIN.test(t) && !DEVOLUCION.test(t)) ||
+        QUIERE_SER_CLIENTE.test(t) ||
         COMO_PEDIR.test(t);
   if (quierePedir) {
     const accion = accionDePedido(delPedido);

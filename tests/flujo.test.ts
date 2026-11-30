@@ -575,6 +575,9 @@ describe('recordatorio de los vacíos en la respuesta del pedido (chats reales, 
     const debe = await conversacion({ cliente: conocido({ envasesPendientes: 2 }) }).decir('quiero 2 de 20');
     expect(debe.respuesta).toContain('Te quedan 2 vacíos por devolver: déjalos listos junto con los del cambio');
     expect(debe.respuesta?.split('\n').filter((l) => l.includes('vacío')).length).toBe(1);
+    // Con uno solo, en singular.
+    const debeUno = await conversacion({ cliente: conocido({ envasesPendientes: 1 }) }).decir('quiero 2 de 20');
+    expect(debeUno.respuesta).toContain('Te queda 1 vacío por devolver: déjalo listo junto con los del cambio');
   });
 
   it('no se le recuerda a quien pide envases nuevos (carga inicial) ni sigue siendo un solo mensaje', async () => {

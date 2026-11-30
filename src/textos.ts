@@ -241,7 +241,7 @@ export function pedidoAnotado(datos: {
     const n = datos.vaciosPendientes;
     partes.push(
       n > 0
-        ? `Te quedan ${n} ${n === 1 ? 'vacío' : 'vacíos'} por devolver: déjalos listos junto con los del cambio (en conserjería si no vas a estar).`
+        ? `${n === 1 ? 'Te queda 1 vacío por devolver: déjalo listo' : `Te quedan ${n} vacíos por devolver: déjalos listos`} junto con los del cambio (en conserjería si no vas a estar).`
         : 'Deja tus bidones vacíos listos para retirarlos al entregar (en conserjería si no vas a estar).',
     );
   }

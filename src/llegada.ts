@@ -37,10 +37,11 @@ const PREGUNTA_LLEGADA = new RegExp(
     String.raw`\b(?:ya pasaron|ya paso|pasaron ya|habran pasado|habra pasado|pasarian|pasaran|van a pasar|vienen hoy|viene hoy)\b`,
     // D121: "¿cuánto falta?", "¿se demora mucho?".
     String.raw`\b(?:cuanto (?:falta|demora|demoran|se demora|se demoran)|se demoran? (?:mucho|harto)|demoran? mucho)\b`,
+    String.raw`\ben cuanto (?:rato|tiempo) (?:mas )?(?:llega|llegan|viene|vienen|pasa|pasan)\b`,
   ].join('|'),
 );
-// "¿Llega hoy?", "¿me traen hoy?". Con una cantidad ("me traen hoy 2 de 20") es un pedido nuevo.
-const LLEGA_HOY = /\b(?:llega|llegan|llegara|llegaran|me traen|traen) hoy\b/;
+// "¿Llega hoy?", "¿me traen hoy?", "¿pasan hoy?". Con una cantidad ("me traen hoy 2 de 20") es un pedido nuevo.
+const LLEGA_HOY = /\b(?:llega|llegan|llegara|llegaran|me traen|traen|pasan|van a venir|van a llegar) hoy\b/;
 
 /** true si el mensaje pregunta por la llegada de su pedido. No mira si tiene uno: eso lo decide quien llama. */
 /** El mensaje sin la frase que pregunta por la llegada ("a qué hora me traen"), para ver qué más dice (D97). */

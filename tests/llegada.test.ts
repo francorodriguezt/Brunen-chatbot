@@ -45,6 +45,12 @@ describe('qué cuenta como "¿cuándo llega?" (D78)', () => {
     }
   });
 
+  it('reconoce "en cuánto rato llegan", "van a venir hoy" y "pasan hoy"', () => {
+    for (const texto of ['en cuanto rato llegan', 'van a venir hoy?', 'pasan hoy?']) {
+      expect(preguntaPorLlegada(texto), texto).toBe(true);
+    }
+  });
+
   it('un "no llegó" es un reclamo, no una pregunta: sigue por el camino de siempre', () => {
     for (const texto of ['mi pedido no llegó', 'no me ha llegado el pedido', 'todavía no llegan', 'nunca vinieron']) {
       expect(preguntaPorLlegada(texto), texto).toBe(false);

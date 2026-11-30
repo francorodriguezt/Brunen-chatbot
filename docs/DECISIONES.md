@@ -1077,6 +1077,16 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - **Falta aplicar la migración en la base real** (con permiso). El código anda igual sin ella.
 - **Falta comprobarlo publicado:** la primera noche, que las tres hojas queden completas; y en la analítica, la CPU entre las 3:00 y las 4:00. Cada vuelta con el Worker recién arrancado suma firmar la clave de Google (D119), que esta medición no incluye.
 
+### D123 · 2026-11-30 · Segunda ronda del intérprete: pagos, atrasos y pedidos sin cantidad
+**Al armar el guion de pruebas, el simulador mostró mensajes comunes que quedaban en "una persona te responderá". Con una tanda nueva de 40 frases inventadas (no usadas antes), el intérprete acertaba 16; ahora, 39.**
+- "¿Cómo les pago?" y parecidos entregan los datos de pago.
+- "No me ha llegado" (y "no me llega") es un reclamo, como dice la regla de D78: avisa como urgente. También "llegó abierto", "no es mío" y "sabor extraño".
+- "Manden 2 por favor" pregunta el tamaño; "se me acabó el agua" y "quiero ser cliente" preguntan cuántos.
+- "Suspendan mi pedido", "no vengan mañana" y "dejar de recibir" van a una persona. "No vengan antes de las 12" sigue siendo parte del pedido.
+- "¿Pasan hoy?" y "¿en cuánto rato llegan?" preguntan por el pedido.
+- Con un solo vacío pendiente, la respuesta lo dice en singular.
+- `npm run probar-bot` acepta `/cliente` y `/nuevo` también al pasar los mensajes en una línea, para correr el guion de [PRUEBAS.md](PRUEBAS.md).
+
 ### D130 · 2026-11-30 · "Abrir a todos" se escribe TODOS en `NUMEROS_PERMITIDOS`
 **Para que el bot le conteste a cualquier número, `NUMEROS_PERMITIDOS` tiene que decir `TODOS`, sola. Una lista vacía sigue siendo "a nadie": abrir el bot nunca es el resultado de borrar la variable o de olvidarse de cargarla.**
 - **Por qué una palabra y no la lista vacía:** el valor vacío es lo que queda si el secreto no se cargó o se borró por error. Si eso abriera el bot, un descuido lo dejaría contestándoles a todos los clientes antes de tiempo (sin coexistencia, aviso de privacidad ni monitoreo listos, ver PASOS_FRANCO).
