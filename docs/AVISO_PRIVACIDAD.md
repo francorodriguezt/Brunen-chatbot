@@ -68,6 +68,8 @@ Para no gastar mensajes (un solo mensaje por pedido), irían dos líneas al fina
 
 ## 3. Registro de tratamientos (uso interno)
 
+> Desde D134 el registro completo (responsable, bases de licitud, encargados, transferencias y medidas de seguridad) está en [REGISTRO_TRATAMIENTOS.md](REGISTRO_TRATAMIENTOS.md). Esta tabla queda como resumen; si difieren, vale aquel.
+
 Lo que pide la Ley 21.719 como "registro": qué datos, para qué, dónde y por cuánto tiempo. Plazos tomados del código el 2026-11-25.
 
 | Datos | Para qué | Dónde | Quién los ve | Plazo |

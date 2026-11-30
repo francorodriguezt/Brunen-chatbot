@@ -91,6 +91,8 @@ Lo que el bot no resuelve solo y deja para una persona: reclamos, facturas, comp
 Un aviso de comprobante trae el botón **Ver comprobante** (D132): muestra la foto, o descarga el PDF, tal como la mandó el cliente. Revisa que el monto y la cuenta calcen antes de marcar el pago. La foto se borra sola al cumplir su plazo (el aviso dice la fecha); después de eso queda solo en el chat del cliente.
 
 ## Si algo falla
+Si el bot, el panel o la app del repartidor no funcionan, sigue el [Plan B](PLAN_B.md): cómo atender y repartir a mano mientras se arregla.
+
 | Qué ves | Qué significa | Qué hacer |
 |---|---|---|
 | "Se cerró tu sesión" | Pasaron 24 horas | "Volver a entrar" y pedir un código nuevo |

@@ -2,7 +2,8 @@
 
 Para Franco o quien mantenga el sistema. La guía para la operadora (qué ve ella y a quién avisa) está en
 [GUIA_PANEL.md](GUIA_PANEL.md#si-algo-falla). Regla de oro: **primero que ningún cliente quede sin respuesta**
-(la operadora atiende a mano), después se arregla.
+(la operadora atiende a mano), después se arregla. Cómo se sigue vendiendo sin el bot, el panel o la app del
+repartidor, paso a paso para el dueño y la operadora: [PLAN_B.md](PLAN_B.md).
 
 ## Primeros 5 minutos
 1. ¿El bot responde? Abre `https://brunen-chatbot.brunen-chatbot.workers.dev/salud`: debe decir `ok`.
