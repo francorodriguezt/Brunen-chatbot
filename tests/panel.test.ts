@@ -371,6 +371,14 @@ describe('la API: lectura', () => {
     expect((await leer('/api/pedidos?grupo=por_confirmar')).diasRecientes).toBeUndefined();
   });
 
+  it('"Cerrados" acotado recorre el índice de actualizado_en, no el del estado (D135)', () => {
+    // La misma forma de consulta que arma listarPedidos con `cambiadosDesde`.
+    const plan = JSON.stringify(
+      crearBaseSqlite().sql("EXPLAIN QUERY PLAN SELECT id FROM pedidos WHERE +estado IN ('Entregado', 'Cancelado') AND actualizado_en >= 5 ORDER BY creado_en DESC LIMIT 100"),
+    );
+    expect(plan).toContain('idx_pedidos_actualizado');
+  });
+
   it('un grupo o una fecha que no existen se rechazan', async () => {
     const { env } = await entornoPanel();
     expect((await pedir(env, '/api/pedidos?grupo=inventado')).status).toBe(400);
@@ -1273,8 +1281,8 @@ describe('la foto del comprobante en el panel (D132)', () => {
     expect(archivos).toEqual(['/admin/comprobante.css']);
   });
 
-  it('sin la migración 0023 la bandeja de avisos se ve igual', async () => {
-    const repositorio = new RepositorioD1(crearBaseSqlite('0023'));
+  it('sin la migración 0024 la bandeja de avisos se ve igual', async () => {
+    const repositorio = new RepositorioD1(crearBaseSqlite('0024'));
     await repositorio.guardarAviso({ tipo: 'reclamo', telefono: '56911111111', resumen: 'Reclamo', motivos: [] }, 'wamid.1', AHORA);
     expect((await repositorio.listarAvisos()).map((a) => [a.tipo, a.comprobanteHasta])).toEqual([['reclamo', null]]);
     expect(await repositorio.origenDelComprobante(1, AHORA)).toBeNull();

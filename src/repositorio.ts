@@ -404,9 +404,9 @@ export class RepositorioD1 {
         )) > 0
       );
     } catch (falla) {
-      // Sin la migración 0023 el aviso se guarda igual, sin el botón de la foto (D132): el aviso nunca se pierde por ella.
+      // Sin la migración 0024 el aviso se guarda igual, sin el botón de la foto (D132): el aviso nunca se pierde por ella.
       if (!esFaltaDeColumna(falla)) throw falla;
-      console.warn('Falta la migración 0023: el aviso se guarda sin la foto del comprobante.');
+      console.warn('Falta la migración 0024: el aviso se guarda sin la foto del comprobante.');
       return (await this.cambios(sinFoto, ...valores)) > 0;
     }
   }
@@ -620,7 +620,10 @@ export class RepositorioD1 {
     const condiciones: string[] = [];
     const valores: unknown[] = [];
     if (filtro.estados && filtro.estados.length > 0) {
-      condiciones.push(`estado IN (${filtro.estados.map(() => '?').join(', ')})`);
+      // Con `cambiadosDesde`, el "+" le dice a SQLite que no use el índice del estado: "Entregado" son casi todos los
+      // pedidos, y el de actualizado_en deja muchas menos filas que recorrer (D135).
+      const columna = filtro.cambiadosDesde === undefined ? 'estado' : '+estado';
+      condiciones.push(`${columna} IN (${filtro.estados.map(() => '?').join(', ')})`);
       valores.push(...filtro.estados);
     }
     if (filtro.fecha) {
@@ -676,7 +679,7 @@ export class RepositorioD1 {
   async entregadosEntre(desde: string, hasta: string): Promise<EntregaParaContar[]> {
     const filas = await this.filas(
       `SELECT COALESCE(fecha_confirmada, fecha_entrega) AS dia, telefono, nombre, lineas, envases_a_retirar, vacios_retirados
-       FROM pedidos WHERE estado = 'Entregado' AND COALESCE(fecha_confirmada, fecha_entrega) BETWEEN ?1 AND ?2 LIMIT 5000`,
+       FROM pedidos WHERE +estado = 'Entregado' AND COALESCE(fecha_confirmada, fecha_entrega) BETWEEN ?1 AND ?2 LIMIT 5000`,
       desde,
       hasta,
     );
@@ -867,7 +870,7 @@ export class RepositorioD1 {
     try {
       return (await consulta(', comprobante_hasta')).map(aAviso);
     } catch (falla) {
-      // Sin la migración 0023 la bandeja se ve igual, sin los botones de las fotos (D132).
+      // Sin la migración 0024 la bandeja se ve igual, sin los botones de las fotos (D132).
       if (!esFaltaDeColumna(falla)) throw falla;
       return (await consulta('')).map(aAviso);
     }

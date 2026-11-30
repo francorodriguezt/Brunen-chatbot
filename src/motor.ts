@@ -319,6 +319,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   if (pregunta === 'pago' && !datosDePago) motivos.push('También preguntó cómo pagar: envíale los datos de transferencia si los pide.');
 
   if (repite) notas.push('Pidió repetir su último pedido.');
+  if (e.interpretacion.menciona_vacios) notas.push('También habló de vacíos para retirar: revisa cuántos.');
   if (previo) {
     notas.push(`Cliente sin ficha en CLIENTES, conocido por su pedido ${previo.idPedido}: se usaron sus datos.`);
   } else if (!cliente) {

@@ -125,7 +125,18 @@ const ATRASO_PARA_AVISAR = 1.5;
 const DIAS_PARA_INACTIVO = 120;
 const MAXIMO_EN_LA_LISTA = 30;
 
-const diasEntre = (desde: string, hasta: string): number => Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000);
+// Con el historial, las mismas fechas se comparan miles de veces: cada una se convierte una sola vez (D122).
+const numerosDeDia = new Map<string, number>();
+function numeroDeDia(fecha: string): number {
+  let dia = numerosDeDia.get(fecha);
+  if (dia === undefined) {
+    dia = Date.parse(`${fecha}T00:00:00Z`) / 86_400_000;
+    if (numerosDeDia.size > 5000) numerosDeDia.clear();
+    numerosDeDia.set(fecha, dia);
+  }
+  return dia;
+}
+const diasEntre = (desde: string, hasta: string): number => Math.round(numeroDeDia(hasta) - numeroDeDia(desde));
 
 function mediana(valores: number[]): number {
   const orden = [...valores].sort((a, b) => a - b);
@@ -262,21 +273,23 @@ export class RepositorioClientes {
    * pedido para hoy o adelante. Los que llevan más de 4 meses solo se cuentan (`inactivos`). Lee los pedidos una vez.
    */
   async porPedir(hoy: string): Promise<{ clientes: ClientePorPedir[]; inactivos: number }> {
+    // Una fila por cliente con sus fechas juntas: con el historial, una fila por fecha pasaba de los 10 ms de CPU (D122).
     const filas = await this.filas(
-      `SELECT cliente_id, fecha FROM (
+      `SELECT cliente_id, group_concat(fecha) AS fechas FROM (
          SELECT cliente_id, fecha, ROW_NUMBER() OVER (PARTITION BY cliente_id ORDER BY fecha DESC) AS n FROM (
            SELECT DISTINCT cliente_id, COALESCE(NULLIF(fecha_confirmada, ''), fecha_entrega) AS fecha FROM pedidos
            WHERE cliente_id IS NOT NULL AND estado NOT IN ('Cancelado', 'Fuera_de_zona'))
          WHERE fecha IS NOT NULL AND fecha != '')
-       WHERE n <= ?1 ORDER BY cliente_id, fecha DESC`,
+       WHERE n <= ?1 GROUP BY cliente_id ORDER BY cliente_id`,
       PEDIDOS_QUE_CUENTAN,
     );
-    const fechasPorCliente = new Map<number, string[]>();
-    for (const f of filas) fechasPorCliente.set(numero(f.cliente_id), [...(fechasPorCliente.get(numero(f.cliente_id)) ?? []), texto(f.fecha)]);
 
     let inactivos = 0;
     const atrasados: Array<Omit<ClientePorPedir, 'nombre' | 'telefonos'>> = [];
-    for (const [id, fechas] of fechasPorCliente) {
+    for (const fila of filas) {
+      const id = numero(fila.cliente_id);
+      // De la más nueva a la más antigua: `group_concat` no promete orden.
+      const fechas = texto(fila.fechas).split(',').sort().reverse();
       const ultimo = fechas[0] as string;
       if (fechas.length < MINIMO_DE_PEDIDOS || ultimo >= hoy) continue;
       const cadaDias = mediana(fechas.slice(1).map((fecha, i) => diasEntre(fecha, fechas[i] as string)));
