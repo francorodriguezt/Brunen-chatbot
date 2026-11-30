@@ -35,8 +35,12 @@ const PREGUNTA_LLEGADA = new RegExp(
     String.raw`\ben camino\b`,
     // Chats reales (D103): "¿ya pasaron?", "¿habrán pasado ya?", "¿pasarían durante la mañana?".
     String.raw`\b(?:ya pasaron|ya paso|pasaron ya|habran pasado|habra pasado|pasarian|pasaran|van a pasar|vienen hoy|viene hoy)\b`,
+    // D121: "¿cuánto falta?", "¿se demora mucho?".
+    String.raw`\b(?:cuanto (?:falta|demora|demoran|se demora|se demoran)|se demoran? (?:mucho|harto)|demoran? mucho)\b`,
   ].join('|'),
 );
+// "¿Llega hoy?", "¿me traen hoy?". Con una cantidad ("me traen hoy 2 de 20") es un pedido nuevo.
+const LLEGA_HOY = /\b(?:llega|llegan|llegara|llegaran|me traen|traen) hoy\b/;
 
 /** true si el mensaje pregunta por la llegada de su pedido. No mira si tiene uno: eso lo decide quien llama. */
 /** El mensaje sin la frase que pregunta por la llegada ("a qué hora me traen"), para ver qué más dice (D97). */
@@ -49,7 +53,7 @@ export function preguntaPorLlegada(texto: string): boolean {
   // "Sí, ya pasaron, gracias" cuenta que ya le llegó (D105): sin "?" y con "gracias" no es una pregunta.
   if (!texto.includes('?') && /gracias/i.test(texto) && /ya pas|pasaron ya/.test(preparar(texto))) return false;
   const t = preparar(texto).replace(/[?¿!.,]/g, ' ').replace(/\s+/g, ' ');
-  return PREGUNTA_LLEGADA.test(t) && !NO_LLEGO.test(t);
+  return (PREGUNTA_LLEGADA.test(t) || (LLEGA_HOY.test(t) && !/\d/.test(t))) && !NO_LLEGO.test(t);
 }
 
 const VIVOS: ReadonlySet<EstadoDePedido> = new Set(['Pendiente_Confirmacion', 'Fuera_de_zona', 'Confirmado', 'En_Ruta']);

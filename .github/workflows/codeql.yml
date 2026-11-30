@@ -1,4 +1,4 @@
-# Análisis de seguridad del código con CodeQL (D124): busca errores típicos (inyección, datos sin escapar, secretos en
+# Análisis de seguridad del código con CodeQL (D133): busca errores típicos (inyección, datos sin escapar, secretos en
 # registros) en TypeScript y JavaScript. Gratis en repositorios públicos. Los hallazgos se ven en la pestaña
 # Security ▸ Code scanning del repositorio.
 name: codeql

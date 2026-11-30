@@ -52,6 +52,55 @@ describe('responderEnContexto: el bot preguntó el tamaño', () => {
   );
 });
 
+describe('responderEnContexto: respuestas como se escriben en Chile (D121)', () => {
+  const SIEMPRE: EstadoConversacion = { espera: 'lo_de_siempre', items: [{ tipo: '20L', cantidad: 3 }] };
+  const COTIZADO: EstadoConversacion = { espera: 'cotizacion', items: [{ tipo: '20L', cantidad: 3 }] };
+
+  it.each(['los grandes', 'de los grandes porfa', '20 nomas', 'de 20 po'])('al preguntar el tamaño, "%s" es 20 litros', (texto) => {
+    expect(interpretacionDe(texto, SIN_TAMANO)?.items).toEqual([{ tipo: '20L', cantidad: 4 }]);
+  });
+
+  it.each(['unos 3', '3 no mas', 'con 3 esta bien'])('al preguntar la cantidad, "%s" son 3', (texto) => {
+    expect(interpretacionDe(texto, SIN_CANTIDAD)?.items).toEqual([{ tipo: '20L', cantidad: 3 }]);
+  });
+
+  it.each(['sipo', 'ya po', '👍', 'si, mandalo'])('a "¿lo de siempre?", "%s" es que sí', (texto) => {
+    expect(interpretacionDe(texto, SIEMPRE)?.items).toEqual([{ tipo: '20L', cantidad: 3 }]);
+  });
+
+  it('a una cotización solo un sí claro la anota: "sipo anotalo" sí, "ya" o un pulgar no', () => {
+    expect(interpretacionDe('sipo anotalo', COTIZADO)?.items).toEqual([{ tipo: '20L', cantidad: 3 }]);
+    expect(responderEnContexto('ya', COTIZADO)).toBeNull();
+    expect(responderEnContexto('👍', COTIZADO)).toBeNull();
+  });
+});
+
+describe('responderEnContexto: el bot preguntó qué necesita (D121)', () => {
+  it('solo la cantidad: pregunta después el tamaño', () => {
+    for (const texto of ['3', 'tres', 'son 3 porfa']) {
+      expect(interpretacionDe(texto, SIN_NADA), texto).toMatchObject({ items: [{ tipo: 'no_especificado', cantidad: 3 }], accion: 'preguntar_tipo' });
+    }
+  });
+
+  it('solo el tamaño: pregunta después la cantidad', () => {
+    for (const texto of ['de 20', 'de los grandes', '12 litros']) {
+      expect(interpretacionDe(texto, SIN_NADA)?.accion, texto).toBe('preguntar_cantidad');
+    }
+    expect(interpretacionDe('de 12', SIN_NADA)?.items).toEqual([{ tipo: '12L', cantidad: null }]);
+  });
+});
+
+describe('responderEnContexto: cambiar de idea no es dar la dirección (D121)', () => {
+  const PIDE_DATOS: EstadoConversacion = { espera: 'datos', items: [], id_pedido: 'P261028-AAAAA', intentos: 0 };
+
+  it.each(['no, mejor 3', 'mejor 2 de 12', 'mejor que sean 2, Calle Falsa 5', 'ya transferí 5000', 'el bidón llegó roto, Los Leones 5'])(
+    '"%s" no se guarda como dirección',
+    (texto) => {
+      expect(responderEnContexto(texto, PIDE_DATOS)).toBeNull();
+    },
+  );
+});
+
 describe('responderEnContexto: el bot preguntó la cantidad', () => {
   it.each([['2', 2], ['dos', 2], ['son 3', 3], ['necesito 4 bidones', 4], ['uno', 1], ['un par', 2], ['5 por favor', 5]])(
     'entiende "%s" como %i bidones',

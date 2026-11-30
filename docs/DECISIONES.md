@@ -1057,6 +1057,24 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - Antes de la primera tanda la hoja se crea o **se agranda a 20.000 filas**, así que la `RESPALDO_CLIENTES` que ya existe con 1.000 filas se arregla sola (el pendiente de D118). Usa `updateSheetProperties` de la [API de Google Sheets](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/request) (revisada el 2026-11-30); **no se ha probado contra la planilla real**.
 - Sin migración: se usan las mismas columnas de la tabla `respaldos`.
 - **Publicado el 2026-11-30** junto con D116, D118 y D119 (bot `695a904c`).
+
+### D121 · 2026-11-30 · El bot entiende más formas de escribir y no pierde pedidos que hablan de vacíos
+**Franco pidió mejorar el bot lo más posible antes de las pruebas. Medido con mensajes inventados como los que llegan en Chile: el intérprete publicado entendía 28 de 102, 12 de 24 respuestas cortas y 8 de 12 preguntas por la llegada. Además, "2 de 20, tengo los vacíos" se tomaba como devolución y el pedido se perdía; "me quedan 2 bidones, mándame 3 más" anotaba 2; y respondiendo "3" a "¿qué necesitas?" se mandaba a una persona.**
+- Entiende "recargas" y "aguas", "2 d 20", "de a 20", "los grandes", cantidades sin tamaño ("mándenme 2"), "mñn", apodos de comunas atendidas, más formas de preguntar precio, zona, horario, pago y llegada, y más reclamos, cambios, avisos de pago y repeticiones.
+- **No gasta mensaje** ante un 👍, 🙏 o 😊 solos, "no gracias", "nos vemos" y parecidos (antes iban a una persona con "Recibimos tu mensaje").
+- Si un mensaje pide y además habla de vacíos o de lo que tiene, el pedido sale de la parte que pide y la nota lo dice. Lo que ya llegó, se debe o se paga ("ayer me dejaron 3", "paso a pagar las 3") no se anota como pedido.
+- Mientras espera la dirección, un cambio de idea, un reclamo o un aviso de pago no se guardan como dirección.
+- A la IA de respaldo se le explican las mismas dos reglas.
+- **Resultado:** los bancos usados para corregir quedan completos, pero esa cifra no dice cuánto generaliza. Un banco nuevo, escrito después de corregir y medido antes de ajustar, dio **25 de 30** contra 23 de 30 del código publicado. La medida que vale es con chats reales: `npm run medir-bot` (lo corre Franco, D96).
+- CPU de interpretar sin cambios (0,04 ms un mensaje común; 1,4 ms uno de 4.096 caracteres): las partes de un mensaje se miran por separado solo hasta 600 caracteres.
+- **Probar sin WhatsApp:** `npm run probar-bot` conversa en la terminal con la misma lógica, sin red, sin secretos y con datos inventados.
+
+### D122 · 2026-11-30 · Índice por día de entrega, antes de cargar el historial
+**El panel, el reparto y la tarea programada filtran por el día de entrega (`COALESCE(fecha_confirmada, fecha_entrega)`), que no tenía índice: cada pantalla recorría la tabla de pedidos entera. Medido con 7.000 pedidos inventados, "Hoy" recorría unas 35.000 filas y se vuelve a pedir cada minuto: un solo panel abierto habría leído 2 millones de filas por hora.** El plan gratis permite 5 millones de filas leídas al día y, al pasarlas, la base responde con error, también al bot ([precios de D1](https://developers.cloudflare.com/d1/platform/pricing/), revisado el 2026-11-30).
+- Migración `0023_pedidos_por_dia.sql`: índice sobre esa expresión. Con ella las pantallas que se repiten no recorren la tabla. La consulta de estadísticas escribe `+estado` para que SQLite use este índice y no el del estado.
+- "A quién le toca pedir" convertía la misma fecha miles de veces: de 4,8 a unos 2 ms aquí.
+- Siguen recorriendo mucho, pero solo con su pestaña abierta: **Clientes** (unas 15.000 filas por carga) y **Cobros** (los pagos). Si alguien las deja abiertas muchas horas conviene revisarlas.
+- **Falta aplicar la migración en la base real** (con permiso). El código anda igual sin ella.
 - **Falta comprobarlo publicado:** la primera noche, que las tres hojas queden completas; y en la analítica, la CPU entre las 3:00 y las 4:00. Cada vuelta con el Worker recién arrancado suma firmar la clave de Google (D119), que esta medición no incluye.
 
 ### D130 · 2026-11-30 · "Abrir a todos" se escribe TODOS en `NUMEROS_PERMITIDOS`
@@ -1080,11 +1098,11 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - **Plazo: 60 días** (`COMPROBANTES_DIAS`, de 1 a 365). Franco lo eligió el 2026-11-30 entre 30, 60 y 180 días: alcanza para revisar y para un reclamo del mes anterior, y queda holgado bajo el 1 GB gratis. El aviso de privacidad (borrador y `/privacidad`) ya lo dice: la copia del sistema se borra a los 60 días; en el chat de WhatsApp sigue hasta que el cliente pida borrarla.
 - **Costo:** cero. Límites gratis ([KV](https://developers.cloudflare.com/kv/platform/limits/), revisados el 2026-11-30): 1 GB guardado, 1.000 escrituras y 100.000 lecturas al día, 25 MiB por archivo. Con 15 a 20 comprobantes diarios de unos 200 KB y 60 días son unos 250 MB. Si un día se llena, la escritura falla, el aviso dice "míralo en su chat" y no se cobra nada (el plan gratis corta, no factura).
 - **Quién la ve:** solo la administración. `GET /admin/api/avisos/:id/comprobante` pasa por Cloudflare Access y la sesión de un administrador; el Worker público ni siquiera tiene el enlace a KV. La pantalla la pide con `x-panel: 1` (así no sirve como `<img>` desde otro sitio) y la muestra desde la memoria del navegador; nada queda en el teléfono. La respuesta va sin caché, con su tipo exacto y una política de contenido que no deja correr nada.
-- **Qué se guarda:** solo JPEG, PNG, WebP y PDF de hasta 5 MB (el tope de descarga del bot). Un HTML o cualquier otro archivo no se guarda. La clave es el wamid del mensaje (`origen` del aviso); la migración 0023 suma a `avisos` la columna `comprobante_hasta`, que dice hasta cuándo está la foto.
+- **Qué se guarda:** solo JPEG, PNG, WebP y PDF de hasta 5 MB (el tope de descarga del bot). Un HTML o cualquier otro archivo no se guarda. La clave es el wamid del mensaje (`origen` del aviso); la migración 0024 suma a `avisos` la columna `comprobante_hasta`, que dice hasta cuándo está la foto.
 - **Borrar a un cliente (D87) borra sus fotos.** Si alguna falla, el panel lo suma a lo que hay que hacer a mano.
 - **Sin la migración o sin KV, nada se rompe:** el aviso se guarda igual (sin la columna, se reintenta sin ella) y la bandeja se ve igual, sin el botón. Con Telegram configurado, la foto va a los dos lados; se descarga de Meta una sola vez.
 - Probado: pruebas de punta a punta (bot con un Meta y un KV de mentira; API del panel con y sin sesión, vencida y borrada) y la pantalla en un navegador contra un `wrangler dev` local, con la foto en un KV local.
-- **Lo que hace Franco para activarlo:** `npx wrangler kv namespace create COMPROBANTES`; poner el id en `wrangler.toml` y en `[[env.admin.kv_namespaces]]` de `wrangler.panel.toml` (los bloques están comentados); aplicar la migración 0023; publicar el bot y la administración.
+- **Lo que hace Franco para activarlo:** `npx wrangler kv namespace create COMPROBANTES`; poner el id en `wrangler.toml` y en `[[env.admin.kv_namespaces]]` de `wrangler.panel.toml` (los bloques están comentados); aplicar la migración 0024; publicar el bot y la administración.
 
 ### D133 · 2026-11-30 · Revisión automática más estricta y Telegram sin botones
 **Se quitaron los botones Confirmar y Cambiar de Telegram, se sumaron `npm audit`, CodeQL y Dependabot, y se subieron wrangler y las acciones de GitHub.**

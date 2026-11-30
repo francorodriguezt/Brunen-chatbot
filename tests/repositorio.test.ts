@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Alerta } from '../src/alertas';
 import type { PedidoARegistrar } from '../src/pedidos';
+import { RepositorioDiasSinReparto } from '../src/diasSinReparto';
+import { RepositorioEntregas } from '../src/entregas';
 import { RepositorioClientes } from '../src/fichas';
 import { RepositorioD1, SQL_RESUMEN, calcularTotal } from '../src/repositorio';
 import { crearBaseSqlite } from './ayudas';
@@ -438,6 +440,25 @@ describe('costo de lo que el panel repite', () => {
     const detalles = db.sql(`EXPLAIN QUERY PLAN ${SQL_RESUMEN}`).map((fila) => String((fila as { detail: unknown }).detail));
     expect(detalles.filter((d) => /^SCAN (pedidos|avisos)\b/.test(d))).toEqual([]);
     expect(detalles.join('\n')).toContain('idx_pedidos_actualizado'); // el último cambio es leer una sola fila
+  });
+
+  it('lo que se pide por día de entrega usa su índice: con el historial cargado, "Hoy" lo repite cada minuto (D122)', async () => {
+    const db = crearBaseSqlite();
+    const consultas: Array<[string, unknown[]]> = [];
+    const anotando = { prepare: (sql: string) => ({ bind: (...v: unknown[]) => (consultas.push([sql, v]), db.prepare(sql).bind(...v)) }) };
+    const r = new RepositorioD1(anotando, () => 1);
+    await r.pedidosDelDia('2026-10-29');
+    await r.listarPedidos({ fecha: '2026-10-29' });
+    await r.entregadosEntre('2026-10-01', '2026-10-29');
+    await new RepositorioEntregas(anotando).deDia('2026-10-29');
+    await new RepositorioDiasSinReparto(anotando).pedidosDelDia('2026-10-29');
+
+    const dePedidos = consultas.filter(([sql]) => /\bFROM pedidos\b/.test(sql));
+    expect(dePedidos.length).toBeGreaterThanOrEqual(5);
+    for (const [sql, valores] of dePedidos) {
+      const plan = db.sql(`EXPLAIN QUERY PLAN ${sql}`, ...valores).map((fila) => String((fila as { detail: unknown }).detail)).join(' | ');
+      expect(plan, sql).toContain('idx_pedidos_dia');
+    }
   });
 });
 

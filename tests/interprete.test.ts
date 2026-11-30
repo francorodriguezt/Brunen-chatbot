@@ -115,6 +115,21 @@ describe('interpretar: repetir pedido solo con frases específicas', () => {
   );
 });
 
+describe('interpretar: mensajes con trampa (D121)', () => {
+  it('una calle con nombre de fecha no es una fecha', () => {
+    expect(interpretar('5 bidones de 20 a Av. 10 de Julio 450').fecha_texto).toBeUndefined();
+    expect(interpretar('2 de 20 el 10 de julio').fecha_texto).toBe('10 de julio');
+  });
+
+  it('un pedido sin vacíos no los menciona', () => {
+    expect(interpretar('2 de 20 para mañana').menciona_vacios).toBeUndefined();
+  });
+
+  it('un emoji que no es de visto bueno sigue yendo a una persona', () => {
+    expect(interpretar('😡').intencion).toBe('desconocido');
+  });
+});
+
 describe('interpretar: casos de la revisión del PR 1 (D105)', () => {
   it('"para" seguido de algo que no es un lugar no es un pedido', () => {
     expect(interpretar('5 para retirar').intencion).toBe('envases');

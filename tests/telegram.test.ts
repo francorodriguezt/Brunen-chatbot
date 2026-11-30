@@ -41,7 +41,7 @@ describe('configTelegram', () => {
 });
 
 describe('formatearAlerta', () => {
-  it('un pedido lleva el cliente y el contacto de WhatsApp, sin botones (D124)', () => {
+  it('un pedido lleva el cliente y el contacto de WhatsApp, sin botones (D133)', () => {
     expect(formatearAlerta(PEDIDO)).toEqual({
       texto: '<b>🟢 Pedido nuevo</b> · <code>P261028-3K7Q9</code>\nAna Prueba · <a href="https://wa.me/56911111111">+56 9 1111 1111</a>\n2 bidones de 20 L · Ñuñoa',
     });
@@ -93,7 +93,7 @@ describe('telefonoLegible y escaparHtml', () => {
 });
 
 describe('enviarAlerta', () => {
-  it('envía el aviso al chat de la operadora, sin teclado de botones (D124)', async () => {
+  it('envía el aviso al chat de la operadora, sin teclado de botones (D133)', async () => {
     const llamadas = stubTelegram();
     expect(await enviarAlerta(CONFIG, PEDIDO)).toBe(true);
     expect(llamadas.mock.calls[0]?.[0]).toBe('https://api.telegram.org/bot123456:TOKEN-DE-PRUEBA/sendMessage');
