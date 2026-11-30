@@ -2603,7 +2603,7 @@ async function anotarPago(evento) {
 
 // ---- Respaldo (D66) ----
 
-const NOMBRES_DE_RESPALDO = { RESPALDO_PEDIDOS: 'Pedidos', RESPALDO_CLIENTES: 'Fichas de clientes', RESPALDO_PAGOS: 'Pagos', RESPALDO_RENDICIONES: 'Rendiciones' };
+const NOMBRES_DE_RESPALDO = { RESPALDO_PEDIDOS: 'Pedidos', RESPALDO_CLIENTES: 'Fichas de clientes', RESPALDO_PAGOS: 'Pagos', RESPALDO_RENDICIONES: 'Rendiciones', RESPALDO_PEDIDOS_FIJOS: 'Pedidos fijos', RESPALDO_DIAS_SIN_REPARTO: 'Días sin reparto' };
 
 async function mostrarEstadoDelRespaldo() {
   const lista = $('estado-respaldo');

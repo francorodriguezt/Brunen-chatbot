@@ -56,7 +56,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [x] Revisar que ningún texto del bot ni del panel prometa avisos que nadie recibe (D131).
 - [x] Borrador del registro de tratamientos y plazos de conservación (115): [REGISTRO_TRATAMIENTOS.md](REGISTRO_TRATAMIENTOS.md) (D134). Falta que el dueño lo apruebe y un abogado lo revise.
 - [x] Plan B escrito si el bot o el panel se caen: [PLAN_B.md](PLAN_B.md) (D134).
-- [ ] Copiar a la planilla los pedidos fijos y los días sin reparto, y devolverlos al restaurar.
+- [x] Copiar a la planilla los pedidos fijos y los días sin reparto, y devolverlos al restaurar (D136).
 
 ### 2.2 Calidad del código
 - [x] Quitar de `telegram.ts` los botones Confirmar y Cambiar (91, D133).

@@ -1,9 +1,9 @@
 /**
- * Restaura desde el respaldo (D66, D118), por si la base D1 se pierde o se daña.
+ * Restaura desde el respaldo (D66, D118, D136), por si la base D1 se pierde o se daña.
  *
  * 1. Descarga el respaldo: en la planilla, cada hoja RESPALDO_… con "Archivo > Descargar > Valores separados por comas
  *    (.csv)"; los pedidos también salen del panel, Equipo > "Descargar todos los pedidos (Excel)".
- * 2. Corre:  npm run restaurar-respaldo -- "clientes.csv" "pedidos.csv" "pagos.csv" "rendiciones.csv"
+ * 2. Corre:  npm run restaurar-respaldo -- "clientes.csv" "pedidos.csv" "pagos.csv" "rendiciones.csv" "fijos.csv" "dias.csv"
  *    Reconoce cada archivo por sus columnas (pueden ser uno o varios), imprime solo totales (ningún dato de clientes) y
  *    escribe un restaurar-….sql junto a cada uno.
  * 3. Revisa los totales y aplica los SQL en el orden que indica (en la base real, con un punto de restauración antes;
@@ -16,12 +16,16 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   clientesDelRespaldo,
+  diasSinRepartoDelRespaldo,
   leerCsv,
   pagosDelRespaldo,
+  pedidosFijosDelRespaldo,
   pedidosVigentes,
   rendicionesDelRespaldo,
   sentenciasDeClientes,
+  sentenciasDeDiasSinReparto,
   sentenciasDePagos,
+  sentenciasDePedidosFijos,
   sentenciasDeRendiciones,
   sqlDeRestauracion,
   tipoDeRespaldo,
@@ -38,8 +42,13 @@ const copia = (leer, sentencias) => (filas) => {
   return { sql: sentencias(registros).join('\n'), total: registros.length, descartadas };
 };
 
-/** En el orden en que hay que aplicarlos: los pedidos apuntan a las fichas, y los pagos a los pedidos. */
+/**
+ * En el orden en que hay que aplicarlos: los pedidos y los fijos apuntan a las fichas, y los pagos a los pedidos. Los
+ * días sin reparto van antes que todo: así, si la tarea programada corre entre un archivo y otro, no crea un pedido
+ * fijo para un día cerrado.
+ */
 const TIPOS = {
+  dias: copia(diasSinRepartoDelRespaldo, sentenciasDeDiasSinReparto),
   clientes: copia(clientesDelRespaldo, sentenciasDeClientes),
   pedidos: (filas) => {
     const { pedidos, descartadas } = pedidosVigentes(filas);
@@ -47,6 +56,7 @@ const TIPOS = {
   },
   pagos: copia(pagosDelRespaldo, sentenciasDePagos),
   rendiciones: copia(rendicionesDelRespaldo, sentenciasDeRendiciones),
+  fijos: copia(pedidosFijosDelRespaldo, sentenciasDePedidosFijos),
 };
 
 const salidas = new Map();
