@@ -620,7 +620,10 @@ export class RepositorioD1 {
     const condiciones: string[] = [];
     const valores: unknown[] = [];
     if (filtro.estados && filtro.estados.length > 0) {
-      condiciones.push(`estado IN (${filtro.estados.map(() => '?').join(', ')})`);
+      // Con `cambiadosDesde`, el "+" le dice a SQLite que no use el índice del estado: "Entregado" son casi todos los
+      // pedidos, y el de actualizado_en deja muchas menos filas que recorrer (D135).
+      const columna = filtro.cambiadosDesde === undefined ? 'estado' : '+estado';
+      condiciones.push(`${columna} IN (${filtro.estados.map(() => '?').join(', ')})`);
       valores.push(...filtro.estados);
     }
     if (filtro.fecha) {

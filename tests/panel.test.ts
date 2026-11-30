@@ -371,6 +371,14 @@ describe('la API: lectura', () => {
     expect((await leer('/api/pedidos?grupo=por_confirmar')).diasRecientes).toBeUndefined();
   });
 
+  it('"Cerrados" acotado recorre el índice de actualizado_en, no el del estado (D135)', () => {
+    // La misma forma de consulta que arma listarPedidos con `cambiadosDesde`.
+    const plan = JSON.stringify(
+      crearBaseSqlite().sql("EXPLAIN QUERY PLAN SELECT id FROM pedidos WHERE +estado IN ('Entregado', 'Cancelado') AND actualizado_en >= 5 ORDER BY creado_en DESC LIMIT 100"),
+    );
+    expect(plan).toContain('idx_pedidos_actualizado');
+  });
+
   it('un grupo o una fecha que no existen se rechazan', async () => {
     const { env } = await entornoPanel();
     expect((await pedir(env, '/api/pedidos?grupo=inventado')).status).toBe(400);
