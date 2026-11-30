@@ -1558,7 +1558,7 @@ function pintarAvisos(avisos) {
 }
 
 /**
- * Si ningún teléfono del equipo recibe los avisos urgentes, la pestaña Avisos lo dice (D122): sin eso parecería que un
+ * Si ningún teléfono del equipo recibe los avisos urgentes, la pestaña Avisos lo dice (D131): sin eso parecería que un
  * reclamo "ya le llegó a alguien". Se pregunta una vez por carga de la página (y otra al activar o desactivar los avisos),
  * no en cada sondeo. Si la consulta falla, no se muestra nada: es una ayuda, no un error.
  */

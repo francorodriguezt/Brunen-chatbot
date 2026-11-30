@@ -5,7 +5,7 @@ Ejemplos de conversaciones tal como las resolvería el bot hoy, para que el due�
 Qué mirar:
 - ¿Las frases suenan como Brunen? ¿Algo que el bot dice no debería decirlo, o falta algo?
 - Las decisiones marcadas como **supuesto** (más abajo) están pendientes de que el dueño las confirme.
-- Lo que una persona debe ver queda como **aviso en el panel**. Solo los urgentes (reclamos y fallas) llegan además como notificación al teléfono (D115) y por Telegram, cada uno si está configurado; hoy ninguno lo está (D122).
+- Lo que una persona debe ver queda como **aviso en el panel**. Solo los urgentes (reclamos y fallas) llegan además como notificación al teléfono (D115) y por Telegram, cada uno si está configurado; hoy ninguno lo está (D131).
 - Cada respuesta del bot es **un solo mensaje** y un "gracias" no se responde, para quedar bajo los 1.000 mensajes gratis al mes.
 
 Lo que el bot **nunca** hace: confirmar un pedido (la operadora confirma), prometer un precio o una fecha dudosos, ni responder reclamos, facturas o cobranzas por su cuenta.

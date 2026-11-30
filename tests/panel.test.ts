@@ -1148,7 +1148,7 @@ describe('la API: avisos en el teléfono (D115)', () => {
     expect(sinMarca.status).toBe(400);
   });
 
-  it('equipoConAvisos cuenta los teléfonos de todas las cuentas, y es 0 sin las claves del servidor (D122)', async () => {
+  it('equipoConAvisos cuenta los teléfonos de todas las cuentas, y es 0 sin las claves del servidor (D131)', async () => {
     const otro = "INSERT INTO suscripciones_push (endpoint, p256dh, auth, correo, creado_en) VALUES ('https://web.push.apple.com/otro', 'p', 'a', 'otra@brunen.test', 1)";
     const conClaves = await entornoConPush();
     conClaves.db.sql(otro);
