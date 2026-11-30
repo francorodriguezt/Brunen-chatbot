@@ -650,7 +650,7 @@ export class RepositorioD1 {
   async entregadosEntre(desde: string, hasta: string): Promise<EntregaParaContar[]> {
     const filas = await this.filas(
       `SELECT COALESCE(fecha_confirmada, fecha_entrega) AS dia, telefono, nombre, lineas, envases_a_retirar, vacios_retirados
-       FROM pedidos WHERE estado = 'Entregado' AND COALESCE(fecha_confirmada, fecha_entrega) BETWEEN ?1 AND ?2 LIMIT 5000`,
+       FROM pedidos WHERE +estado = 'Entregado' AND COALESCE(fecha_confirmada, fecha_entrega) BETWEEN ?1 AND ?2 LIMIT 5000`,
       desde,
       hasta,
     );
