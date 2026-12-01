@@ -259,6 +259,33 @@ describe('estimar el día (D80)', () => {
     const e = await estimarElDia(db, HOY, AHORA);
     expect(e.repartidor).toMatchObject({ ...MACUL, jornadaAbierta: true });
     expect(e.siguiente).toBe('P261118-AAAAA');
+    expect(e.enCurso).toBe('P261118-AAAAA');
     expect(e.llegadas.size).toBe(3);
+  });
+
+  it('"En curso" (D140): con la ruta iniciada es la primera que falta, aunque no comparta su ubicación', async () => {
+    const { db, s, r } = await dia();
+    await r.publicarOrdenDeRuta(HOY, ['P261118-AAAAA', 'P261118-BBBBB', 'P261118-CCCCC']);
+    // Antes de iniciar la ruta no hay ninguna en curso.
+    expect((await estimarElDia(db, HOY, AHORA)).enCurso).toBeNull();
+    await s.iniciar(7, HOY, AHORA - 3600);
+    await new RepositorioEntregas(db).entregar(
+      'P261118-AAAAA',
+      { vacios: 2, cobrado: false },
+      { fecha: HOY, quien: 'prueba', ahora: AHORA - 100 * 60 },
+    );
+    // Sin posición y con la última entrega vieja no hay horas, pero sí la parada en curso.
+    const e = await estimarElDia(db, HOY, AHORA);
+    expect(e.llegadas.size).toBe(0);
+    expect(e.enCurso).toBe('P261118-BBBBB');
+    // Al terminar la jornada deja de haber una en curso.
+    await s.terminar(7, HOY, AHORA - 10);
+    expect((await estimarElDia(db, HOY, AHORA)).enCurso).toBeNull();
+  });
+
+  it('"En curso" no se marca sin la ruta publicada: no se sabe el orden', async () => {
+    const { db, s } = await dia();
+    await s.iniciar(7, HOY, AHORA - 3600);
+    expect((await estimarElDia(db, HOY, AHORA)).enCurso).toBeNull();
   });
 });

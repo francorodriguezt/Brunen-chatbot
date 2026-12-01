@@ -50,7 +50,13 @@ export const ventanaEnTexto = (v) => `${formatoHora.format(new Date(v.desde * 10
 export function tarjetaDeParada(parada, entrega, motivos, mensaje, seguimiento = null) {
   const siguiente = seguimiento?.siguiente === parada.idPedido;
   const llegada = seguimiento?.horas?.[parada.idPedido] ?? null;
-  const insignia = siguiente ? { texto: 'Siguiente', color: 'azul' } : (ESTADOS[parada.estado] ?? { texto: parada.estado, color: '' });
+  // Con la ruta iniciada en su app, la primera parada que falta va "En curso" (D140); si no, "Siguiente" cuando se sabe.
+  const enCurso = seguimiento?.enCurso === parada.idPedido;
+  const insignia = enCurso
+    ? { texto: 'En curso', color: 'azul' }
+    : siguiente
+      ? { texto: 'Siguiente', color: 'azul' }
+      : (ESTADOS[parada.estado] ?? { texto: parada.estado, color: '' });
   const pedido = { id: parada.idPedido, nombre: parada.nombre, telefono: parada.telefono, actualizadoEn: parada.actualizadoEn };
   // Lo que más hace aquí la administración es mandarle la parada al repartidor; "Entregado" lo marca él desde su app,
   // y queda aquí solo para cuando avisa por teléfono. "En ruta" sigue en la tarjeta del pedido.

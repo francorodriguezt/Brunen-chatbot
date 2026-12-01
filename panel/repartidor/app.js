@@ -325,7 +325,7 @@ function pintarSiguiente(p) {
   }
   const { lugar, google } = enlacesDe(p);
   caja.replaceChildren(
-    h('p', { clase: 'suave' }, 'Siguiente parada'),
+    h('p', { clase: 'suave' }, jornadaAbierta() ? 'En curso' : 'Siguiente parada'),
     h('p', { clase: 'siguiente-nombre' }, `${p.orden}. ${p.nombre || 'Sin nombre'}`),
     h('p', {}, lugar),
     h(
@@ -415,7 +415,8 @@ function insignia(parada, esSiguiente) {
     return h('span', { clase: 'insignia verde' }, parada.porEnviar ? 'Entregado (por enviar)' : 'Entregado');
   if (parada.estado === 'no_se_pudo')
     return h('span', { clase: 'insignia rojo' }, parada.porEnviar ? 'No se pudo (por enviar)' : 'No se pudo');
-  if (esSiguiente) return h('span', { clase: 'insignia azul' }, 'Siguiente');
+  // Con la ruta iniciada, la siguiente es la que está haciendo: "En curso" (D140). Sin iniciar, solo "Siguiente".
+  if (esSiguiente) return h('span', { clase: 'insignia azul' }, jornadaAbierta() ? 'En curso' : 'Siguiente');
   return null;
 }
 
