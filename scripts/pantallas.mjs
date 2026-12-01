@@ -15,7 +15,7 @@
  * que "hace 3 minutos" no cambie entre una vuelta y otra.
  */
 
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
@@ -31,6 +31,7 @@ export function normalizar(html) {
     .replace(/\b\d{1,2}:\d{2}\b/g, '[HORA]')
     .replace(/hace \d+ (?:segundos?|minutos?|horas?|días?)/g, 'hace [N]')
     .replace(/\s+/g, ' ')
+    .replace(/\s*(<[^>]+>)\s*/g, '$1')
     .trim();
 }
 
@@ -61,7 +62,15 @@ async function recorrer(nombre) {
   mkdirSync(salida, { recursive: true });
   try {
     for (const [equipo, viewport] of Object.entries(TAMANOS)) {
-      const contexto = await navegador.newContext({ viewport, deviceScaleFactor: 1, locale: 'es-CL', timezoneId: 'America/Santiago' });
+      // La sesión se guarda y se reusa: así "dispositivos con la sesión abierta" no sube en cada vuelta.
+      const sesion = join(CARPETA, 'sesion.json');
+      const contexto = await navegador.newContext({
+        viewport,
+        deviceScaleFactor: 1,
+        locale: 'es-CL',
+        timezoneId: 'America/Santiago',
+        ...(existsSync(sesion) && { storageState: sesion }),
+      });
       const pagina = await contexto.newPage();
       await pagina.clock.setFixedTime(HORA_FIJA);
       const errores = [];
@@ -69,10 +78,11 @@ async function recorrer(nombre) {
       await pagina.goto(`${BASE}/admin/`);
       await esperarQuieto(pagina);
       await entrar(pagina);
+      await contexto.storageState({ path: sesion });
       const guardar = async (cual) => {
         await esperarQuieto(pagina);
         await pagina.screenshot({ path: join(salida, `${equipo}-${cual}.png`), fullPage: true });
-        const html = await pagina.evaluate(() => document.body.outerHTML);
+        const html = await pagina.evaluate(() => globalThis.document.body.outerHTML);
         writeFileSync(join(salida, `${equipo}-${cual}.html`), `${normalizar(html)}\n`);
       };
       for (const vista of VISTAS) {
@@ -99,18 +109,22 @@ async function recorrer(nombre) {
   console.log(`Pantallas guardadas en ${salida}.`);
 }
 
+/**
+ * Compara dos vueltas: las capturas byte a byte (mismos píxeles, mismo archivo) y los errores de la página. El HTML queda
+ * guardado para ver qué cambió si una captura es distinta.
+ */
 function comparar(a, b) {
-  const archivos = readdirSync(join(CARPETA, a)).filter((n) => n.endsWith('.html') || n.endsWith('-errores.txt'));
+  const archivos = readdirSync(join(CARPETA, a)).filter((n) => n.endsWith('.png') || n.endsWith('-errores.txt'));
   let distintas = 0;
   for (const archivo of archivos) {
-    const uno = readFileSync(join(CARPETA, a, archivo), 'utf8');
-    let otro = '';
+    const uno = readFileSync(join(CARPETA, a, archivo));
+    let otro = Buffer.alloc(0);
     try {
-      otro = readFileSync(join(CARPETA, b, archivo), 'utf8');
+      otro = readFileSync(join(CARPETA, b, archivo));
     } catch {
       /* falta en la segunda vuelta: cuenta como distinta */
     }
-    if (uno !== otro) {
+    if (!uno.equals(otro)) {
       distintas += 1;
       console.log(`Distinta: ${archivo}`);
     }
