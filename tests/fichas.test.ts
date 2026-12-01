@@ -68,7 +68,8 @@ describe('vincular pedidos a clientes', () => {
 
   it(`avanza de a ${VINCULAR_POR_PASADA} pedidos por pasada (tope de consultas del plan gratis)`, async () => {
     const { pedidos, clientes } = await base();
-    for (let i = 0; i < VINCULAR_POR_PASADA + 3; i++) await pedidos.guardarPedido(pedido(`P${i}`, { telefono: `569${String(10000000 + i)}` }), AHORA + i);
+    for (let i = 0; i < VINCULAR_POR_PASADA + 3; i++)
+      await pedidos.guardarPedido(pedido(`P${i}`, { telefono: `569${String(10000000 + i)}` }), AHORA + i);
     expect(await clientes.vincularPendientes(AHORA)).toBe(VINCULAR_POR_PASADA);
     expect(await clientes.vincularPendientes(AHORA)).toBe(3);
   });
@@ -77,7 +78,10 @@ describe('vincular pedidos a clientes', () => {
     const { pedidos, clientes } = await base();
     await pedidos.guardarPedido(pedido('P1', { direccion: 'Calle Falsa 123', comuna: 'Ñuñoa' }), AHORA);
     await pedidos.guardarPedido(pedido('P2', { direccion: 'calle falsa 123', comuna: 'Ñuñoa' }), AHORA + DIA);
-    await pedidos.guardarPedido(pedido('P3', { direccion: 'Av. Nueva 45', comuna: 'Providencia', notasRepartidor: 'Torre B' }), AHORA + 2 * DIA);
+    await pedidos.guardarPedido(
+      pedido('P3', { direccion: 'Av. Nueva 45', comuna: 'Providencia', notasRepartidor: 'Torre B' }),
+      AHORA + 2 * DIA,
+    );
     await vincularTodo(clientes);
     const [resumen] = await clientes.listar();
     expect(resumen?.direccion).toMatchObject({ direccion: 'Av. Nueva 45', comuna: 'Providencia', notasRepartidor: 'Torre B' });
@@ -108,7 +112,10 @@ describe('ficha, edición y teléfonos', () => {
   async function conDos() {
     const b = await base();
     await b.pedidos.guardarPedido(pedido('P1'), AHORA);
-    await b.pedidos.guardarPedido(pedido('P2', { telefono: '56922222222', nombre: 'Ana Prueba (oficina)', direccion: 'Av. Nueva 45' }), AHORA + DIA);
+    await b.pedidos.guardarPedido(
+      pedido('P2', { telefono: '56922222222', nombre: 'Ana Prueba (oficina)', direccion: 'Av. Nueva 45' }),
+      AHORA + DIA,
+    );
     await vincularTodo(b.clientes);
     const ana = (await b.clientes.clienteDeTelefono('56911111111')) as number;
     const oficina = (await b.clientes.clienteDeTelefono('56922222222')) as number;
@@ -117,7 +124,9 @@ describe('ficha, edición y teléfonos', () => {
 
   it('se edita el nombre, el tipo y las notas; un tipo fuera de la lista se rechaza', async () => {
     const { clientes, ana } = await conDos();
-    expect(await clientes.editar(ana, { nombre: '  Ana   Prueba ', tipoCliente: 'minimarket', notas: 'Paga a fin de mes' }, AHORA)).toEqual({ ok: true, valor: true });
+    expect(await clientes.editar(ana, { nombre: '  Ana   Prueba ', tipoCliente: 'minimarket', notas: 'Paga a fin de mes' }, AHORA)).toEqual(
+      { ok: true, valor: true },
+    );
     expect(await clientes.ficha(ana)).toMatchObject({ nombre: 'Ana Prueba', tipoCliente: 'minimarket', notas: 'Paga a fin de mes' });
     expect(await clientes.editar(ana, { tipoCliente: 'hotel' }, AHORA)).toEqual({ ok: false, error: 'datos_invalidos' });
     expect(await clientes.editar(999, { nombre: 'x' }, AHORA)).toEqual({ ok: false, error: 'no_existe' });
@@ -166,8 +175,15 @@ describe('condiciones del cliente en la ficha (D104)', () => {
   it('se guardan el precio especial, los vacíos y el bloqueo, y el bot los lee con la dirección vigente', async () => {
     const { clientes, ana } = await conAna();
     expect(await clientes.ficha(ana)).toMatchObject({ precioEspecial20L: null, vaciosPendientes: 0, bloqueado: false });
-    expect(await clientes.editar(ana, { tipoCliente: 'minimarket', precioEspecial20L: '$1.311', vaciosPendientes: 2, bloqueado: false }, AHORA)).toEqual({ ok: true, valor: true });
-    expect(await clientes.ficha(ana)).toMatchObject({ tipoCliente: 'minimarket', precioEspecial20L: 1311, vaciosPendientes: 2, bloqueado: false });
+    expect(
+      await clientes.editar(ana, { tipoCliente: 'minimarket', precioEspecial20L: '$1.311', vaciosPendientes: 2, bloqueado: false }, AHORA),
+    ).toEqual({ ok: true, valor: true });
+    expect(await clientes.ficha(ana)).toMatchObject({
+      tipoCliente: 'minimarket',
+      precioEspecial20L: 1311,
+      vaciosPendientes: 2,
+      bloqueado: false,
+    });
     expect(await clientes.paraBot('56911111111')).toEqual({
       id: ana,
       nombre: 'Ana Prueba',
@@ -186,7 +202,13 @@ describe('condiciones del cliente en la ficha (D104)', () => {
 
   it('un precio o unos vacíos fuera de rango se rechazan', async () => {
     const { clientes, ana } = await conAna();
-    for (const malo of [{ precioEspecial20L: 50 }, { precioEspecial20L: 'mil' }, { vaciosPendientes: -1 }, { vaciosPendientes: 2.5 }, { bloqueado: 'si' }]) {
+    for (const malo of [
+      { precioEspecial20L: 50 },
+      { precioEspecial20L: 'mil' },
+      { vaciosPendientes: -1 },
+      { vaciosPendientes: 2.5 },
+      { bloqueado: 'si' },
+    ]) {
       expect(await clientes.editar(ana, malo, AHORA)).toEqual({ ok: false, error: 'datos_invalidos' });
     }
   });
@@ -210,11 +232,16 @@ describe('condiciones del cliente en la ficha (D104)', () => {
     await vincularTodo(clientes);
     const ana = (await clientes.clienteDeTelefono('56911111111')) as number;
     // El panel manda las condiciones tal como las leyó: no cambian, así que no se escriben.
-    expect(await clientes.editar(ana, { nombre: 'Ana P.', precioEspecial20L: null, vaciosPendientes: 0, bloqueado: false }, AHORA)).toEqual({ ok: true, valor: true });
+    expect(await clientes.editar(ana, { nombre: 'Ana P.', precioEspecial20L: null, vaciosPendientes: 0, bloqueado: false }, AHORA)).toEqual(
+      { ok: true, valor: true },
+    );
     expect(await clientes.ficha(ana)).toMatchObject({ nombre: 'Ana P.', precioEspecial20L: null, vaciosPendientes: 0, bloqueado: false });
     expect(await clientes.paraBot('56911111111')).toMatchObject({ precioEspecial20L: null, bloqueado: false });
     // Cambiar una condición sin la migración no deja nada a medias y lo dice (D105).
-    expect(await clientes.editar(ana, { nombre: 'Otro Nombre', precioEspecial20L: 1311 }, AHORA)).toEqual({ ok: false, error: 'falta_migracion' });
+    expect(await clientes.editar(ana, { nombre: 'Otro Nombre', precioEspecial20L: 1311 }, AHORA)).toEqual({
+      ok: false,
+      error: 'falta_migracion',
+    });
     expect(await clientes.ficha(ana)).toMatchObject({ nombre: 'Ana P.', precioEspecial20L: null });
   });
 });
@@ -223,7 +250,10 @@ describe('buscar clientes', () => {
   it('por nombre, por parte del teléfono, por dirección o comuna; con menos de 2 letras lista los recientes', async () => {
     const { pedidos, clientes } = await base();
     await pedidos.guardarPedido(pedido('P1'), AHORA);
-    await pedidos.guardarPedido(pedido('P2', { telefono: '56922222222', nombre: 'Beto Dos', direccion: 'Av. Nueva 45', comuna: 'Macul' }), AHORA);
+    await pedidos.guardarPedido(
+      pedido('P2', { telefono: '56922222222', nombre: 'Beto Dos', direccion: 'Av. Nueva 45', comuna: 'Macul' }),
+      AHORA,
+    );
     await vincularTodo(clientes);
     const nombres = async (texto: string) => (await clientes.listar(texto)).map((c) => c.nombre);
     expect(await nombres('beto')).toEqual(['Beto Dos']);
@@ -241,7 +271,15 @@ describe('a quién le toca pedir (D58)', () => {
     let n = 0;
     for (const fecha of fechas) {
       n += 1;
-      await b.pedidos.guardarPedido(pedido(`P26${telefono.slice(-4)}-${String(n).padStart(5, '0')}`, { telefono, nombre, fechaEntrega: fecha, estado: estado as PedidoARegistrar['estado'] }), AHORA - 100 * DIA + n);
+      await b.pedidos.guardarPedido(
+        pedido(`P26${telefono.slice(-4)}-${String(n).padStart(5, '0')}`, {
+          telefono,
+          nombre,
+          fechaEntrega: fecha,
+          estado: estado as PedidoARegistrar['estado'],
+        }),
+        AHORA - 100 * DIA + n,
+      );
     }
   }
 
@@ -280,9 +318,19 @@ describe('borrar los datos de un cliente que lo pide (D87)', () => {
   /** Ana tiene dos teléfonos, un pedido fijo, avisos, memoria del bot y una dirección que comparte con Beto. Todo ficticio. */
   async function conDosClientes() {
     const { db, pedidos, clientes } = await base();
-    await pedidos.guardarPedido(pedido('P261020-AAAAA', { estado: 'Entregado' as PedidoARegistrar['estado'], observaciones: 'Pidió factura', notasRepartidor: 'Timbre 4B' }), AHORA - 30 * DIA);
+    await pedidos.guardarPedido(
+      pedido('P261020-AAAAA', {
+        estado: 'Entregado' as PedidoARegistrar['estado'],
+        observaciones: 'Pidió factura',
+        notasRepartidor: 'Timbre 4B',
+      }),
+      AHORA - 30 * DIA,
+    );
     await pedidos.guardarPedido(pedido('P261021-AAAAB', { estado: 'Cancelado' as PedidoARegistrar['estado'] }), AHORA - 20 * DIA);
-    await pedidos.guardarPedido(pedido('P261022-AAAAC', { telefono: BETO, nombre: 'Beto Prueba', estado: 'Entregado' as PedidoARegistrar['estado'] }), AHORA - 10 * DIA);
+    await pedidos.guardarPedido(
+      pedido('P261022-AAAAC', { telefono: BETO, nombre: 'Beto Prueba', estado: 'Entregado' as PedidoARegistrar['estado'] }),
+      AHORA - 10 * DIA,
+    );
     await vincularTodo(clientes);
     const ana = (await clientes.clienteDeTelefono(ANA)) as number;
     const beto = (await clientes.clienteDeTelefono(BETO)) as number;
@@ -295,20 +343,47 @@ describe('borrar los datos de un cliente que lo pide (D87)', () => {
       ANA_OTRO,
       AHORA - 5 * DIA,
     );
-    await pedidos.guardarAviso({ tipo: 'reclamo', telefono: ANA, nombre: 'Ana Prueba', resumen: 'Reclamo de Ana', motivos: ['reclamo'], texto: 'venía roto' }, 'wamid.ana', AHORA - DIA);
-    await pedidos.guardarAviso({ tipo: 'reclamo', telefono: BETO, nombre: 'Beto Prueba', resumen: 'Reclamo de Beto', motivos: [], texto: 'tarde' }, 'wamid.beto', AHORA - DIA);
+    await pedidos.guardarAviso(
+      { tipo: 'reclamo', telefono: ANA, nombre: 'Ana Prueba', resumen: 'Reclamo de Ana', motivos: ['reclamo'], texto: 'venía roto' },
+      'wamid.ana',
+      AHORA - DIA,
+    );
+    await pedidos.guardarAviso(
+      { tipo: 'reclamo', telefono: BETO, nombre: 'Beto Prueba', resumen: 'Reclamo de Beto', motivos: [], texto: 'tarde' },
+      'wamid.beto',
+      AHORA - DIA,
+    );
     for (const tel of [ANA, BETO]) {
       db.sql('INSERT INTO conversaciones (telefono, estado, actualizado_en) VALUES (?, ?, ?)', tel, '{}', AHORA);
       db.sql('INSERT INTO ultimos_pedidos (telefono, items, actualizado_en) VALUES (?, ?, ?)', tel, '[]', AHORA);
-      db.sql('INSERT INTO mensajes_pendientes (wamid, telefono, texto, recibido_en) VALUES (?, ?, ?, ?)', `wamid.p.${tel}`, tel, 'hola', AHORA);
+      db.sql(
+        'INSERT INTO mensajes_pendientes (wamid, telefono, texto, recibido_en) VALUES (?, ?, ?, ?)',
+        `wamid.p.${tel}`,
+        tel,
+        'hola',
+        AHORA,
+      );
       db.sql('INSERT INTO conversaciones_tomadas (telefono, hasta, ultimo_eco_en) VALUES (?, ?, ?)', tel, AHORA + 3600, AHORA);
       db.sql('INSERT INTO mensajes_procesados (wamid, recibido_en, telefono) VALUES (?, ?, ?)', `wamid.m.${tel}`, AHORA, tel);
     }
-    db.sql("INSERT INTO pedidos_fijos (cliente_id, telefono, lineas, cada_dias, proxima_fecha, creado_en, actualizado_en) VALUES (?, ?, '[]', 7, '2026-11-30', ?, ?)", ana, ANA, AHORA, AHORA);
+    db.sql(
+      "INSERT INTO pedidos_fijos (cliente_id, telefono, lineas, cada_dias, proxima_fecha, creado_en, actualizado_en) VALUES (?, ?, '[]', 7, '2026-11-30', ?, ?)",
+      ana,
+      ANA,
+      AHORA,
+      AHORA,
+    );
     // "Calle Falsa 123" es de los dos (un edificio); "Pasaje Solo 9" es solo de Ana.
     await clientes.registrarDireccion(beto, 'Calle Falsa 123', 'Ñuñoa', '', AHORA - DIA);
-    for (const [direccion, comuna] of [['Calle Falsa 123', 'Ñuñoa'], ['Pasaje Solo 9', 'Macul']]) {
-      db.sql("INSERT INTO puntos (clave, lat, lng, origen, actualizado_en) VALUES (?, -33.45, -70.6, 'manual', ?)", claveDeDireccion(direccion as string, comuna as string), AHORA);
+    for (const [direccion, comuna] of [
+      ['Calle Falsa 123', 'Ñuñoa'],
+      ['Pasaje Solo 9', 'Macul'],
+    ]) {
+      db.sql(
+        "INSERT INTO puntos (clave, lat, lng, origen, actualizado_en) VALUES (?, -33.45, -70.6, 'manual', ?)",
+        claveDeDireccion(direccion as string, comuna as string),
+        AHORA,
+      );
     }
     return { db, pedidos, clientes, ana, beto };
   }
@@ -316,24 +391,76 @@ describe('borrar los datos de un cliente que lo pide (D87)', () => {
   it('borra todo lo que identifica al cliente y deja sus pedidos sin datos personales, para la contabilidad', async () => {
     const { db, clientes, ana, beto } = await conDosClientes();
     // Lo que escribió el repartidor en un No se pudo puede nombrar a alguien.
-    db.sql("INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES ('P261020-AAAAA', ?, 'Repartidor: Prueba', 'no_entregado', 'No estaba o no contestó (la vecina dijo que viaja)')", AHORA);
-    db.sql("INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES ('P261022-AAAAC', ?, 'Repartidor: Prueba', 'no_entregado', 'Estaba cerrado (portón)')", AHORA);
-    db.sql("INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES ('P261023-AAAAD', ?, 'Repartidor: Prueba', 'entrega', 'Retiró 1 vacío. Nota: se lo dejé a su hija')", AHORA);
+    db.sql(
+      "INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES ('P261020-AAAAA', ?, 'Repartidor: Prueba', 'no_entregado', 'No estaba o no contestó (la vecina dijo que viaja)')",
+      AHORA,
+    );
+    db.sql(
+      "INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES ('P261022-AAAAC', ?, 'Repartidor: Prueba', 'no_entregado', 'Estaba cerrado (portón)')",
+      AHORA,
+    );
+    db.sql(
+      "INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES ('P261023-AAAAD', ?, 'Repartidor: Prueba', 'entrega', 'Retiró 1 vacío. Nota: se lo dejé a su hija')",
+      AHORA,
+    );
     // El motivo de una cancelación lo escribe la operadora con sus palabras (D97).
-    db.sql("INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES ('P261021-AAAAB', ?, 'operadora@brunen.test', 'estado: Confirmado -> Cancelado', 'Ana se va de viaje con su hija')", AHORA);
+    db.sql(
+      "INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES ('P261021-AAAAB', ?, 'operadora@brunen.test', 'estado: Confirmado -> Cancelado', 'Ana se va de viaje con su hija')",
+      AHORA,
+    );
     const r = await clientes.olvidar(ana, 'operadora@brunen.test', AHORA);
     expect(r).toMatchObject({ ok: true, valor: { pedidos: 3, avisos: 1, telefonos: 2, direcciones: 2 } });
     if (!r.ok) return;
     expect(r.valor.aMano[0]).toContain(`busca ${ANA} o ${ANA_OTRO}`);
 
-    expect(db.sql("SELECT id, nombre, telefono, direccion, notas_repartidor, observaciones, cliente_id, total, estado FROM pedidos WHERE id != 'P261022-AAAAC' ORDER BY id")).toEqual([
-      { id: 'P261020-AAAAA', nombre: '', telefono: '', direccion: '', notas_repartidor: '', observaciones: '', cliente_id: 0, total: 6600, estado: 'Entregado' },
-      { id: 'P261021-AAAAB', nombre: '', telefono: '', direccion: '', notas_repartidor: '', observaciones: '', cliente_id: 0, total: 6600, estado: 'Cancelado' },
-      { id: 'P261023-AAAAD', nombre: '', telefono: '', direccion: '', notas_repartidor: '', observaciones: '', cliente_id: 0, total: 4500, estado: 'Entregado' },
+    expect(
+      db.sql(
+        "SELECT id, nombre, telefono, direccion, notas_repartidor, observaciones, cliente_id, total, estado FROM pedidos WHERE id != 'P261022-AAAAC' ORDER BY id",
+      ),
+    ).toEqual([
+      {
+        id: 'P261020-AAAAA',
+        nombre: '',
+        telefono: '',
+        direccion: '',
+        notas_repartidor: '',
+        observaciones: '',
+        cliente_id: 0,
+        total: 6600,
+        estado: 'Entregado',
+      },
+      {
+        id: 'P261021-AAAAB',
+        nombre: '',
+        telefono: '',
+        direccion: '',
+        notas_repartidor: '',
+        observaciones: '',
+        cliente_id: 0,
+        total: 6600,
+        estado: 'Cancelado',
+      },
+      {
+        id: 'P261023-AAAAD',
+        nombre: '',
+        telefono: '',
+        direccion: '',
+        notas_repartidor: '',
+        observaciones: '',
+        cliente_id: 0,
+        total: 4500,
+        estado: 'Entregado',
+      },
     ]);
-    expect(db.sql("SELECT COUNT(*) AS n FROM historial_pedidos WHERE accion = 'datos borrados' AND quien = 'operadora@brunen.test'")).toEqual([{ n: 3 }]);
-    expect(db.sql("SELECT detalle FROM historial_pedidos WHERE accion LIKE 'estado:%'")).toEqual([{ detalle: 'Detalle borrado a pedido del cliente.' }]);
-    expect(db.sql("SELECT pedido_id, detalle FROM historial_pedidos WHERE accion IN ('no_entregado', 'entrega') ORDER BY pedido_id")).toEqual([
+    expect(
+      db.sql("SELECT COUNT(*) AS n FROM historial_pedidos WHERE accion = 'datos borrados' AND quien = 'operadora@brunen.test'"),
+    ).toEqual([{ n: 3 }]);
+    expect(db.sql("SELECT detalle FROM historial_pedidos WHERE accion LIKE 'estado:%'")).toEqual([
+      { detalle: 'Detalle borrado a pedido del cliente.' },
+    ]);
+    expect(
+      db.sql("SELECT pedido_id, detalle FROM historial_pedidos WHERE accion IN ('no_entregado', 'entrega') ORDER BY pedido_id"),
+    ).toEqual([
       { pedido_id: 'P261020-AAAAA', detalle: 'Detalle borrado a pedido del cliente.' },
       { pedido_id: 'P261022-AAAAC', detalle: 'Estaba cerrado (portón)' },
       { pedido_id: 'P261023-AAAAD', detalle: 'Detalle borrado a pedido del cliente.' },
@@ -353,7 +480,9 @@ describe('borrar los datos de un cliente que lo pide (D87)', () => {
     expect(db.sql('SELECT telefono FROM mensajes_procesados ORDER BY wamid')).toEqual([{ telefono: '' }, { telefono: BETO }]);
     expect(db.sql('SELECT COUNT(*) AS n FROM pedidos_fijos')).toEqual([{ n: 0 }]);
     expect(db.sql('SELECT clave FROM puntos')).toEqual([{ clave: claveDeDireccion('Calle Falsa 123', 'Ñuñoa') }]);
-    expect(db.sql("SELECT nombre, telefono, cliente_id FROM pedidos WHERE id = 'P261022-AAAAC'")).toEqual([{ nombre: 'Beto Prueba', telefono: BETO, cliente_id: beto }]);
+    expect(db.sql("SELECT nombre, telefono, cliente_id FROM pedidos WHERE id = 'P261022-AAAAC'")).toEqual([
+      { nombre: 'Beto Prueba', telefono: BETO, cliente_id: beto },
+    ]);
     // Nada vuelve a crear su ficha.
     expect(await vincularTodo(clientes)).toBe(0);
     expect(db.sql('SELECT COUNT(*) AS n FROM clientes')).toEqual([{ n: 1 }]);

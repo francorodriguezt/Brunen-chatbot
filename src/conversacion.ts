@@ -55,7 +55,10 @@ export function validarEstado(crudo: unknown): EstadoConversacion | null {
   const idPedido = typeof e.id_pedido === 'string' && ID_DE_PEDIDO.test(e.id_pedido) ? e.id_pedido : undefined;
   // Con estas dos esperas el bot está completando un pedido: sin saber cuál, el estado no sirve.
   if ((e.espera === 'datos' || e.espera === 'edificio') && !idPedido) return null;
-  const intentos = typeof e.intentos === 'number' && Number.isInteger(e.intentos) && e.intentos >= 0 && e.intentos <= MAX_INTENTOS ? e.intentos : undefined;
+  const intentos =
+    typeof e.intentos === 'number' && Number.isInteger(e.intentos) && e.intentos >= 0 && e.intentos <= MAX_INTENTOS
+      ? e.intentos
+      : undefined;
   return {
     espera: e.espera as Espera,
     items,
@@ -70,7 +73,9 @@ export function validarEstado(crudo: unknown): EstadoConversacion | null {
 function validarPedidoCompleto(crudo: unknown): ItemInterpretado[] | null {
   const items = Array.isArray(crudo) ? validarItems(crudo) : null;
   if (!items || items.length === 0) return null;
-  return items.every((item) => item.tipo !== 'no_especificado' && item.cantidad !== null && enteroValido(item.cantidad) !== null) ? items : null;
+  return items.every((item) => item.tipo !== 'no_especificado' && item.cantidad !== null && enteroValido(item.cantidad) !== null)
+    ? items
+    : null;
 }
 
 function filaTexto(resultado: { results?: unknown[] }, columna: string): string | null {

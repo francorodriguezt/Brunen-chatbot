@@ -30,7 +30,19 @@ function pedido(id: string, telefono: string, cambios: Partial<PedidoARegistrar>
 
 describe('qué cuenta como "¿cuándo llega?" (D78)', () => {
   it('reconoce las formas de preguntar', () => {
-    for (const texto of ['¿Cuándo llega mi pedido?', 'a que hora llegan?', 'hola, ya viene?', '¿falta mucho?', 'por donde va el repartidor', 'mi pedido viene hoy?', 'ya va en camino?', 'Hola, ya pasaron?', 'hola, habrán pasado ya ?', '¿pasarían durante la mañana?', 'gracias, ¿ya pasaron?']) {
+    for (const texto of [
+      '¿Cuándo llega mi pedido?',
+      'a que hora llegan?',
+      'hola, ya viene?',
+      '¿falta mucho?',
+      'por donde va el repartidor',
+      'mi pedido viene hoy?',
+      'ya va en camino?',
+      'Hola, ya pasaron?',
+      'hola, habrán pasado ya ?',
+      '¿pasarían durante la mañana?',
+      'gracias, ¿ya pasaron?',
+    ]) {
       expect(preguntaPorLlegada(texto), texto).toBe(true);
     }
   });
@@ -86,7 +98,11 @@ describe('en qué está el pedido del cliente (D78)', () => {
   it('en el reparto de hoy: con la ruta publicada dice cuántas entregas quedan antes; sin publicar, no', async () => {
     const db = crearBaseSqlite();
     const r = new RepositorioD1(db);
-    for (const [id, tel] of [['P261118-AAAAA', '56922222222'], ['P261118-BBBBB', '56933333333'], ['P261118-CCCCC', ANA]] as const) {
+    for (const [id, tel] of [
+      ['P261118-AAAAA', '56922222222'],
+      ['P261118-BBBBB', '56933333333'],
+      ['P261118-CCCCC', ANA],
+    ] as const) {
       await r.guardarPedido(pedido(id, tel), AHORA);
       await r.cambiarEstado(id, 'Confirmado', 'prueba', AHORA + 1);
     }
@@ -105,7 +121,10 @@ describe('la hora de llegada, solo para la siguiente parada (D80)', () => {
     const db = crearBaseSqlite();
     const r = new RepositorioD1(db);
     const puntos = new RepositorioPuntos(db);
-    const paradas = [['P261118-AAAAA', '56922222222', 'Calle Uno 1', -33.4569, -70.5976], ['P261118-BBBBB', ANA, 'Calle Dos 2', -33.487, -70.599]] as const;
+    const paradas = [
+      ['P261118-AAAAA', '56922222222', 'Calle Uno 1', -33.4569, -70.5976],
+      ['P261118-BBBBB', ANA, 'Calle Dos 2', -33.487, -70.599],
+    ] as const;
     for (const [id, tel, direccion, lat, lng] of paradas) {
       await r.guardarPedido(pedido(id, tel, { direccion }), AHORA);
       await r.cambiarEstado(id, 'Confirmado', 'prueba', AHORA + 1);
@@ -115,7 +134,11 @@ describe('la hora de llegada, solo para la siguiente parada (D80)', () => {
     const once = AHORA + 3 * 3600; // 11:00
     // Antes de que entregue la primera, no es la siguiente: sin hora.
     expect(await estadoDeMiPedido(db, ANA, HOY, once)).toEqual({ tipo: 'en_reparto', antes: 1 });
-    await new RepositorioEntregas(db).entregar('P261118-AAAAA', { vacios: 2, cobrado: false }, { fecha: HOY, quien: 'prueba', ahora: once - 300 });
+    await new RepositorioEntregas(db).entregar(
+      'P261118-AAAAA',
+      { vacios: 2, cobrado: false },
+      { fecha: HOY, quien: 'prueba', ahora: once - 300 },
+    );
     const estado = await estadoDeMiPedido(db, ANA, HOY, once);
     expect(estado).toMatchObject({ tipo: 'en_reparto', antes: 0, ventana: { desde: expect.any(Number), hasta: expect.any(Number) } });
   });

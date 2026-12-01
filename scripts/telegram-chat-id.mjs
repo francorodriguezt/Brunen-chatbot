@@ -83,7 +83,10 @@ async function main() {
 
   const elegido = await preguntar('\nNúmero del chat para mandarle un mensaje de prueba (Enter para no mandar): ');
   if (!elegido) return 0;
-  await llamar(token, 'sendMessage', { chat_id: elegido, text: 'Prueba de los avisos de Brunen: si ves esto, el bot quedó bien conectado.' });
+  await llamar(token, 'sendMessage', {
+    chat_id: elegido,
+    text: 'Prueba de los avisos de Brunen: si ves esto, el bot quedó bien conectado.',
+  });
   console.log(`Listo. Ese es el TELEGRAM_CHAT_ID: ${elegido}`);
   return 0;
 }

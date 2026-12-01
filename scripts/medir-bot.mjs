@@ -21,7 +21,11 @@ function argumentos(lista) {
   let negocio = [];
   let salida = 'datos-anonimos/medicion-bot';
   for (let i = 0; i < lista.length; i++) {
-    if (lista[i] === '--negocio') negocio = String(lista[++i] ?? '').split(',').map((n) => n.trim()).filter(Boolean);
+    if (lista[i] === '--negocio')
+      negocio = String(lista[++i] ?? '')
+        .split(',')
+        .map((n) => n.trim())
+        .filter(Boolean);
     else if (lista[i] === '--salida') salida = String(lista[++i] ?? salida);
     else archivos.push(lista[i]);
   }
@@ -31,7 +35,9 @@ function argumentos(lista) {
 function chatsDe(rutas) {
   return rutas.flatMap((ruta) =>
     statSync(ruta).isDirectory()
-      ? readdirSync(ruta).filter((n) => n.toLowerCase().endsWith('.txt')).map((n) => join(ruta, n))
+      ? readdirSync(ruta)
+          .filter((n) => n.toLowerCase().endsWith('.txt'))
+          .map((n) => join(ruta, n))
       : [ruta],
   );
 }
@@ -78,5 +84,7 @@ mkdirSync(salida, { recursive: true });
 writeFileSync(join(salida, 'informe.md'), informe(medicion));
 writeFileSync(join(salida, 'no-entendidos.json'), `${JSON.stringify(medicion.revisar, null, 2)}\n`);
 const desconocidos = medicion.porIntencion.get('desconocido') ?? 0;
-console.log(`Chats: ${rutas.length}. Mensajes del cliente: ${medicion.total}. Entendidos por las reglas: ${medicion.total - desconocidos}.`);
+console.log(
+  `Chats: ${rutas.length}. Mensajes del cliente: ${medicion.total}. Entendidos por las reglas: ${medicion.total - desconocidos}.`,
+);
 console.log(`Informe en ${join(salida, 'informe.md')}. Revísalo antes de compartirlo.`);

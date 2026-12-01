@@ -157,12 +157,26 @@ describe('leerEdificio', () => {
     expect(leerEdificio(texto)).toBe(edificio);
   });
 
-  it.each(['gracias', 'ok', 'listo', 'no', 'no sé', 'no tiene', 'no tiene nombre, gracias', 'no tengo edificio', 'es una casa', 'casa', 'nada', '', '   ', 'quiero 2 bidones de 20', 'un edificio muy muy muy muy largo de verdad', 'x'.repeat(41)])(
-    '"%s" no es el nombre de un edificio',
-    (texto) => {
-      expect(leerEdificio(texto)).toBeNull();
-    },
-  );
+  it.each([
+    'gracias',
+    'ok',
+    'listo',
+    'no',
+    'no sé',
+    'no tiene',
+    'no tiene nombre, gracias',
+    'no tengo edificio',
+    'es una casa',
+    'casa',
+    'nada',
+    '',
+    '   ',
+    'quiero 2 bidones de 20',
+    'un edificio muy muy muy muy largo de verdad',
+    'x'.repeat(41),
+  ])('"%s" no es el nombre de un edificio', (texto) => {
+    expect(leerEdificio(texto)).toBeNull();
+  });
 });
 
 describe('diceQueNoHayEdificio: una respuesta válida a "¿cómo se llama el edificio?"', () => {

@@ -40,22 +40,61 @@ const EDIFICIO = /\b(?:edificio|edif|torre|condominio|cond)\b/;
 
 const SEPARADORES = /[\n;,|]+|\s+[-–—]\s+/;
 // Saludos del principio ("Hola, ...", "Buenas tardes, ...") y cortesías sueltas ("gracias", "por favor"): no son datos.
-const SALUDO_AL_INICIO = /^(?:(?:hola+|buenas\s+(?:tardes|noches|d[ií]as)|buenos\s+d[ií]as|buen\s+d[ií]a|buenas|saludos|estimad[oa]s?|hey)(?![\p{L}])[\s,.!¡:-]*)+/iu;
+const SALUDO_AL_INICIO =
+  /^(?:(?:hola+|buenas\s+(?:tardes|noches|d[ií]as)|buenos\s+d[ií]as|buen\s+d[ií]a|buenas|saludos|estimad[oa]s?|hey)(?![\p{L}])[\s,.!¡:-]*)+/iu;
 const SOLO_CORTESIA = /^(?:(?:muchas\s+)?gracias|por\s+favor|porfa(?:vor)?|saludos|de\s+antemano)$/;
 // "Dirección: Pasaje 5", "Comuna: Macul": se quita la etiqueta y se deja el dato.
 const ETIQUETA = /^(?:comuna|ciudad|sector|direcci[oó]n|dir|calle)\s*:\s*/iu;
 
 // Estos prefijos son todo ASCII: se buscan sobre el texto original para no perder tildes ni mayúsculas.
 const PREFIJO_DE_NOMBRE = /^(?:me llamo|mi nombre es|nombre y apellido|nombre|soy|a nombre de)(?![\p{L}])[\s:.,-]*/iu;
-const RELLENO_DE_DIRECCION = /^(?:y\s+)?(?:vivo en|vivimos en|estoy en|mi direcci[oó]n es|mi direcci[oó]n|direcci[oó]n|dir|en)(?![\p{L}])[\s:.,-]*/iu;
+const RELLENO_DE_DIRECCION =
+  /^(?:y\s+)?(?:vivo en|vivimos en|estoy en|mi direcci[oó]n es|mi direcci[oó]n|direcci[oó]n|dir|en)(?![\p{L}])[\s:.,-]*/iu;
 const PREFIJO_DE_EDIFICIO = /^(?:(?:el|la)\s+)?(?:edificio|edif)(?![\p{L}])\.?\s*(?:se\s+llama|es)?\s*:?\s*/iu;
 
 /** Palabras (normalizadas) que cortan el nombre: lo que sigue ya es la dirección. */
-const CORTAN_EL_NOMBRE: ReadonlySet<string> = new Set(['y', 'vivo', 'vivimos', 'estoy', 'direccion', 'dir', 'calle', 'en', 'av', 'avenida', 'pasaje', 'camino']);
+const CORTAN_EL_NOMBRE: ReadonlySet<string> = new Set([
+  'y',
+  'vivo',
+  'vivimos',
+  'estoy',
+  'direccion',
+  'dir',
+  'calle',
+  'en',
+  'av',
+  'avenida',
+  'pasaje',
+  'camino',
+]);
 /** Si un primer renglón empieza así, es una dirección y no un nombre. */
 const EMPIEZAN_UNA_DIRECCION: ReadonlySet<string> = new Set([
-  'calle', 'av', 'avenida', 'avda', 'pasaje', 'psje', 'pje', 'camino', 'ruta', 'diagonal', 'plaza', 'poblacion', 'villa',
-  'condominio', 'edificio', 'torre', 'los', 'las', 'el', 'la', 'depto', 'dpto', 'departamento', 'oficina', 'block', 'casa',
+  'calle',
+  'av',
+  'avenida',
+  'avda',
+  'pasaje',
+  'psje',
+  'pje',
+  'camino',
+  'ruta',
+  'diagonal',
+  'plaza',
+  'poblacion',
+  'villa',
+  'condominio',
+  'edificio',
+  'torre',
+  'los',
+  'las',
+  'el',
+  'la',
+  'depto',
+  'dpto',
+  'departamento',
+  'oficina',
+  'block',
+  'casa',
 ]);
 const SOLO_LETRAS = /^[\p{L}'’-]{2,}$/u;
 

@@ -42,8 +42,16 @@ export class RepositorioDiasSinReparto {
 
   /** Desde `desde` (incluido) en adelante, en orden. */
   async listar(desde: string): Promise<DiaSinReparto[]> {
-    const r = await this.db.prepare('SELECT fecha, motivo, creado_por, creado_en FROM dias_sin_reparto WHERE fecha >= ?1 ORDER BY fecha LIMIT 200').bind(desde).run();
-    return ((r.results ?? []) as Record<string, unknown>[]).map((f) => ({ fecha: texto(f.fecha), motivo: texto(f.motivo), creadoPor: texto(f.creado_por), creadoEn: numero(f.creado_en) }));
+    const r = await this.db
+      .prepare('SELECT fecha, motivo, creado_por, creado_en FROM dias_sin_reparto WHERE fecha >= ?1 ORDER BY fecha LIMIT 200')
+      .bind(desde)
+      .run();
+    return ((r.results ?? []) as Record<string, unknown>[]).map((f) => ({
+      fecha: texto(f.fecha),
+      motivo: texto(f.motivo),
+      creadoPor: texto(f.creado_por),
+      creadoEn: numero(f.creado_en),
+    }));
   }
 
   /** Lo que mira el bot: fecha -> motivo, desde hoy hasta unos meses adelante. */
@@ -58,7 +66,9 @@ export class RepositorioDiasSinReparto {
   /** Anota el día, o le cambia el motivo si ya estaba. */
   async marcar(fecha: string, motivo: string, quien: string, ahoraSegundos: number): Promise<void> {
     await this.db
-      .prepare('INSERT INTO dias_sin_reparto (fecha, motivo, creado_por, creado_en) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(fecha) DO UPDATE SET motivo = ?2, creado_por = ?3, creado_en = ?4')
+      .prepare(
+        'INSERT INTO dias_sin_reparto (fecha, motivo, creado_por, creado_en) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(fecha) DO UPDATE SET motivo = ?2, creado_por = ?3, creado_en = ?4',
+      )
       .bind(fecha, limpiarMotivo(motivo), quien.slice(0, 120), ahoraSegundos)
       .run();
   }

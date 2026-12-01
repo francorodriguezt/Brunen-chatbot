@@ -51,7 +51,11 @@ describe('Entregado (fase D, D61)', () => {
   it('si cobró, el pago queda informado (falta verificarlo) y se anota lo cobrado; si después se corrige, vuelve a pendiente', async () => {
     const { db, repositorio, entregas } = await base(pedido());
     await entregas.entregar('P261113-AAAAA', { vacios: 3, cobrado: true }, opciones);
-    expect(await repositorio.obtenerPedido('P261113-AAAAA')).toMatchObject({ estadoPago: 'informado', montoPagado: 9900, montoVerificado: 0 });
+    expect(await repositorio.obtenerPedido('P261113-AAAAA')).toMatchObject({
+      estadoPago: 'informado',
+      montoPagado: 9900,
+      montoVerificado: 0,
+    });
     expect(db.sql("SELECT cobrado_en_entrega FROM pedidos WHERE id = 'P261113-AAAAA'")).toEqual([{ cobrado_en_entrega: 9900 }]);
     await entregas.entregar('P261113-AAAAA', { vacios: 1, cobrado: false }, { ...opciones, ahora: AHORA + 60 });
     expect((await repositorio.obtenerPedido('P261113-AAAAA'))?.estadoPago).toBe('pendiente');
@@ -67,10 +71,16 @@ describe('Entregado (fase D, D61)', () => {
       pedido({ idPedido: 'P261113-CCCCC', estado: 'Pendiente_Confirmacion' }),
     );
     expect(await entregas.entregar('P261114-BBBBB', { vacios: 1, cobrado: false }, opciones)).toEqual({ ok: false, error: 'no_es_de_hoy' });
-    expect(await entregas.entregar('P261113-CCCCC', { vacios: 1, cobrado: false }, opciones)).toEqual({ ok: false, error: 'no_disponible' });
+    expect(await entregas.entregar('P261113-CCCCC', { vacios: 1, cobrado: false }, opciones)).toEqual({
+      ok: false,
+      error: 'no_disponible',
+    });
     expect(await entregas.entregar('P261113-ZZZZZ', { vacios: 1, cobrado: false }, opciones)).toEqual({ ok: false, error: 'no_existe' });
     for (const vacios of [-1, 2.5, 201, Number.NaN]) {
-      expect(await entregas.entregar('P261113-AAAAA', { vacios, cobrado: false }, opciones)).toEqual({ ok: false, error: 'datos_invalidos' });
+      expect(await entregas.entregar('P261113-AAAAA', { vacios, cobrado: false }, opciones)).toEqual({
+        ok: false,
+        error: 'datos_invalidos',
+      });
     }
   });
 });
@@ -80,7 +90,9 @@ describe('la nota al entregar (D91)', () => {
     const { db, entregas } = await base(pedido(), pedido({ idPedido: 'P261113-BBBBB', direccion: 'Calle Otra 9' }));
     await entregas.entregar('P261113-AAAAA', { vacios: 2, cobrado: false, observacion: '  Dejé en   conserjería\n ' }, opciones);
     await entregas.entregar('P261113-BBBBB', { vacios: 1, cobrado: false, observacion: 'x'.repeat(300) }, opciones);
-    const detalles = db.sql("SELECT pedido_id, detalle FROM historial_pedidos WHERE accion = 'entrega' ORDER BY pedido_id") as Array<{ detalle: string }>;
+    const detalles = db.sql("SELECT pedido_id, detalle FROM historial_pedidos WHERE accion = 'entrega' ORDER BY pedido_id") as Array<{
+      detalle: string;
+    }>;
     expect(detalles[0]?.detalle).toBe('Retiró 2 vacíos. Nota: Dejé en conserjería');
     expect(detalles[1]?.detalle).toBe(`Retiró 1 vacío. Nota: ${'x'.repeat(200)}`);
   });
@@ -90,12 +102,17 @@ describe('No se pudo (fase D, D61)', () => {
   it('deja el pedido abierto con su motivo y crea un aviso para reagendarlo, una sola vez', async () => {
     const { db, repositorio, entregas } = await base(pedido());
     expect(await entregas.noEntregado('P261113-AAAAA', { motivo: 'no_estaba', detalle: 'tocó dos veces' }, opciones)).toEqual({ ok: true });
-    expect((db.sql("SELECT resumen FROM avisos WHERE id_pedido = 'P261113-AAAAA'") as Array<{ resumen: string }>)[0]?.resumen).toContain('No estaba o no contestó (tocó dos veces)');
+    expect((db.sql("SELECT resumen FROM avisos WHERE id_pedido = 'P261113-AAAAA'") as Array<{ resumen: string }>)[0]?.resumen).toContain(
+      'No estaba o no contestó (tocó dos veces)',
+    );
     // Corrige el motivo el mismo día: sigue habiendo un solo aviso, y dice el motivo nuevo.
     await entregas.noEntregado('P261113-AAAAA', { motivo: 'cerrado', detalle: '' }, { ...opciones, ahora: AHORA + 60 });
     expect((await repositorio.obtenerPedido('P261113-AAAAA'))?.estado).toBe('Confirmado');
     expect(db.sql("SELECT no_entregado_motivo FROM pedidos WHERE id = 'P261113-AAAAA'")).toEqual([{ no_entregado_motivo: 'cerrado' }]);
-    const avisos = db.sql("SELECT tipo, id_pedido, resumen FROM avisos WHERE id_pedido = 'P261113-AAAAA'") as Array<{ tipo: string; resumen: string }>;
+    const avisos = db.sql("SELECT tipo, id_pedido, resumen FROM avisos WHERE id_pedido = 'P261113-AAAAA'") as Array<{
+      tipo: string;
+      resumen: string;
+    }>;
     expect(avisos).toHaveLength(1);
     expect(avisos[0]).toMatchObject({ tipo: 'escalamiento' });
     expect(avisos[0]?.resumen).toContain('Estaba cerrado');
@@ -103,16 +120,24 @@ describe('No se pudo (fase D, D61)', () => {
 
   it('rechaza un motivo que no es de la lista y un pedido ya entregado', async () => {
     const { entregas } = await base(pedido());
-    expect(await entregas.noEntregado('P261113-AAAAA', { motivo: 'cualquiera', detalle: '' }, opciones)).toEqual({ ok: false, error: 'datos_invalidos' });
+    expect(await entregas.noEntregado('P261113-AAAAA', { motivo: 'cualquiera', detalle: '' }, opciones)).toEqual({
+      ok: false,
+      error: 'datos_invalidos',
+    });
     await entregas.entregar('P261113-AAAAA', { vacios: 0, cobrado: false }, opciones);
-    expect(await entregas.noEntregado('P261113-AAAAA', { motivo: 'no_estaba', detalle: '' }, opciones)).toEqual({ ok: false, error: 'no_disponible' });
+    expect(await entregas.noEntregado('P261113-AAAAA', { motivo: 'no_estaba', detalle: '' }, opciones)).toEqual({
+      ok: false,
+      error: 'no_disponible',
+    });
   });
 
   it('entregar después de un "no se pudo" borra el motivo', async () => {
     const { db, entregas } = await base(pedido());
     await entregas.noEntregado('P261113-AAAAA', { motivo: 'cerrado', detalle: '' }, opciones);
     await entregas.entregar('P261113-AAAAA', { vacios: 3, cobrado: false }, { ...opciones, ahora: AHORA + 600 });
-    expect(db.sql("SELECT no_entregado_motivo, no_entregado_en FROM pedidos WHERE id = 'P261113-AAAAA'")).toEqual([{ no_entregado_motivo: '', no_entregado_en: null }]);
+    expect(db.sql("SELECT no_entregado_motivo, no_entregado_en FROM pedidos WHERE id = 'P261113-AAAAA'")).toEqual([
+      { no_entregado_motivo: '', no_entregado_en: null },
+    ]);
   });
 });
 
@@ -126,7 +151,9 @@ describe('marcas que llegan tarde, sin señal (D84)', () => {
       { id: 'P261113-AAAAA', entregado_en: hecho, no_entregado_en: null, actualizado_en: AHORA },
       { id: 'P261113-BBBBB', entregado_en: null, no_entregado_en: hecho, actualizado_en: AHORA },
     ]);
-    expect(db.sql("SELECT pedido_id, detalle FROM historial_pedidos WHERE accion IN ('entrega', 'no_entregado') ORDER BY pedido_id")).toEqual([
+    expect(
+      db.sql("SELECT pedido_id, detalle FROM historial_pedidos WHERE accion IN ('entrega', 'no_entregado') ORDER BY pedido_id"),
+    ).toEqual([
       { pedido_id: 'P261113-AAAAA', detalle: 'Retiró 3 vacíos. Lo marcó sin señal el 2026-11-13 a las 09:00.' },
       { pedido_id: 'P261113-BBBBB', detalle: 'No estaba o no contestó. Lo marcó sin señal el 2026-11-13 a las 09:00.' },
     ]);
@@ -149,7 +176,12 @@ describe('lo anotado en las paradas de un día', () => {
     await entregas.noEntregado('P261113-BBBBB', { motivo: 'direccion', detalle: '' }, opciones);
     const del_dia = await entregas.deDia(HOY);
     expect(del_dia.get('P261113-AAAAA')).toEqual({ vaciosRetirados: 2, cobrado: 9900, entregadoEn: AHORA, noEntregado: null });
-    expect(del_dia.get('P261113-BBBBB')).toEqual({ vaciosRetirados: null, cobrado: null, entregadoEn: null, noEntregado: { motivo: 'direccion', en: AHORA } });
+    expect(del_dia.get('P261113-BBBBB')).toEqual({
+      vaciosRetirados: null,
+      cobrado: null,
+      entregadoEn: null,
+      noEntregado: { motivo: 'direccion', en: AHORA },
+    });
     expect(del_dia.get('P261113-CCCCC')).toEqual({ vaciosRetirados: null, cobrado: null, entregadoEn: null, noEntregado: null });
   });
 });

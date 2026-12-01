@@ -49,7 +49,9 @@ describe('vacíos que faltan como deuda (D108)', () => {
     const { db, clientes, ana, entregas } = await entorno(anterior, pedido('P261113-AAAAA'));
     await entregas.entregar('P261113-AAAAA', { vacios: 1, cobrado: false }, opciones());
     expect(await debe(clientes, ana)).toBe(2);
-    expect(db.sql("SELECT detalle FROM historial_pedidos WHERE pedido_id = 'P261113-AAAAA' AND accion = 'entrega'")).toEqual([{ detalle: 'Retiró 1 vacío. Le quedan 2 vacíos por retirar.' }]);
+    expect(db.sql("SELECT detalle FROM historial_pedidos WHERE pedido_id = 'P261113-AAAAA' AND accion = 'entrega'")).toEqual([
+      { detalle: 'Retiró 1 vacío. Le quedan 2 vacíos por retirar.' },
+    ]);
   });
 
   it('si trae justo uno por bidón, no queda deuda; si trae de más, baja la que tenía', async () => {
@@ -102,7 +104,11 @@ describe('vacíos que faltan como deuda (D108)', () => {
     const { db, repositorio, clientes, ana } = await entorno(anterior);
     await clientes.ajustarVacios(ana, 3);
     const fijos = new RepositorioFijos(db);
-    const creado = await fijos.guardar(ana, { tipo: '20L', cantidad: 2, cadaDias: 7, proximaFecha: '2026-11-16', activo: true, notas: '' }, AHORA);
+    const creado = await fijos.guardar(
+      ana,
+      { tipo: '20L', cantidad: 2, cadaDias: 7, proximaFecha: '2026-11-16', activo: true, notas: '' },
+      AHORA,
+    );
     expect(creado.ok).toBe(true);
     expect(await fijos.crearLosQueTocan('2026-11-14', AHORA)).toBe(1);
     const nuevo = (await repositorio.listarPedidos()).find((p) => p.id.startsWith('F'));

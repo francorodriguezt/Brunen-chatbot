@@ -51,7 +51,8 @@ describe('contarMensaje', () => {
 });
 
 describe('registrarMensajeEnviado', () => {
-  const avisos = (db: ReturnType<typeof crearBaseSqlite>) => db.sql('SELECT tipo, resumen, origen FROM avisos ORDER BY id') as Array<Record<string, string>>;
+  const avisos = (db: ReturnType<typeof crearBaseSqlite>) =>
+    db.sql('SELECT tipo, resumen, origen FROM avisos ORDER BY id') as Array<Record<string, string>>;
 
   it('mientras no llega a 800 no deja ningún aviso', async () => {
     const db = crearBaseSqlite();

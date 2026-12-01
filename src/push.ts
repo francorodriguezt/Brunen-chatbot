@@ -119,7 +119,8 @@ export function endpointValido(endpoint: unknown): endpoint is string {
 
 /** Las claves del teléfono: la pública (65 bytes) y el secreto de autenticación (16 bytes), en base64url. */
 export function clavesValidas(p256dh: unknown, auth: unknown): boolean {
-  if (typeof p256dh !== 'string' || typeof auth !== 'string' || !/^[A-Za-z0-9_-]+$/.test(p256dh) || !/^[A-Za-z0-9_-]+$/.test(auth)) return false;
+  if (typeof p256dh !== 'string' || typeof auth !== 'string' || !/^[A-Za-z0-9_-]+$/.test(p256dh) || !/^[A-Za-z0-9_-]+$/.test(auth))
+    return false;
   try {
     const publica = deBase64Url(p256dh);
     return publica.length === 65 && publica[0] === 4 && deBase64Url(auth).length === 16;
@@ -130,7 +131,12 @@ export function clavesValidas(p256dh: unknown, auth: unknown): boolean {
 
 // ---- cifrado del aviso (RFC 8291) ----
 
-async function hkdf(sal: Uint8Array<ArrayBuffer>, secreto: Uint8Array<ArrayBuffer>, info: Uint8Array<ArrayBuffer>, largo: number): Promise<Uint8Array<ArrayBuffer>> {
+async function hkdf(
+  sal: Uint8Array<ArrayBuffer>,
+  secreto: Uint8Array<ArrayBuffer>,
+  info: Uint8Array<ArrayBuffer>,
+  largo: number,
+): Promise<Uint8Array<ArrayBuffer>> {
   const clave = await crypto.subtle.importKey('raw', secreto, 'HKDF', false, ['deriveBits']);
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: sal, info }, clave, largo * 8));
 }
@@ -163,7 +169,12 @@ export async function cifrarAviso(
   const compartido = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: telefono }, privadaLocal, 256));
 
   const sal = fijos?.sal ?? crypto.getRandomValues(new Uint8Array(16));
-  const ikm = await hkdf(secretoDeAutenticacion, compartido, unir(codificador.encode('WebPush: info\0'), clavePublicaTelefono, publicaLocal), 32);
+  const ikm = await hkdf(
+    secretoDeAutenticacion,
+    compartido,
+    unir(codificador.encode('WebPush: info\0'), clavePublicaTelefono, publicaLocal),
+    32,
+  );
   const claveDeContenido = await hkdf(sal, ikm, codificador.encode('Content-Encoding: aes128gcm\0'), 16);
   const nonce = await hkdf(sal, ikm, codificador.encode('Content-Encoding: nonce\0'), 12);
 
@@ -182,7 +193,14 @@ export async function firmarVapid(endpoint: string, config: ConfigPush, ahoraSeg
   const publica = deBase64Url(config.clavePublica);
   const clave = await crypto.subtle.importKey(
     'jwk',
-    { kty: 'EC', crv: 'P-256', x: aBase64Url(publica.slice(1, 33)), y: aBase64Url(publica.slice(33, 65)), d: config.clavePrivada, ext: true },
+    {
+      kty: 'EC',
+      crv: 'P-256',
+      x: aBase64Url(publica.slice(1, 33)),
+      y: aBase64Url(publica.slice(33, 65)),
+      d: config.clavePrivada,
+      ext: true,
+    },
     { name: 'ECDSA', namedCurve: 'P-256' },
     false,
     ['sign'],
@@ -199,7 +217,12 @@ export async function firmarVapid(endpoint: string, config: ConfigPush, ahoraSeg
 export type ResultadoDeEnvio = 'ok' | 'baja' | 'falla';
 
 /** Un envío a un teléfono. 404 y 410 quieren decir que la suscripción ya no existe ('baja'). Nunca lanza errores. */
-export async function enviarPush(config: ConfigPush, suscripcion: SuscripcionPush, aviso: AvisoPush, ahoraSegundos: number): Promise<ResultadoDeEnvio> {
+export async function enviarPush(
+  config: ConfigPush,
+  suscripcion: SuscripcionPush,
+  aviso: AvisoPush,
+  ahoraSegundos: number,
+): Promise<ResultadoDeEnvio> {
   try {
     if (!endpointValido(suscripcion.endpoint)) return 'baja';
     const cuerpo = await cifrarAviso(JSON.stringify(aviso), suscripcion);
@@ -232,7 +255,12 @@ export class RepositorioPush {
   constructor(private readonly db: BaseDatos) {}
 
   private async filas(sql: string, ...valores: unknown[]): Promise<Array<Record<string, unknown>>> {
-    return ((await this.db.prepare(sql).bind(...valores).run()).results ?? []) as Array<Record<string, unknown>>;
+    return ((
+      await this.db
+        .prepare(sql)
+        .bind(...valores)
+        .run()
+    ).results ?? []) as Array<Record<string, unknown>>;
   }
 
   /** Guarda (o actualiza) el dispositivo. Cada correo conserva como mucho `MAXIMO_POR_CORREO`: se borran los más viejos. */
@@ -245,7 +273,9 @@ export class RepositorioPush {
       .bind(s.endpoint, s.p256dh, s.auth, correo, ahoraSegundos)
       .run();
     await this.db
-      .prepare('DELETE FROM suscripciones_push WHERE correo = ?1 AND id NOT IN (SELECT id FROM suscripciones_push WHERE correo = ?1 ORDER BY creado_en DESC, id DESC LIMIT ?2)')
+      .prepare(
+        'DELETE FROM suscripciones_push WHERE correo = ?1 AND id NOT IN (SELECT id FROM suscripciones_push WHERE correo = ?1 ORDER BY creado_en DESC, id DESC LIMIT ?2)',
+      )
       .bind(correo, MAXIMO_POR_CORREO)
       .run();
   }
@@ -256,7 +286,10 @@ export class RepositorioPush {
   }
 
   async todas(correo?: string): Promise<SuscripcionPush[]> {
-    const filas = correo === undefined ? await this.filas('SELECT endpoint, p256dh, auth FROM suscripciones_push ORDER BY id') : await this.filas('SELECT endpoint, p256dh, auth FROM suscripciones_push WHERE correo = ?1 ORDER BY id', correo);
+    const filas =
+      correo === undefined
+        ? await this.filas('SELECT endpoint, p256dh, auth FROM suscripciones_push ORDER BY id')
+        : await this.filas('SELECT endpoint, p256dh, auth FROM suscripciones_push WHERE correo = ?1 ORDER BY id', correo);
     return filas.map((f) => ({ endpoint: String(f.endpoint), p256dh: String(f.p256dh), auth: String(f.auth) }));
   }
 
@@ -267,7 +300,10 @@ export class RepositorioPush {
   async anotarResultado(endpoint: string, resultado: ResultadoDeEnvio, ahoraSegundos: number): Promise<void> {
     if (resultado === 'baja') return void (await this.borrar(endpoint));
     if (resultado === 'ok') {
-      await this.db.prepare('UPDATE suscripciones_push SET fallas = 0, ultimo_envio = ?2 WHERE endpoint = ?1').bind(endpoint, ahoraSegundos).run();
+      await this.db
+        .prepare('UPDATE suscripciones_push SET fallas = 0, ultimo_envio = ?2 WHERE endpoint = ?1')
+        .bind(endpoint, ahoraSegundos)
+        .run();
       return;
     }
     await this.db.prepare('UPDATE suscripciones_push SET fallas = fallas + 1 WHERE endpoint = ?1').bind(endpoint).run();
@@ -276,7 +312,13 @@ export class RepositorioPush {
 }
 
 /** Manda el aviso a todos los dispositivos (o a los de un correo) y limpia los que ya no existen. Devuelve cuántos recibieron. */
-export async function enviarAvisoPush(db: BaseDatos, config: ConfigPush, aviso: AvisoPush, ahoraSegundos: number, correo?: string): Promise<number> {
+export async function enviarAvisoPush(
+  db: BaseDatos,
+  config: ConfigPush,
+  aviso: AvisoPush,
+  ahoraSegundos: number,
+  correo?: string,
+): Promise<number> {
   const repositorio = new RepositorioPush(db);
   let enviados = 0;
   for (const suscripcion of await repositorio.todas(correo)) {
@@ -291,12 +333,27 @@ export async function enviarAvisoPush(db: BaseDatos, config: ConfigPush, aviso: 
 
 /** El texto de un aviso urgente en la pantalla del teléfono: por tipo, sin ningún dato del cliente. */
 export function avisoDeAlerta(alerta: Alerta): AvisoPush {
-  if (alerta.tipo === 'reclamo') return { titulo: 'Brunen: reclamo de un cliente', cuerpo: 'Ábrelo en el panel y respóndele.', etiqueta: 'brunen-reclamo', url: '/admin/' };
-  return { titulo: 'Brunen: hay un aviso urgente', cuerpo: 'Algo necesita atención. Ábrelo en el panel.', etiqueta: 'brunen-urgente', url: '/admin/' };
+  if (alerta.tipo === 'reclamo')
+    return {
+      titulo: 'Brunen: reclamo de un cliente',
+      cuerpo: 'Ábrelo en el panel y respóndele.',
+      etiqueta: 'brunen-reclamo',
+      url: '/admin/',
+    };
+  return {
+    titulo: 'Brunen: hay un aviso urgente',
+    cuerpo: 'Algo necesita atención. Ábrelo en el panel.',
+    etiqueta: 'brunen-urgente',
+    url: '/admin/',
+  };
 }
 
 /** Avisa por push una alerta urgente. Nunca lanza errores. Devuelve cuántos dispositivos lo recibieron. */
-export async function avisarPorPush(env: EntornoPush & { DB?: BaseDatos }, alerta: Alerta, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<number> {
+export async function avisarPorPush(
+  env: EntornoPush & { DB?: BaseDatos },
+  alerta: Alerta,
+  ahoraSegundos: number = Math.floor(Date.now() / 1000),
+): Promise<number> {
   const config = configPush(env);
   if (!config || !env.DB) return 0;
   try {

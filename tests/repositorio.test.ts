@@ -45,7 +45,12 @@ function repo() {
 
 describe('calcularTotal', () => {
   it('suma los subtotales, y es null si falta algún precio o no hay líneas', () => {
-    expect(calcularTotal([{ tipo: '20L', cantidad: 2, precioUnitario: 3300, subtotal: 6600 }, { tipo: '12L', cantidad: 1, precioUnitario: 2500, subtotal: 2500 }])).toBe(9100);
+    expect(
+      calcularTotal([
+        { tipo: '20L', cantidad: 2, precioUnitario: 3300, subtotal: 6600 },
+        { tipo: '12L', cantidad: 1, precioUnitario: 2500, subtotal: 2500 },
+      ]),
+    ).toBe(9100);
     expect(calcularTotal([{ tipo: '20L', cantidad: 2, precioUnitario: null, subtotal: null }])).toBeNull();
     expect(calcularTotal([])).toBeNull();
   });
@@ -134,9 +139,19 @@ describe('guardar lo que decide el bot', () => {
 
   it('el aviso guarda los motivos y el pedido al que se refiere', async () => {
     const { r } = repo();
-    await r.guardarAviso(aviso({ tipo: 'reclamo', motivos: ['Bidón defectuoso', 'Pide cambio'], idPedido: 'P261028-AAAAA' }), 'wamid.1', AHORA);
+    await r.guardarAviso(
+      aviso({ tipo: 'reclamo', motivos: ['Bidón defectuoso', 'Pide cambio'], idPedido: 'P261028-AAAAA' }),
+      'wamid.1',
+      AHORA,
+    );
     expect(await r.listarAvisos()).toEqual([
-      expect.objectContaining({ tipo: 'reclamo', motivos: ['Bidón defectuoso', 'Pide cambio'], idPedido: 'P261028-AAAAA', estado: 'abierto', telefono: '56911111111' }),
+      expect.objectContaining({
+        tipo: 'reclamo',
+        motivos: ['Bidón defectuoso', 'Pide cambio'],
+        idPedido: 'P261028-AAAAA',
+        estado: 'abierto',
+        telefono: '56911111111',
+      }),
     ]);
   });
 
@@ -172,7 +187,10 @@ describe('listar pedidos', () => {
   async function conVarios() {
     const { r } = repo();
     await r.guardarPedido(pedido({ idPedido: 'P261028-AAAAA', fechaEntrega: '2026-10-29' }), AHORA);
-    await r.guardarPedido(pedido({ idPedido: 'P261028-BBBBB', fechaEntrega: '2026-10-30', estado: 'Fuera_de_zona', comuna: 'Maipú' }), AHORA + 10);
+    await r.guardarPedido(
+      pedido({ idPedido: 'P261028-BBBBB', fechaEntrega: '2026-10-30', estado: 'Fuera_de_zona', comuna: 'Maipú' }),
+      AHORA + 10,
+    );
     await r.guardarPedido(pedido({ idPedido: 'P261028-CCCCC', fechaEntrega: '2026-10-29' }), AHORA + 20);
     await r.cambiarEstado('P261028-CCCCC', 'Confirmado', OPERADORA, AHORA + 30, { fechaConfirmada: '2026-10-30' });
     return r;
@@ -186,7 +204,10 @@ describe('listar pedidos', () => {
   it('filtra por estado', async () => {
     const r = await conVarios();
     expect((await r.listarPedidos({ estados: ['Confirmado'] })).map((p) => p.id)).toEqual(['P261028-CCCCC']);
-    expect((await r.listarPedidos({ estados: ['Pendiente_Confirmacion', 'Fuera_de_zona'] })).map((p) => p.id)).toEqual(['P261028-AAAAA', 'P261028-BBBBB']);
+    expect((await r.listarPedidos({ estados: ['Pendiente_Confirmacion', 'Fuera_de_zona'] })).map((p) => p.id)).toEqual([
+      'P261028-AAAAA',
+      'P261028-BBBBB',
+    ]);
   });
 
   it('filtra por el día de entrega: cuenta la fecha confirmada y, si no hay, la propuesta', async () => {
@@ -208,8 +229,16 @@ describe('confirmar y cambiar el estado', () => {
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
     const res = await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA + 60);
-    expect(res).toMatchObject({ ok: true, valor: { estado: 'Confirmado', confirmadoPor: OPERADORA, fechaConfirmada: '2026-10-29', actualizadoEn: AHORA + 60 } });
-    expect((await r.historialDe('P261028-AAAAA')).at(-1)).toEqual({ en: AHORA + 60, quien: OPERADORA, accion: 'estado: Pendiente_Confirmacion -> Confirmado', detalle: '' });
+    expect(res).toMatchObject({
+      ok: true,
+      valor: { estado: 'Confirmado', confirmadoPor: OPERADORA, fechaConfirmada: '2026-10-29', actualizadoEn: AHORA + 60 },
+    });
+    expect((await r.historialDe('P261028-AAAAA')).at(-1)).toEqual({
+      en: AHORA + 60,
+      quien: OPERADORA,
+      accion: 'estado: Pendiente_Confirmacion -> Confirmado',
+      detalle: '',
+    });
   });
 
   it('se puede confirmar para otro día', async () => {
@@ -222,7 +251,10 @@ describe('confirmar y cambiar el estado', () => {
   it('una fecha que no existe no sirve', async () => {
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
-    expect(await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA, { fechaConfirmada: '2026-02-30' })).toEqual({ ok: false, error: 'fecha_invalida' });
+    expect(await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA, { fechaConfirmada: '2026-02-30' })).toEqual({
+      ok: false,
+      error: 'fecha_invalida',
+    });
   });
 
   it('un pedido sin precio completo no se puede confirmar', async () => {
@@ -242,7 +274,10 @@ describe('confirmar y cambiar el estado', () => {
     await r.guardarPedido(pedido(), AHORA);
     await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA + 1);
     expect(await r.cambiarEstado('P261028-AAAAA', 'En_Ruta', OPERADORA, AHORA + 2)).toMatchObject({ ok: true });
-    expect(await r.cambiarEstado('P261028-AAAAA', 'Entregado', OPERADORA, AHORA + 3)).toMatchObject({ ok: true, valor: { estado: 'Entregado' } });
+    expect(await r.cambiarEstado('P261028-AAAAA', 'Entregado', OPERADORA, AHORA + 3)).toMatchObject({
+      ok: true,
+      valor: { estado: 'Entregado' },
+    });
   });
 
   it('un estado no salta como sea: una entrega no se des-entrega ni se confirma sin pasar por pendiente', async () => {
@@ -251,7 +286,10 @@ describe('confirmar y cambiar el estado', () => {
     expect(await r.cambiarEstado('P261028-AAAAA', 'Entregado', OPERADORA, AHORA)).toEqual({ ok: false, error: 'transicion_invalida' });
     await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA + 1);
     await r.cambiarEstado('P261028-AAAAA', 'Entregado', OPERADORA, AHORA + 2);
-    expect(await r.cambiarEstado('P261028-AAAAA', 'Pendiente_Confirmacion', OPERADORA, AHORA + 3)).toEqual({ ok: false, error: 'transicion_invalida' });
+    expect(await r.cambiarEstado('P261028-AAAAA', 'Pendiente_Confirmacion', OPERADORA, AHORA + 3)).toEqual({
+      ok: false,
+      error: 'transicion_invalida',
+    });
     expect(await r.cambiarEstado('P261028-AAAAA', 'Cancelado', OPERADORA, AHORA + 3)).toEqual({ ok: false, error: 'transicion_invalida' });
   });
 
@@ -263,16 +301,24 @@ describe('confirmar y cambiar el estado', () => {
     expect(deshecho).toMatchObject({ ok: true, valor: { estado: 'Pendiente_Confirmacion', confirmadoPor: null, fechaConfirmada: null } });
 
     await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA + 3, { fechaConfirmada: '2026-11-02' });
-    const conFecha = await r.cambiarEstado('P261028-AAAAA', 'Pendiente_Confirmacion', OPERADORA, AHORA + 4, { fechaConfirmada: '2026-11-02' });
+    const conFecha = await r.cambiarEstado('P261028-AAAAA', 'Pendiente_Confirmacion', OPERADORA, AHORA + 4, {
+      fechaConfirmada: '2026-11-02',
+    });
     expect(conFecha).toMatchObject({ ok: true, valor: { fechaConfirmada: '2026-11-02' } });
     // Uno que estaba fuera de zona vuelve a fuera de zona.
     expect(await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA + 5)).toMatchObject({ ok: true });
-    expect(await r.cambiarEstado('P261028-AAAAA', 'Fuera_de_zona', OPERADORA, AHORA + 6)).toMatchObject({ ok: true, valor: { estado: 'Fuera_de_zona', confirmadoPor: null } });
+    expect(await r.cambiarEstado('P261028-AAAAA', 'Fuera_de_zona', OPERADORA, AHORA + 6)).toMatchObject({
+      ok: true,
+      valor: { estado: 'Fuera_de_zona', confirmadoPor: null },
+    });
     expect(await r.cambiarEstado('P261028-AAAAA', 'Pendiente_Confirmacion', OPERADORA, AHORA + 7)).toMatchObject({ ok: true });
     // En ruta ya no se deshace: el repartidor lo lleva.
     await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA + 5);
     await r.cambiarEstado('P261028-AAAAA', 'En_Ruta', OPERADORA, AHORA + 6);
-    expect(await r.cambiarEstado('P261028-AAAAA', 'Pendiente_Confirmacion', OPERADORA, AHORA + 7)).toEqual({ ok: false, error: 'transicion_invalida' });
+    expect(await r.cambiarEstado('P261028-AAAAA', 'Pendiente_Confirmacion', OPERADORA, AHORA + 7)).toEqual({
+      ok: false,
+      error: 'transicion_invalida',
+    });
   });
 
   it('un pedido cancelado por error se puede reabrir', async () => {
@@ -321,31 +367,64 @@ describe('editar un pedido', () => {
   it('completar el precio de una línea calcula el subtotal y el total, y permite confirmar', async () => {
     const { r } = repo();
     await r.guardarPedido(pedido({ lineas: [{ tipo: '12L', cantidad: 2, precioUnitario: null, subtotal: null }] }), AHORA);
-    const res = await r.editarPedido('P261028-AAAAA', { lineas: [{ tipo: '12L', cantidad: 2, precioUnitario: 2400 }] }, OPERADORA, AHORA + 1);
-    expect(res).toMatchObject({ ok: true, valor: { total: 4800, lineas: [{ tipo: '12L', cantidad: 2, precioUnitario: 2400, subtotal: 4800 }] } });
+    const res = await r.editarPedido(
+      'P261028-AAAAA',
+      { lineas: [{ tipo: '12L', cantidad: 2, precioUnitario: 2400 }] },
+      OPERADORA,
+      AHORA + 1,
+    );
+    expect(res).toMatchObject({
+      ok: true,
+      valor: { total: 4800, lineas: [{ tipo: '12L', cantidad: 2, precioUnitario: 2400, subtotal: 4800 }] },
+    });
     expect(await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA + 2)).toMatchObject({ ok: true });
   });
 
   it('cambiar las cantidades recalcula todo', async () => {
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
-    const res = await r.editarPedido('P261028-AAAAA', { lineas: [{ tipo: '20L', cantidad: 4, precioUnitario: 2750 }, { tipo: '10L', cantidad: 1, precioUnitario: 2200 }] }, OPERADORA, AHORA + 1);
+    const res = await r.editarPedido(
+      'P261028-AAAAA',
+      {
+        lineas: [
+          { tipo: '20L', cantidad: 4, precioUnitario: 2750 },
+          { tipo: '10L', cantidad: 1, precioUnitario: 2200 },
+        ],
+      },
+      OPERADORA,
+      AHORA + 1,
+    );
     expect(res).toMatchObject({ ok: true, valor: { total: 13200 } });
   });
 
   it('cambia la fecha, la comuna, la dirección y las notas, y lo anota en el historial', async () => {
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
-    const res = await r.editarPedido('P261028-AAAAA', { fechaConfirmada: '2026-11-02', comuna: 'Macul', direccion: 'Otra 456', notasRepartidor: 'Portón azul' }, OPERADORA, AHORA + 1);
-    expect(res).toMatchObject({ ok: true, valor: { fechaConfirmada: '2026-11-02', comuna: 'Macul', direccion: 'Otra 456', notasRepartidor: 'Portón azul' } });
-    expect((await r.historialDe('P261028-AAAAA')).at(-1)).toMatchObject({ quien: OPERADORA, accion: 'editado', detalle: 'fecha, comuna, dirección, notas' });
+    const res = await r.editarPedido(
+      'P261028-AAAAA',
+      { fechaConfirmada: '2026-11-02', comuna: 'Macul', direccion: 'Otra 456', notasRepartidor: 'Portón azul' },
+      OPERADORA,
+      AHORA + 1,
+    );
+    expect(res).toMatchObject({
+      ok: true,
+      valor: { fechaConfirmada: '2026-11-02', comuna: 'Macul', direccion: 'Otra 456', notasRepartidor: 'Portón azul' },
+    });
+    expect((await r.historialDe('P261028-AAAAA')).at(-1)).toMatchObject({
+      quien: OPERADORA,
+      accion: 'editado',
+      detalle: 'fecha, comuna, dirección, notas',
+    });
   });
 
   it('lo que no se manda no cambia', async () => {
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
     const res = await r.editarPedido('P261028-AAAAA', { comuna: 'Macul' }, OPERADORA, AHORA + 1);
-    expect(res).toMatchObject({ ok: true, valor: { comuna: 'Macul', direccion: 'Calle Falsa 123', notasRepartidor: 'Tocar el timbre', total: 6600 } });
+    expect(res).toMatchObject({
+      ok: true,
+      valor: { comuna: 'Macul', direccion: 'Calle Falsa 123', notasRepartidor: 'Tocar el timbre', total: 6600 },
+    });
   });
 
   it('quitar la fecha confirmada con null', async () => {
@@ -374,14 +453,20 @@ describe('editar un pedido', () => {
   it('rechaza una fecha que no existe', async () => {
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
-    expect(await r.editarPedido('P261028-AAAAA', { fechaConfirmada: 'pronto' }, OPERADORA, AHORA)).toEqual({ ok: false, error: 'fecha_invalida' });
+    expect(await r.editarPedido('P261028-AAAAA', { fechaConfirmada: 'pronto' }, OPERADORA, AHORA)).toEqual({
+      ok: false,
+      error: 'fecha_invalida',
+    });
   });
 
   it('un pedido entregado o cancelado ya no se edita', async () => {
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
     await r.cambiarEstado('P261028-AAAAA', 'Cancelado', OPERADORA, AHORA + 1);
-    expect(await r.editarPedido('P261028-AAAAA', { comuna: 'Macul' }, OPERADORA, AHORA + 2)).toEqual({ ok: false, error: 'pedido_cerrado' });
+    expect(await r.editarPedido('P261028-AAAAA', { comuna: 'Macul' }, OPERADORA, AHORA + 2)).toEqual({
+      ok: false,
+      error: 'pedido_cerrado',
+    });
   });
 
   it('un pedido que no existe', async () => {
@@ -397,7 +482,9 @@ describe('avisos y resumen', () => {
     const [abierto] = await r.listarAvisos();
     expect(await r.resolverAviso(abierto?.id ?? 0, OPERADORA, AHORA + 5)).toBe(true);
     expect(await r.listarAvisos('abierto')).toEqual([]);
-    expect(await r.listarAvisos('resuelto')).toEqual([expect.objectContaining({ estado: 'resuelto', resueltoPor: OPERADORA, resueltoEn: AHORA + 5 })]);
+    expect(await r.listarAvisos('resuelto')).toEqual([
+      expect.objectContaining({ estado: 'resuelto', resueltoPor: OPERADORA, resueltoEn: AHORA + 5 }),
+    ]);
   });
 
   it('resolver dos veces, o uno que no existe, devuelve false', async () => {
@@ -456,7 +543,10 @@ describe('costo de lo que el panel repite', () => {
     const dePedidos = consultas.filter(([sql]) => /\bFROM pedidos\b/.test(sql));
     expect(dePedidos.length).toBeGreaterThanOrEqual(5);
     for (const [sql, valores] of dePedidos) {
-      const plan = db.sql(`EXPLAIN QUERY PLAN ${sql}`, ...valores).map((fila) => String((fila as { detail: unknown }).detail)).join(' | ');
+      const plan = db
+        .sql(`EXPLAIN QUERY PLAN ${sql}`, ...valores)
+        .map((fila) => String((fila as { detail: unknown }).detail))
+        .join(' | ');
       expect(plan, sql).toContain('idx_pedidos_dia');
     }
   });
@@ -469,7 +559,12 @@ describe('costo de lo que el panel repite', () => {
     await r.listarPedidos({ estados: ['Entregado', 'Cancelado'], cambiadosDesde: 1 });
     await r.listarPedidos({ estados: ['Entregado', 'Cancelado'], fecha: '2026-10-29' });
 
-    const planes = consultas.map(([sql, valores]) => db.sql(`EXPLAIN QUERY PLAN ${sql}`, ...valores).map((fila) => String((fila as { detail: unknown }).detail)).join(' | '));
+    const planes = consultas.map(([sql, valores]) =>
+      db
+        .sql(`EXPLAIN QUERY PLAN ${sql}`, ...valores)
+        .map((fila) => String((fila as { detail: unknown }).detail))
+        .join(' | '),
+    );
     expect(planes[0]).toContain('idx_pedidos_actualizado');
     expect(planes[1]).toContain('idx_pedidos_dia');
   });
@@ -504,7 +599,14 @@ describe('completar los datos de un pedido ya anotado (D37)', () => {
     const { r } = repo();
     await r.guardarPedido(sinDatos(), AHORA);
     const hecho = await r.completarDatos(
-      { idPedido: ID, nombre: 'Juan Pérez', direccion: 'Los Leones 123', comuna: 'Providencia', notasRepartidor: 'Depto 45', observacion: 'Dijo sus datos' },
+      {
+        idPedido: ID,
+        nombre: 'Juan Pérez',
+        direccion: 'Los Leones 123',
+        comuna: 'Providencia',
+        notasRepartidor: 'Depto 45',
+        observacion: 'Dijo sus datos',
+      },
       AHORA + 60,
     );
     expect(hecho).toBe(true);
@@ -527,7 +629,10 @@ describe('completar los datos de un pedido ya anotado (D37)', () => {
   it('nunca pisa lo que una persona ya escribió, pero sí suma a las notas', async () => {
     const { r } = repo();
     await r.guardarPedido(pedido({ notasRepartidor: 'Tocar el timbre' }), AHORA);
-    await r.completarDatos({ idPedido: ID, nombre: 'Otro', direccion: 'Otra 1', comuna: 'Macul', notasRepartidor: 'Edificio: Mirador' }, AHORA + 60);
+    await r.completarDatos(
+      { idPedido: ID, nombre: 'Otro', direccion: 'Otra 1', comuna: 'Macul', notasRepartidor: 'Edificio: Mirador' },
+      AHORA + 60,
+    );
     expect(await r.obtenerPedido(ID)).toMatchObject({
       nombre: 'Ana Prueba',
       direccion: 'Calle Falsa 123',
@@ -560,8 +665,20 @@ describe('completar los datos de un pedido ya anotado (D37)', () => {
 describe('datos de un cliente por sus pedidos anteriores (D40)', () => {
   it('devuelve nombre, dirección, comuna y notas del último pedido de ese teléfono que tiene dirección', async () => {
     const { r } = repo();
-    await r.guardarPedido(pedido({ idPedido: 'P261020-AAAAA', nombre: 'Ana Vieja', direccion: 'Calle Vieja 1', comuna: 'Macul', notasRepartidor: '' }), AHORA - 1000);
-    await r.guardarPedido(pedido({ idPedido: 'P261028-AAAAA', nombre: 'Ana Prueba', direccion: 'Calle Falsa 123', comuna: 'Ñuñoa', notasRepartidor: 'Edificio: Mirador' }), AHORA);
+    await r.guardarPedido(
+      pedido({ idPedido: 'P261020-AAAAA', nombre: 'Ana Vieja', direccion: 'Calle Vieja 1', comuna: 'Macul', notasRepartidor: '' }),
+      AHORA - 1000,
+    );
+    await r.guardarPedido(
+      pedido({
+        idPedido: 'P261028-AAAAA',
+        nombre: 'Ana Prueba',
+        direccion: 'Calle Falsa 123',
+        comuna: 'Ñuñoa',
+        notasRepartidor: 'Edificio: Mirador',
+      }),
+      AHORA,
+    );
     expect(await r.datosDelUltimoPedido('56911111111')).toEqual({
       idPedido: 'P261028-AAAAA',
       nombre: 'Ana Prueba',
@@ -613,7 +730,11 @@ describe('datos de un cliente por su ficha (fase B: el bot lee las fichas)', () 
     const ana = (await clientes.clienteDeTelefono('56911111111')) as number;
     expect(await r.datosDelUltimoPedido('56922222222', AHORA)).toBeNull();
     await clientes.agregarTelefono(ana, '56922222222', AHORA - 100);
-    expect(await r.datosDelUltimoPedido('56922222222', AHORA)).toMatchObject({ idPedido: 'P261020-AAAAA', direccion: 'Calle Uno 1', comuna: 'Macul' });
+    expect(await r.datosDelUltimoPedido('56922222222', AHORA)).toMatchObject({
+      idPedido: 'P261020-AAAAA',
+      direccion: 'Calle Uno 1',
+      comuna: 'Macul',
+    });
   });
 
   it('un número viejo de la ficha no reconoce al cliente por los pedidos de su número nuevo: pudo pasar a otra persona', async () => {
@@ -685,8 +806,17 @@ describe('anotar un pedido a mano desde el panel', () => {
     expect(res).toMatchObject({
       ok: true,
       valor: {
-        telefono: '56922222222', nombre: 'Luz Demo', comuna: 'Macul', direccion: 'Avenida Ficticia 987', fechaEntrega: '2026-10-30', fechaConfirmada: null,
-        estado: 'Pendiente_Confirmacion', total: 6600, notasRepartidor: 'Dejar en conserjería', envasesARetirar: 1, creadoEn: AHORA,
+        telefono: '56922222222',
+        nombre: 'Luz Demo',
+        comuna: 'Macul',
+        direccion: 'Avenida Ficticia 987',
+        fechaEntrega: '2026-10-30',
+        fechaConfirmada: null,
+        estado: 'Pendiente_Confirmacion',
+        total: 6600,
+        notasRepartidor: 'Dejar en conserjería',
+        envasesARetirar: 1,
+        creadoEn: AHORA,
         lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: 3300, subtotal: 6600 }],
       },
     });
@@ -706,7 +836,12 @@ describe('anotar un pedido a mano desde el panel', () => {
   });
 
   it('con "confirmar" pero sin precio queda por confirmar: nunca se confirma sin precio', async () => {
-    const res = await repo().r.crearPedido({ ...MANUAL, confirmar: true, lineas: [{ tipo: '12L', cantidad: 2, precioUnitario: null }] }, OPERADORA, AHORA, '2026-10-28');
+    const res = await repo().r.crearPedido(
+      { ...MANUAL, confirmar: true, lineas: [{ tipo: '12L', cantidad: 2, precioUnitario: null }] },
+      OPERADORA,
+      AHORA,
+      '2026-10-28',
+    );
     expect(res).toMatchObject({ ok: true, valor: { estado: 'Pendiente_Confirmacion', total: null } });
   });
 
@@ -718,7 +853,9 @@ describe('anotar un pedido a mano desde el panel', () => {
     const segundo = await r.crearPedido({ ...MANUAL, confirmar: true }, OPERADORA, AHORA + 5, '2026-10-28');
     const idPrimero = primero.ok ? primero.valor.id : '';
     expect(segundo).toMatchObject({ ok: true, valor: { estado: 'Pendiente_Confirmacion' } });
-    expect(segundo.ok && segundo.valor.observaciones).toBe(`Anotado a mano en el panel. | Ya tiene otro pedido para ese día (${idPrimero}): revisar si es el mismo o si se suma.`);
+    expect(segundo.ok && segundo.valor.observaciones).toBe(
+      `Anotado a mano en el panel. | Ya tiene otro pedido para ese día (${idPrimero}): revisar si es el mismo o si se suma.`,
+    );
     // Otro día o un pedido cancelado no cuentan.
     expect(await r.otrosPedidosDelDia('56922222222', '2026-10-31')).toEqual([]);
     await r.cambiarEstado(idPrimero, 'Cancelado', OPERADORA, AHORA + 10);
@@ -729,18 +866,29 @@ describe('anotar un pedido a mano desde el panel', () => {
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
     await r.guardarPedido(pedido({ idPedido: 'P261028-ZZZZZ', observaciones: 'Pidió lo de siempre.' }), AHORA + 60);
-    expect((await r.obtenerPedido('P261028-ZZZZZ'))?.observaciones).toBe('Pidió lo de siempre. | Ya tiene otro pedido para ese día (P261028-AAAAA): revisar si es el mismo o si se suma.');
+    expect((await r.obtenerPedido('P261028-ZZZZZ'))?.observaciones).toBe(
+      'Pidió lo de siempre. | Ya tiene otro pedido para ese día (P261028-AAAAA): revisar si es el mismo o si se suma.',
+    );
     expect((await r.obtenerPedido('P261028-AAAAA'))?.observaciones).not.toContain('Ya tiene');
   });
 
   it('se puede anotar sin teléfono ni dirección (se completan después con "Cambiar")', async () => {
-    const res = await repo().r.crearPedido({ ...MANUAL, telefono: '', direccion: '', comuna: '', nombre: 'Empresa Ejemplo' }, OPERADORA, AHORA, '2026-10-28');
+    const res = await repo().r.crearPedido(
+      { ...MANUAL, telefono: '', direccion: '', comuna: '', nombre: 'Empresa Ejemplo' },
+      OPERADORA,
+      AHORA,
+      '2026-10-28',
+    );
     expect(res).toMatchObject({ ok: true, valor: { telefono: '', direccion: '' } });
   });
 
   it.each([
     ['sin productos', { lineas: [] }, 'datos_invalidos'],
-    ['con más de 5 líneas', { lineas: Array.from({ length: 6 }, () => ({ tipo: '20L' as const, cantidad: 1, precioUnitario: 4500 })) }, 'datos_invalidos'],
+    [
+      'con más de 5 líneas',
+      { lineas: Array.from({ length: 6 }, () => ({ tipo: '20L' as const, cantidad: 1, precioUnitario: 4500 })) },
+      'datos_invalidos',
+    ],
     ['con una cantidad de cero', { lineas: [{ tipo: '20L' as const, cantidad: 0, precioUnitario: 4500 }] }, 'datos_invalidos'],
     ['con un precio negativo', { lineas: [{ tipo: '20L' as const, cantidad: 1, precioUnitario: -1 }] }, 'datos_invalidos'],
     ['con un tamaño que no existe', { lineas: [{ tipo: '15L' as never, cantidad: 1, precioUnitario: 4500 }] }, 'datos_invalidos'],
@@ -756,7 +904,12 @@ describe('anotar un pedido a mano desde el panel', () => {
   });
 
   it('recorta los textos demasiado largos en vez de fallar', async () => {
-    const res = await repo().r.crearPedido({ ...MANUAL, nombre: 'N'.repeat(300), direccion: 'D'.repeat(900), notasRepartidor: 'X'.repeat(2000) }, OPERADORA, AHORA, '2026-10-28');
+    const res = await repo().r.crearPedido(
+      { ...MANUAL, nombre: 'N'.repeat(300), direccion: 'D'.repeat(900), notasRepartidor: 'X'.repeat(2000) },
+      OPERADORA,
+      AHORA,
+      '2026-10-28',
+    );
     expect(res.ok && [res.valor.nombre.length, res.valor.direccion.length, res.valor.notasRepartidor.length]).toEqual([80, 200, 500]);
   });
 
@@ -773,9 +926,18 @@ describe('anotar un pedido a mano desde el panel', () => {
 describe('buscar pedidos', () => {
   async function conTres() {
     const { r } = repo();
-    await r.guardarPedido(pedido({ idPedido: 'P261028-AAAAA', nombre: 'Ana Prueba', telefono: '56911111111', direccion: 'Calle Falsa 123' }), AHORA);
-    await r.guardarPedido(pedido({ idPedido: 'P261028-BBBBB', nombre: 'Pedro Muestra', telefono: '56922222222', direccion: 'Avenida Ficticia 987' }), AHORA + 10);
-    await r.guardarPedido(pedido({ idPedido: 'P261028-CCCCC', nombre: 'Ana María Ejemplo', telefono: '56933333333', direccion: 'Pasaje Inventado 45' }), AHORA + 20);
+    await r.guardarPedido(
+      pedido({ idPedido: 'P261028-AAAAA', nombre: 'Ana Prueba', telefono: '56911111111', direccion: 'Calle Falsa 123' }),
+      AHORA,
+    );
+    await r.guardarPedido(
+      pedido({ idPedido: 'P261028-BBBBB', nombre: 'Pedro Muestra', telefono: '56922222222', direccion: 'Avenida Ficticia 987' }),
+      AHORA + 10,
+    );
+    await r.guardarPedido(
+      pedido({ idPedido: 'P261028-CCCCC', nombre: 'Ana María Ejemplo', telefono: '56933333333', direccion: 'Pasaje Inventado 45' }),
+      AHORA + 20,
+    );
     return r;
   }
   const idsDe = async (r: RepositorioD1, texto: string) => (await r.buscarPedidos(texto)).map((p) => p.id);
@@ -813,14 +975,19 @@ describe('que dos personas no se pisen: la versión que cada una estaba viendo',
   it('cambiar el estado con la versión que se veía funciona', async () => {
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
-    expect(await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA + 60, { versionVista: AHORA })).toMatchObject({ ok: true });
+    expect(await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA + 60, { versionVista: AHORA })).toMatchObject({
+      ok: true,
+    });
   });
 
   it('si otra persona lo cambió después de que se cargó la pantalla, el cambio de estado se rechaza', async () => {
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
     await r.editarPedido('P261028-AAAAA', { direccion: 'Otra Calle 9' }, 'dueno@brunen.test', AHORA + 30);
-    expect(await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA + 60, { versionVista: AHORA })).toEqual({ ok: false, error: 'conflicto' });
+    expect(await r.cambiarEstado('P261028-AAAAA', 'Confirmado', OPERADORA, AHORA + 60, { versionVista: AHORA })).toEqual({
+      ok: false,
+      error: 'conflicto',
+    });
     expect((await r.obtenerPedido('P261028-AAAAA'))?.estado).toBe('Pendiente_Confirmacion');
   });
 
@@ -828,7 +995,10 @@ describe('que dos personas no se pisen: la versión que cada una estaba viendo',
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
     await r.editarPedido('P261028-AAAAA', { direccion: 'Otra Calle 9' }, 'dueno@brunen.test', AHORA + 30);
-    expect(await r.editarPedido('P261028-AAAAA', { comuna: 'Macul' }, OPERADORA, AHORA + 60, AHORA)).toEqual({ ok: false, error: 'conflicto' });
+    expect(await r.editarPedido('P261028-AAAAA', { comuna: 'Macul' }, OPERADORA, AHORA + 60, AHORA)).toEqual({
+      ok: false,
+      error: 'conflicto',
+    });
     expect(await r.obtenerPedido('P261028-AAAAA')).toMatchObject({ direccion: 'Otra Calle 9', comuna: 'Ñuñoa' });
   });
 
@@ -874,15 +1044,28 @@ describe('editar los envases por retirar', () => {
   it.each([-1, 1.5, 1000])('rechaza %s envases', async (envasesARetirar) => {
     const { r } = repo();
     await r.guardarPedido(pedido(), AHORA);
-    expect(await r.editarPedido('P261028-AAAAA', { envasesARetirar }, OPERADORA, AHORA + 1)).toEqual({ ok: false, error: 'datos_invalidos' });
+    expect(await r.editarPedido('P261028-AAAAA', { envasesARetirar }, OPERADORA, AHORA + 1)).toEqual({
+      ok: false,
+      error: 'datos_invalidos',
+    });
   });
 });
 
 describe('lo que pidió la última vez, para "lo de siempre" (D57)', () => {
   it('devuelve los tipos y cantidades de su último pedido del último año, sin los cancelados ni fuera de zona', async () => {
     const { r } = repo();
-    await r.guardarPedido(pedido({ idPedido: 'P261020-AAAAA', lineas: [{ tipo: '20L', cantidad: 4, precioUnitario: 2750, subtotal: 11000 }] }), AHORA - 2000);
-    await r.guardarPedido(pedido({ idPedido: 'P261027-AAAAA', estado: 'Fuera_de_zona', lineas: [{ tipo: '12L', cantidad: 9, precioUnitario: null, subtotal: null }] }), AHORA - 1000);
+    await r.guardarPedido(
+      pedido({ idPedido: 'P261020-AAAAA', lineas: [{ tipo: '20L', cantidad: 4, precioUnitario: 2750, subtotal: 11000 }] }),
+      AHORA - 2000,
+    );
+    await r.guardarPedido(
+      pedido({
+        idPedido: 'P261027-AAAAA',
+        estado: 'Fuera_de_zona',
+        lineas: [{ tipo: '12L', cantidad: 9, precioUnitario: null, subtotal: null }],
+      }),
+      AHORA - 1000,
+    );
     expect(await r.itemsDelUltimoPedido('56911111111', AHORA)).toEqual([{ tipo: '20L', cantidad: 4 }]);
     expect(await r.itemsDelUltimoPedido('56922222222', AHORA)).toBeNull();
     expect(await r.itemsDelUltimoPedido('56911111111', AHORA + 2 * 365 * 24 * 3600)).toBeNull();
@@ -893,7 +1076,11 @@ describe('publicar el orden de la ruta (fase C, D63)', () => {
   const FECHA = '2026-10-29';
   async function conTres() {
     const { db, r } = repo();
-    for (const [id, dir] of [['P261028-AAAAA', 'Calle A'], ['P261028-BBBBB', 'Calle B'], ['P261028-CCCCC', 'Calle C']] as const) {
+    for (const [id, dir] of [
+      ['P261028-AAAAA', 'Calle A'],
+      ['P261028-BBBBB', 'Calle B'],
+      ['P261028-CCCCC', 'Calle C'],
+    ] as const) {
       await r.guardarPedido(pedido({ idPedido: id, direccion: dir, estado: 'Confirmado' as never }), AHORA);
     }
     await r.guardarPedido(pedido({ idPedido: 'P261028-DDDDD', fechaEntrega: '2026-10-30', estado: 'Confirmado' as never }), AHORA);
@@ -918,7 +1105,7 @@ describe('publicar el orden de la ruta (fase C, D63)', () => {
     await r.publicarOrdenDeRuta('2026-10-30', ['P261028-DDDDD']);
     await r.publicarOrdenDeRuta(FECHA, ['P261028-AAAAA', 'P261028-BBBBB', 'P261028-CCCCC']);
     await r.publicarOrdenDeRuta(FECHA, ['P261028-BBBBB']);
-    expect(db.sql("SELECT id, orden_ruta FROM pedidos ORDER BY id")).toEqual([
+    expect(db.sql('SELECT id, orden_ruta FROM pedidos ORDER BY id')).toEqual([
       { id: 'P261028-AAAAA', orden_ruta: null },
       { id: 'P261028-BBBBB', orden_ruta: 1 },
       { id: 'P261028-CCCCC', orden_ruta: null },

@@ -164,7 +164,10 @@ async function atiendeUnaPersona(mensaje: MensajeEntrante, env: Env): Promise<bo
     console.log(`Una persona atiende a ${enmascararTelefono(mensaje.de)}: el bot no responde`);
     return true;
   } catch (error) {
-    console.error('No se pudo revisar si una persona atiende la conversación; el bot atiende:', error instanceof Error ? error.message : error);
+    console.error(
+      'No se pudo revisar si una persona atiende la conversación; el bot atiende:',
+      error instanceof Error ? error.message : error,
+    );
     return false;
   }
 }
@@ -191,7 +194,8 @@ async function anotarRelevo(ecos: readonly EcoDePersona[], env: Env): Promise<vo
   if (!env.DB || pausa === 0) return;
   try {
     const clientes = await registrarEcos(env.DB, ecos, pausa, Math.floor(Date.now() / 1000));
-    if (clientes > 0) console.log(`Una persona escribió desde la app a ${clientes} cliente(s): el bot no les responde durante ${pausa / 60} minutos`);
+    if (clientes > 0)
+      console.log(`Una persona escribió desde la app a ${clientes} cliente(s): el bot no les responde durante ${pausa / 60} minutos`);
   } catch (error) {
     console.error('No se pudo anotar que una persona tomó la conversación:', error instanceof Error ? error.message : error);
   }
@@ -287,8 +291,15 @@ async function procesarLote(mensajes: MensajeEntrante[], env: Env): Promise<void
         await anotarClienteSinRespuesta(env, mensaje.de);
       } else {
         // Sin este aviso, un cliente a quien no se le pudo responder solo quedaría en el log y en la hoja ERRORES.
-        const queFallo = error instanceof ErrorWhatsApp ? 'No se pudo responder al cliente por WhatsApp' : 'Falló la atención de un mensaje';
-        await avisarFalla(env, `atencion-${mensaje.de}`, `${queFallo}: ${detalle.slice(0, 200)}. Revisa su pedido y escríbele desde la app.`, new Date(), mensaje.de);
+        const queFallo =
+          error instanceof ErrorWhatsApp ? 'No se pudo responder al cliente por WhatsApp' : 'Falló la atención de un mensaje';
+        await avisarFalla(
+          env,
+          `atencion-${mensaje.de}`,
+          `${queFallo}: ${detalle.slice(0, 200)}. Revisa su pedido y escríbele desde la app.`,
+          new Date(),
+          mensaje.de,
+        );
       }
       console.error(`Error procesando ${mensaje.id}:`, detalle);
       registros.push({ ...base(mensaje), resultado: 'error', error: detalle });

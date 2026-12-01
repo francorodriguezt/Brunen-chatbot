@@ -50,8 +50,15 @@ async function entorno(cambios: Partial<Env> = {}): Promise<Env & { DB: Base }> 
 }
 
 /** Un mensaje que llegó hace `haceSegundos` y cuya atención nunca terminó (el Worker se interrumpió). */
-const recibido = (db: Base, wamid: string, telefono: string, haceSegundos: number) => new AlmacenD1(db).registrarSiEsNuevo(wamid, T - haceSegundos, telefono);
-const avisosEn = (db: Base) => db.sql('SELECT tipo, telefono, resumen, estado FROM avisos ORDER BY id') as Array<{ tipo: string; telefono: string; resumen: string; estado: string }>;
+const recibido = (db: Base, wamid: string, telefono: string, haceSegundos: number) =>
+  new AlmacenD1(db).registrarSiEsNuevo(wamid, T - haceSegundos, telefono);
+const avisosEn = (db: Base) =>
+  db.sql('SELECT tipo, telefono, resumen, estado FROM avisos ORDER BY id') as Array<{
+    tipo: string;
+    telefono: string;
+    resumen: string;
+    estado: string;
+  }>;
 
 describe('la tarea programada y la hoja CONFIGURACION (D119)', () => {
   const lecturas = (llamadas: string[]) => lecturasDe(llamadas, 'CONFIGURACION');
@@ -70,13 +77,36 @@ describe('la tarea programada y la hoja CONFIGURACION (D119)', () => {
   });
 
   it('con la ruta sin iniciar la lee, respeta la hora escrita en la hoja y deja de leerla una vez avisado', async () => {
-    const llamadas = stubGoogle({ CONFIGURACION: [['BOT_ACTIVO', 'SI'], ['ALERTA_RUTA_NO_INICIADA', '11:00']] });
+    const llamadas = stubGoogle({
+      CONFIGURACION: [
+        ['BOT_ACTIVO', 'SI'],
+        ['ALERTA_RUTA_NO_INICIADA', '11:00'],
+      ],
+    });
     const env = await entorno();
-    env.DB.sql("INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (7, '222222222', 'Repartidor Prueba', 'repartidor', 's', 'h', 1, 1) RETURNING id");
-    env.DB.sql("INSERT INTO jornadas (usuario_id, fecha, iniciada_en, terminada_en) VALUES (7, '2026-11-09', ?1, ?2) RETURNING id", T - 86400, T - 60000);
+    env.DB.sql(
+      "INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (7, '222222222', 'Repartidor Prueba', 'repartidor', 's', 'h', 1, 1) RETURNING id",
+    );
+    env.DB.sql(
+      "INSERT INTO jornadas (usuario_id, fecha, iniciada_en, terminada_en) VALUES (7, '2026-11-09', ?1, ?2) RETURNING id",
+      T - 86400,
+      T - 60000,
+    );
     const repo = new RepositorioD1(env.DB);
     await repo.guardarPedido(
-      { idPedido: 'P261110-AAAAA', telefono: ANA, nombre: 'Ana Prueba', lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: 3300, subtotal: 6600 }], fechaEntrega: '2026-11-10', estado: 'Pendiente_Confirmacion', comuna: 'Ñuñoa', direccion: 'Calle Uno 1', notasRepartidor: '', envasesARetirar: 0, observaciones: '' },
+      {
+        idPedido: 'P261110-AAAAA',
+        telefono: ANA,
+        nombre: 'Ana Prueba',
+        lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: 3300, subtotal: 6600 }],
+        fechaEntrega: '2026-11-10',
+        estado: 'Pendiente_Confirmacion',
+        comuna: 'Ñuñoa',
+        direccion: 'Calle Uno 1',
+        notasRepartidor: '',
+        envasesARetirar: 0,
+        observaciones: '',
+      },
       T - 7200,
     );
     await repo.cambiarEstado('P261110-AAAAA', 'Confirmado', 'prueba', T - 7000);
@@ -115,7 +145,9 @@ describe('vigilar: ningún mensaje se pierde en silencio', () => {
     const avisos = avisosEn(env.DB);
     expect(avisos).toHaveLength(1);
     expect(avisos[0]).toMatchObject({ tipo: 'error', telefono: ANA, estado: 'abierto' });
-    expect(avisos[0]?.resumen).toBe('El bot no terminó de atender un mensaje de este cliente (recibido a las 09:55). Revisa su chat y respóndele si hace falta.');
+    expect(avisos[0]?.resumen).toBe(
+      'El bot no terminó de atender un mensaje de este cliente (recibido a las 09:55). Revisa su chat y respóndele si hace falta.',
+    );
     expect(mundo.telegram).toHaveLength(1);
     expect(String(mundo.telegram[0]?.cuerpo.text)).toContain('no terminó de atender');
   });
@@ -126,7 +158,9 @@ describe('vigilar: ningún mensaje se pierde en silencio', () => {
     await recibido(env.DB, 'w.1', ANA, 400);
     await recibido(env.DB, 'w.2', ANA, 300);
     expect(await vigilar(env, AHORA)).toBe(1);
-    expect(avisosEn(env.DB).map((a) => a.resumen)).toEqual(['El bot no terminó de atender 2 mensajes de este cliente (el primero, recibido a las 09:53). Revisa su chat y respóndele si hace falta.']);
+    expect(avisosEn(env.DB).map((a) => a.resumen)).toEqual([
+      'El bot no terminó de atender 2 mensajes de este cliente (el primero, recibido a las 09:53). Revisa su chat y respóndele si hace falta.',
+    ]);
   });
 
   it('no repite el aviso en la pasada siguiente: los mensajes quedan marcados', async () => {
@@ -174,7 +208,15 @@ describe('vigilar: ningún mensaje se pierde en silencio', () => {
 
   it('si la base falla, no lanza errores', async () => {
     stubMundo();
-    const rota = { prepare: () => ({ bind: () => ({ run: async () => { throw new Error('D1 caída'); } }) }) };
+    const rota = {
+      prepare: () => ({
+        bind: () => ({
+          run: async () => {
+            throw new Error('D1 caída');
+          },
+        }),
+      }),
+    };
     expect(await vigilar({ ...(await entorno()), DB: rota }, AHORA)).toBe(0);
   });
 });
@@ -204,7 +246,15 @@ describe('revisionDiaria: enterarse antes que el cliente', () => {
   });
 
   it('si la hoja PRECIOS cambió, avisa que el precio sugerido del panel quedó viejo (D71)', async () => {
-    const precios = [['Tipo', 'Desde', 'Hasta', 'Precio'], ['20', '1', '1', '4800'], ['20', '2', '3', '3300'], ['20', '4', '', '2750'], ['12', '1', '1', '2500'], ['12', '2', '', '2400'], ['10', '1', '', '2200']];
+    const precios = [
+      ['Tipo', 'Desde', 'Hasta', 'Precio'],
+      ['20', '1', '1', '4800'],
+      ['20', '2', '3', '3300'],
+      ['20', '4', '', '2750'],
+      ['12', '1', '1', '2500'],
+      ['12', '2', '', '2400'],
+      ['10', '1', '', '2200'],
+    ];
     stubMundo({ hojas: { ...HOJAS, PRECIOS: precios } });
     const env = await entorno();
     await revisionDiaria(env, AHORA);
@@ -216,7 +266,15 @@ describe('revisionDiaria: enterarse antes que el cliente', () => {
   });
 
   it('con la hoja PRECIOS igual a la lista (en otro orden), no avisa nada', async () => {
-    const precios = [['Tipo', 'Desde', 'Hasta', 'Precio'], ['10', '1', '', '2200'], ['20', '1', '1', '4500'], ['20', '2', '3', '3300'], ['20', '4', '', '2750'], ['12', '1', '1', '2500'], ['12', '2', '', '2400']];
+    const precios = [
+      ['Tipo', 'Desde', 'Hasta', 'Precio'],
+      ['10', '1', '', '2200'],
+      ['20', '1', '1', '4500'],
+      ['20', '2', '3', '3300'],
+      ['20', '4', '', '2750'],
+      ['12', '1', '1', '2500'],
+      ['12', '2', '', '2400'],
+    ];
     stubMundo({ hojas: { ...HOJAS, PRECIOS: precios } });
     const env = await entorno();
     await revisionDiaria(env, AHORA);
@@ -236,7 +294,10 @@ describe('las copias nocturnas en la tarea programada (D120)', () => {
     vi.setSystemTime(new Date(instante));
     return tareaProgramada(env, new Date(instante));
   };
-  const copias = (db: Base) => db.sql("SELECT hoja, ultimo_id, ultimo_ok IS NOT NULL AS hecha FROM respaldos WHERE hoja != 'RESPALDO_PEDIDOS' ORDER BY hoja") as Array<{ hoja: string; ultimo_id: string; hecha: number }>;
+  const copias = (db: Base) =>
+    db.sql(
+      "SELECT hoja, ultimo_id, ultimo_ok IS NOT NULL AS hecha FROM respaldos WHERE hoja != 'RESPALDO_PEDIDOS' ORDER BY hoja",
+    ) as Array<{ hoja: string; ultimo_id: string; hecha: number }>;
 
   it('de madrugada hace una tanda en cada vuelta hasta completarlas; de día no copia', async () => {
     stubMundo({ hojas: HOJAS });
@@ -247,15 +308,23 @@ describe('las copias nocturnas en la tarea programada (D120)', () => {
     expect(copias(env.DB)).toEqual([{ hoja: 'RESPALDO_CLIENTES', ultimo_id: 'fin', hecha: 1 }]);
     await correr(env, '2026-11-11T03:10:00-03:00');
     await correr(env, '2026-11-11T03:15:00-03:00');
-    expect(copias(env.DB).map((c) => [c.hoja, c.hecha])).toEqual([['RESPALDO_CLIENTES', 1], ['RESPALDO_PAGOS', 1], ['RESPALDO_RENDICIONES', 1]]);
+    expect(copias(env.DB).map((c) => [c.hoja, c.hecha])).toEqual([
+      ['RESPALDO_CLIENTES', 1],
+      ['RESPALDO_PAGOS', 1],
+      ['RESPALDO_RENDICIONES', 1],
+    ]);
   });
 
   it('si una copia lleva más de un día sin completarse, la revisión diaria deja un aviso', async () => {
     stubMundo({ hojas: HOJAS });
     const env = await entorno();
-    env.DB.sql(`INSERT INTO respaldos (hoja, hasta, ultimo_id, filas, ultimo_ok, ultimo_error) VALUES ('RESPALDO_PAGOS', 20261108, 'fin', 3, ${T - 30 * 3600}, 'Google Sheets respondió 503') RETURNING hoja`);
+    env.DB.sql(
+      `INSERT INTO respaldos (hoja, hasta, ultimo_id, filas, ultimo_ok, ultimo_error) VALUES ('RESPALDO_PAGOS', 20261108, 'fin', 3, ${T - 30 * 3600}, 'Google Sheets respondió 503') RETURNING hoja`,
+    );
     await revisionDiaria(env, AHORA);
-    expect(avisosEn(env.DB).map((a) => a.resumen)).toEqual([expect.stringContaining('copia nocturna de pagos en Google Sheets no se completa hace más de un día (Google Sheets respondió 503)')]);
+    expect(avisosEn(env.DB).map((a) => a.resumen)).toEqual([
+      expect.stringContaining('copia nocturna de pagos en Google Sheets no se completa hace más de un día (Google Sheets respondió 503)'),
+    ]);
   });
 });
 
@@ -294,12 +363,22 @@ describe('la tarea programada del Worker (cada 5 minutos)', () => {
     env.DB.sql(`INSERT INTO pedidos_fijos (cliente_id, telefono, lineas, cada_dias, proxima_fecha, activo, creado_en, actualizado_en)
                 VALUES (1, '${ANA}', '[{"tipo":"20L","cantidad":10}]', 7, '2026-11-11', 1, ${T}, ${T})`);
     await correr(env, AHORA);
-    expect(env.DB.sql("SELECT fecha_entrega, estado FROM pedidos WHERE id LIKE 'F%'")).toEqual([{ fecha_entrega: '2026-11-11', estado: 'Pendiente_Confirmacion' }]);
+    expect(env.DB.sql("SELECT fecha_entrega, estado FROM pedidos WHERE id LIKE 'F%'")).toEqual([
+      { fecha_entrega: '2026-11-11', estado: 'Pendiente_Confirmacion' },
+    ]);
   });
 
   it('una falla dentro de la tarea no la deja caída', async () => {
     stubMundo({ hojas: HOJAS });
-    const rota = { prepare: () => ({ bind: () => ({ run: async () => { throw new Error('D1 caída'); } }) }) };
+    const rota = {
+      prepare: () => ({
+        bind: () => ({
+          run: async () => {
+            throw new Error('D1 caída');
+          },
+        }),
+      }),
+    };
     await expect(correr({ ...(await entorno()), DB: rota }, AHORA)).resolves.toBeUndefined();
   });
 });

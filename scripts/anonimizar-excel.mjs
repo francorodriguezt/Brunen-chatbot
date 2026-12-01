@@ -71,7 +71,14 @@ export function anonimizarArchivo({ buffer, nombreArchivo, hoja, filaEncabezado,
 }
 
 function leerArgumentos(argv) {
-  const opciones = { archivo: null, salida: 'datos-anonimos', hoja: null, filaEncabezado: undefined, sobrescrituras: new Map(), ayuda: false };
+  const opciones = {
+    archivo: null,
+    salida: 'datos-anonimos',
+    hoja: null,
+    filaEncabezado: undefined,
+    sobrescrituras: new Map(),
+    ayuda: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--ayuda' || a === '-h') opciones.ayuda = true;
@@ -139,7 +146,8 @@ function main() {
   console.log(`\nArchivo: ${basename(opciones.archivo)}`);
   for (const hoja of resultado.hojas) {
     console.log(`\nHoja "${hoja.nombre}": ${hoja.filas.length} filas. Encabezado en la fila ${hoja.filaEncabezado + 1}.`);
-    for (const [n, c] of hoja.columnas.entries()) console.log(`  ${String(n + 1).padStart(2)}. ${c.nombre}  →  rol ${c.rol}: ${descripcionDe(c.tratamiento)}`);
+    for (const [n, c] of hoja.columnas.entries())
+      console.log(`  ${String(n + 1).padStart(2)}. ${c.nombre}  →  rol ${c.rol}: ${descripcionDe(c.tratamiento)}`);
     for (const aviso of hoja.avisos) console.log(`  ! ${aviso}`);
   }
   if (resultado.omitidas.length > 0) console.log(`\nHojas que no se procesaron: ${resultado.omitidas.join('; ')}`);

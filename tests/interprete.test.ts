@@ -18,11 +18,22 @@ describe('interpretar: pedidos para otro lugar (D137)', () => {
       lugar_mencionado: 'local del centro',
     });
     expect(interpretar('quería encargar 6 recargas para la oficina por favor\nmuchas gracias').lugar_mencionado).toBe('oficina');
-    expect(interpretar('Hola\n3 para bodega norte')).toMatchObject({ intencion: 'pedido', items: [{ cantidad: 3 }], lugar_mencionado: 'bodega norte' });
+    expect(interpretar('Hola\n3 para bodega norte')).toMatchObject({
+      intencion: 'pedido',
+      items: [{ cantidad: 3 }],
+      lugar_mencionado: 'bodega norte',
+    });
   });
 
   it('no confunde su casa, una fecha, una comuna ni a quién se lo entregan', () => {
-    for (const texto of ['2 recargas para mi casa porfa', '3 de 20 para mañana', 'quiero 2 de 20 para el viernes', '4 para Macul', '2 de 20 para cuando se pueda', 'quiero 2 de 20 para hoy gracias']) {
+    for (const texto of [
+      '2 recargas para mi casa porfa',
+      '3 de 20 para mañana',
+      'quiero 2 de 20 para el viernes',
+      '4 para Macul',
+      '2 de 20 para cuando se pueda',
+      'quiero 2 de 20 para hoy gracias',
+    ]) {
       expect(interpretar(texto).lugar_mencionado, texto).toBeUndefined();
     }
     expect(interpretar('5 para retirar').intencion).not.toBe('pedido');
@@ -30,7 +41,17 @@ describe('interpretar: pedidos para otro lugar (D137)', () => {
   });
   it('un momento del día o una ocasión no son un lugar (D125)', () => {
     // Si se tomaran como lugar, el bot no daría el precio ni diría dónde entrega.
-    const momentos = ['temprano porfa', 'antes del almuerzo', 'el mediodía', 'medio día', 'la once', 'primera hora', 'un rato más', 'el finde', 'el asado'];
+    const momentos = [
+      'temprano porfa',
+      'antes del almuerzo',
+      'el mediodía',
+      'medio día',
+      'la once',
+      'primera hora',
+      'un rato más',
+      'el finde',
+      'el asado',
+    ];
     for (const momento of momentos) {
       expect(interpretar(`2 de 20 para ${momento}`).lugar_mencionado, momento).toBeUndefined();
     }
@@ -39,7 +60,11 @@ describe('interpretar: pedidos para otro lugar (D137)', () => {
 
 describe('interpretar: forma exacta del resultado', () => {
   it('un pedido que además pregunta algo guarda la pregunta (D95)', () => {
-    expect(interpretar('mandame 2 de 20, a que hora llegan?')).toEqual({ intencion: 'pedido', items: [{ tipo: '20L', cantidad: 2 }], tipo_pregunta: 'horario' });
+    expect(interpretar('mandame 2 de 20, a que hora llegan?')).toEqual({
+      intencion: 'pedido',
+      items: [{ tipo: '20L', cantidad: 2 }],
+      tipo_pregunta: 'horario',
+    });
     // "Entrega el viernes" en un pedido no es una pregunta por el horario.
     expect(interpretar('quiero 2 de 20 con entrega el viernes').tipo_pregunta).toBeUndefined();
   });
@@ -135,12 +160,9 @@ describe('interpretar: repetir pedido solo con frases específicas', () => {
     expect(interpretar(mensaje).intencion).not.toBe('repetir_pedido');
   });
 
-  it.each(['repite el pedido', 'lo de la semana pasada', 'lo mismo de siempre', 'como siempre'])(
-    '%s sí es repetir_pedido',
-    (mensaje) => {
-      expect(interpretar(mensaje).intencion).toBe('repetir_pedido');
-    },
-  );
+  it.each(['repite el pedido', 'lo de la semana pasada', 'lo mismo de siempre', 'como siempre'])('%s sí es repetir_pedido', (mensaje) => {
+    expect(interpretar(mensaje).intencion).toBe('repetir_pedido');
+  });
 });
 
 describe('interpretar: mensajes con trampa (D121)', () => {
@@ -174,7 +196,12 @@ describe('interpretar: casos de la revisión del PR 1 (D105)', () => {
   });
 
   it('preguntar cómo o a dónde transferir no es avisar que pagó', () => {
-    for (const texto of ['A qué cuenta le transfiero?', 'Cómo les transfiero?', 'Le transfiero o pago en efectivo?', 'a donde transfiero']) {
+    for (const texto of [
+      'A qué cuenta le transfiero?',
+      'Cómo les transfiero?',
+      'Le transfiero o pago en efectivo?',
+      'a donde transfiero',
+    ]) {
       expect(interpretar(texto), texto).toMatchObject({ intencion: 'pregunta', tipo_pregunta: 'pago' });
     }
     expect(interpretar('Ya le transfiero').intencion).toBe('pago');

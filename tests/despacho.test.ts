@@ -80,10 +80,12 @@ describe('sábados, domingos y feriados', () => {
   });
 
   it('falla en vez de colgarse si la hoja FERIADOS trae una racha imposible', () => {
-    const feriados = new Set(Array.from({ length: 40 }, (_, i) => {
-      const d = new Date(Date.UTC(2026, 10, 2 + i));
-      return d.toISOString().slice(0, 10);
-    }));
+    const feriados = new Set(
+      Array.from({ length: 40 }, (_, i) => {
+        const d = new Date(Date.UTC(2026, 10, 2 + i));
+        return d.toISOString().slice(0, 10);
+      }),
+    );
     expect(() => siguienteDiaDespacho('2026-11-01', feriados)).toThrow();
   });
 });

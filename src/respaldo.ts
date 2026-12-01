@@ -64,30 +64,99 @@ export const PEDIDOS_POR_VUELTA = 300;
 export const ATRASO_PARA_AVISAR_S = 26 * 3600;
 
 export const ENCABEZADO_PEDIDOS = [
-  'Respaldado_En', 'ID_Pedido', 'Creado', 'Fecha_Entrega', 'Fecha_Confirmada', 'Estado', 'Nombre', 'Telefono', 'Direccion',
-  'Comuna', 'Bidones', 'Total', 'Forma_Pago', 'Estado_Pago', 'Documento', 'Numero_Documento', 'Tipo_Cliente',
-  'Notas_Repartidor', 'Envases_A_Retirar', 'Vacios_Retirados', 'Cobrado_En_Entrega', 'Entregado', 'No_Entregado_Motivo',
-  'Observaciones', 'Confirmado_Por', 'Lineas_JSON', 'Creado_Unix', 'Actualizado_Unix', 'Entregado_Unix', 'No_Entregado_Unix',
+  'Respaldado_En',
+  'ID_Pedido',
+  'Creado',
+  'Fecha_Entrega',
+  'Fecha_Confirmada',
+  'Estado',
+  'Nombre',
+  'Telefono',
+  'Direccion',
+  'Comuna',
+  'Bidones',
+  'Total',
+  'Forma_Pago',
+  'Estado_Pago',
+  'Documento',
+  'Numero_Documento',
+  'Tipo_Cliente',
+  'Notas_Repartidor',
+  'Envases_A_Retirar',
+  'Vacios_Retirados',
+  'Cobrado_En_Entrega',
+  'Entregado',
+  'No_Entregado_Motivo',
+  'Observaciones',
+  'Confirmado_Por',
+  'Lineas_JSON',
+  'Creado_Unix',
+  'Actualizado_Unix',
+  'Entregado_Unix',
+  'No_Entregado_Unix',
   'Cliente_Id',
 ] as const;
 
 export const ENCABEZADO_CLIENTES = [
-  'Cliente_Id', 'Nombre', 'Tipo_Cliente', 'Telefonos', 'Direccion_Vigente', 'Comuna', 'Notas_Repartidor', 'Direcciones_Usadas', 'Notas',
-  'Actualizado', 'Precio_Especial_20L', 'Vacios_Pendientes', 'Bloqueado', 'Credito', 'Actualizado_Unix',
+  'Cliente_Id',
+  'Nombre',
+  'Tipo_Cliente',
+  'Telefonos',
+  'Direccion_Vigente',
+  'Comuna',
+  'Notas_Repartidor',
+  'Direcciones_Usadas',
+  'Notas',
+  'Actualizado',
+  'Precio_Especial_20L',
+  'Vacios_Pendientes',
+  'Bloqueado',
+  'Credito',
+  'Actualizado_Unix',
 ] as const;
 
 export const ENCABEZADO_PAGOS = [
-  'ID_Pago', 'ID_Pedido', 'Monto', 'Forma', 'Origen', 'Fecha', 'Estado', 'Nota', 'Informado_Por', 'Informado',
-  'Verificado_Por', 'Verificado', 'Informado_Unix', 'Verificado_Unix',
+  'ID_Pago',
+  'ID_Pedido',
+  'Monto',
+  'Forma',
+  'Origen',
+  'Fecha',
+  'Estado',
+  'Nota',
+  'Informado_Por',
+  'Informado',
+  'Verificado_Por',
+  'Verificado',
+  'Informado_Unix',
+  'Verificado_Unix',
 ] as const;
 
 export const ENCABEZADO_RENDICIONES = [
-  'Fecha', 'Efectivo_Cobrado', 'Bencina', 'Entregado', 'Nota', 'Registrado_Por', 'Registrado', 'Registrado_Unix',
+  'Fecha',
+  'Efectivo_Cobrado',
+  'Bencina',
+  'Entregado',
+  'Nota',
+  'Registrado_Por',
+  'Registrado',
+  'Registrado_Unix',
 ] as const;
 
 export const ENCABEZADO_PEDIDOS_FIJOS = [
-  'Fijo_Id', 'Cliente_Id', 'Nombre', 'Telefono', 'Bidones', 'Cada_Dias', 'Proxima_Fecha', 'Activo', 'Notas', 'Lineas_JSON',
-  'Actualizado', 'Creado_Unix', 'Actualizado_Unix',
+  'Fijo_Id',
+  'Cliente_Id',
+  'Nombre',
+  'Telefono',
+  'Bidones',
+  'Cada_Dias',
+  'Proxima_Fecha',
+  'Activo',
+  'Notas',
+  'Lineas_JSON',
+  'Actualizado',
+  'Creado_Unix',
+  'Actualizado_Unix',
 ] as const;
 
 export const ENCABEZADO_DIAS_SIN_REPARTO = ['Fecha', 'Motivo', 'Creado_Por', 'Creado', 'Creado_Unix'] as const;
@@ -154,9 +223,7 @@ function desfaseEn(segundos: number): number {
 export function bidonesEnTexto(lineasJson: unknown): string {
   try {
     const lineas = JSON.parse(texto(lineasJson)) as Array<{ tipo?: unknown; cantidad?: unknown }>;
-    return Array.isArray(lineas)
-      ? lineas.map((l) => `${texto(l.cantidad)} × ${texto(l.tipo).replace('L', ' L')}`).join(', ')
-      : '';
+    return Array.isArray(lineas) ? lineas.map((l) => `${texto(l.cantidad)} × ${texto(l.tipo).replace('L', ' L')}`).join(', ') : '';
   } catch {
     return '';
   }
@@ -219,7 +286,9 @@ export class RepositorioRespaldo {
   constructor(private readonly db: BaseDatos) {}
 
   async marca(hoja: string): Promise<Marca> {
-    const [fila] = ((await this.db.prepare('SELECT hasta, ultimo_id, filas, ultimo_ok, ultimo_error FROM respaldos WHERE hoja = ?1').bind(hoja).run()).results ?? []) as Fila[];
+    const [fila] = ((
+      await this.db.prepare('SELECT hasta, ultimo_id, filas, ultimo_ok, ultimo_error FROM respaldos WHERE hoja = ?1').bind(hoja).run()
+    ).results ?? []) as Fila[];
     return {
       hasta: Number(fila?.hasta ?? 0),
       ultimoId: texto(fila?.ultimo_id),
@@ -232,7 +301,9 @@ export class RepositorioRespaldo {
   /** Anota que empieza la copia de una noche, antes de hacer nada: si la tarea se corta, queda rastro de que no terminó. */
   async empezarCopia(hoja: string, noche: number, inicio: string): Promise<void> {
     await this.db
-      .prepare(`INSERT INTO respaldos (hoja, hasta, ultimo_id, filas) VALUES (?1, ?2, ?3, 0) ON CONFLICT (hoja) DO UPDATE SET hasta = ?2, ultimo_id = ?3, filas = 0`)
+      .prepare(
+        `INSERT INTO respaldos (hoja, hasta, ultimo_id, filas) VALUES (?1, ?2, ?3, 0) ON CONFLICT (hoja) DO UPDATE SET hasta = ?2, ultimo_id = ?3, filas = 0`,
+      )
       .bind(hoja, noche, inicio)
       .run();
   }
@@ -333,7 +404,9 @@ export class RepositorioRespaldo {
   /** Las rendiciones de días anteriores a `antesDe`, de la más nueva a la más antigua. */
   async rendiciones(antesDe: string, limite: number): Promise<Fila[]> {
     const r = await this.db
-      .prepare('SELECT fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en FROM rendiciones WHERE fecha < ?1 ORDER BY fecha DESC LIMIT ?2')
+      .prepare(
+        'SELECT fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en FROM rendiciones WHERE fecha < ?1 ORDER BY fecha DESC LIMIT ?2',
+      )
       .bind(antesDe, limite)
       .run();
     return (r.results ?? []) as Fila[];
@@ -375,7 +448,10 @@ export async function respaldarPedidos(db: BaseDatos, hojas: HojasDeRespaldo, ah
   if (pedidos.length === 0) return 0;
   try {
     if (marca.filas === 0) await asegurarHoja(hojas, HOJA_PEDIDOS, ENCABEZADO_PEDIDOS);
-    await hojas.agregarFilas(HOJA_PEDIDOS, pedidos.map((p) => filaDePedido(p, ahora)));
+    await hojas.agregarFilas(
+      HOJA_PEDIDOS,
+      pedidos.map((p) => filaDePedido(p, ahora)),
+    );
   } catch (falla) {
     await repo.anotarError(HOJA_PEDIDOS, falla instanceof Error ? falla.message : String(falla));
     throw falla;
@@ -475,11 +551,48 @@ interface Copia {
 
 /** En el orden en que se hacen. */
 const COPIAS: readonly Copia[] = [
-  { hoja: HOJA_CLIENTES, encabezado: ENCABEZADO_CLIENTES, inicio: '0', clave: 'id', fila: filaDeCliente, leer: (r, cursor, limite) => r.clientes(Number(cursor), limite) },
-  { hoja: HOJA_PAGOS, encabezado: ENCABEZADO_PAGOS, inicio: String(Number.MAX_SAFE_INTEGER), clave: 'id', fila: filaDePago, leer: (r, cursor, limite) => r.pagos(Number(cursor), limite) },
-  { hoja: HOJA_RENDICIONES, encabezado: ENCABEZADO_RENDICIONES, inicio: '9999-99-99', clave: 'fecha', fila: filaDeRendicion, leer: (r, cursor, limite) => r.rendiciones(cursor, limite) },
-  { hoja: HOJA_PEDIDOS_FIJOS, encabezado: ENCABEZADO_PEDIDOS_FIJOS, inicio: '0', clave: 'id', fila: filaDePedidoFijo, tope: FILAS_DE_COPIA_CHICA, leer: (r, cursor, limite) => r.pedidosFijos(Number(cursor), limite) },
-  { hoja: HOJA_DIAS_SIN_REPARTO, encabezado: ENCABEZADO_DIAS_SIN_REPARTO, inicio: '9999-99-99', clave: 'fecha', fila: filaDeDiaSinReparto, tope: FILAS_DE_COPIA_CHICA, leer: (r, cursor, limite) => r.diasSinReparto(cursor, limite) },
+  {
+    hoja: HOJA_CLIENTES,
+    encabezado: ENCABEZADO_CLIENTES,
+    inicio: '0',
+    clave: 'id',
+    fila: filaDeCliente,
+    leer: (r, cursor, limite) => r.clientes(Number(cursor), limite),
+  },
+  {
+    hoja: HOJA_PAGOS,
+    encabezado: ENCABEZADO_PAGOS,
+    inicio: String(Number.MAX_SAFE_INTEGER),
+    clave: 'id',
+    fila: filaDePago,
+    leer: (r, cursor, limite) => r.pagos(Number(cursor), limite),
+  },
+  {
+    hoja: HOJA_RENDICIONES,
+    encabezado: ENCABEZADO_RENDICIONES,
+    inicio: '9999-99-99',
+    clave: 'fecha',
+    fila: filaDeRendicion,
+    leer: (r, cursor, limite) => r.rendiciones(cursor, limite),
+  },
+  {
+    hoja: HOJA_PEDIDOS_FIJOS,
+    encabezado: ENCABEZADO_PEDIDOS_FIJOS,
+    inicio: '0',
+    clave: 'id',
+    fila: filaDePedidoFijo,
+    tope: FILAS_DE_COPIA_CHICA,
+    leer: (r, cursor, limite) => r.pedidosFijos(Number(cursor), limite),
+  },
+  {
+    hoja: HOJA_DIAS_SIN_REPARTO,
+    encabezado: ENCABEZADO_DIAS_SIN_REPARTO,
+    inicio: '9999-99-99',
+    clave: 'fecha',
+    fila: filaDeDiaSinReparto,
+    tope: FILAS_DE_COPIA_CHICA,
+    leer: (r, cursor, limite) => r.diasSinReparto(cursor, limite),
+  },
 ];
 
 export interface Tanda {
@@ -523,7 +636,13 @@ export async function copiarTanda(db: BaseDatos, hojas: HojasDeRespaldo, ahora: 
     }
     const terminada = filas.length < limite || total >= tope - 2;
     if (terminada) await hojas.limpiarRango(`${copia.hoja}!A${total + 2}:Z`);
-    await repo.anotarTanda(copia.hoja, noche, terminada ? FIN : texto(registros[registros.length - 1]?.[copia.clave]), total, terminada ? ahora : null);
+    await repo.anotarTanda(
+      copia.hoja,
+      noche,
+      terminada ? FIN : texto(registros[registros.length - 1]?.[copia.clave]),
+      total,
+      terminada ? ahora : null,
+    );
     return { hoja: copia.hoja, filas: total, terminada };
   } catch (falla) {
     await repo.anotarError(copia.hoja, falla instanceof Error ? falla.message : String(falla));

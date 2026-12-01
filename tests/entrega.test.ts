@@ -50,7 +50,11 @@ describe('proponerEntrega con los feriados de la hoja', () => {
   });
 
   it('con la hoja vacía calcula con la regla de lunes a sábado y avisa que los feriados no están al día', async () => {
-    expect(await proponer('2026-10-30T10:00:00', { feriados: new Set() })).toEqual({ fecha: '2026-10-31', mismoDia: false, feriadosAlDia: false });
+    expect(await proponer('2026-10-30T10:00:00', { feriados: new Set() })).toEqual({
+      fecha: '2026-10-31',
+      mismoDia: false,
+      feriadosAlDia: false,
+    });
   });
 
   it('avisa cuando la entrega cae en un año sin feriados cargados (hay que renovar la hoja)', async () => {
@@ -79,15 +83,28 @@ describe('proponerEntrega cuando el cliente pide un día', () => {
   });
 
   it('"hoy" después del corte no alcanza: propone lo más pronto y lo explica', async () => {
-    expect(await proponer(MIERCOLES, { solicitada: 'hoy' })).toMatchObject({ fecha: '2026-10-29', motivoAjuste: 'muy_pronto', pedida: 'hoy' });
+    expect(await proponer(MIERCOLES, { solicitada: 'hoy' })).toMatchObject({
+      fecha: '2026-10-29',
+      motivoAjuste: 'muy_pronto',
+      pedida: 'hoy',
+    });
   });
 
   it('"hoy" antes de las 9:00 sale hoy', async () => {
-    expect(await proponer('2026-10-28T08:30:00', { solicitada: 'hoy' })).toEqual({ fecha: '2026-10-28', mismoDia: true, feriadosAlDia: true, pedida: 'hoy' });
+    expect(await proponer('2026-10-28T08:30:00', { solicitada: 'hoy' })).toEqual({
+      fecha: '2026-10-28',
+      mismoDia: true,
+      feriadosAlDia: true,
+      pedida: 'hoy',
+    });
   });
 
   it('un domingo no se despacha: se pasa al lunes y se explica', async () => {
-    expect(await proponer(MIERCOLES, { solicitada: 'domingo' })).toMatchObject({ fecha: '2026-11-02', motivoAjuste: 'sin_despacho', fechaPedida: '2026-11-01' });
+    expect(await proponer(MIERCOLES, { solicitada: 'domingo' })).toMatchObject({
+      fecha: '2026-11-02',
+      motivoAjuste: 'sin_despacho',
+      fechaPedida: '2026-11-01',
+    });
   });
 
   it('un feriado en sábado tampoco: se pasa al siguiente día de despacho', async () => {
@@ -95,7 +112,10 @@ describe('proponerEntrega cuando el cliente pide un día', () => {
   });
 
   it('una fecha lejana que cae en domingo pasa al lunes', async () => {
-    expect(await proponer(MIERCOLES, { solicitada: '15 de noviembre' })).toMatchObject({ fecha: '2026-11-16', motivoAjuste: 'sin_despacho' });
+    expect(await proponer(MIERCOLES, { solicitada: '15 de noviembre' })).toMatchObject({
+      fecha: '2026-11-16',
+      motivoAjuste: 'sin_despacho',
+    });
   });
 
   it('"el 3" es el próximo día 3', async () => {
@@ -103,7 +123,11 @@ describe('proponerEntrega cuando el cliente pide un día', () => {
   });
 
   it('si no entiende el día pedido, propone lo más pronto y lo avisa', async () => {
-    expect(await proponer(MIERCOLES, { solicitada: 'cuando puedan' })).toMatchObject({ fecha: '2026-10-29', motivoAjuste: 'no_entendida', pedida: 'cuando puedan' });
+    expect(await proponer(MIERCOLES, { solicitada: 'cuando puedan' })).toMatchObject({
+      fecha: '2026-10-29',
+      motivoAjuste: 'no_entendida',
+      pedida: 'cuando puedan',
+    });
   });
 
   it('sin día pedido no agrega nada', async () => {
@@ -149,7 +173,9 @@ describe('modo prueba: el pedido responde con la entrega propuesta', () => {
 describe('describirEntrega', () => {
   it('escribe el día de la semana y el mes en español', () => {
     expect(describirEntrega({ fecha: '2026-11-02', mismoDia: false, feriadosAlDia: true })).toBe('entrega propuesta lunes 2 de noviembre');
-    expect(describirEntrega({ fecha: '2026-12-26', mismoDia: true, feriadosAlDia: true })).toBe('entrega propuesta hoy sábado 26 de diciembre');
+    expect(describirEntrega({ fecha: '2026-12-26', mismoDia: true, feriadosAlDia: true })).toBe(
+      'entrega propuesta hoy sábado 26 de diciembre',
+    );
   });
 
   it('avisa cuando los feriados no están al día', () => {
@@ -172,9 +198,9 @@ describe('describirEntrega', () => {
   });
 
   it('junta los avisos en un solo paréntesis', () => {
-    expect(describirEntrega({ fecha: '2026-11-02', mismoDia: false, feriadosAlDia: false, pedida: 'hoy', motivoAjuste: 'muy_pronto' })).toBe(
-      'entrega propuesta lunes 2 de noviembre (pidió hoy: no alcanza; feriados sin cargar)',
-    );
+    expect(
+      describirEntrega({ fecha: '2026-11-02', mismoDia: false, feriadosAlDia: false, pedida: 'hoy', motivoAjuste: 'muy_pronto' }),
+    ).toBe('entrega propuesta lunes 2 de noviembre (pidió hoy: no alcanza; feriados sin cargar)');
   });
 });
 
@@ -183,14 +209,28 @@ describe('días marcados sin reparto en el panel (D74)', () => {
 
   it('si el cliente pide un día cerrado, se propone el siguiente y se guarda el motivo para decírselo', async () => {
     // Lunes 2 de noviembre de 2026, 10:00: pide el miércoles 4, que está cerrado.
-    const r = await proponerEntrega({}, verano('2026-11-02T10:00:00'), { cargar: cargar(FERIADOS), solicitada: 'miércoles', diasSinReparto: cerrado('2026-11-04') });
-    expect(r).toMatchObject({ fecha: '2026-11-05', motivoAjuste: 'sin_despacho', fechaPedida: '2026-11-04', motivoSinReparto: 'mantención del furgón' });
+    const r = await proponerEntrega({}, verano('2026-11-02T10:00:00'), {
+      cargar: cargar(FERIADOS),
+      solicitada: 'miércoles',
+      diasSinReparto: cerrado('2026-11-04'),
+    });
+    expect(r).toMatchObject({
+      fecha: '2026-11-05',
+      motivoAjuste: 'sin_despacho',
+      fechaPedida: '2026-11-04',
+      motivoSinReparto: 'mantención del furgón',
+    });
   });
 
   it('sin pedir día: si el primer día posible está cerrado, se salta y se dice por qué', async () => {
     // Lunes 2 de noviembre a las 10:00: lo normal sería el martes 3, que está cerrado.
     const r = await proponerEntrega({}, verano('2026-11-02T10:00:00'), { cargar: cargar(FERIADOS), diasSinReparto: cerrado('2026-11-03') });
-    expect(r).toMatchObject({ fecha: '2026-11-04', motivoAjuste: 'sin_despacho', fechaPedida: '2026-11-03', motivoSinReparto: 'mantención del furgón' });
+    expect(r).toMatchObject({
+      fecha: '2026-11-04',
+      motivoAjuste: 'sin_despacho',
+      fechaPedida: '2026-11-03',
+      motivoSinReparto: 'mantención del furgón',
+    });
   });
 
   it('un día cerrado que no toca no cambia nada', async () => {
@@ -199,7 +239,11 @@ describe('días marcados sin reparto en el panel (D74)', () => {
   });
 
   it('un feriado de la hoja sigue diciendo "feriado", sin motivo del panel', async () => {
-    const r = await proponerEntrega({}, verano('2026-12-07T10:00:00'), { cargar: cargar(FERIADOS), solicitada: 'martes', diasSinReparto: cerrado('2026-12-20') });
+    const r = await proponerEntrega({}, verano('2026-12-07T10:00:00'), {
+      cargar: cargar(FERIADOS),
+      solicitada: 'martes',
+      diasSinReparto: cerrado('2026-12-20'),
+    });
     expect(r.motivoSinReparto).toBeUndefined();
   });
 });
@@ -207,12 +251,25 @@ describe('días marcados sin reparto en el panel (D74)', () => {
 describe('pedir justo el día cerrado (D74)', () => {
   it('si pide el primer día posible y está cerrado, se le dice que ese día no hay reparto, no que ya no alcanza', async () => {
     // Miércoles 18 de noviembre a las 17:00: lo normal es el jueves 19, que está cerrado; pide "el jueves".
-    const r = await proponerEntrega({}, verano('2026-11-18T17:00:00'), { cargar: cargar(FERIADOS), solicitada: 'jueves', diasSinReparto: new Map([['2026-11-19', 'mantención del furgón']]) });
-    expect(r).toMatchObject({ fecha: '2026-11-20', motivoAjuste: 'sin_despacho', fechaPedida: '2026-11-19', motivoSinReparto: 'mantención del furgón' });
+    const r = await proponerEntrega({}, verano('2026-11-18T17:00:00'), {
+      cargar: cargar(FERIADOS),
+      solicitada: 'jueves',
+      diasSinReparto: new Map([['2026-11-19', 'mantención del furgón']]),
+    });
+    expect(r).toMatchObject({
+      fecha: '2026-11-20',
+      motivoAjuste: 'sin_despacho',
+      fechaPedida: '2026-11-19',
+      motivoSinReparto: 'mantención del furgón',
+    });
   });
 
   it('pedir un día que ya pasó el corte sigue siendo "no alcanza"', async () => {
-    const r = await proponerEntrega({}, verano('2026-11-18T17:00:00'), { cargar: cargar(FERIADOS), solicitada: 'hoy', diasSinReparto: new Map([['2026-11-19', '']]) });
+    const r = await proponerEntrega({}, verano('2026-11-18T17:00:00'), {
+      cargar: cargar(FERIADOS),
+      solicitada: 'hoy',
+      diasSinReparto: new Map([['2026-11-19', '']]),
+    });
     expect(r).toMatchObject({ fecha: '2026-11-20', motivoAjuste: 'muy_pronto' });
   });
 });

@@ -6,18 +6,36 @@ describe('extraerItems', () => {
     ['2 bidones de 20', [{ tipo: '20L', cantidad: 2 }]],
     ['dos de veinte litros', [{ tipo: '20L', cantidad: 2 }]],
     ['Hola, me puede traer 2 bidones de 20 mañana?', [{ tipo: '20L', cantidad: 2 }]],
-    ['3 de 20 y 1 de 12 porfa', [{ tipo: '20L', cantidad: 3 }, { tipo: '12L', cantidad: 1 }]],
+    [
+      '3 de 20 y 1 de 12 porfa',
+      [
+        { tipo: '20L', cantidad: 3 },
+        { tipo: '12L', cantidad: 1 },
+      ],
+    ],
     ['un bidon de 10', [{ tipo: '10L', cantidad: 1 }]],
     ['necesito 12 bidones de 12', [{ tipo: '12L', cantidad: 12 }]],
     ['12 de 20', [{ tipo: '20L', cantidad: 12 }]],
     ['un par de bidones de 20', [{ tipo: '20L', cantidad: 2 }]],
     ['un par de 12', [{ tipo: '12L', cantidad: 2 }]],
-    ['2 de 20 y un par de 12', [{ tipo: '20L', cantidad: 2 }, { tipo: '12L', cantidad: 2 }]],
+    [
+      '2 de 20 y un par de 12',
+      [
+        { tipo: '20L', cantidad: 2 },
+        { tipo: '12L', cantidad: 2 },
+      ],
+    ],
     ['2 vidones de 20', [{ tipo: '20L', cantidad: 2 }]],
     ['5 bidonez de 12 lts', [{ tipo: '12L', cantidad: 5 }]],
     ['bidon de 20 x 3', [{ tipo: '20L', cantidad: 3 }]],
     ['quiero 4 bidones', [{ tipo: 'no_especificado', cantidad: 4 }]],
-    ['dos de 20 y tres bidones', [{ tipo: '20L', cantidad: 2 }, { tipo: 'no_especificado', cantidad: 3 }]],
+    [
+      'dos de 20 y tres bidones',
+      [
+        { tipo: '20L', cantidad: 2 },
+        { tipo: 'no_especificado', cantidad: 3 },
+      ],
+    ],
     // Un solo bidón nombrado sin número es uno; en plural no dicen cuántos.
     ['bidon de 20', [{ tipo: '20L', cantidad: 1 }]],
     ['bidones de 20', [{ tipo: '20L', cantidad: null }]],

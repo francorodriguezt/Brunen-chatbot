@@ -52,7 +52,11 @@ export const esperarGrupo = dormir;
  * Paso 1: anota el mensaje y devuelve su número de orden (o null si otro proceso ya se lo llevó junto con los de
  * su grupo). Puede lanzar errores de D1: quien lo llama decide qué hacer.
  */
-export async function anotarMensaje(db: BaseDatos, mensaje: MensajeAgrupable, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<number | null> {
+export async function anotarMensaje(
+  db: BaseDatos,
+  mensaje: MensajeAgrupable,
+  ahoraSegundos: number = Math.floor(Date.now() / 1000),
+): Promise<number | null> {
   await db
     .prepare('INSERT OR IGNORE INTO mensajes_pendientes (wamid, telefono, texto, recibido_en) VALUES (?1, ?2, ?3, ?4)')
     .bind(mensaje.wamid, mensaje.telefono, mensaje.texto, ahoraSegundos)
@@ -71,13 +75,17 @@ export async function reclamarGrupo(
   propio: number,
   ahoraSegundos: number = Math.floor(Date.now() / 1000),
 ): Promise<string[] | null> {
-  const ultimo = primeraFila(await db.prepare('SELECT MAX(id) AS ultimo FROM mensajes_pendientes WHERE telefono = ?1').bind(mensaje.telefono).run())?.ultimo;
+  const ultimo = primeraFila(
+    await db.prepare('SELECT MAX(id) AS ultimo FROM mensajes_pendientes WHERE telefono = ?1').bind(mensaje.telefono).run(),
+  )?.ultimo;
   if (ultimo !== propio) return null; // llegó uno más nuevo (o ya se procesó): que lo haga el último
 
-  const filas = (await db
-    .prepare('SELECT texto FROM mensajes_pendientes WHERE telefono = ?1 AND id <= ?2 AND recibido_en >= ?3 ORDER BY id')
-    .bind(mensaje.telefono, propio, ahoraSegundos - VENTANA_DE_GRUPO_SEGUNDOS)
-    .run()).results as Array<{ texto: string }> | undefined;
+  const filas = (
+    await db
+      .prepare('SELECT texto FROM mensajes_pendientes WHERE telefono = ?1 AND id <= ?2 AND recibido_en >= ?3 ORDER BY id')
+      .bind(mensaje.telefono, propio, ahoraSegundos - VENTANA_DE_GRUPO_SEGUNDOS)
+      .run()
+  ).results as Array<{ texto: string }> | undefined;
   await db.prepare('DELETE FROM mensajes_pendientes WHERE telefono = ?1 AND id <= ?2').bind(mensaje.telefono, propio).run();
   if (!filas) return [mensaje.texto]; // la base no devolvió filas: se atiende este solo
   return filas.length > 0 ? filas.map((fila) => fila.texto) : null; // sin filas: otro proceso ya las procesó
@@ -103,7 +111,10 @@ export async function agruparMensaje(db: BaseDatos, mensaje: MensajeAgrupable, o
 /** Borra los mensajes que quedaron sin procesar (por ejemplo, porque el Worker falló a mitad de camino). */
 export async function limpiarPendientes(db: BaseDatos, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<void> {
   try {
-    await db.prepare('DELETE FROM mensajes_pendientes WHERE recibido_en < ?1').bind(ahoraSegundos - VIGENCIA_PENDIENTES_SEGUNDOS).run();
+    await db
+      .prepare('DELETE FROM mensajes_pendientes WHERE recibido_en < ?1')
+      .bind(ahoraSegundos - VIGENCIA_PENDIENTES_SEGUNDOS)
+      .run();
   } catch (error) {
     console.error('No se pudieron limpiar los mensajes pendientes:', error instanceof Error ? error.message : error);
   }

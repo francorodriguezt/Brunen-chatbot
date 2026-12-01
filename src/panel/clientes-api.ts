@@ -43,7 +43,12 @@ const MENSAJES = {
 
 function errorDeCliente(codigo: keyof typeof MENSAJES, otroId?: number): Response {
   const [estado, mensaje] = MENSAJES[codigo];
-  return otroId === undefined ? error(estado, mensaje) : new Response(JSON.stringify({ error: mensaje, otroId }), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8' } });
+  return otroId === undefined
+    ? error(estado, mensaje)
+    : new Response(JSON.stringify({ error: mensaje, otroId }), {
+        status: estado,
+        headers: { 'content-type': 'application/json; charset=utf-8' },
+      });
 }
 
 /** Asociar pedidos es una ayuda: si falla (la base, el tope de consultas), la lista se muestra igual con lo que hay. */
@@ -120,7 +125,12 @@ export async function manejarClientes(request: Request, url: URL, ctx: ContextoC
   if (accion[2] === 'fijo') {
     const r = await ctx.fijos.guardar(id, cuerpo, ahoraSegundos);
     if (r.ok) return json({ ok: true, fijo: r.fijo });
-    return error(422, r.error === 'sin_telefono' ? 'Ese cliente no tiene teléfono: agrégale uno primero.' : 'Revisa el tamaño, la cantidad (1 a 200), cada cuántos días (1 a 60) y la próxima fecha.');
+    return error(
+      422,
+      r.error === 'sin_telefono'
+        ? 'Ese cliente no tiene teléfono: agrégale uno primero.'
+        : 'Revisa el tamaño, la cantidad (1 a 200), cada cuántos días (1 a 60) y la próxima fecha.',
+    );
   }
 
   // Borrar los datos de un cliente que lo pide (D87). No se puede deshacer: la pantalla pide confirmar y el cuerpo lo repite.
@@ -131,7 +141,13 @@ export async function manejarClientes(request: Request, url: URL, ctx: ContextoC
     // Sus fotos de comprobantes (D132): si alguna no se pudo borrar, queda en lo que hay que hacer a mano.
     const { comprobantes, ...valor } = r.valor;
     const fallidas = await borrarComprobantes(ctx.comprobantes, comprobantes);
-    const aMano = fallidas > 0 ? [...valor.aMano, `No se pudieron borrar ${fallidas} fotos de comprobantes: se borran solas al cumplir su plazo, o vuelve a intentarlo más tarde.`] : valor.aMano;
+    const aMano =
+      fallidas > 0
+        ? [
+            ...valor.aMano,
+            `No se pudieron borrar ${fallidas} fotos de comprobantes: se borran solas al cumplir su plazo, o vuelve a intentarlo más tarde.`,
+          ]
+        : valor.aMano;
     return json({ ok: true, ...valor, aMano });
   }
 

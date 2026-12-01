@@ -49,7 +49,8 @@ function icono(lado) {
         }
       }
       const mezcla = cubierto / (MUESTRAS * MUESTRAS);
-      for (let canal = 0; canal < 3; canal++) filas[inicio + 1 + px * 3 + canal] = Math.round(FONDO[canal] + (GOTA[canal] - FONDO[canal]) * mezcla);
+      for (let canal = 0; canal < 3; canal++)
+        filas[inicio + 1 + px * 3 + canal] = Math.round(FONDO[canal] + (GOTA[canal] - FONDO[canal]) * mezcla);
     }
   }
   const cabecera = Buffer.alloc(13);
@@ -57,11 +58,20 @@ function icono(lado) {
   cabecera.writeUInt32BE(lado, 4);
   cabecera[8] = 8; // 8 bits por canal
   cabecera[9] = 2; // color RGB, sin transparencia
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), trozo('IHDR', cabecera), trozo('IDAT', deflateSync(filas, { level: 9 })), trozo('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    trozo('IHDR', cabecera),
+    trozo('IDAT', deflateSync(filas, { level: 9 })),
+    trozo('IEND', Buffer.alloc(0)),
+  ]);
 }
 
 mkdirSync('panel/iconos', { recursive: true });
-for (const [nombre, lado] of [['icono-192.png', 192], ['icono-512.png', 512], ['apple-touch-icon.png', 180]]) {
+for (const [nombre, lado] of [
+  ['icono-192.png', 192],
+  ['icono-512.png', 512],
+  ['apple-touch-icon.png', 180],
+]) {
   writeFileSync(`panel/iconos/${nombre}`, icono(lado));
   console.log(`panel/iconos/${nombre} (${lado} px)`);
 }

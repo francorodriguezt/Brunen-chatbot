@@ -57,7 +57,15 @@ export function cuerpoParaEnviar(marca) {
 export function normalizar(crudo) {
   if (!Array.isArray(crudo)) return [];
   return crudo
-    .filter((m) => m && typeof m === 'object' && typeof m.id === 'string' && (m.tipo === 'entregado' || m.tipo === 'no-se-pudo') && m.cuerpo && typeof m.cuerpo === 'object')
+    .filter(
+      (m) =>
+        m &&
+        typeof m === 'object' &&
+        typeof m.id === 'string' &&
+        (m.tipo === 'entregado' || m.tipo === 'no-se-pudo') &&
+        m.cuerpo &&
+        typeof m.cuerpo === 'object',
+    )
     .map((m) => ({ ...m, op: typeof m.op === 'string' ? m.op : `${m.id}:${m.tipo}` }));
 }
 

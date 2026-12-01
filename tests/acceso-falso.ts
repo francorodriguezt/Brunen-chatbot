@@ -30,7 +30,11 @@ export interface AccesoFalso {
 
 export async function crearAccesoFalso(ahoraSegundos: number): Promise<AccesoFalso> {
   const generar = () =>
-    crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+    crypto.subtle.generateKey(
+      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+      true,
+      ['sign', 'verify'],
+    );
   let par = await generar();
   let version = 1;
   let pedidos = 0;
@@ -68,7 +72,10 @@ export async function crearAccesoFalso(ahoraSegundos: number): Promise<AccesoFal
         pedidos++;
         if (caido) return new Response('caído', { status: 500 });
         const jwk = await crypto.subtle.exportKey('jwk', par.publicKey);
-        return new Response(JSON.stringify({ keys: [{ kid: `clave-${version}`, kty: 'RSA', alg: 'RS256', use: 'sig', n: jwk.n, e: jwk.e }] }), { status: 200 });
+        return new Response(
+          JSON.stringify({ keys: [{ kid: `clave-${version}`, kty: 'RSA', alg: 'RS256', use: 'sig', n: jwk.n, e: jwk.e }] }),
+          { status: 200 },
+        );
       });
     },
   };

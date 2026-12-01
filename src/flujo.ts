@@ -18,7 +18,14 @@ import type { BusquedaCliente } from './clientes';
 import { fusionarConEstado, responderEnContexto } from './contexto';
 import type { EstadoConversacion } from './conversacion';
 import type { PropuestaEntrega } from './entrega';
-import { extraerItems, hablaDeLosVacios, tieneVerboDePedido, type Intencion, type Interpretacion, type ItemInterpretado } from './interprete';
+import {
+  extraerItems,
+  hablaDeLosVacios,
+  tieneVerboDePedido,
+  type Intencion,
+  type Interpretacion,
+  type ItemInterpretado,
+} from './interprete';
 import { preguntaPorLlegada, sinPreguntaDeLlegada, type EstadoDeMiPedido } from './llegada';
 
 /**
@@ -133,7 +140,14 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     const idPedido = estado.id_pedido as string; // `validarEstado` lo exige con estas esperas
     let decision: Decision;
     if (contextual.tipo === 'datos') {
-      decision = decidirDatos({ idPedido, datos: contextual.datos, texto: entrada.texto, telefono: entrada.telefono, ahora: entrada.ahora, servicio: await p.servicio() });
+      decision = decidirDatos({
+        idPedido,
+        datos: contextual.datos,
+        texto: entrada.texto,
+        telefono: entrada.telefono,
+        ahora: entrada.ahora,
+        servicio: await p.servicio(),
+      });
     } else if (contextual.tipo === 'edificio') {
       decision = decidirEdificio({ idPedido, edificio: contextual.edificio });
     } else {
@@ -158,7 +172,13 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
       const decision: Decision = { intencion: 'pregunta', respuesta: textos.estadoDeMiPedido(suPedido), memoria: { accion: 'mantener' } };
       // Pregunta por la llegada y avisa algo de los vacíos (chats reales, P12): eso le sirve al repartidor.
       if (hablaDeLosVacios(entrada.texto)) {
-        decision.alerta = { tipo: 'envases', telefono: entrada.telefono, resumen: 'Preguntó cuándo llega y habló de los vacíos: revisa si están listos', motivos: [], texto: entrada.texto };
+        decision.alerta = {
+          tipo: 'envases',
+          telefono: entrada.telefono,
+          resumen: 'Preguntó cuándo llega y habló de los vacíos: revisa si están listos',
+          motivos: [],
+          texto: entrada.texto,
+        };
       }
       return { decision, conIa: false };
     }
@@ -190,7 +210,8 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   ]);
 
   // Un cliente sin ficha (o con la hoja CLIENTES caída, D57) que ya pidió no vuelve a recibir la pregunta de datos (D40): se busca solo cuando va a anotar un pedido.
-  const pedidoAnterior = cliente.estado !== 'encontrado' && INTENCIONES_CON_ENTREGA.has(intencion) ? await pedidoAnteriorDe(p, entrada.telefono) : undefined;
+  const pedidoAnterior =
+    cliente.estado !== 'encontrado' && INTENCIONES_CON_ENTREGA.has(intencion) ? await pedidoAnteriorDe(p, entrada.telefono) : undefined;
 
   // 3. Decidir.
   const decision = decidir({
@@ -206,7 +227,9 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     entrega: entrega ?? { fecha: '', mismoDia: false, feriadosAlDia: true },
     servicio,
     ...(pedidoAnterior ? { pedidoAnterior } : {}),
-    ...(estado?.espera === 'datos' && estado.id_pedido ? { pendienteDeDatos: { idPedido: estado.id_pedido, intentos: estado.intentos ?? 0 } } : {}),
+    ...(estado?.espera === 'datos' && estado.id_pedido
+      ? { pendienteDeDatos: { idPedido: estado.id_pedido, intentos: estado.intentos ?? 0 } }
+      : {}),
   });
 
   // 4. Recordar lo que corresponda.
@@ -227,7 +250,13 @@ export async function atenderTexto(entrada: EntradaFlujo, puertos: Puertos): Pro
         intencion: 'desconocido',
         respuesta: textos.recibidoEscalar(),
         memoria: { accion: 'mantener' },
-        alerta: { tipo: 'error', telefono: entrada.telefono, resumen: `Falló el flujo de pedido: ${detalle}`, motivos: [], texto: entrada.texto },
+        alerta: {
+          tipo: 'error',
+          telefono: entrada.telefono,
+          resumen: `Falló el flujo de pedido: ${detalle}`,
+          motivos: [],
+          texto: entrada.texto,
+        },
       },
     };
   }

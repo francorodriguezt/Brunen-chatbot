@@ -79,15 +79,9 @@ function validarCantidad(cantidad: number): void {
 }
 
 /** Precio unitario por tramos para un tipo y cantidad. */
-export function precioPorTramo(
-  tipo: TipoBidon,
-  cantidad: number,
-  tabla: readonly TramoPrecio[] = TABLA_PRECIOS,
-): number {
+export function precioPorTramo(tipo: TipoBidon, cantidad: number, tabla: readonly TramoPrecio[] = TABLA_PRECIOS): number {
   validarCantidad(cantidad);
-  const tramo = tabla.find(
-    (t) => t.tipo === tipo && cantidad >= t.desde && (t.hasta === null || cantidad <= t.hasta),
-  );
+  const tramo = tabla.find((t) => t.tipo === tipo && cantidad >= t.desde && (t.hasta === null || cantidad <= t.hasta));
   if (!tramo) {
     throw new ErrorPrecio(`No hay tramo de precio para ${cantidad} x ${tipo}. Revisa la tabla PRECIOS.`);
   }
@@ -204,7 +198,12 @@ export function cotizarCargaInicial(tipo: TipoBidon, envases: number, cliente: T
   else if (envases === 2) total = precios.dos;
   else total = precios.desdeTres === null ? null : envases * precios.desdeTres;
   if (total === null) {
-    return { envases, total, requiereRevision: true, motivo: `Precio de carga inicial de ${tipo} para 3 o más envases no definido (PENDIENTE).` };
+    return {
+      envases,
+      total,
+      requiereRevision: true,
+      motivo: `Precio de carga inicial de ${tipo} para 3 o más envases no definido (PENDIENTE).`,
+    };
   }
   if (cliente === 'especial') {
     return { envases, total, requiereRevision: true, motivo: 'Cliente con precio especial: confirmar la carga inicial.' };
@@ -218,6 +217,8 @@ export function formatearCLP(monto: number): string {
     throw new ErrorPrecio(`Monto no entero: ${monto}`);
   }
   const signo = monto < 0 ? '-' : '';
-  const digitos = Math.abs(monto).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const digitos = Math.abs(monto)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `${signo}$${digitos}`;
 }

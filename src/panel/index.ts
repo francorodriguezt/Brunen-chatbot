@@ -37,9 +37,18 @@ import { RepositorioSeguimiento } from '../seguimiento';
 import { datosDeConexion, pintarConexion, POLITICA_CONECTAR, type EntornoConectar } from '../conectar';
 import { datosDePrivacidad, pintarPrivacidad, type EntornoPrivacidad } from '../privacidad';
 import { Cuentas } from './cuentas';
-import { cookieDeSesion, esDelAdministrador, manejarSesionAdmin, manejarSesionPublica, manejarUsuarios, tokenDeCookie, type ContextoDeIngreso } from './ingreso';
+import {
+  cookieDeSesion,
+  esDelAdministrador,
+  manejarSesionAdmin,
+  manejarSesionPublica,
+  manejarUsuarios,
+  tokenDeCookie,
+  type ContextoDeIngreso,
+} from './ingreso';
 
-export interface EntornoPanel extends EntornoAcceso, EntornoPush, EntornoPrivacidad, EntornoConectar, Pick<EntornoComprobantes, 'COMPROBANTES'> {
+export interface EntornoPanel
+  extends EntornoAcceso, EntornoPush, EntornoPrivacidad, EntornoConectar, Pick<EntornoComprobantes, 'COMPROBANTES'> {
   DB?: BaseDatos;
   /** Archivos de la pantalla (carpeta `panel/`). */
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -157,7 +166,13 @@ async function apiPublica(request: Request, url: URL, env: EntornoPanel, ahoraSe
   }
 }
 
-async function apiDeAdministracion(request: Request, url: URL, env: EntornoPanel, correo: string, ahoraSegundos: number): Promise<Response> {
+async function apiDeAdministracion(
+  request: Request,
+  url: URL,
+  env: EntornoPanel,
+  correo: string,
+  ahoraSegundos: number,
+): Promise<Response> {
   const ctx = contexto(request, env, ahoraSegundos);
   if (ctx instanceof Response) return ctx;
   // Por dentro las rutas no llevan el prefijo: `/admin/api/pedidos` se atiende como `/api/pedidos`.
@@ -175,12 +190,41 @@ async function apiDeAdministracion(request: Request, url: URL, env: EntornoPanel
     const clientes = new RepositorioClientes(env.DB as BaseDatos);
     const respuesta =
       (await manejarUsuarios(request, interna, { ...ctx, yo: sesion.usuario })) ??
-      (await manejarRuta(request, interna, { repositorio: ctx.repositorio, puntos: new RepositorioPuntos(env.DB as BaseDatos), seguimiento: new RepositorioSeguimiento(env.DB as BaseDatos), ahoraSegundos })) ??
-      (await manejarClientes(request, interna, { clientes, repositorio: ctx.repositorio, fijos: new RepositorioFijos(env.DB as BaseDatos), puntos: new RepositorioPuntos(env.DB as BaseDatos), ahoraSegundos, correo, comprobantes: env.COMPROBANTES })) ??
+      (await manejarRuta(request, interna, {
+        repositorio: ctx.repositorio,
+        puntos: new RepositorioPuntos(env.DB as BaseDatos),
+        seguimiento: new RepositorioSeguimiento(env.DB as BaseDatos),
+        ahoraSegundos,
+      })) ??
+      (await manejarClientes(request, interna, {
+        clientes,
+        repositorio: ctx.repositorio,
+        fijos: new RepositorioFijos(env.DB as BaseDatos),
+        puntos: new RepositorioPuntos(env.DB as BaseDatos),
+        ahoraSegundos,
+        correo,
+        comprobantes: env.COMPROBANTES,
+      })) ??
       (await manejarComprobantes(request, interna, { repositorio: ctx.repositorio, kv: env.COMPROBANTES, ahoraSegundos })) ??
       (await manejarPush(request, interna, { db: env.DB as BaseDatos, entorno: env, correo, ahoraSegundos })) ??
-      (await manejarCobros(request, interna, { cobros: new RepositorioCobros(env.DB as BaseDatos), repositorio: ctx.repositorio, ahoraSegundos, correo })) ??
-      (await manejarApi(request, interna, { repositorio: ctx.repositorio, correo, ahoraSegundos, clientes, cobros: new RepositorioCobros(env.DB as BaseDatos), entregas: new RepositorioEntregas(env.DB as BaseDatos), respaldo: new RepositorioRespaldo(env.DB as BaseDatos), dias: new RepositorioDiasSinReparto(env.DB as BaseDatos), seguimiento: new RepositorioSeguimiento(env.DB as BaseDatos), baseDeMensajes: env.DB as BaseDatos }));
+      (await manejarCobros(request, interna, {
+        cobros: new RepositorioCobros(env.DB as BaseDatos),
+        repositorio: ctx.repositorio,
+        ahoraSegundos,
+        correo,
+      })) ??
+      (await manejarApi(request, interna, {
+        repositorio: ctx.repositorio,
+        correo,
+        ahoraSegundos,
+        clientes,
+        cobros: new RepositorioCobros(env.DB as BaseDatos),
+        entregas: new RepositorioEntregas(env.DB as BaseDatos),
+        respaldo: new RepositorioRespaldo(env.DB as BaseDatos),
+        dias: new RepositorioDiasSinReparto(env.DB as BaseDatos),
+        seguimiento: new RepositorioSeguimiento(env.DB as BaseDatos),
+        baseDeMensajes: env.DB as BaseDatos,
+      }));
     if (sesion?.renovada && token) respuesta.headers.append('set-cookie', cookieDeSesion(token, true, ctx.cookieSegura));
     return respuesta;
   } catch (falla) {

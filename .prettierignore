@@ -1,0 +1,10 @@
+node_modules
+datos
+datos-anonimos
+package-lock.json
+tipos/*/wrangler.d.ts
+docs
+*.md
+migrations
+panel/admin/vendor
+.claude

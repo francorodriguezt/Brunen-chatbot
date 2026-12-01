@@ -30,7 +30,11 @@ describe('navegación por viaje (D67)', () => {
   it('un viaje largo se parte en tramos de 10 lugares y cada tramo sigue donde terminó el anterior', () => {
     const enlaces = enlacesDeMaps(Array.from({ length: 23 }, (_, i) => parada(i + 1)));
     expect(enlaces).toHaveLength(3);
-    expect(leer(enlaces[0] as string).get('waypoints')?.split('|')).toHaveLength(9);
+    expect(
+      leer(enlaces[0] as string)
+        .get('waypoints')
+        ?.split('|'),
+    ).toHaveLength(9);
     expect(leer(enlaces[1] as string).get('origin')).toBe(leer(enlaces[0] as string).get('destination'));
     expect(leer(enlaces[2] as string).get('destination')).toBe('-33.423,-70.623');
     expect(enlacesDeMaps([])).toEqual([]);

@@ -39,7 +39,15 @@ export interface UsuarioConEstado extends Usuario {
   ultimoUso: number | null;
 }
 
-export type ErrorDeCuenta = 'rut_invalido' | 'clave_invalida' | 'clave_debil' | 'nombre_invalido' | 'correo_invalido' | 'rut_repetido' | 'correo_repetido' | 'no_existe';
+export type ErrorDeCuenta =
+  | 'rut_invalido'
+  | 'clave_invalida'
+  | 'clave_debil'
+  | 'nombre_invalido'
+  | 'correo_invalido'
+  | 'rut_repetido'
+  | 'correo_repetido'
+  | 'no_existe';
 
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; error: ErrorDeCuenta };
 
@@ -90,7 +98,10 @@ function alAzar(bytes: number): Uint8Array {
 }
 
 function aBase64Url(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
 /** Compara sin cortar en la primera diferencia, para que el tiempo de respuesta no revele cuánto se acertó. */
@@ -149,11 +160,23 @@ export class Cuentas {
   // ------------------------------------------------------------------ base de datos y huellas
 
   private async filas<T>(sql: string, ...valores: unknown[]): Promise<T[]> {
-    return ((await this.db.prepare(sql).bind(...valores).run()).results ?? []) as T[];
+    return ((
+      await this.db
+        .prepare(sql)
+        .bind(...valores)
+        .run()
+    ).results ?? []) as T[];
   }
 
   private async cambios(sql: string, ...valores: unknown[]): Promise<number> {
-    return (await this.db.prepare(sql).bind(...valores).run()).meta?.changes ?? 0;
+    return (
+      (
+        await this.db
+          .prepare(sql)
+          .bind(...valores)
+          .run()
+      ).meta?.changes ?? 0
+    );
   }
 
   private async firmar(texto: string): Promise<string> {
@@ -175,7 +198,11 @@ export class Cuentas {
 
   // ------------------------------------------------------------------ usuarios
 
-  async crearUsuario(datos: { rut: unknown; nombre: unknown; rol: Rol; clave: unknown; correo?: unknown }, quien: string, ahora: number): Promise<Resultado<Usuario>> {
+  async crearUsuario(
+    datos: { rut: unknown; nombre: unknown; rol: Rol; clave: unknown; correo?: unknown },
+    quien: string,
+    ahora: number,
+  ): Promise<Resultado<Usuario>> {
     const rut = normalizarRut(datos.rut);
     if (!rut) return { ok: false, error: 'rut_invalido' };
     const nombre = typeof datos.nombre === 'string' ? datos.nombre.trim().replace(/\s+/g, ' ') : '';
@@ -195,7 +222,14 @@ export class Cuentas {
     const creados = await this.cambios(
       `INSERT INTO usuarios (rut, nombre, rol, correo, clave_sal, clave_hash, creado_en, creado_por, actualizado_en)
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?7) ON CONFLICT DO NOTHING`,
-      rut, nombre, datos.rol, correo, sal, await this.huellaDeClave(sal, datos.clave), ahora, quien.slice(0, 120),
+      rut,
+      nombre,
+      datos.rol,
+      correo,
+      sal,
+      await this.huellaDeClave(sal, datos.clave),
+      ahora,
+      quien.slice(0, 120),
     );
     // Dos altas a la vez: la segunda no inserta. Se dice qué fue lo que chocó.
     if (creados === 0) {
@@ -215,7 +249,10 @@ export class Cuentas {
     const sal = aHex(alAzar(16).buffer as ArrayBuffer);
     await this.cambios(
       'UPDATE usuarios SET clave_sal = ?2, clave_hash = ?3, intentos_fallidos = 0, bloqueado_hasta = 0, bloqueos = 0, actualizado_en = ?4 WHERE id = ?1',
-      id, sal, await this.huellaDeClave(sal, clave), ahora,
+      id,
+      sal,
+      await this.huellaDeClave(sal, clave),
+      ahora,
     );
     await this.cerrarSesionesDe(id);
     return { ok: true, valor: true };
@@ -223,7 +260,8 @@ export class Cuentas {
 
   /** Desactivar corta las sesiones al instante; reactivar no devuelve las sesiones. */
   async cambiarEstado(id: number, activo: boolean, ahora: number): Promise<Resultado<true>> {
-    if ((await this.cambios('UPDATE usuarios SET activo = ?2, actualizado_en = ?3 WHERE id = ?1', id, activo ? 1 : 0, ahora)) === 0) return { ok: false, error: 'no_existe' };
+    if ((await this.cambios('UPDATE usuarios SET activo = ?2, actualizado_en = ?3 WHERE id = ?1', id, activo ? 1 : 0, ahora)) === 0)
+      return { ok: false, error: 'no_existe' };
     if (!activo) await this.cerrarSesionesDe(id);
     return { ok: true, valor: true };
   }
@@ -234,7 +272,10 @@ export class Cuentas {
   }
 
   async usuarioPorCorreo(correo: string): Promise<Usuario | null> {
-    const [fila] = await this.filas<FilaDeUsuario>('SELECT id, rut, nombre, rol, correo, activo FROM usuarios WHERE correo = ?1', correo.trim().toLowerCase());
+    const [fila] = await this.filas<FilaDeUsuario>(
+      'SELECT id, rut, nombre, rol, correo, activo FROM usuarios WHERE correo = ?1',
+      correo.trim().toLowerCase(),
+    );
     return fila ? aUsuario(fila) : null;
   }
 
@@ -257,7 +298,10 @@ export class Cuentas {
   // ------------------------------------------------------------------ entrar
 
   private async origenFrenado(huella: string, ahora: number): Promise<boolean> {
-    const [fila] = await this.filas<{ fallos: number; desde: number }>('SELECT fallos, desde FROM intentos_de_ingreso WHERE origen = ?1', huella);
+    const [fila] = await this.filas<{ fallos: number; desde: number }>(
+      'SELECT fallos, desde FROM intentos_de_ingreso WHERE origen = ?1',
+      huella,
+    );
     return fila !== undefined && Number(fila.desde) > ahora - VENTANA_DE_ORIGEN_SEGUNDOS && Number(fila.fallos) >= MAX_FALLOS_POR_ORIGEN;
   }
 
@@ -265,7 +309,9 @@ export class Cuentas {
     await this.cambios(
       `INSERT INTO intentos_de_ingreso (origen, fallos, desde) VALUES (?1, 1, ?2)
        ON CONFLICT(origen) DO UPDATE SET fallos = CASE WHEN desde <= ?3 THEN 1 ELSE fallos + 1 END, desde = CASE WHEN desde <= ?3 THEN ?2 ELSE desde END`,
-      huella, ahora, ahora - VENTANA_DE_ORIGEN_SEGUNDOS,
+      huella,
+      ahora,
+      ahora - VENTANA_DE_ORIGEN_SEGUNDOS,
     );
   }
 
@@ -280,9 +326,18 @@ export class Cuentas {
 
     const rut = normalizarRut(datos.rut);
     const clave = typeof datos.clave === 'string' && ES_CLAVE.test(datos.clave) ? datos.clave : null;
-    const [fila] = rut ? await this.filas<FilaDeUsuario>('SELECT id, rut, nombre, rol, correo, activo, clave_sal, clave_hash, bloqueado_hasta FROM usuarios WHERE rut = ?1', rut) : [];
+    const [fila] = rut
+      ? await this.filas<FilaDeUsuario>(
+          'SELECT id, rut, nombre, rol, correo, activo, clave_sal, clave_hash, bloqueado_hasta FROM usuarios WHERE rut = ?1',
+          rut,
+        )
+      : [];
     const correo = (datos.correo ?? '').trim().toLowerCase();
-    const calza = fila !== undefined && Number(fila.activo) === 1 && fila.rol === datos.rol && (fila.rol !== 'administrador' || (correo !== '' && fila.correo === correo));
+    const calza =
+      fila !== undefined &&
+      Number(fila.activo) === 1 &&
+      fila.rol === datos.rol &&
+      (fila.rol !== 'administrador' || (correo !== '' && fila.correo === correo));
     if (!fila || !calza || !clave) {
       // Se calcula igual una huella, para que responder tarde lo mismo exista o no el usuario.
       await this.huellaDeClave('sin-usuario', clave ?? '0000');
@@ -298,9 +353,20 @@ export class Cuentas {
          bloqueado_hasta = CASE WHEN bloqueado_hasta = 0 AND intentos_fallidos + 1 >= ?2
                                 THEN ?3 + MIN(?4 * (1 << (2 * MIN(bloqueos, 8))), ?5) ELSE 0 END
        WHERE id = ?1 AND bloqueado_hasta <= ?3`,
-      fila.id, MAX_INTENTOS, ahora, BLOQUEO_BASE_SEGUNDOS, BLOQUEO_MAXIMO_SEGUNDOS,
+      fila.id,
+      MAX_INTENTOS,
+      ahora,
+      BLOQUEO_BASE_SEGUNDOS,
+      BLOQUEO_MAXIMO_SEGUNDOS,
     );
-    const bloqueado = (hasta: number, recien: boolean): ResultadoDeIngreso => ({ ok: false, motivo: 'bloqueado', hasta, recien, nombre: String(fila.nombre), usuarioId: Number(fila.id) });
+    const bloqueado = (hasta: number, recien: boolean): ResultadoDeIngreso => ({
+      ok: false,
+      motivo: 'bloqueado',
+      hasta,
+      recien,
+      nombre: String(fila.nombre),
+      usuarioId: Number(fila.id),
+    });
     if (anotado === 0) return bloqueado(Number(fila.bloqueado_hasta), false);
 
     if (!iguales(await this.huellaDeClave(fila.clave_sal, clave), fila.clave_hash)) {
@@ -318,7 +384,12 @@ export class Cuentas {
     const venceEn = ahora + (datos.recordar ? DURACION_RECORDADA_SEGUNDOS : DURACION_SIN_RECORDAR_SEGUNDOS);
     await this.cambios(
       'INSERT INTO sesiones (token_hash, usuario_id, creada_en, vence_en, ultimo_uso, recordar, dispositivo) VALUES (?1, ?2, ?3, ?4, ?3, ?5, ?6)',
-      await this.huellaDeToken(token), fila.id, ahora, venceEn, datos.recordar ? 1 : 0, datos.dispositivo.slice(0, 60),
+      await this.huellaDeToken(token),
+      fila.id,
+      ahora,
+      venceEn,
+      datos.recordar ? 1 : 0,
+      datos.dispositivo.slice(0, 60),
     );
     return { ok: true, token, usuario: aUsuario(fila), venceEn, recordar: datos.recordar };
   }
@@ -332,7 +403,8 @@ export class Cuentas {
       `SELECT u.id, u.rut, u.nombre, u.rol, u.correo, u.activo, s.vence_en, s.ultimo_uso, s.recordar
        FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
        WHERE s.token_hash = ?1 AND s.vence_en > ?2 AND u.activo = 1`,
-      huella, ahora,
+      huella,
+      ahora,
     );
     if (!fila) return null;
 
@@ -355,7 +427,12 @@ export class Cuentas {
 
   /** Cierra las sesiones de un usuario; con `menosEste`, todas menos la del dispositivo que lo pide. Devuelve cuántas cerró. */
   async cerrarSesionesDe(usuarioId: number, menosEste?: string): Promise<number> {
-    if (menosEste) return this.cambios('DELETE FROM sesiones WHERE usuario_id = ?1 AND token_hash != ?2', usuarioId, await this.huellaDeToken(menosEste));
+    if (menosEste)
+      return this.cambios(
+        'DELETE FROM sesiones WHERE usuario_id = ?1 AND token_hash != ?2',
+        usuarioId,
+        await this.huellaDeToken(menosEste),
+      );
     return this.cambios('DELETE FROM sesiones WHERE usuario_id = ?1', usuarioId);
   }
 }

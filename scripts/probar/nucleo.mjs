@@ -40,7 +40,8 @@ export function crearSimulador(m, { feriados, ahora = new Date() }) {
 
   const puertos = () => ({
     memoria,
-    buscarCliente: async (telefono) => (tipo === 'conocido' ? { estado: 'encontrado', cliente: { ...CLIENTE_DE_PRUEBA, telefono } } : { estado: 'nuevo' }),
+    buscarCliente: async (telefono) =>
+      tipo === 'conocido' ? { estado: 'encontrado', cliente: { ...CLIENTE_DE_PRUEBA, telefono } } : { estado: 'nuevo' },
     cargarPrecios: async () => ({ tabla: m.TABLA_PRECIOS, origen: 'hoja', problemas: [] }),
     proponerEntrega: (solicitada) => m.proponerEntrega({}, ahora, { solicitada, cargar: async () => feriados }),
     servicio: async () => ({ reducido: false, mensajeExcepcion: '', datosDeTransferencia: DATOS_FICTICIOS }),
@@ -98,7 +99,9 @@ export function describir(r) {
   const lineas = [r.respuesta === null ? 'bot: (no responde: no gasta mensaje)' : `bot: ${r.respuesta.replaceAll('\n', '\n     ')}`];
   if (r.pedido) {
     const items = r.pedido.lineas.map((l) => `${l.cantidad} × ${l.tipo.replace('L', ' L')}`).join(', ');
-    lineas.push(`   se anota: ${items} para el ${r.pedido.fechaEntrega} (${r.pedido.estado})${r.pedido.observaciones ? ` · ${r.pedido.observaciones}` : ''}`);
+    lineas.push(
+      `   se anota: ${items} para el ${r.pedido.fechaEntrega} (${r.pedido.estado})${r.pedido.observaciones ? ` · ${r.pedido.observaciones}` : ''}`,
+    );
   }
   if (r.completaPedido) lineas.push(`   completa el pedido ${r.completaPedido}`);
   if (r.alerta) lineas.push(`   aviso (${r.alerta.tipo}): ${r.alerta.resumen}`);

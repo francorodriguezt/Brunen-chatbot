@@ -68,9 +68,11 @@ export function extraerMensajes(payload: unknown): MensajeEntrante[] {
             medio: { id: medio.id, mime: medio.mime_type ?? '', ...(medio.filename && { nombre: medio.filename.slice(0, 100) }) },
           }),
           ...(medio?.caption && { pie: medio.caption.slice(0, 500) }),
-          ...(m.type === 'location' && Number.isFinite(m.location?.latitude) && Number.isFinite(m.location?.longitude) && {
-            ubicacion: { lat: Number(m.location?.latitude), lng: Number(m.location?.longitude) },
-          }),
+          ...(m.type === 'location' &&
+            Number.isFinite(m.location?.latitude) &&
+            Number.isFinite(m.location?.longitude) && {
+              ubicacion: { lat: Number(m.location?.latitude), lng: Number(m.location?.longitude) },
+            }),
         });
       }
     }
@@ -169,7 +171,11 @@ export const MAXIMO_MEDIO_BYTES = 5 * 1024 * 1024;
  * minutos) y después el archivo, ambos con el token. Devuelve null si no se pudo o si pesa más del tope: quien lo
  * necesite lo ve igual en el chat.
  */
-export async function descargarMedio(config: ConfigWhatsApp, id: string, maximo: number = MAXIMO_MEDIO_BYTES): Promise<{ datos: ArrayBuffer; mime: string } | null> {
+export async function descargarMedio(
+  config: ConfigWhatsApp,
+  id: string,
+  maximo: number = MAXIMO_MEDIO_BYTES,
+): Promise<{ datos: ArrayBuffer; mime: string } | null> {
   try {
     const autorizacion = { Authorization: `Bearer ${config.token}` };
     const info = await fetch(`https://graph.facebook.com/${config.graphApiVersion}/${encodeURIComponent(id)}`, {
@@ -188,11 +194,16 @@ export async function descargarMedio(config: ConfigWhatsApp, id: string, maximo:
   }
 }
 
-export async function enviarTexto(config: ConfigWhatsApp, para: string, cuerpo: string, opciones: { esperarMs?: number } = {}): Promise<void> {
+export async function enviarTexto(
+  config: ConfigWhatsApp,
+  para: string,
+  cuerpo: string,
+  opciones: { esperarMs?: number } = {},
+): Promise<void> {
   try {
     await enviarUnaVez(config, para, cuerpo);
   } catch (error) {
-    const reintentable = (error instanceof ErrorWhatsApp && (error.status ?? 0) >= 500) || (error instanceof TypeError);
+    const reintentable = (error instanceof ErrorWhatsApp && (error.status ?? 0) >= 500) || error instanceof TypeError;
     if (!reintentable) throw error;
     await new Promise((resolver) => setTimeout(resolver, opciones.esperarMs ?? ESPERA_REINTENTO_MS));
     await enviarUnaVez(config, para, cuerpo);

@@ -16,8 +16,41 @@ if (!rutaClave || !planillaId) {
 }
 
 const HOJAS = {
-  PEDIDOS: ['ID_Pedido', 'Fecha_Hora', 'Telefono', 'Nombre', 'Producto', 'Cantidad', 'Precio_Unitario', 'Total', 'Fecha_Entrega_Solicitada', 'Fecha_Entrega_Confirmada', 'Estado', 'Comuna', 'Direccion', 'Notas_Repartidor', 'Envases_A_Retirar', 'Confirmado_Por', 'Observaciones'],
-  CLIENTES: ['Telefono', 'Nombre', 'Direccion', 'Comuna', 'Tipo', 'Precio_Especial_20L', 'Envases_Pendientes', 'Primera_Compra', 'Aviso_Hora', 'Credito', 'Fecha_Ultimo_Pedido', 'Total_Pedidos', 'Notas', 'Estado'],
+  PEDIDOS: [
+    'ID_Pedido',
+    'Fecha_Hora',
+    'Telefono',
+    'Nombre',
+    'Producto',
+    'Cantidad',
+    'Precio_Unitario',
+    'Total',
+    'Fecha_Entrega_Solicitada',
+    'Fecha_Entrega_Confirmada',
+    'Estado',
+    'Comuna',
+    'Direccion',
+    'Notas_Repartidor',
+    'Envases_A_Retirar',
+    'Confirmado_Por',
+    'Observaciones',
+  ],
+  CLIENTES: [
+    'Telefono',
+    'Nombre',
+    'Direccion',
+    'Comuna',
+    'Tipo',
+    'Precio_Especial_20L',
+    'Envases_Pendientes',
+    'Primera_Compra',
+    'Aviso_Hora',
+    'Credito',
+    'Fecha_Ultimo_Pedido',
+    'Total_Pedidos',
+    'Notas',
+    'Estado',
+  ],
   PRECIOS: ['Tipo', 'Desde', 'Hasta', 'Precio'],
   PAGOS: ['ID_Pago', 'Fecha_Hora', 'Telefono', 'ID_Pedido', 'Monto', 'Banco_Origen', 'URL_Comprobante', 'Estado', 'Verificado_Por'],
   CONFIGURACION: ['Variable', 'Valor', 'Descripcion'],
@@ -30,7 +63,14 @@ const HOJAS = {
 };
 
 // Datos que ya están definidos en el documento de conocimiento (sección 2). Hasta vacío = "o más".
-const PRECIOS = [['20L', 1, 1, 4500], ['20L', 2, 3, 3300], ['20L', 4, '', 2750], ['12L', 1, 1, 2500], ['12L', 2, '', 2400], ['10L', 1, '', 2200]];
+const PRECIOS = [
+  ['20L', 1, 1, 4500],
+  ['20L', 2, 3, 3300],
+  ['20L', 4, '', 2750],
+  ['12L', 1, 1, 2500],
+  ['12L', 2, '', 2400],
+  ['10L', 1, '', 2200],
+];
 const CONFIGURACION = [
   ['BOT_ACTIVO', 'SI', 'SI o NO. Con NO el bot deja de responder (regla 11). Se lee cada minuto.'],
   ['ESTADO_SERVICIO', 'normal', 'normal o reducido. Con reducido el bot agrega MENSAJE_EXCEPCION a sus respuestas.'],
@@ -84,17 +124,33 @@ if (peticiones.length > 0) await llamar(':batchUpdate', 'POST', { requests: peti
 console.log(`Hojas: ${peticiones.length} cambio(s) de estructura.`);
 
 // 2. Encabezados y datos iniciales, solo en hojas que estén vacías.
-const ids = Object.fromEntries((await llamar('?fields=sheets.properties(sheetId,title)')).sheets.map((h) => [h.properties.title, h.properties.sheetId]));
+const ids = Object.fromEntries(
+  (await llamar('?fields=sheets.properties(sheetId,title)')).sheets.map((h) => [h.properties.title, h.properties.sheetId]),
+);
 const formato = [];
 for (const [nombre, columnas] of Object.entries(HOJAS)) {
   const hoyVacia = !(await llamar(`/values/${encodeURIComponent(nombre)}!A1:A1`)).values;
-  if (!hoyVacia) { console.log(`  ${nombre}: ya tiene datos, no se toca.`); continue; }
+  if (!hoyVacia) {
+    console.log(`  ${nombre}: ya tiene datos, no se toca.`);
+    continue;
+  }
   const filas = columnas.length > 0 ? [columnas, ...(INICIALES[nombre] ?? [])] : [];
   if (filas.length > 0) {
     await llamar(`/values/${encodeURIComponent(nombre)}!A1?valueInputOption=RAW`, 'PUT', { values: filas });
     formato.push(
-      { repeatCell: { range: { sheetId: ids[nombre], startRowIndex: 0, endRowIndex: 1 }, cell: { userEnteredFormat: { textFormat: { bold: true } } }, fields: 'userEnteredFormat.textFormat.bold' } },
-      { updateSheetProperties: { properties: { sheetId: ids[nombre], gridProperties: { frozenRowCount: 1 } }, fields: 'gridProperties.frozenRowCount' } },
+      {
+        repeatCell: {
+          range: { sheetId: ids[nombre], startRowIndex: 0, endRowIndex: 1 },
+          cell: { userEnteredFormat: { textFormat: { bold: true } } },
+          fields: 'userEnteredFormat.textFormat.bold',
+        },
+      },
+      {
+        updateSheetProperties: {
+          properties: { sheetId: ids[nombre], gridProperties: { frozenRowCount: 1 } },
+          fields: 'gridProperties.frozenRowCount',
+        },
+      },
     );
   }
   console.log(`  ${nombre}: ${columnas.length} columnas${INICIALES[nombre] ? ` y ${INICIALES[nombre].length} fila(s) inicial(es)` : ''}.`);

@@ -60,7 +60,7 @@ export const POLITICA_CONECTAR = [
   "style-src 'self'",
   "img-src 'self' data: https://www.facebook.com https://web.facebook.com https://*.fbcdn.net",
   "connect-src 'self' https://www.facebook.com https://web.facebook.com https://graph.facebook.com",
-  "frame-src https://www.facebook.com https://web.facebook.com https://staticxx.facebook.com",
+  'frame-src https://www.facebook.com https://web.facebook.com https://staticxx.facebook.com',
   "frame-ancestors 'none'",
   "base-uri 'none'",
   "form-action 'self'",

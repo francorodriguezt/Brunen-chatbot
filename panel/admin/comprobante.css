@@ -1,3 +1,11 @@
 /* Foto del comprobante en un aviso (D132). Archivo aparte para no tocar estilos.css mientras se trabaja en paralelo. */
-.comprobante { margin: 0.4rem 0; }
-.foto-comprobante { display: block; max-width: 100%; max-height: 32rem; border-radius: 8px; border: 1px solid var(--borde); }
+.comprobante {
+  margin: 0.4rem 0;
+}
+.foto-comprobante {
+  display: block;
+  max-width: 100%;
+  max-height: 32rem;
+  border-radius: 8px;
+  border: 1px solid var(--borde);
+}

@@ -23,9 +23,7 @@ export interface EntornoAcceso {
   PANEL_DEV_CORREO?: string;
 }
 
-export type ResultadoAcceso =
-  | { ok: true; correo: string }
-  | { ok: false; estado: 401 | 403 | 503; motivo: string };
+export type ResultadoAcceso = { ok: true; correo: string } | { ok: false; estado: 401 | 403 | 503; motivo: string };
 
 interface ClavePublica {
   kid: string;
@@ -54,7 +52,10 @@ export function olvidarClavesDeAcceso(): void {
 const decodificador = new TextDecoder();
 
 function base64UrlABytes(texto: string): Uint8Array<ArrayBuffer> {
-  const base64 = texto.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(texto.length / 4) * 4, '=');
+  const base64 = texto
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .padEnd(Math.ceil(texto.length / 4) * 4, '=');
   return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 }
 
@@ -68,7 +69,10 @@ function jsonDeParte(parte: string): Record<string, unknown> | null {
 }
 
 function equipo(env: EntornoAcceso): string | null {
-  const dominio = (env.ACCESS_TEAM_DOMAIN ?? '').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  const dominio = (env.ACCESS_TEAM_DOMAIN ?? '')
+    .trim()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/+$/, '');
   return /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(dominio) ? dominio : null;
 }
 
@@ -81,7 +85,13 @@ async function cargarClaves(dominio: string, ahoraSegundos: number): Promise<Map
     if (clave.kty !== 'RSA' || !clave.kid) continue;
     claves.set(
       clave.kid,
-      await crypto.subtle.importKey('jwk', { kty: 'RSA', n: clave.n, e: clave.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']),
+      await crypto.subtle.importKey(
+        'jwk',
+        { kty: 'RSA', n: clave.n, e: clave.e, alg: 'RS256', ext: true },
+        { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+        false,
+        ['verify'],
+      ),
     );
   }
   cache.set(dominio, { vigenteHasta: ahoraSegundos + DURACION_CLAVES_SEGUNDOS, obtenidoEn: ahoraSegundos, claves });
@@ -130,7 +140,8 @@ export async function autenticar(
   const encabezado = jsonDeParte(cabeza);
   const datos = jsonDeParte(cuerpo);
   // Solo RS256: aceptar el algoritmo que declara el token es el truco clásico para falsificarlos.
-  if (!encabezado || !datos || encabezado.alg !== 'RS256' || typeof encabezado.kid !== 'string') return { ok: false, estado: 401, motivo: 'Acceso no válido.' };
+  if (!encabezado || !datos || encabezado.alg !== 'RS256' || typeof encabezado.kid !== 'string')
+    return { ok: false, estado: 401, motivo: 'Acceso no válido.' };
 
   let clave: CryptoKey | undefined;
   try {
@@ -147,7 +158,12 @@ export async function autenticar(
   } catch {
     return { ok: false, estado: 401, motivo: 'Acceso no válido.' }; // una firma con caracteres que no son base64
   }
-  const firmaValida = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', clave, bytesDeLaFirma, new TextEncoder().encode(`${cabeza}.${cuerpo}`));
+  const firmaValida = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5',
+    clave,
+    bytesDeLaFirma,
+    new TextEncoder().encode(`${cabeza}.${cuerpo}`),
+  );
   const audiencias = Array.isArray(datos.aud) ? datos.aud : [datos.aud];
   const vence = typeof datos.exp === 'number' ? datos.exp : 0;
   const desde = typeof datos.nbf === 'number' ? datos.nbf : 0;
@@ -162,7 +178,11 @@ export async function autenticar(
   const correo = typeof datos.email === 'string' ? datos.email.trim() : '';
   if (!correo) return { ok: false, estado: 401, motivo: 'Acceso no válido.' };
 
-  const permitidos = (env.PANEL_CORREOS ?? '').split(',').map((c) => c.trim().toLowerCase()).filter(Boolean);
-  if (permitidos.length > 0 && !permitidos.includes(correo.toLowerCase())) return { ok: false, estado: 403, motivo: 'Esta cuenta no tiene permiso para entrar al panel.' };
+  const permitidos = (env.PANEL_CORREOS ?? '')
+    .split(',')
+    .map((c) => c.trim().toLowerCase())
+    .filter(Boolean);
+  if (permitidos.length > 0 && !permitidos.includes(correo.toLowerCase()))
+    return { ok: false, estado: 403, motivo: 'Esta cuenta no tiene permiso para entrar al panel.' };
   return { ok: true, correo };
 }

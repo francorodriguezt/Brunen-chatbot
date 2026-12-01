@@ -42,25 +42,57 @@ function main() {
   const resultado = convertir(hoja.filas, filaEncabezado, hoy);
   const { pedidos, clientes, descartes } = resultado;
   const cuenta = (lista, f) => lista.reduce((m, x) => m.set(f(x), (m.get(f(x)) ?? 0) + 1), new Map());
-  const mostrar = (titulo, mapa) => console.log(`${titulo}: ${[...mapa].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k || 'sin dato'} ${n}`).join(' · ')}`);
+  const mostrar = (titulo, mapa) =>
+    console.log(
+      `${titulo}: ${[...mapa]
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, n]) => `${k || 'sin dato'} ${n}`)
+        .join(' · ')}`,
+    );
 
   console.log(`\nHoja "${hoja.nombre}" (hoy: ${hoy})`);
   console.log(`Pedidos que se cargarían: ${pedidos.length}. Descartados: ${[...descartes.values()].reduce((a, b) => a + b, 0)}.`);
   for (const [motivo, n] of descartes) console.log(`  - ${motivo}: ${n}`);
-  console.log(`Clientes (uno por teléfono): ${clientes.length}. Direcciones distintas: ${clientes.reduce((a, c) => a + c.direcciones.size, 0)}.`);
+  console.log(
+    `Clientes (uno por teléfono): ${clientes.length}. Direcciones distintas: ${clientes.reduce((a, c) => a + c.direcciones.size, 0)}.`,
+  );
   console.log(`Pedidos sin teléfono válido (quedan sin cliente; se pueden unir a mano): ${pedidos.filter((p) => !p.telefono).length}.`);
-  console.log(`Pedidos sin monto: ${pedidos.filter((p) => p.total === null).length}. Con monto que no se divide exacto por la cantidad: ${pedidos.filter((p) => p.total !== null && p.lineas[0].precioUnitario === null).length}.`);
-  mostrar('Estado', cuenta(pedidos, (p) => p.estado));
-  mostrar('Tamaño', cuenta(pedidos, (p) => p.lineas[0].tipo));
-  mostrar('Forma de pago', cuenta(pedidos, (p) => p.formaPago));
-  mostrar('Pago', cuenta(pedidos, (p) => p.estadoPago));
-  mostrar('Documento', cuenta(pedidos, (p) => p.documento));
-  mostrar('Tipo de cliente', cuenta(pedidos, (p) => p.tipoCliente));
+  console.log(
+    `Pedidos sin monto: ${pedidos.filter((p) => p.total === null).length}. Con monto que no se divide exacto por la cantidad: ${pedidos.filter((p) => p.total !== null && p.lineas[0].precioUnitario === null).length}.`,
+  );
+  mostrar(
+    'Estado',
+    cuenta(pedidos, (p) => p.estado),
+  );
+  mostrar(
+    'Tamaño',
+    cuenta(pedidos, (p) => p.lineas[0].tipo),
+  );
+  mostrar(
+    'Forma de pago',
+    cuenta(pedidos, (p) => p.formaPago),
+  );
+  mostrar(
+    'Pago',
+    cuenta(pedidos, (p) => p.estadoPago),
+  );
+  mostrar(
+    'Documento',
+    cuenta(pedidos, (p) => p.documento),
+  );
+  mostrar(
+    'Tipo de cliente',
+    cuenta(pedidos, (p) => p.tipoCliente),
+  );
   console.log(`Fechas: de ${pedidos[0]?.fecha} a ${pedidos.at(-1)?.fecha}.`);
   const escrituras = escriturasEstimadas(resultado);
-  console.log(`Escrituras estimadas en la base: ~${escrituras.toLocaleString('es-CL')} de las 100.000 diarias del plan gratis (D57). Cárgalo una sola vez ese día.`);
+  console.log(
+    `Escrituras estimadas en la base: ~${escrituras.toLocaleString('es-CL')} de las 100.000 diarias del plan gratis (D57). Cárgalo una sola vez ese día.`,
+  );
   if (escrituras > 80_000) console.log('  OJO: queda muy cerca del límite diario; divide la carga en dos días.');
-  console.log(`Direcciones que parecen traer notas internas (paréntesis o más de 80 letras): ${direccionesConNotas(pedidos)}. El bot no le muestra al cliente lo que va entre paréntesis; conviene limpiarlas en el panel.`);
+  console.log(
+    `Direcciones que parecen traer notas internas (paréntesis o más de 80 letras): ${direccionesConNotas(pedidos)}. El bot no le muestra al cliente lo que va entre paréntesis; conviene limpiarlas en el panel.`,
+  );
 
   if (!generar) {
     console.log('\nFue una simulación: no se escribió nada. Para generar el archivo, agrega --generar.');

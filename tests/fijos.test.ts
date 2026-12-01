@@ -42,14 +42,32 @@ describe('pedidos fijos (D59)', () => {
   it('se guarda uno por cliente, con el primer teléfono de su ficha, y se puede cambiar', async () => {
     const { fijos, id } = await conCliente();
     const r = await fijos.guardar(id, FIJO, AHORA);
-    expect(r).toMatchObject({ ok: true, fijo: { clienteId: id, telefono: '56911111111', lineas: [{ tipo: '20L', cantidad: 10 }], cadaDias: 7, proximaFecha: '2026-11-16', activo: true } });
+    expect(r).toMatchObject({
+      ok: true,
+      fijo: {
+        clienteId: id,
+        telefono: '56911111111',
+        lineas: [{ tipo: '20L', cantidad: 10 }],
+        cadaDias: 7,
+        proximaFecha: '2026-11-16',
+        activo: true,
+      },
+    });
     await fijos.guardar(id, { ...FIJO, cantidad: 12, activo: false }, AHORA + 1);
     expect(await fijos.deCliente(id)).toMatchObject({ lineas: [{ tipo: '20L', cantidad: 12 }], activo: false });
   });
 
   it('rechaza datos raros: tamaño, cantidad, ritmo o fecha que no sirven', async () => {
     const { fijos, id } = await conCliente();
-    for (const malo of [{ tipo: '5L' }, { cantidad: 0 }, { cantidad: 2.5 }, { cadaDias: 0 }, { cadaDias: 90 }, { proximaFecha: 'lunes' }, { activo: 'si' }]) {
+    for (const malo of [
+      { tipo: '5L' },
+      { cantidad: 0 },
+      { cantidad: 2.5 },
+      { cadaDias: 0 },
+      { cadaDias: 90 },
+      { proximaFecha: 'lunes' },
+      { activo: 'si' },
+    ]) {
       expect(await fijos.guardar(id, { ...FIJO, ...malo }, AHORA)).toEqual({ ok: false, error: 'datos_invalidos' });
     }
     expect(await fijos.guardar(999, FIJO, AHORA)).toEqual({ ok: false, error: 'sin_telefono' });

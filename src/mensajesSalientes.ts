@@ -34,7 +34,9 @@ export async function contarMensaje(db: BaseDatos, ahoraSegundos: number): Promi
   const mes = mesDe(ahoraSegundos);
   try {
     const resultado = await db
-      .prepare('INSERT INTO uso_mensajes (mes, enviados) VALUES (?1, 1) ON CONFLICT(mes) DO UPDATE SET enviados = enviados + 1 RETURNING enviados')
+      .prepare(
+        'INSERT INTO uso_mensajes (mes, enviados) VALUES (?1, 1) ON CONFLICT(mes) DO UPDATE SET enviados = enviados + 1 RETURNING enviados',
+      )
       .bind(mes)
       .run();
     const fila = (resultado.results?.[0] ?? null) as { enviados?: unknown } | null;

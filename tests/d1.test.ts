@@ -36,7 +36,17 @@ describe('tope diario de la IA sobre SQLite real', () => {
   const AHORA = 1793000000; // 2026-10-26 (UTC)
 
   function groqSaluda() {
-    const llamadas = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ intencion: 'saludo', items: [], envases_a_retirar: null, tipo_pregunta: null }) } }] }), { status: 200 }));
+    const llamadas = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            choices: [
+              { message: { content: JSON.stringify({ intencion: 'saludo', items: [], envases_a_retirar: null, tipo_pregunta: null }) } },
+            ],
+          }),
+          { status: 200 },
+        ),
+    );
     vi.stubGlobal('fetch', llamadas);
     return llamadas;
   }

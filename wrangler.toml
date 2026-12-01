@@ -3,7 +3,7 @@
 # (y en local, en el archivo .dev.vars, que está en .gitignore).
 name = "brunen-chatbot"
 main = "src/index.ts"
-compatibility_date = "2026-09-01"
+compatibility_date = "2026-11-01"
 # Sin direcciones de versión (`<versión>-brunen-chatbot.…workers.dev`, D124): cada versión vieja seguiría accesible con los
 # mismos secretos (https://developers.cloudflare.com/workers/configuration/previews/).
 preview_urls = false

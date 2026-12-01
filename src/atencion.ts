@@ -110,7 +110,10 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
       proponerEntrega(env, ahora, { solicitada, diasSinReparto: await cargarDiasSinReparto(db, fechaHoraLocal(ahora).fecha) }),
     servicio: () => leerServicio(env),
     interpretar: (texto) => interpretarConRespaldo(texto, env),
-    ...(db && { estadoDeMiPedido: (telefono: string) => estadoDeMiPedido(db, telefono, fechaHoraLocal(ahora).fecha, Math.floor(ahora.getTime() / 1000)) }),
+    ...(db && {
+      estadoDeMiPedido: (telefono: string) =>
+        estadoDeMiPedido(db, telefono, fechaHoraLocal(ahora).fecha, Math.floor(ahora.getTime() / 1000)),
+    }),
   };
 }
 
@@ -165,7 +168,13 @@ async function aplicarEfectos(env: EntornoAtencion, mensaje: MensajeEntrante, ef
       console.error('No se pudo guardar el pedido o el aviso en D1:', detalle);
       // No se le promete al cliente lo que no quedó anotado: una persona lo atiende.
       if (respuesta !== null) respuesta = textos.recibidoEscalar();
-      alerta = { tipo: 'error', telefono: mensaje.de, resumen: `No se pudo guardar en D1: ${detalle}`, motivos: [], texto: efectos.textoDelCliente };
+      alerta = {
+        tipo: 'error',
+        telefono: mensaje.de,
+        resumen: `No se pudo guardar en D1: ${detalle}`,
+        motivos: [],
+        texto: efectos.textoDelCliente,
+      };
     }
     try {
       await repositorio.limpiar(ahoraSegundos);
@@ -190,7 +199,13 @@ export async function atenderTextoConFlujo(
   const respuesta = await aplicarEfectos(
     env,
     mensaje,
-    { respuesta: decision.respuesta, pedido: decision.pedido, completarPedido: decision.completarPedido, alerta: decision.alerta, textoDelCliente: texto },
+    {
+      respuesta: decision.respuesta,
+      pedido: decision.pedido,
+      completarPedido: decision.completarPedido,
+      alerta: decision.alerta,
+      textoDelCliente: texto,
+    },
     ahora,
   );
   if (respuesta !== null) await responderAlCliente(env, mensaje.de, respuesta, ahora);
@@ -201,7 +216,11 @@ export async function atenderTextoConFlujo(
  * Baja una sola vez la foto o el PDF y lo deja donde una persona lo pueda revisar: guardado para el panel (D132) y, si
  * Telegram está configurado, en el grupo con el nombre del cliente (D68). Nunca lanza errores.
  */
-async function guardarYReenviar(env: EntornoAtencion, mensaje: MensajeEntrante, ahoraSegundos: number): Promise<{ hasta: number | null; reenviado: boolean }> {
+async function guardarYReenviar(
+  env: EntornoAtencion,
+  mensaje: MensajeEntrante,
+  ahoraSegundos: number,
+): Promise<{ hasta: number | null; reenviado: boolean }> {
   const telegram = configTelegram(env);
   if ((!telegram && !env.COMPROBANTES) || !mensaje.medio) return { hasta: null, reenviado: false };
   try {
@@ -210,7 +229,11 @@ async function guardarYReenviar(env: EntornoAtencion, mensaje: MensajeEntrante, 
     const hasta = await guardarComprobante(env, mensaje.id, archivo, ahoraSegundos);
     if (!telegram) return { hasta, reenviado: false };
     const nombre = env.DB ? ((await new RepositorioD1(env.DB).datosDelUltimoPedido(mensaje.de))?.nombre ?? '') : '';
-    const reenviado = await reenviarComprobante(telegram, { ...archivo, nombre: mensaje.medio.nombre }, { telefono: mensaje.de, nombre, pie: mensaje.pie });
+    const reenviado = await reenviarComprobante(
+      telegram,
+      { ...archivo, nombre: mensaje.medio.nombre },
+      { telefono: mensaje.de, nombre, pie: mensaje.pie },
+    );
     return { hasta, reenviado };
   } catch (error) {
     console.error('No se pudo guardar o reenviar el comprobante:', error instanceof Error ? error.message : error);
@@ -220,7 +243,10 @@ async function guardarYReenviar(env: EntornoAtencion, mensaje: MensajeEntrante, 
 
 /** Dónde se puede ver el comprobante, para el aviso del panel. */
 function dondeVerlo(guardado: { hasta: number | null; reenviado: boolean }): string {
-  if (guardado.hasta !== null) return guardado.reenviado ? ' Toca "Ver comprobante" (también se reenvió a Telegram): revisa que sea real.' : ' Toca "Ver comprobante" y revisa que sea real.';
+  if (guardado.hasta !== null)
+    return guardado.reenviado
+      ? ' Toca "Ver comprobante" (también se reenvió a Telegram): revisa que sea real.'
+      : ' Toca "Ver comprobante" y revisa que sea real.';
   return guardado.reenviado ? ' Se reenvió a Telegram: revisa que sea real.' : ' Míralo en su chat.';
 }
 
@@ -238,7 +264,12 @@ async function guardarUbicacionDelCliente(
   try {
     const datos = await new RepositorioD1(env.DB).datosDelUltimoPedido(telefono);
     if (!datos?.direccion) return 'sin_direccion';
-    const resultado = await new RepositorioPuntos(env.DB).guardar(datos.direccion, datos.comuna, { ...punto, origen: 'cliente' }, Math.floor(ahora.getTime() / 1000));
+    const resultado = await new RepositorioPuntos(env.DB).guardar(
+      datos.direccion,
+      datos.comuna,
+      { ...punto, origen: 'cliente' },
+      Math.floor(ahora.getTime() / 1000),
+    );
     return resultado === 'guardado' ? 'guardado' : 'ignorado';
   } catch (falla) {
     console.error('No se pudo guardar la ubicación del cliente:', falla instanceof Error ? falla.message : falla);
@@ -260,8 +291,17 @@ export async function atenderNoTexto(mensaje: MensajeEntrante, env: EntornoAtenc
     const audio = mensaje.medio && env.AI ? await descargarMedio(configWhatsApp(env), mensaje.medio.id, MAXIMO_AUDIO_BYTES) : null;
     const transcripcion = audio ? await transcribir(env.AI, audio.datos) : null;
     const pista = transcripcion ? pistaDePedido(transcripcion) : null;
-    const alerta = aviso('escalamiento', transcripcion ? 'Envió un audio (transcrito abajo): lo responde la operadora.' : 'Envió un audio: lo responde la operadora (el bot no responde audios).');
-    efectos = { respuesta: null, alerta: { ...alerta, ...(pista && { motivos: [pista] }), ...(transcripcion && { texto: transcripcion }) }, textoDelCliente: transcripcion ?? '' };
+    const alerta = aviso(
+      'escalamiento',
+      transcripcion
+        ? 'Envió un audio (transcrito abajo): lo responde la operadora.'
+        : 'Envió un audio: lo responde la operadora (el bot no responde audios).',
+    );
+    efectos = {
+      respuesta: null,
+      alerta: { ...alerta, ...(pista && { motivos: [pista] }), ...(transcripcion && { texto: transcripcion }) },
+      textoDelCliente: transcripcion ?? '',
+    };
   } else if (mensaje.tipo === 'location' && mensaje.ubicacion) {
     // Ubicación compartida (D77): queda como el punto de su dirección, para el mapa y el "Navegar" del repartidor.
     const guardada = await guardarUbicacionDelCliente(env, mensaje.de, mensaje.ubicacion, ahora);
@@ -269,13 +309,28 @@ export async function atenderNoTexto(mensaje: MensajeEntrante, env: EntornoAtenc
     efectos = {
       respuesta: textos.ubicacionRecibida(),
       // Sin dirección conocida (o con un punto mejor ya guardado) una persona decide a qué dirección corresponde.
-      alerta: guardada === 'guardado' ? undefined : aviso('escalamiento', guardada === 'sin_direccion' ? 'Mandó su ubicación, pero no tiene una dirección anotada: revísala.' : 'Mandó su ubicación; su dirección ya tenía un punto, no se cambió.'),
+      alerta:
+        guardada === 'guardado'
+          ? undefined
+          : aviso(
+              'escalamiento',
+              guardada === 'sin_direccion'
+                ? 'Mandó su ubicación, pero no tiene una dirección anotada: revísala.'
+                : 'Mandó su ubicación; su dirección ya tenía un punto, no se cambió.',
+            ),
       textoDelCliente: enMapa,
     };
     if (efectos.alerta) efectos.alerta = { ...efectos.alerta, texto: enMapa };
   } else if (mensaje.tipo === 'system') {
     // Aviso de WhatsApp, no del cliente (por ejemplo, que cambió de número): no se le responde; una persona revisa la ficha.
-    efectos = { respuesta: null, alerta: aviso('escalamiento', 'WhatsApp avisa un cambio en este contacto (por ejemplo, que cambió de número): revisa su chat y agrega el número nuevo a su ficha.'), textoDelCliente: '' };
+    efectos = {
+      respuesta: null,
+      alerta: aviso(
+        'escalamiento',
+        'WhatsApp avisa un cambio en este contacto (por ejemplo, que cambió de número): revisa su chat y agrega el número nuevo a su ficha.',
+      ),
+      textoDelCliente: '',
+    };
   } else if (mensaje.tipo === 'document' || mensaje.tipo === 'image') {
     // Posible comprobante (los bancos chilenos lo mandan como foto o PDF): queda para verlo en el panel (D132) y, si
     // Telegram está configurado, se reenvía al grupo (D68).
@@ -292,7 +347,11 @@ export async function atenderNoTexto(mensaje: MensajeEntrante, env: EntornoAtenc
       esComprobante: true,
     };
   } else {
-    efectos = { respuesta: textos.recibidoEscalar(), alerta: aviso('escalamiento', `Envió un mensaje de tipo "${mensaje.tipo}"`), textoDelCliente: '' };
+    efectos = {
+      respuesta: textos.recibidoEscalar(),
+      alerta: aviso('escalamiento', `Envió un mensaje de tipo "${mensaje.tipo}"`),
+      textoDelCliente: '',
+    };
   }
   const respuesta = await aplicarEfectos(env, mensaje, efectos, ahora);
   if (respuesta !== null) await responderAlCliente(env, mensaje.de, respuesta, ahora);
@@ -313,7 +372,11 @@ export async function atenderConFlujo(
   let textosDelGrupo = agrupado;
   if (textosDelGrupo === undefined) {
     textosDelGrupo = env.DB
-      ? await agruparMensaje(env.DB, { wamid: mensaje.id, telefono: mensaje.de, texto: mensaje.texto }, { esperaMs: esperaDeAgrupador(env) })
+      ? await agruparMensaje(
+          env.DB,
+          { wamid: mensaje.id, telefono: mensaje.de, texto: mensaje.texto },
+          { esperaMs: esperaDeAgrupador(env) },
+        )
       : [mensaje.texto];
   }
   if (textosDelGrupo === null) return { resultado: 'agrupado' };
@@ -343,7 +406,12 @@ export async function anotarClienteSinRespuesta(env: EntornoAtencion, telefono: 
   const ahoraSegundos = Math.floor(ahora.getTime() / 1000);
   try {
     await new RepositorioD1(env.DB).guardarAviso(
-      { tipo: 'error', telefono, resumen: 'El bot no pudo responderle porque el token de WhatsApp no sirve. Cuando esté arreglado, revisa su chat y escríbele.', motivos: [] },
+      {
+        tipo: 'error',
+        telefono,
+        resumen: 'El bot no pudo responderle porque el token de WhatsApp no sirve. Cuando esté arreglado, revisa su chat y escríbele.',
+        motivos: [],
+      },
       `sin-respuesta:${telefono}:${Math.floor(ahoraSegundos / 3600)}`,
       ahoraSegundos,
     );
@@ -365,7 +433,13 @@ export function olvidarFallas(): void {
  * de una vez por hora por tipo de falla, para no llenar el chat si cada mensaje falla igual. `telefono` es el del cliente
  * afectado, si lo hay, para que una persona le escriba.
  */
-export async function avisarFalla(env: EntornoAtencion, clave: string, resumen: string, ahora: Date = new Date(), telefono = ''): Promise<void> {
+export async function avisarFalla(
+  env: EntornoAtencion,
+  clave: string,
+  resumen: string,
+  ahora: Date = new Date(),
+  telefono = '',
+): Promise<void> {
   const t = ahora.getTime();
   if (t - (ultimosAvisos.get(clave) ?? Number.NEGATIVE_INFINITY) < UNA_HORA_MS) return;
   ultimosAvisos.set(clave, t);

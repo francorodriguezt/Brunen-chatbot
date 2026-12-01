@@ -19,7 +19,14 @@ import type { ItemPedido, TipoBidon } from './precios';
 
 export type EstadoDePedido = 'Pendiente_Confirmacion' | 'Fuera_de_zona' | 'Confirmado' | 'En_Ruta' | 'Entregado' | 'Cancelado';
 
-export const ESTADOS_DE_PEDIDO: readonly EstadoDePedido[] = ['Pendiente_Confirmacion', 'Fuera_de_zona', 'Confirmado', 'En_Ruta', 'Entregado', 'Cancelado'];
+export const ESTADOS_DE_PEDIDO: readonly EstadoDePedido[] = [
+  'Pendiente_Confirmacion',
+  'Fuera_de_zona',
+  'Confirmado',
+  'En_Ruta',
+  'Entregado',
+  'Cancelado',
+];
 
 /** A qué estados se puede pasar desde cada uno. "Cancelado" se puede reabrir por si fue un error. */
 const TRANSICIONES: Readonly<Record<EstadoDePedido, readonly EstadoDePedido[]>> = {
@@ -98,7 +105,8 @@ function datosDePagoValidos(d: DatosDePago): boolean {
   if (d.estadoPago !== undefined && !DE_LA_LISTA(OPCIONES_DE_PEDIDO.estadoPago, d.estadoPago, false)) return false;
   if (d.documento !== undefined && !DE_LA_LISTA(OPCIONES_DE_PEDIDO.documento, d.documento)) return false;
   if (d.tipoCliente !== undefined && !DE_LA_LISTA(OPCIONES_DE_PEDIDO.tipoCliente, d.tipoCliente)) return false;
-  if (d.numeroDocumento !== undefined && (typeof d.numeroDocumento !== 'string' || !/^[0-9A-Za-z -]{0,20}$/.test(d.numeroDocumento.trim()))) return false;
+  if (d.numeroDocumento !== undefined && (typeof d.numeroDocumento !== 'string' || !/^[0-9A-Za-z -]{0,20}$/.test(d.numeroDocumento.trim())))
+    return false;
   return true;
 }
 
@@ -152,13 +160,7 @@ export interface PedidoManual extends DatosDePago {
 }
 
 export type ErrorDeRepositorio =
-  | 'no_existe'
-  | 'transicion_invalida'
-  | 'falta_precio'
-  | 'conflicto'
-  | 'fecha_invalida'
-  | 'datos_invalidos'
-  | 'pedido_cerrado';
+  'no_existe' | 'transicion_invalida' | 'falta_precio' | 'conflicto' | 'fecha_invalida' | 'datos_invalidos' | 'pedido_cerrado';
 
 export type ResultadoRepo<T> = { ok: true; valor: T } | { ok: false; error: ErrorDeRepositorio };
 
@@ -200,9 +202,15 @@ function aLineasValidadas(lineas: readonly LineaEditable[]): LineaPedido[] | nul
   for (const l of lineas) {
     if (typeof l !== 'object' || l === null) return null;
     const cantidadOk = Number.isInteger(l.cantidad) && l.cantidad >= 1 && l.cantidad <= 999;
-    const precioOk = l.precioUnitario === null || (Number.isInteger(l.precioUnitario) && l.precioUnitario >= 0 && l.precioUnitario <= 1_000_000);
+    const precioOk =
+      l.precioUnitario === null || (Number.isInteger(l.precioUnitario) && l.precioUnitario >= 0 && l.precioUnitario <= 1_000_000);
     if (!TIPOS.has(l.tipo) || !cantidadOk || !precioOk) return null;
-    validas.push({ tipo: l.tipo, cantidad: l.cantidad, precioUnitario: l.precioUnitario, subtotal: l.precioUnitario === null ? null : l.precioUnitario * l.cantidad });
+    validas.push({
+      tipo: l.tipo,
+      cantidad: l.cantidad,
+      precioUnitario: l.precioUnitario,
+      subtotal: l.precioUnitario === null ? null : l.precioUnitario * l.cantidad,
+    });
   }
   return validas;
 }
@@ -256,7 +264,9 @@ function aPedido(fila: Record<string, unknown>): PedidoGuardado {
     actualizadoEn: numero(fila.actualizado_en),
     mensajeCliente: texto(fila.mensaje_cliente),
     formaPago: texto(fila.forma_pago) as FormaDePago | '',
-    estadoPago: ['pagado', 'abonado', 'informado'].includes(texto(fila.estado_pago)) ? (texto(fila.estado_pago) as EstadoDePago) : 'pendiente',
+    estadoPago: ['pagado', 'abonado', 'informado'].includes(texto(fila.estado_pago))
+      ? (texto(fila.estado_pago) as EstadoDePago)
+      : 'pendiente',
     documento: texto(fila.documento) as Documento | '',
     numeroDocumento: texto(fila.numero_documento),
     tipoCliente: texto(fila.tipo_cliente) as TipoDeCliente | '',
@@ -343,17 +353,30 @@ export class RepositorioD1 {
   ) {}
 
   private async filas(sql: string, ...valores: unknown[]): Promise<Array<Record<string, unknown>>> {
-    const r = await this.db.prepare(sql).bind(...valores).run();
+    const r = await this.db
+      .prepare(sql)
+      .bind(...valores)
+      .run();
     return (r.results ?? []) as Array<Record<string, unknown>>;
   }
 
   private async cambios(sql: string, ...valores: unknown[]): Promise<number> {
-    const r = await this.db.prepare(sql).bind(...valores).run();
+    const r = await this.db
+      .prepare(sql)
+      .bind(...valores)
+      .run();
     return r.meta?.changes ?? 0;
   }
 
   private async anotarHistorial(pedidoId: string, en: number, quien: string, accion: string, detalle = ''): Promise<void> {
-    await this.cambios('INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES (?1, ?2, ?3, ?4, ?5)', pedidoId, en, quien, accion, detalle.slice(0, MAX_TEXTO));
+    await this.cambios(
+      'INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES (?1, ?2, ?3, ?4, ?5)',
+      pedidoId,
+      en,
+      quien,
+      accion,
+      detalle.slice(0, MAX_TEXTO),
+    );
   }
 
   // ---- Lo que escribe el bot ----
@@ -383,8 +406,20 @@ export class RepositorioD1 {
       (await this.cambios(
         `INSERT INTO pedidos (id, creado_en, telefono, nombre, comuna, direccion, fecha_entrega, estado, lineas, total, notas_repartidor, envases_a_retirar, observaciones, actualizado_en, forma_pago)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?2, ?14) ON CONFLICT(id) DO NOTHING`,
-        p.idPedido, ahoraSegundos, p.telefono, p.nombre, p.comuna, p.direccion, p.fechaEntrega, p.estado,
-        JSON.stringify(p.lineas), total, p.notasRepartidor, p.envasesARetirar, p.observaciones, p.formaPago ?? '',
+        p.idPedido,
+        ahoraSegundos,
+        p.telefono,
+        p.nombre,
+        p.comuna,
+        p.direccion,
+        p.fechaEntrega,
+        p.estado,
+        JSON.stringify(p.lineas),
+        total,
+        p.notasRepartidor,
+        p.envasesARetirar,
+        p.observaciones,
+        p.formaPago ?? '',
       )) > 0;
     if (nuevo) await this.anotarHistorial(p.idPedido, ahoraSegundos, 'bot', 'creado');
     return nuevo;
@@ -392,8 +427,19 @@ export class RepositorioD1 {
 
   /** true si el aviso era nuevo. `origen` es el wamid del mensaje: el mismo mensaje no genera dos avisos del mismo tipo. */
   async guardarAviso(a: Alerta, origen: string | null, ahoraSegundos: number): Promise<boolean> {
-    const valores = [ahoraSegundos, a.tipo, a.telefono, a.nombre ?? '', a.resumen.slice(0, MAX_TEXTO), JSON.stringify(a.motivos), (a.texto ?? '').slice(0, MAX_TEXTO), a.idPedido ?? null, origen];
-    const sinFoto = 'INSERT OR IGNORE INTO avisos (creado_en, tipo, telefono, nombre, resumen, motivos, texto, id_pedido, origen) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)';
+    const valores = [
+      ahoraSegundos,
+      a.tipo,
+      a.telefono,
+      a.nombre ?? '',
+      a.resumen.slice(0, MAX_TEXTO),
+      JSON.stringify(a.motivos),
+      (a.texto ?? '').slice(0, MAX_TEXTO),
+      a.idPedido ?? null,
+      origen,
+    ];
+    const sinFoto =
+      'INSERT OR IGNORE INTO avisos (creado_en, tipo, telefono, nombre, resumen, motivos, texto, id_pedido, origen) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)';
     if (a.comprobanteHasta === undefined) return (await this.cambios(sinFoto, ...valores)) > 0;
     try {
       return (
@@ -507,7 +553,10 @@ export class RepositorioD1 {
     }
     const items = (Array.isArray(lineas) ? lineas : [])
       .map((l) => l as { tipo?: unknown; cantidad?: unknown })
-      .filter((l): l is ItemPedido => (l.tipo === '20L' || l.tipo === '12L' || l.tipo === '10L') && Number.isInteger(l.cantidad) && (l.cantidad as number) > 0)
+      .filter(
+        (l): l is ItemPedido =>
+          (l.tipo === '20L' || l.tipo === '12L' || l.tipo === '10L') && Number.isInteger(l.cantidad) && (l.cantidad as number) > 0,
+      )
       .map((l) => ({ tipo: l.tipo, cantidad: l.cantidad }));
     return items.length > 0 ? items : null;
   }
@@ -520,7 +569,8 @@ export class RepositorioD1 {
   async publicarOrdenDeRuta(fecha: string, ids: readonly string[]): Promise<number> {
     const unicos = [...new Set(ids)];
     // D1 admite 100 valores por consulta (la fecha más un id por parada); el Excel real tiene 30 paradas al día como máximo.
-    if (unicos.length > MAXIMO_DE_PARADAS_PUBLICADAS) throw new RangeError(`Una ruta publicada admite hasta ${MAXIMO_DE_PARADAS_PUBLICADAS} paradas`);
+    if (unicos.length > MAXIMO_DE_PARADAS_PUBLICADAS)
+      throw new RangeError(`Una ruta publicada admite hasta ${MAXIMO_DE_PARADAS_PUBLICADAS} paradas`);
     // Una sola consulta: el orden anterior se borra y el nuevo se escribe juntos, o no cambia nada.
     const casos = unicos.map((_, i) => `WHEN ?${i + 2} THEN ${i + 1}`).join(' ');
     const filas = await this.filas(
@@ -557,7 +607,10 @@ export class RepositorioD1 {
    */
   async registrarPublicacion(fecha: string, ahora: number): Promise<number> {
     // Desde hoy: publicar una ruta con mucha anticipación no debe borrar la de hoy (D97).
-    await this.db.prepare('DELETE FROM rutas_publicadas WHERE fecha < ?1').bind(sumarDias(fechaHoraLocal(new Date(ahora * 1000)).fecha, -30)).run();
+    await this.db
+      .prepare('DELETE FROM rutas_publicadas WHERE fecha < ?1')
+      .bind(sumarDias(fechaHoraLocal(new Date(ahora * 1000)).fecha, -30))
+      .run();
     const [fila] = await this.filas(
       `INSERT INTO rutas_publicadas (fecha, version, publicada_en) VALUES (?1, 1, ?2)
        ON CONFLICT (fecha) DO UPDATE SET version = version + 1, publicada_en = ?2
@@ -571,10 +624,18 @@ export class RepositorioD1 {
   /** La versión publicada de la ruta de ese día y la que confirmó el repartidor (D94). Null sin publicar o sin la migración 0017. */
   async publicacionDe(fecha: string): Promise<PublicacionDeRuta | null> {
     try {
-      const [fila] = await this.filas('SELECT version, publicada_en, vista_version, vista_en FROM rutas_publicadas WHERE fecha = ?1', fecha);
+      const [fila] = await this.filas(
+        'SELECT version, publicada_en, vista_version, vista_en FROM rutas_publicadas WHERE fecha = ?1',
+        fecha,
+      );
       if (!fila) return null;
       const numeroONulo = (v: unknown) => (typeof v === 'number' ? v : null);
-      return { version: Number(fila.version), publicadaEn: Number(fila.publicada_en), vistaVersion: numeroONulo(fila.vista_version), vistaEn: numeroONulo(fila.vista_en) };
+      return {
+        version: Number(fila.version),
+        publicadaEn: Number(fila.publicada_en),
+        vistaVersion: numeroONulo(fila.vista_version),
+        vistaEn: numeroONulo(fila.vista_en),
+      };
     } catch (falla) {
       console.error('No se pudo leer la versión de la ruta:', falla instanceof Error ? falla.message : falla);
       return null;
@@ -658,7 +719,10 @@ export class RepositorioD1 {
   /** Los pedidos de una ficha de cliente (D53), del más nuevo al más antiguo. */
   async pedidosDeCliente(clienteId: number, limite = 30): Promise<PedidoGuardado[]> {
     const tope = Math.min(Math.max(Math.trunc(limite), 1), 100);
-    const filas = await this.filas(`SELECT ${COLUMNAS_PEDIDO} FROM pedidos WHERE cliente_id = ?1 ORDER BY creado_en DESC, rowid DESC LIMIT ${tope}`, clienteId);
+    const filas = await this.filas(
+      `SELECT ${COLUMNAS_PEDIDO} FROM pedidos WHERE cliente_id = ?1 ORDER BY creado_en DESC, rowid DESC LIMIT ${tope}`,
+      clienteId,
+    );
     return filas.map(aPedido);
   }
 
@@ -693,7 +757,10 @@ export class RepositorioD1 {
         dia: texto(fila.dia),
         telefono: texto(fila.telefono),
         nombre: texto(fila.nombre),
-        lineas: (Array.isArray(lineas) ? lineas : []).map((l) => ({ tipo: String((l as { tipo?: unknown }).tipo), cantidad: Number((l as { cantidad?: unknown }).cantidad) })),
+        lineas: (Array.isArray(lineas) ? lineas : []).map((l) => ({
+          tipo: String((l as { tipo?: unknown }).tipo),
+          cantidad: Number((l as { cantidad?: unknown }).cantidad),
+        })),
         envasesARetirar: Number(fila.envases_a_retirar) || 0,
         vaciosRetirados: fila.vacios_retirados === null || fila.vacios_retirados === undefined ? null : Number(fila.vacios_retirados),
       };
@@ -739,14 +806,34 @@ export class RepositorioD1 {
     const observaciones = ['Anotado a mano en el panel.', otros.length > 0 ? avisoDeRepetido(otros) : ''].filter(Boolean).join(' | ');
     const prefijo = `P${hoyLocal.slice(2, 4)}${hoyLocal.slice(5, 7)}${hoyLocal.slice(8, 10)}-`;
     for (let intento = 0; intento < INTENTOS_DE_ID; intento++) {
-      const id = prefijo + Array.from({ length: 5 }, () => Math.min(35, Math.floor(this.azar() * 36)).toString(36).toUpperCase()).join('');
+      const id =
+        prefijo +
+        Array.from({ length: 5 }, () =>
+          Math.min(35, Math.floor(this.azar() * 36))
+            .toString(36)
+            .toUpperCase(),
+        ).join('');
       const creado = await this.cambios(
         `INSERT INTO pedidos (id, creado_en, telefono, nombre, comuna, direccion, fecha_entrega, estado, lineas, total, notas_repartidor, envases_a_retirar, observaciones, actualizado_en,
                               forma_pago, estado_pago, documento, numero_documento, tipo_cliente)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'Pendiente_Confirmacion', ?8, ?9, ?10, ?11, ?17, ?2, ?12, ?13, ?14, ?15, ?16) ON CONFLICT(id) DO NOTHING`,
-        id, ahoraSegundos, p.telefono, p.nombre.trim().slice(0, 80), p.comuna.trim().slice(0, 80), p.direccion.trim().slice(0, 200), p.fecha,
-        JSON.stringify(lineas), total, p.notasRepartidor.trim().slice(0, MAX_TEXTO), p.envasesARetirar,
-        p.formaPago ?? '', p.estadoPago ?? 'pendiente', p.documento ?? '', (p.numeroDocumento ?? '').trim(), p.tipoCliente ?? '', observaciones,
+        id,
+        ahoraSegundos,
+        p.telefono,
+        p.nombre.trim().slice(0, 80),
+        p.comuna.trim().slice(0, 80),
+        p.direccion.trim().slice(0, 200),
+        p.fecha,
+        JSON.stringify(lineas),
+        total,
+        p.notasRepartidor.trim().slice(0, MAX_TEXTO),
+        p.envasesARetirar,
+        p.formaPago ?? '',
+        p.estadoPago ?? 'pendiente',
+        p.documento ?? '',
+        (p.numeroDocumento ?? '').trim(),
+        p.tipoCliente ?? '',
+        observaciones,
       );
       if (creado === 0) continue; // ese número ya existe: se sortea otro
       await this.anotarHistorial(id, ahoraSegundos, quien, 'creado', 'a mano en el panel');
@@ -794,7 +881,13 @@ export class RepositorioD1 {
       `UPDATE pedidos SET estado = ?1, actualizado_en = MAX(actualizado_en + 1, ?2), fecha_confirmada = ?3,
          confirmado_por = CASE WHEN ?1 = 'Confirmado' THEN ?4 WHEN ?1 IN ('Pendiente_Confirmacion', 'Fuera_de_zona') THEN NULL ELSE confirmado_por END
        WHERE id = ?5 AND estado = ?6 AND actualizado_en = ?7`,
-      nuevo, ahoraSegundos, fechaConfirmada, quien, id, actual.estado, actual.actualizadoEn,
+      nuevo,
+      ahoraSegundos,
+      fechaConfirmada,
+      quien,
+      id,
+      actual.estado,
+      actual.actualizadoEn,
     );
     if (cambiado === 0) return { ok: false, error: 'conflicto' };
     await this.anotarHistorial(id, ahoraSegundos, quien, `estado: ${actual.estado} -> ${nuevo}`, opciones.motivo ?? '');
@@ -805,7 +898,13 @@ export class RepositorioD1 {
    * Corrige datos del pedido. Las líneas se recalculan: el subtotal de cada una y el total salen de cantidad y precio.
    * `versionVista` funciona igual que en `cambiarEstado`.
    */
-  async editarPedido(id: string, cambios: CambiosDePedido, quien: string, ahoraSegundos: number, versionVista?: number): Promise<ResultadoRepo<PedidoGuardado>> {
+  async editarPedido(
+    id: string,
+    cambios: CambiosDePedido,
+    quien: string,
+    ahoraSegundos: number,
+    versionVista?: number,
+  ): Promise<ResultadoRepo<PedidoGuardado>> {
     const actual = await this.obtenerPedido(id);
     if (!actual) return { ok: false, error: 'no_existe' };
     if (versionVista !== undefined && versionVista !== actual.actualizadoEn) return { ok: false, error: 'conflicto' };
@@ -835,9 +934,21 @@ export class RepositorioD1 {
       `UPDATE pedidos SET fecha_confirmada = ?1, comuna = ?2, direccion = ?3, notas_repartidor = ?4, lineas = ?5, total = ?6, actualizado_en = MAX(actualizado_en + 1, ?7), envases_a_retirar = ?10,
          forma_pago = ?11, estado_pago = ?12, documento = ?13, numero_documento = ?14, tipo_cliente = ?15
        WHERE id = ?8 AND actualizado_en = ?9`,
-      fechaConfirmada, comuna, direccion, notas, JSON.stringify(lineas), calcularTotal(lineas), ahoraSegundos, id, actual.actualizadoEn, envases,
-      cambios.formaPago ?? actual.formaPago, cambios.estadoPago ?? actual.estadoPago, cambios.documento ?? actual.documento,
-      (cambios.numeroDocumento ?? actual.numeroDocumento).trim(), cambios.tipoCliente ?? actual.tipoCliente,
+      fechaConfirmada,
+      comuna,
+      direccion,
+      notas,
+      JSON.stringify(lineas),
+      calcularTotal(lineas),
+      ahoraSegundos,
+      id,
+      actual.actualizadoEn,
+      envases,
+      cambios.formaPago ?? actual.formaPago,
+      cambios.estadoPago ?? actual.estadoPago,
+      cambios.documento ?? actual.documento,
+      (cambios.numeroDocumento ?? actual.numeroDocumento).trim(),
+      cambios.tipoCliente ?? actual.tipoCliente,
     );
     if (hecho === 0) return { ok: false, error: 'conflicto' };
     const partes = [
@@ -878,7 +989,11 @@ export class RepositorioD1 {
   /** El wamid del mensaje que trajo el comprobante, si el aviso tiene foto vigente (D132). null si no tiene o ya venció. */
   async origenDelComprobante(id: number, ahoraSegundos: number): Promise<string | null> {
     try {
-      const [fila] = await this.filas('SELECT origen FROM avisos WHERE id = ?1 AND comprobante_hasta > ?2 AND origen IS NOT NULL', id, ahoraSegundos);
+      const [fila] = await this.filas(
+        'SELECT origen FROM avisos WHERE id = ?1 AND comprobante_hasta > ?2 AND origen IS NOT NULL',
+        id,
+        ahoraSegundos,
+      );
       return fila ? String(fila.origen) : null;
     } catch (falla) {
       if (esFaltaDeColumna(falla)) return null;
@@ -889,13 +1004,23 @@ export class RepositorioD1 {
   /** false si el aviso no existe o ya estaba resuelto. */
   async resolverAviso(id: number, quien: string, ahoraSegundos: number): Promise<boolean> {
     return (
-      (await this.cambios("UPDATE avisos SET estado = 'resuelto', resuelto_por = ?1, resuelto_en = ?2 WHERE id = ?3 AND estado = 'abierto'", quien, ahoraSegundos, id)) > 0
+      (await this.cambios(
+        "UPDATE avisos SET estado = 'resuelto', resuelto_por = ?1, resuelto_en = ?2 WHERE id = ?3 AND estado = 'abierto'",
+        quien,
+        ahoraSegundos,
+        id,
+      )) > 0
     );
   }
 
   /** Deshace "Marcar resuelto": el aviso vuelve a la bandeja. */
   async reabrirAviso(id: number): Promise<boolean> {
-    return (await this.cambios("UPDATE avisos SET estado = 'abierto', resuelto_por = NULL, resuelto_en = NULL WHERE id = ?1 AND estado = 'resuelto'", id)) > 0;
+    return (
+      (await this.cambios(
+        "UPDATE avisos SET estado = 'abierto', resuelto_por = NULL, resuelto_en = NULL WHERE id = ?1 AND estado = 'resuelto'",
+        id,
+      )) > 0
+    );
   }
 
   async resumen(): Promise<ResumenDelPanel> {

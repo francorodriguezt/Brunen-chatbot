@@ -92,10 +92,47 @@ const PALABRAS_CLAVE = [
   'deuda',
 ];
 
-const PALABRAS_DE_COMPLEMENTO = ['depto', 'dpto', 'departamento', 'oficina', 'torre', 'block', 'edificio', 'edif', 'piso', 'casa', 'condominio', 'parcela'];
+const PALABRAS_DE_COMPLEMENTO = [
+  'depto',
+  'dpto',
+  'departamento',
+  'oficina',
+  'torre',
+  'block',
+  'edificio',
+  'edif',
+  'piso',
+  'casa',
+  'condominio',
+  'parcela',
+];
 
 /** Palabras que pueden quedar visibles dentro de una columna numérica con texto ("2 x 20 L"). Todo lo demás se tapa. */
-const PALABRAS_DE_CANTIDAD = new Set(['x', 'l', 'lt', 'lts', 'lit', 'litro', 'litros', 'de', 'y', 'c', 'u', 'cu', 'mas', 'bidon', 'bidones', 'unidad', 'unidades', 'un', 'una', 'dos', 'tres', 'cuatro', 'cinco']);
+const PALABRAS_DE_CANTIDAD = new Set([
+  'x',
+  'l',
+  'lt',
+  'lts',
+  'lit',
+  'litro',
+  'litros',
+  'de',
+  'y',
+  'c',
+  'u',
+  'cu',
+  'mas',
+  'bidon',
+  'bidones',
+  'unidad',
+  'unidades',
+  'un',
+  'una',
+  'dos',
+  'tres',
+  'cuatro',
+  'cinco',
+]);
 
 export function normalizar(texto) {
   return String(texto ?? '')
@@ -197,7 +234,9 @@ function complementosDe(normalizado) {
 
 function palabrasClaveDe(texto) {
   const palabras = new Set(normalizar(texto).split(/[^a-z0-9]+/));
-  return PALABRAS_CLAVE.filter((p) => palabras.has(p)).sort().join('|');
+  return PALABRAS_CLAVE.filter((p) => palabras.has(p))
+    .sort()
+    .join('|');
 }
 
 function aFechaIso(valor) {
@@ -216,7 +255,9 @@ function aFechaIso(valor) {
 function textoNumerico(valor) {
   const t = valor.trim();
   if (ES_NUMERO.test(t)) return t.replace(/\d{8,}/g, '[numero]');
-  return enmascarar(t.replace(/[A-Za-zÁÉÍÓÚáéíóúÑñ]+/g, (palabra) => (PALABRAS_DE_CANTIDAD.has(normalizar(palabra)) ? palabra : '?'))).slice(0, 40);
+  return enmascarar(
+    t.replace(/[A-Za-zÁÉÍÓÚáéíóúÑñ]+/g, (palabra) => (PALABRAS_DE_CANTIDAD.has(normalizar(palabra)) ? palabra : '?')),
+  ).slice(0, 40);
 }
 
 const ROLES_CATEGORICOS = new Set(['comuna', 'tipo_cliente', 'tamano', 'tipo_pago', 'estado_pago', 'factura']);
@@ -303,10 +344,14 @@ export function anonimizarHoja(filas, opciones = {}) {
       avisos.push(`La columna "${nombre}" no se reconoció y tiene texto variado: solo se conservan su largo y palabras clave.`);
     }
     if (roles[i] === 'otro' && tratamiento === 'categoria' && valores.length > 0) {
-      avisos.push(`La columna "${nombre}" no se reconoció y se dejó visible (${new Set(valores).size} valores distintos). Si tiene nombres de personas, quítala con --col "${nombre}=omitir".`);
+      avisos.push(
+        `La columna "${nombre}" no se reconoció y se dejó visible (${new Set(valores).size} valores distintos). Si tiene nombres de personas, quítala con --col "${nombre}=omitir".`,
+      );
     }
     if (ROLES_CATEGORICOS.has(roles[i]) && tratamiento === 'texto-libre') {
-      avisos.push(`La columna "${nombre}" parece de categorías pero tiene demasiados valores distintos o datos personales: se trató como texto libre.`);
+      avisos.push(
+        `La columna "${nombre}" parece de categorías pero tiene demasiados valores distintos o datos personales: se trató como texto libre.`,
+      );
     }
     return { nombre, rol: roles[i], tratamiento, vacias: datos.length - valores.length, distintos: new Set(valores).size };
   });
@@ -387,7 +432,10 @@ export function anonimizarHoja(filas, opciones = {}) {
         }
         case 'codigo-direccion': {
           if (!v) return;
-          const n = normalizar(v).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+          const n = normalizar(v)
+            .replace(/[^a-z0-9 ]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
           estado.sensibles.add(n);
           nueva[a] = codigoDe(estado.direcciones, n, 'Dir');
           nueva[b] = String(v.length);
@@ -422,7 +470,11 @@ export function anonimizarHoja(filas, opciones = {}) {
 
   // Una celda de categoría que en realidad es un nombre, una dirección o un teléfono de otra columna (una dirección
   // escrita en "Comuna", por ejemplo) se tapa, porque la revisión final no deja pasar valores originales.
-  const claveDeCompara = (t) => normalizar(t).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const claveDeCompara = (t) =>
+    normalizar(t)
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
   let tapadas = 0;
   columnas.forEach((c) => {
     if (c.tratamiento !== 'categoria') return;
@@ -434,7 +486,10 @@ export function anonimizarHoja(filas, opciones = {}) {
       }
     }
   });
-  if (tapadas > 0) avisos.push(`${tapadas} celdas de columnas de categorías eran en realidad un nombre, una dirección o un teléfono y quedaron como "[dato personal]".`);
+  if (tapadas > 0)
+    avisos.push(
+      `${tapadas} celdas de columnas de categorías eran en realidad un nombre, una dirección o un teléfono y quedaron como "[dato personal]".`,
+    );
 
   if (fechasSinReconocer > 0) avisos.push(`${fechasSinReconocer} fechas no se pudieron leer y quedaron como "?".`);
 
@@ -456,7 +511,10 @@ export function buscarFiltraciones(celdas, sensibles) {
   };
   for (const celda of celdas) {
     if (celda === '') continue;
-    const n = normalizar(celda).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const n = normalizar(celda)
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (n !== '' && sensibles.has(n)) reportar('una celda es igual a un valor original (nombre, teléfono o dirección)');
     if (/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/.test(celda)) reportar('una celda contiene un correo');
     if (/\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b/.test(celda)) reportar('una celda contiene un RUT');

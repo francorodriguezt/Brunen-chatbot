@@ -86,7 +86,12 @@ export class RepositorioSeguimiento {
   ) {}
 
   private async filas(sql: string, ...valores: unknown[]): Promise<Array<Record<string, unknown>>> {
-    return ((await this.db.prepare(sql).bind(...valores).run()).results ?? []) as Array<Record<string, unknown>>;
+    return ((
+      await this.db
+        .prepare(sql)
+        .bind(...valores)
+        .run()
+    ).results ?? []) as Array<Record<string, unknown>>;
   }
 
   /** true si dio su consentimiento para la versión vigente del texto y no lo retiró. */
@@ -124,20 +129,33 @@ export class RepositorioSeguimiento {
       usuarioId,
       hoy,
     );
-    return fila ? { id: numero(fila.id), fecha: String(fila.fecha), iniciadaEn: numero(fila.iniciada_en), terminadaEn: numeroONulo(fila.terminada_en) } : null;
+    return fila
+      ? {
+          id: numero(fila.id),
+          fecha: String(fila.fecha),
+          iniciadaEn: numero(fila.iniciada_en),
+          terminadaEn: numeroONulo(fila.terminada_en),
+        }
+      : null;
   }
 
   /** "Iniciar ruta": si ya hay una abierta hoy, sigue esa. */
   async iniciar(usuarioId: number, hoy: string, ahoraSegundos: number): Promise<Jornada> {
     const actual = await this.jornadaDeHoy(usuarioId, hoy);
     if (actual && actual.terminadaEn === null) return actual;
-    await this.db.prepare('INSERT INTO jornadas (usuario_id, fecha, iniciada_en) VALUES (?1, ?2, ?3)').bind(usuarioId, hoy, ahoraSegundos).run();
+    await this.db
+      .prepare('INSERT INTO jornadas (usuario_id, fecha, iniciada_en) VALUES (?1, ?2, ?3)')
+      .bind(usuarioId, hoy, ahoraSegundos)
+      .run();
     return (await this.jornadaDeHoy(usuarioId, hoy)) as Jornada;
   }
 
   /** "Terminar jornada": desde ahí no se aceptan posiciones hasta que inicie otra. */
   async terminar(usuarioId: number, hoy: string, ahoraSegundos: number): Promise<void> {
-    await this.db.prepare('UPDATE jornadas SET terminada_en = ?3 WHERE usuario_id = ?1 AND fecha = ?2 AND terminada_en IS NULL').bind(usuarioId, hoy, ahoraSegundos).run();
+    await this.db
+      .prepare('UPDATE jornadas SET terminada_en = ?3 WHERE usuario_id = ?1 AND fecha = ?2 AND terminada_en IS NULL')
+      .bind(usuarioId, hoy, ahoraSegundos)
+      .run();
   }
 
   /**
@@ -157,7 +175,9 @@ export class RepositorioSeguimiento {
     const deLaJornada = posiciones.filter((p) => p.en >= jornada.iniciadaEn - 60);
     for (let i = 0; i < deLaJornada.length; i += FILAS_POR_INSERCION) {
       const grupo = deLaJornada.slice(i, i + FILAS_POR_INSERCION);
-      const valores = grupo.map((_, n) => `(?${n * 6 + 1}, ?${n * 6 + 2}, ?${n * 6 + 3}, ?${n * 6 + 4}, ?${n * 6 + 5}, ?${n * 6 + 6})`).join(', ');
+      const valores = grupo
+        .map((_, n) => `(?${n * 6 + 1}, ?${n * 6 + 2}, ?${n * 6 + 3}, ?${n * 6 + 4}, ?${n * 6 + 5}, ?${n * 6 + 6})`)
+        .join(', ');
       await this.db
         // Una tanda reenviada (se perdió la respuesta) no se duplica: una posición por repartidor y segundo.
         .prepare(`INSERT OR IGNORE INTO posiciones (usuario_id, jornada_id, en, lat, lng, precision_m) VALUES ${valores}`)
@@ -201,7 +221,10 @@ export class RepositorioSeguimiento {
    * (no se aceptan del futuro): ninguna queda más de 3 días guardada.
    */
   async limpiar(ahoraSegundos: number): Promise<void> {
-    await this.db.prepare('DELETE FROM posiciones WHERE en < ?1').bind(ahoraSegundos - DIAS_DE_HISTORIAL * 86400).run();
+    await this.db
+      .prepare('DELETE FROM posiciones WHERE en < ?1')
+      .bind(ahoraSegundos - DIAS_DE_HISTORIAL * 86400)
+      .run();
   }
 }
 
@@ -258,7 +281,10 @@ export function ventanaDeLlegada(llegaEn: number, ahoraSegundos: number): { desd
  * que se tarda en llegar. La mediana, para que un almuerzo o una recarga no la distorsionen. Con pocas muestras, el valor
  * por defecto.
  */
-export function aprenderMinutosPorParada(muestras: ReadonlyArray<{ segundos: number; km: number }>, velocidadKmh: number = VELOCIDAD_KMH): number {
+export function aprenderMinutosPorParada(
+  muestras: ReadonlyArray<{ segundos: number; km: number }>,
+  velocidadKmh: number = VELOCIDAD_KMH,
+): number {
   const valores = muestras
     .map((m) => m.segundos / 60 - (m.km / velocidadKmh) * 60)
     .filter((v) => v >= 0 && v <= 60)

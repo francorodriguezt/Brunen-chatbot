@@ -91,7 +91,13 @@ function mostrarSolo(id) {
 
 function pedirClave() {
   mostrarSolo('ingreso');
-  mostrarIngreso({ contenedor: $('ingreso'), titulo: 'Repartidor', descripcion: 'Entra con tu RUT y tu clave.', rutaEntrar: '/api/sesion/entrar', alEntrar: mostrarRuta });
+  mostrarIngreso({
+    contenedor: $('ingreso'),
+    titulo: 'Repartidor',
+    descripcion: 'Entra con tu RUT y tu clave.',
+    rutaEntrar: '/api/sesion/entrar',
+    alEntrar: mostrarRuta,
+  });
 }
 
 function mostrarRuta(usuario) {
@@ -115,9 +121,14 @@ function aplicarCola() {
     if (marca.rechazo) parada.rechazo = { op: marca.op, tipo: marca.tipo, motivo: marca.rechazo };
     else if (marca.tipo === 'entregado') {
       const monto = parada.cobrar ?? parada.cobrado ?? parada.montoEfectivo ?? null;
-      Object.assign(parada, { estado: 'entregado', vaciosRetirados: marca.cuerpo.vacios, cobrado: marca.cuerpo.cobrado ? monto : null, cobrar: null, porEnviar: true });
-    }
-    else Object.assign(parada, { estado: 'no_se_pudo', motivo: marca.cuerpo.motivo, porEnviar: true });
+      Object.assign(parada, {
+        estado: 'entregado',
+        vaciosRetirados: marca.cuerpo.vacios,
+        cobrado: marca.cuerpo.cobrado ? monto : null,
+        cobrar: null,
+        porEnviar: true,
+      });
+    } else Object.assign(parada, { estado: 'no_se_pudo', motivo: marca.cuerpo.motivo, porEnviar: true });
   }
 }
 
@@ -128,7 +139,12 @@ function pintarNoAnotadas() {
   const sueltas = rechazadas(cola()).filter((m) => !enLaRuta.has(m.id));
   caja.hidden = sueltas.length === 0;
   caja.replaceChildren(
-    ...(sueltas.length > 0 ? [h('b', {}, sueltas.length === 1 ? 'Una marca no se anotó' : `${sueltas.length} marcas no se anotaron`), h('span', {}, '. Avisa a la oficina.')] : []),
+    ...(sueltas.length > 0
+      ? [
+          h('b', {}, sueltas.length === 1 ? 'Una marca no se anotó' : `${sueltas.length} marcas no se anotaron`),
+          h('span', {}, '. Avisa a la oficina.'),
+        ]
+      : []),
     ...sueltas.map((m) =>
       h(
         'p',
@@ -207,7 +223,8 @@ async function confirmarVersion(version, enSilencio) {
       if (ruta?.publicacion?.version === version) ruta.publicacion.vista = version;
       // También en la copia sin señal, para que el aviso no vuelva al abrir la app sin conexión.
       const guardada = leer(CLAVE_RUTA);
-      if (guardada?.publicacion?.version === version) guardar(CLAVE_RUTA, { ...guardada, publicacion: { ...guardada.publicacion, vista: version } });
+      if (guardada?.publicacion?.version === version)
+        guardar(CLAVE_RUTA, { ...guardada, publicacion: { ...guardada.publicacion, vista: version } });
     }
   } catch {
     if (!enSilencio) avisar('Sin señal: toca Entendido de nuevo cuando vuelva.', true);
@@ -240,7 +257,9 @@ async function cargarRuta() {
     sinConexion = true;
     const guardada = leer(CLAVE_RUTA);
     ruta = guardada?.fecha === hoy() ? guardada : null;
-    $('aviso-conexion').textContent = ruta ? 'Sin conexión: ves la última ruta que se cargó. Lo que marques se envía cuando vuelva la señal.' : 'Sin conexión. Cuando vuelva la señal, toca Actualizar.';
+    $('aviso-conexion').textContent = ruta
+      ? 'Sin conexión: ves la última ruta que se cargó. Lo que marques se envía cuando vuelva la señal.'
+      : 'Sin conexión. Cuando vuelva la señal, toca Actualizar.';
     $('aviso-conexion').hidden = false;
   }
   aplicarCola();
@@ -260,7 +279,9 @@ function pintar() {
   if (!ruta || ruta.paradas.length === 0) {
     cifras.replaceChildren();
     pintarSiguiente(null);
-    lista.replaceChildren(h('p', { clase: 'vacio' }, ruta ? 'No hay entregas confirmadas para hoy.' : 'Todavía no se pudo cargar la ruta de hoy.'));
+    lista.replaceChildren(
+      h('p', { clase: 'vacio' }, ruta ? 'No hay entregas confirmadas para hoy.' : 'Todavía no se pudo cargar la ruta de hoy.'),
+    );
     return;
   }
   const hechas = ruta.paradas.filter((p) => p.estado !== 'pendiente').length;
@@ -311,7 +332,9 @@ function pintarSiguiente(p) {
       'div',
       { clase: 'acciones' },
       h('a', { clase: 'boton boton-principal', href: google, target: '_blank', rel: 'noopener noreferrer' }, 'Navegar'),
-      boton('Ir a la parada', 'boton', () => document.getElementById(`parada-${p.idPedido}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })),
+      boton('Ir a la parada', 'boton', () =>
+        document.getElementById(`parada-${p.idPedido}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      ),
     ),
   );
   caja.hidden = false;
@@ -339,7 +362,9 @@ function enlacesDe(p) {
   const coordenadas = p.punto ? `${p.punto.lat},${p.punto.lng}` : null;
   return {
     lugar,
-    google: coordenadas ? `https://www.google.com/maps/dir/?api=1&destination=${coordenadas}&travelmode=driving` : `https://www.google.com/maps/search/?api=1&query=${destino}`,
+    google: coordenadas
+      ? `https://www.google.com/maps/dir/?api=1&destination=${coordenadas}&travelmode=driving`
+      : `https://www.google.com/maps/search/?api=1&query=${destino}`,
     waze: coordenadas ? `https://waze.com/ul?ll=${coordenadas}&navigate=yes` : `https://waze.com/ul?q=${destino}&navigate=yes`,
   };
 }
@@ -350,20 +375,35 @@ const NOMBRE_DE_DEPOSITO = { planta: 'la planta', actum: 'Actum' };
 function encabezadoDeCarga(carga) {
   const total = ruta.cargas.length;
   const detalle = textoBidones(carga.bidones);
-  const recarga = carga.numero > 1 ? (carga.recargaEn ? `Antes, recarga en ${NOMBRE_DE_DEPOSITO[carga.recargaEn]}.` : 'Antes, recarga en la planta o en Actum.') : null;
+  const recarga =
+    carga.numero > 1
+      ? carga.recargaEn
+        ? `Antes, recarga en ${NOMBRE_DE_DEPOSITO[carga.recargaEn]}.`
+        : 'Antes, recarga en la planta o en Actum.'
+      : null;
   const mapas = carga.mapas ?? [];
   return h(
     'div',
     { clase: 'encabezado-carga' },
     h('h3', { clase: 'titulo-carga' }, total > 1 ? `Viaje ${carga.numero} de ${total}` : 'Tu viaje'),
-    h('p', {}, h('b', {}, 'Cargar: '), detalle || `${carga.totalBidones} bidones`, carga.excedeFurgon ? ' (no cabe en un viaje: avisa)' : ''),
+    h(
+      'p',
+      {},
+      h('b', {}, 'Cargar: '),
+      detalle || `${carga.totalBidones} bidones`,
+      carga.excedeFurgon ? ' (no cabe en un viaje: avisa)' : '',
+    ),
     recarga ? h('p', { clase: 'suave' }, recarga) : null,
     mapas.length > 0
       ? h(
           'div',
           { clase: 'acciones' },
           ...mapas.map((enlace, i) =>
-            h('a', { clase: 'boton boton-principal', href: enlace, target: '_blank', rel: 'noopener noreferrer' }, mapas.length > 1 ? `Ruta en Maps (parte ${i + 1})` : 'Ruta del viaje en Maps'),
+            h(
+              'a',
+              { clase: 'boton boton-principal', href: enlace, target: '_blank', rel: 'noopener noreferrer' },
+              mapas.length > 1 ? `Ruta en Maps (parte ${i + 1})` : 'Ruta del viaje en Maps',
+            ),
           ),
         )
       : null,
@@ -371,8 +411,10 @@ function encabezadoDeCarga(carga) {
 }
 
 function insignia(parada, esSiguiente) {
-  if (parada.estado === 'entregado') return h('span', { clase: 'insignia verde' }, parada.porEnviar ? 'Entregado (por enviar)' : 'Entregado');
-  if (parada.estado === 'no_se_pudo') return h('span', { clase: 'insignia rojo' }, parada.porEnviar ? 'No se pudo (por enviar)' : 'No se pudo');
+  if (parada.estado === 'entregado')
+    return h('span', { clase: 'insignia verde' }, parada.porEnviar ? 'Entregado (por enviar)' : 'Entregado');
+  if (parada.estado === 'no_se_pudo')
+    return h('span', { clase: 'insignia rojo' }, parada.porEnviar ? 'No se pudo (por enviar)' : 'No se pudo');
   if (esSiguiente) return h('span', { clase: 'insignia azul' }, 'Siguiente');
   return null;
 }
@@ -393,15 +435,31 @@ function datosDePago(p) {
   } else if (p.formaPago === 'efectivo') {
     filas.push(h('span', { clase: 'falta' }, h('b', {}, 'Efectivo sin valor confirmado: '), 'pregunta a la oficina cuánto cobrar'));
   } else if (p.formaPago) {
-    filas.push(h('span', { clase: 'cobrar' }, h('b', {}, 'No cobrar en la puerta: '), `paga por ${NOMBRE_DE_PAGO[p.formaPago] ?? p.formaPago}`));
+    filas.push(
+      h('span', { clase: 'cobrar' }, h('b', {}, 'No cobrar en la puerta: '), `paga por ${NOMBRE_DE_PAGO[p.formaPago] ?? p.formaPago}`),
+    );
   }
   if (p.total !== null && p.total !== undefined) {
-    filas.push(h('span', { clase: 'suave' }, h('b', {}, 'Valor del pedido: '), pesos.format(p.total), p.pagado > 0 && p.pagado < p.total ? ` · ya pagó ${pesos.format(p.pagado)}` : ''));
+    filas.push(
+      h(
+        'span',
+        { clase: 'suave' },
+        h('b', {}, 'Valor del pedido: '),
+        pesos.format(p.total),
+        p.pagado > 0 && p.pagado < p.total ? ` · ya pagó ${pesos.format(p.pagado)}` : '',
+      ),
+    );
   }
   return filas;
 }
 
-const NOMBRE_DE_PAGO = { transferencia: 'transferencia', redcompra: 'Redcompra', webpay: 'Webpay', plan: 'plan mensual', otro: 'otro medio' };
+const NOMBRE_DE_PAGO = {
+  transferencia: 'transferencia',
+  redcompra: 'Redcompra',
+  webpay: 'Webpay',
+  plan: 'plan mensual',
+  otro: 'otro medio',
+};
 
 function tarjeta(p, esSiguiente = false) {
   const { lugar, google: enGoogle, waze: enWaze } = enlacesDe(p);
@@ -409,17 +467,26 @@ function tarjeta(p, esSiguiente = false) {
   return h(
     'article',
     { clase: `tarjeta parada parada-${p.estado}${esSiguiente ? ' parada-siguiente' : ''}`, id: `parada-${p.idPedido}` },
-    h('div', { clase: 'tarjeta-cabecera' }, h('span', { clase: 'persona-nombre' }, `${p.orden}. ${p.nombre || 'Sin nombre'}`), insignia(p, esSiguiente)),
+    h(
+      'div',
+      { clase: 'tarjeta-cabecera' },
+      h('span', { clase: 'persona-nombre' }, `${p.orden}. ${p.nombre || 'Sin nombre'}`),
+      insignia(p, esSiguiente),
+    ),
     h(
       'div',
       { clase: 'datos' },
       h('span', {}, h('b', {}, 'Dirección: '), lugar),
       h('span', {}, h('b', {}, 'Deja: '), textoBidones(p.bidones)),
       // Uno por bidón es lo normal; esto avisa solo cuando además debe vacíos de antes (D72).
-      p.envasesARetirar > 0 ? h('span', {}, h('b', {}, 'Retirar: '), `${p.vaciosEsperados ?? p.envasesARetirar} vacíos (${p.envasesARetirar} que debía)`) : null,
+      p.envasesARetirar > 0
+        ? h('span', {}, h('b', {}, 'Retirar: '), `${p.vaciosEsperados ?? p.envasesARetirar} vacíos (${p.envasesARetirar} que debía)`)
+        : null,
       ...datosDePago(p),
       p.notas ? h('span', {}, h('b', {}, 'Notas: '), p.notas) : null,
-      p.estado === 'entregado' && p.vaciosRetirados !== null ? h('span', { clase: 'suave' }, `Retiró ${p.vaciosRetirados} ${p.vaciosRetirados === 1 ? 'vacío' : 'vacíos'}.`) : null,
+      p.estado === 'entregado' && p.vaciosRetirados !== null
+        ? h('span', { clase: 'suave' }, `Retiró ${p.vaciosRetirados} ${p.vaciosRetirados === 1 ? 'vacío' : 'vacíos'}.`)
+        : null,
       p.estado === 'no_se_pudo' ? h('span', { clase: 'suave' }, `Motivo: ${textoMotivo(p.motivo)}.`) : null,
     ),
     p.rechazo
@@ -450,13 +517,23 @@ function abrir(id, tipo) {
 }
 
 function formularioEntregado(p) {
-  const vacios = h('input', { type: 'number', min: 0, max: 200, inputmode: 'numeric', value: p.vaciosRetirados ?? p.vaciosEsperados ?? p.envasesARetirar, clase: 'campo-corto', 'aria-label': 'Vacíos que retiraste' });
+  const vacios = h('input', {
+    type: 'number',
+    min: 0,
+    max: 200,
+    inputmode: 'numeric',
+    value: p.vaciosRetirados ?? p.vaciosEsperados ?? p.envasesARetirar,
+    clase: 'campo-corto',
+    'aria-label': 'Vacíos que retiraste',
+  });
   // Al corregir una entrega, la casilla muestra lo que ya cobró: si no, se borraría el cobro.
   const corrigiendo = p.estado === 'entregado';
   const monto = corrigiendo ? (p.cobrado ?? p.montoEfectivo) : p.cobrar;
-  const cobro = monto !== null && monto !== undefined ? h('input', { type: 'checkbox', checked: corrigiendo ? p.cobrado !== null : true }) : null;
+  const cobro =
+    monto !== null && monto !== undefined ? h('input', { type: 'checkbox', checked: corrigiendo ? p.cobrado !== null : true }) : null;
   // Solo si esa dirección no tiene su punto en el mapa o el que tiene es impreciso, y solo al entregar (no al corregir).
-  const ubicar = !corrigiendo && (!p.punto || p.punto.afinar) && 'geolocation' in navigator ? h('input', { type: 'checkbox', checked: true }) : null;
+  const ubicar =
+    !corrigiendo && (!p.punto || p.punto.afinar) && 'geolocation' in navigator ? h('input', { type: 'checkbox', checked: true }) : null;
   // Una nota opcional para la oficina (D91): queda en el historial del pedido.
   const observacion = h('input', { type: 'text', maxlength: 200, placeholder: 'Observación (opcional)', 'aria-label': 'Observación' });
   const confirmar = async () => {
@@ -476,9 +553,16 @@ function formularioEntregado(p) {
     h('label', {}, 'Vacíos que retiraste ', vacios),
     cobro ? h('label', {}, cobro, ` Cobré ${pesos.format(monto)} en efectivo`) : null,
     ubicar ? h('label', {}, ubicar, ' Guardar dónde queda esta dirección, para el mapa de la ruta') : null,
-    ubicar ? h('p', { clase: 'suave nota-ubicacion' }, 'El teléfono dice dónde estás solo en este momento, una vez. No se sigue tu recorrido.') : null,
+    ubicar
+      ? h('p', { clase: 'suave nota-ubicacion' }, 'El teléfono dice dónde estás solo en este momento, una vez. No se sigue tu recorrido.')
+      : null,
     observacion,
-    h('div', { clase: 'acciones' }, boton('Confirmar entrega', 'boton boton-principal', () => void confirmar()), boton('Cancelar', 'boton', () => abrir(p.idPedido, 'entregado'))),
+    h(
+      'div',
+      { clase: 'acciones' },
+      boton('Confirmar entrega', 'boton boton-principal', () => void confirmar()),
+      boton('Cancelar', 'boton', () => abrir(p.idPedido, 'entregado')),
+    ),
   );
 }
 
@@ -596,10 +680,19 @@ function pintarUbicacion() {
         {},
         h('li', {}, 'Solo entre «Iniciar ruta» y «Terminar jornada», y solo de 6:00 a 22:00.'),
         h('li', {}, 'Solo con esta app abierta: no sigue tu teléfono cuando usas otra app.'),
-        h('li', {}, 'Lo ven el dueño y la oficina. A un cliente que pregunta se le dice solo una hora aproximada, nunca dónde estás. Se borra a los 3 días.'),
+        h(
+          'li',
+          {},
+          'Lo ven el dueño y la oficina. A un cliente que pregunta se le dice solo una hora aproximada, nunca dónde estás. Se borra a los 3 días.',
+        ),
         h('li', {}, 'Puedes dejar de compartir cuando quieras, y se borra lo guardado.'),
       ),
-      h('div', { clase: 'acciones' }, boton('Acepto', 'boton boton-principal', () => void decidirUbicacion(true)), boton('Ahora no', 'boton', () => dejarParaDespues())),
+      h(
+        'div',
+        { clase: 'acciones' },
+        boton('Acepto', 'boton boton-principal', () => void decidirUbicacion(true)),
+        boton('Ahora no', 'boton', () => dejarParaDespues()),
+      ),
     );
   }
   if (jornadaAbierta()) {
@@ -619,7 +712,13 @@ function pintarUbicacion() {
       ),
     );
   } else {
-    partes.push(h('div', { clase: 'acciones' }, boton(u.jornada ? 'Iniciar de nuevo' : 'Iniciar ruta', 'boton boton-principal', () => void cambiarJornada('iniciar'))));
+    partes.push(
+      h(
+        'div',
+        { clase: 'acciones' },
+        boton(u.jornada ? 'Iniciar de nuevo' : 'Iniciar ruta', 'boton boton-principal', () => void cambiarJornada('iniciar')),
+      ),
+    );
   }
   caja.replaceChildren(...partes);
   caja.hidden = false;
@@ -664,7 +763,8 @@ async function cambiarJornada(accion) {
 
 /** Mide solo con consentimiento, la jornada abierta y la app a la vista; si no, deja de medir. */
 function ajustarSeguimiento() {
-  const debe = Boolean(ruta?.ubicacion?.consentimiento) && jornadaAbierta() && document.visibilityState === 'visible' && 'geolocation' in navigator;
+  const debe =
+    Boolean(ruta?.ubicacion?.consentimiento) && jornadaAbierta() && document.visibilityState === 'visible' && 'geolocation' in navigator;
   if (debe && vigilancia === null) {
     vigilancia = navigator.geolocation.watchPosition(alMedir, () => {}, { enableHighAccuracy: true, maximumAge: 10_000, timeout: 30_000 });
   } else if (!debe && vigilancia !== null) {
@@ -674,9 +774,15 @@ function ajustarSeguimiento() {
 }
 
 function alMedir(posicion) {
-  const medida = { lat: posicion.coords.latitude, lng: posicion.coords.longitude, precision: Math.round(posicion.coords.accuracy), en: Math.floor(Date.now() / 1000) };
+  const medida = {
+    lat: posicion.coords.latitude,
+    lng: posicion.coords.longitude,
+    precision: Math.round(posicion.coords.accuracy),
+    en: Math.floor(Date.now() / 1000),
+  };
   ultimaMedida = medida;
-  const toca = !ultimaGuardada || medida.en - ultimaGuardada.en >= CADA_SEGUNDOS || metrosEntre(ultimaGuardada, medida) >= METROS_PARA_ENVIAR;
+  const toca =
+    !ultimaGuardada || medida.en - ultimaGuardada.en >= CADA_SEGUNDOS || metrosEntre(ultimaGuardada, medida) >= METROS_PARA_ENVIAR;
   if (!toca || medida.precision > 500) return;
   ultimaGuardada = medida;
   guardar(CLAVE_POSICIONES, [...colaDePosiciones(), medida].slice(-MAXIMO_EN_COLA));
@@ -717,7 +823,8 @@ function pintarPrueba() {
   $('probar-ubicacion').textContent = prueba?.vigilancia !== null && prueba ? 'Terminar' : 'Empezar';
   const huecos = registro.filter((r) => r.hueco).length;
   $('resumen-prueba').hidden = registro.length === 0;
-  $('resumen-prueba').textContent = `${registro.filter((r) => r.tipo === 'medida').length} lecturas · ${huecos} ${huecos === 1 ? 'hueco' : 'huecos'} de más de un minuto`;
+  $('resumen-prueba').textContent =
+    `${registro.filter((r) => r.tipo === 'medida').length} lecturas · ${huecos} ${huecos === 1 ? 'hueco' : 'huecos'} de más de un minuto`;
   $('registro-prueba').replaceChildren(...registro.slice(-60).map((r) => h('li', { clase: r.hueco ? 'hueco' : null }, r.texto)));
 }
 
@@ -761,7 +868,8 @@ function ubicacionActual() {
     const listo = (valor) => resolver(valor);
     try {
       navigator.geolocation.getCurrentPosition(
-        (posicion) => listo({ lat: posicion.coords.latitude, lng: posicion.coords.longitude, precision: Math.round(posicion.coords.accuracy) }),
+        (posicion) =>
+          listo({ lat: posicion.coords.latitude, lng: posicion.coords.longitude, precision: Math.round(posicion.coords.accuracy) }),
         () => listo({}),
         { enableHighAccuracy: true, timeout: 8000, maximumAge: 30_000 },
       );

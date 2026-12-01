@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { agregar, clasificar, cuerpoParaEnviar, enviarPendientes, normalizar, nuevaMarca, pendientes, rechazadas } from '../panel/repartidor/cola.js';
+import {
+  agregar,
+  clasificar,
+  cuerpoParaEnviar,
+  enviarPendientes,
+  normalizar,
+  nuevaMarca,
+  pendientes,
+  rechazadas,
+} from '../panel/repartidor/cola.js';
 
 // Todo ficticio. 13 de noviembre de 2026, mediodía en Santiago.
 const AHORA_MS = Date.parse('2026-11-13T12:00:00-03:00');
@@ -100,13 +109,16 @@ describe('enviar la cola (D84)', () => {
 
   it('lo que se marca mientras se envía también sale en la misma vuelta', async () => {
     let t;
-    t = telefono([marca('P1')], [
-      () => {
-        t.guardar(agregar(t.leer(), marca('P2')));
-        return { estado: 200 };
-      },
-      { estado: 200 },
-    ]);
+    t = telefono(
+      [marca('P1')],
+      [
+        () => {
+          t.guardar(agregar(t.leer(), marca('P2')));
+          return { estado: 200 };
+        },
+        { estado: 200 },
+      ],
+    );
     await enviarPendientes(t);
     expect(t.enviadas).toEqual(['P1', 'P2']);
     expect(t.cola).toEqual([]);
@@ -115,13 +127,16 @@ describe('enviar la cola (D84)', () => {
   it('si la parada se marca de nuevo mientras viaja la primera, la nueva no se pierde', async () => {
     let t;
     const corregida = marca('P1', 'entregado', { vacios: 3, cobrado: true });
-    t = telefono([marca('P1')], [
-      () => {
-        t.guardar(agregar(t.leer(), corregida));
-        return { estado: 200 };
-      },
-      { estado: 200 },
-    ]);
+    t = telefono(
+      [marca('P1')],
+      [
+        () => {
+          t.guardar(agregar(t.leer(), corregida));
+          return { estado: 200 };
+        },
+        { estado: 200 },
+      ],
+    );
     await enviarPendientes(t);
     expect(t.enviadas).toEqual(['P1', 'P1']);
     expect(t.cola).toEqual([]);

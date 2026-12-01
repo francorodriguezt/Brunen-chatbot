@@ -38,7 +38,11 @@ const lugar = (p: ParadaNavegable): string =>
  * Enlaces de Google Maps para recorrer las paradas en orden. `antes` es una parada obligada al principio (el depósito
  * donde recargar). Cada enlace sigue donde terminó el anterior.
  */
-export function enlacesDeMaps(paradas: readonly ParadaNavegable[], antes: Punto | null = null, porEnlace: number = PARADAS_POR_ENLACE): string[] {
+export function enlacesDeMaps(
+  paradas: readonly ParadaNavegable[],
+  antes: Punto | null = null,
+  porEnlace: number = PARADAS_POR_ENLACE,
+): string[] {
   const lugares = [...(antes ? [coordenadas(antes)] : []), ...paradas.map(lugar)];
   const enlaces: string[] = [];
   for (let i = 0; i < lugares.length; i += porEnlace) {

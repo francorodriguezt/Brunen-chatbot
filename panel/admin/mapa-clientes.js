@@ -32,7 +32,11 @@ export function crearMapaDeClientes({ contenedor, api, h, alElegirComuna }) {
       return h(
         'li',
         {},
-        h('button', { type: 'button', clase: 'enlace-comuna', title: `Ver los clientes de ${c.comuna}`, onclick: () => alElegirComuna(c.comuna) }, c.comuna),
+        h(
+          'button',
+          { type: 'button', clase: 'enlace-comuna', title: `Ver los clientes de ${c.comuna}`, onclick: () => alElegirComuna(c.comuna) },
+          c.comuna,
+        ),
         h('span', { clase: 'grafico-fondo' }, barra),
         h('span', { clase: 'grafico-numero' }, String(c.clientes)),
       );
@@ -105,7 +109,12 @@ export function crearMapaDeClientes({ contenedor, api, h, alElegirComuna }) {
         const tamano = Math.round(28 + 34 * Math.sqrt(c.clientes / maximo));
         const elemento = h(
           'button',
-          { type: 'button', clase: 'marcador-comuna', title: `${c.comuna}: ${c.clientes} ${c.clientes === 1 ? 'cliente' : 'clientes'}`, 'aria-label': `${c.comuna}, ${c.clientes} clientes` },
+          {
+            type: 'button',
+            clase: 'marcador-comuna',
+            title: `${c.comuna}: ${c.clientes} ${c.clientes === 1 ? 'cliente' : 'clientes'}`,
+            'aria-label': `${c.comuna}, ${c.clientes} clientes`,
+          },
           String(c.clientes),
         );
         elemento.style.width = `${tamano}px`;
@@ -113,10 +122,15 @@ export function crearMapaDeClientes({ contenedor, api, h, alElegirComuna }) {
         elemento.addEventListener('click', () => alElegirComuna(c.comuna));
         return new biblioteca.Marker({ element: elemento }).setLngLat([c.centro.lng, c.centro.lat]).addTo(mapa);
       });
-    if (estado.listo) mapa.getSource('clientes')?.setData({
-      type: 'FeatureCollection',
-      features: datos.puntos.map((p) => ({ type: 'Feature', properties: { nombre: p.nombre }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })),
-    });
+    if (estado.listo)
+      mapa.getSource('clientes')?.setData({
+        type: 'FeatureCollection',
+        features: datos.puntos.map((p) => ({
+          type: 'Feature',
+          properties: { nombre: p.nombre },
+          geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
+        })),
+      });
     const limites = new biblioteca.LngLatBounds();
     for (const m of estado.marcadores) limites.extend(m.getLngLat());
     for (const p of datos.puntos) limites.extend([p.lng, p.lat]);

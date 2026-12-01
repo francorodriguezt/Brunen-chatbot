@@ -50,8 +50,6 @@ export function columnas(encabezado) {
   return Object.fromEntries(Object.entries(CABECERAS).map(([clave, nombres]) => [clave, normales.findIndex((n) => nombres.includes(n))]));
 }
 
-
-
 /** "20Lts" → '20L'; "12 y 20" → null (dos tamaños en una fila no se adivinan). */
 export function tamanoDe(texto) {
   const t = String(texto ?? '');
@@ -92,7 +90,8 @@ export function fechaDe(texto) {
   let anio, mes, dia;
   let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
   if (m) [anio, mes, dia] = [m[1], m[2], m[3]].map(Number);
-  else if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(t))) [dia, mes, anio] = [Number(m[1]), Number(m[2]), m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])];
+  else if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(t)))
+    [dia, mes, anio] = [Number(m[1]), Number(m[2]), m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])];
   else return null;
   const fecha = new Date(Date.UTC(anio, mes - 1, dia));
   if (fecha.getUTCFullYear() !== anio || fecha.getUTCMonth() !== mes - 1 || fecha.getUTCDate() !== dia || anio < 2020) return null;
@@ -167,14 +166,18 @@ export function convertir(filas, filaEncabezado, hoy) {
     const tipo = tamanoDe(valor(fila, 'tamano'));
     if (!tipo) return descartar('tamaño ilegible o dos tamaños en una fila');
 
-    const montoTexto = valor(fila, 'monto').replace(/[$.\s]/g, '').replace(',', '.');
+    const montoTexto = valor(fila, 'monto')
+      .replace(/[$.\s]/g, '')
+      .replace(',', '.');
     const monto = /^\d+(\.\d+)?$/.test(montoTexto) && Number(montoTexto) > 0 ? Math.round(Number(montoTexto)) : null;
     const precioUnitario = monto !== null && monto % cantidad === 0 ? monto / cantidad : null;
 
     const pagoTexto = normalizar(valor(fila, 'pago'));
     const documentoTexto = normalizar(valor(fila, 'documento'));
     const documento = /factura/.test(documentoTexto) ? 'factura' : /boleta/.test(documentoTexto) ? 'boleta' : '';
-    const numero = valor(fila, 'numero').replace(/[^0-9A-Za-z-]/g, '').slice(0, 20);
+    const numero = valor(fila, 'numero')
+      .replace(/[^0-9A-Za-z-]/g, '')
+      .slice(0, 20);
     const estadoFactura = normalizar(valor(fila, 'estadoFactura'));
     const formaTexto = valor(fila, 'formaPago');
     const formaPago = formaDePagoDe(formaTexto);
@@ -182,7 +185,11 @@ export function convertir(filas, filaEncabezado, hoy) {
     const observaciones = [
       'Importado del Excel histórico.',
       formaPago === 'otro' ? `Forma de pago en el Excel: ${formaTexto.slice(0, 40)}` : '',
-      documento === 'factura' && /enviada/.test(estadoFactura) ? 'Factura enviada.' : documento === 'factura' && /pendiente/.test(estadoFactura) ? 'Factura pendiente de enviar.' : '',
+      documento === 'factura' && /enviada/.test(estadoFactura)
+        ? 'Factura enviada.'
+        : documento === 'factura' && /pendiente/.test(estadoFactura)
+          ? 'Factura pendiente de enviar.'
+          : '',
       notaDeDocumento(valor(fila, 'documento')),
       valor(fila, 'importante'),
     ]
@@ -191,7 +198,18 @@ export function convertir(filas, filaEncabezado, hoy) {
       .slice(0, 500);
 
     pedidos.push({
-      id: numeroDePedido(fecha, [valor(fila, 'telefono'), normalizar(valor(fila, 'nombre')), claveDeDireccion(valor(fila, 'direccion'), valor(fila, 'comuna')), tipo, cantidad, monto ?? ''].join('|'), repetidas),
+      id: numeroDePedido(
+        fecha,
+        [
+          valor(fila, 'telefono'),
+          normalizar(valor(fila, 'nombre')),
+          claveDeDireccion(valor(fila, 'direccion'), valor(fila, 'comuna')),
+          tipo,
+          cantidad,
+          monto ?? '',
+        ].join('|'),
+        repetidas,
+      ),
       creadoEn: segundosDe(fecha),
       fecha,
       estado: fecha < hoy ? 'Entregado' : 'Confirmado',
@@ -216,7 +234,13 @@ export function convertir(filas, filaEncabezado, hoy) {
   const clientes = new Map();
   for (const p of pedidos) {
     if (!p.telefono) continue;
-    const cliente = clientes.get(p.telefono) ?? { telefono: p.telefono, nombre: '', tipoCliente: '', desde: p.creadoEn, direcciones: new Map() };
+    const cliente = clientes.get(p.telefono) ?? {
+      telefono: p.telefono,
+      nombre: '',
+      tipoCliente: '',
+      desde: p.creadoEn,
+      direcciones: new Map(),
+    };
     if (p.nombre) cliente.nombre = p.nombre;
     if (p.tipoCliente) cliente.tipoCliente = p.tipoCliente;
     if (p.direccion) {
@@ -259,7 +283,25 @@ export function sentencias({ pedidos, clientes }, ahora) {
   for (const p of pedidos) {
     lineas.push(
       `INSERT INTO pedidos (id, creado_en, telefono, nombre, comuna, direccion, fecha_entrega, fecha_confirmada, estado, lineas, total, observaciones, confirmado_por, actualizado_en, forma_pago, estado_pago, documento, numero_documento, tipo_cliente, cliente_id) VALUES (${[
-        p.id, p.creadoEn, p.telefono, p.nombre, p.comuna, p.direccion, p.fecha, p.fecha, p.estado, JSON.stringify(p.lineas), p.total, p.observaciones, 'Excel histórico', p.creadoEn, p.formaPago, p.estadoPago, p.documento, p.numeroDocumento, p.tipoCliente,
+        p.id,
+        p.creadoEn,
+        p.telefono,
+        p.nombre,
+        p.comuna,
+        p.direccion,
+        p.fecha,
+        p.fecha,
+        p.estado,
+        JSON.stringify(p.lineas),
+        p.total,
+        p.observaciones,
+        'Excel histórico',
+        p.creadoEn,
+        p.formaPago,
+        p.estadoPago,
+        p.documento,
+        p.numeroDocumento,
+        p.tipoCliente,
       ]
         .map(sql)
         .join(', ')}, ${p.telefono ? clienteDe(p.telefono) : 'NULL'}) ON CONFLICT (id) DO NOTHING;`,

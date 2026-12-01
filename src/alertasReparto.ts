@@ -101,7 +101,10 @@ export function revisarSinSenal(
         ? `Inició la ruta hace ${callado} minutos y todavía no llega la ubicación de ${quien}. Puede tener la app cerrada o el permiso de ubicación apagado: llámalo.`
         : `No llega la ubicación de ${quien} hace ${callado} minutos, con la jornada abierta. Puede estar sin señal, con la app cerrada o con el teléfono apagado: llámalo.`;
     // Un aviso por cada corte: si vuelve la señal y se corta de nuevo, es otro aviso.
-    avisos.push({ alerta: { tipo: 'escalamiento', telefono: '', nombre: jornada.nombre, resumen, motivos: [] }, origen: `sin-senal:${jornada.id}:${desde}` });
+    avisos.push({
+      alerta: { tipo: 'escalamiento', telefono: '', nombre: jornada.nombre, resumen, motivos: [] },
+      origen: `sin-senal:${jornada.id}:${desde}`,
+    });
   }
   return avisos;
 }
@@ -117,7 +120,11 @@ export interface EstadoDelDia {
 }
 
 /** Un aviso al día si a la hora indicada hay entregas y nadie inició la ruta. */
-export function revisarRutaNoIniciada(dia: EstadoDelDia, umbrales: UmbralesReparto, local: { hora: number; minuto: number }): AvisoDeReparto | null {
+export function revisarRutaNoIniciada(
+  dia: EstadoDelDia,
+  umbrales: UmbralesReparto,
+  local: { hora: number; minuto: number },
+): AvisoDeReparto | null {
   const desde = umbrales.rutaNoIniciada;
   if (desde === null || !dia.appEnUso || dia.jornadaIniciada || dia.entregasPendientes === 0) return null;
   const minutosAhora = local.hora * 60 + local.minuto;
@@ -138,7 +145,12 @@ export function revisarRutaNoIniciada(dia: EstadoDelDia, umbrales: UmbralesRepar
 type Fila = Record<string, unknown>;
 
 async function filas(db: BaseDatos, sql: string, ...valores: unknown[]): Promise<Fila[]> {
-  return ((await db.prepare(sql).bind(...valores).run()).results ?? []) as Fila[];
+  return ((
+    await db
+      .prepare(sql)
+      .bind(...valores)
+      .run()
+  ).results ?? []) as Fila[];
 }
 
 /** Las jornadas abiertas de hoy, con su última posición y si el repartidor dio su consentimiento vigente. */
@@ -179,7 +191,12 @@ export async function estadoDelDia(db: BaseDatos, hoy: string, ahoraSegundos: nu
  * Cierra el aviso "sin señal" cuando la ubicación volvió a llegar (D105): no se acumulan avisos viejos en el panel y
  * queda dicho a qué hora volvió.
  */
-async function cerrarSiVolvio(db: BaseDatos, jornadas: readonly JornadaAbierta[], umbrales: UmbralesReparto, ahoraSegundos: number): Promise<void> {
+async function cerrarSiVolvio(
+  db: BaseDatos,
+  jornadas: readonly JornadaAbierta[],
+  umbrales: UmbralesReparto,
+  ahoraSegundos: number,
+): Promise<void> {
   const minutos = umbrales.sinSenalMinutos;
   if (minutos === null) return;
   for (const jornada of jornadas) {
@@ -187,7 +204,9 @@ async function cerrarSiVolvio(db: BaseDatos, jornadas: readonly JornadaAbierta[]
     if (ultima === null || ahoraSegundos - ultima >= minutos * 60) continue;
     const { hora, minuto } = fechaHoraLocal(new Date(ultima * 1000));
     await db
-      .prepare("UPDATE avisos SET estado = 'resuelto', resuelto_por = 'Sistema', resuelto_en = ?1, resumen = resumen || ?2 WHERE origen LIKE ?3 AND estado = 'abierto'")
+      .prepare(
+        "UPDATE avisos SET estado = 'resuelto', resuelto_por = 'Sistema', resuelto_en = ?1, resumen = resumen || ?2 WHERE origen LIKE ?3 AND estado = 'abierto'",
+      )
       .bind(ahoraSegundos, ` Volvió la señal a las ${dos(hora)}:${dos(minuto)}.`, `sin-senal:${jornada.id}:%`)
       .run();
   }
@@ -218,13 +237,19 @@ async function pudoVolver(db: BaseDatos, jornada: JornadaAbierta): Promise<boole
  * cada 5 minutos obligaba a firmar la clave de Google y gastaba más CPU que el resto de la tarea (D119), así que solo se
  * lee cuando esto dice que sí. Nunca lanza errores.
  */
-export async function hayAlgoQueRevisar(db: BaseDatos, local: { fecha: string; hora: number; minuto: number }, ahoraSegundos: number): Promise<boolean> {
+export async function hayAlgoQueRevisar(
+  db: BaseDatos,
+  local: { fecha: string; hora: number; minuto: number },
+  ahoraSegundos: number,
+): Promise<boolean> {
   try {
     const jornadas = await jornadasAbiertas(db, local.fecha);
-    for (const { origen } of revisarSinSenal(jornadas, MAS_SENSIBLES, local, ahoraSegundos)) if (!(await yaAnotado(db, origen))) return true;
+    for (const { origen } of revisarSinSenal(jornadas, MAS_SENSIBLES, local, ahoraSegundos))
+      if (!(await yaAnotado(db, origen))) return true;
     for (const jornada of jornadas) if (await pudoVolver(db, jornada)) return true;
     // De lo más barato a lo más caro: la hora, el uso de la app, si ya se avisó y recién ahí las entregas del día.
-    if (local.hora < SEGUIMIENTO_DESDE || local.hora >= RUTA_NO_INICIADA_HASTA || !(await rutaSinIniciar(db, local.fecha, ahoraSegundos))) return false;
+    if (local.hora < SEGUIMIENTO_DESDE || local.hora >= RUTA_NO_INICIADA_HASTA || !(await rutaSinIniciar(db, local.fecha, ahoraSegundos)))
+      return false;
     if (await yaAnotado(db, `ruta-no-iniciada:${local.fecha}`)) return false;
     return revisarRutaNoIniciada(await estadoDelDia(db, local.fecha, ahoraSegundos), MAS_SENSIBLES, local) !== null;
   } catch (falla) {
@@ -247,7 +272,11 @@ export async function vigilarReparto(
     const jornadas = await jornadasAbiertas(db, local.fecha);
     await cerrarSiVolvio(db, jornadas, umbrales, ahoraSegundos);
     const avisos = revisarSinSenal(jornadas, umbrales, local, ahoraSegundos);
-    if (umbrales.rutaNoIniciada !== null && local.hora < RUTA_NO_INICIADA_HASTA && local.hora * 60 + local.minuto >= umbrales.rutaNoIniciada.hora * 60 + umbrales.rutaNoIniciada.minuto) {
+    if (
+      umbrales.rutaNoIniciada !== null &&
+      local.hora < RUTA_NO_INICIADA_HASTA &&
+      local.hora * 60 + local.minuto >= umbrales.rutaNoIniciada.hora * 60 + umbrales.rutaNoIniciada.minuto
+    ) {
       const aviso = revisarRutaNoIniciada(await estadoDelDia(db, local.fecha, ahoraSegundos), umbrales, local);
       if (aviso) avisos.push(aviso);
     }

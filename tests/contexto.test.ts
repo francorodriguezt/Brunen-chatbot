@@ -40,7 +40,13 @@ describe('responderEnContexto: el bot preguntó el tamaño', () => {
   });
 
   it('un tamaño dado a un ítem sin tamaño se suma al ítem del mismo tamaño que ya había', () => {
-    const estado: EstadoConversacion = { espera: 'tipo', items: [{ tipo: '20L', cantidad: 2 }, { tipo: 'no_especificado', cantidad: 3 }] };
+    const estado: EstadoConversacion = {
+      espera: 'tipo',
+      items: [
+        { tipo: '20L', cantidad: 2 },
+        { tipo: 'no_especificado', cantidad: 3 },
+      ],
+    };
     expect(interpretacionDe('de 20', estado)?.items).toEqual([{ tipo: '20L', cantidad: 5 }]);
   });
 
@@ -78,7 +84,10 @@ describe('responderEnContexto: respuestas como se escriben en Chile (D121)', () 
 describe('responderEnContexto: el bot preguntó qué necesita (D121)', () => {
   it('solo la cantidad: pregunta después el tamaño', () => {
     for (const texto of ['3', 'tres', 'son 3 porfa']) {
-      expect(interpretacionDe(texto, SIN_NADA), texto).toMatchObject({ items: [{ tipo: 'no_especificado', cantidad: 3 }], accion: 'preguntar_tipo' });
+      expect(interpretacionDe(texto, SIN_NADA), texto).toMatchObject({
+        items: [{ tipo: 'no_especificado', cantidad: 3 }],
+        accion: 'preguntar_tipo',
+      });
     }
   });
 
@@ -102,21 +111,41 @@ describe('responderEnContexto: cambiar de idea no es dar la dirección (D121)', 
 });
 
 describe('responderEnContexto: el bot preguntó la cantidad', () => {
-  it.each([['2', 2], ['dos', 2], ['son 3', 3], ['necesito 4 bidones', 4], ['uno', 1], ['un par', 2], ['5 por favor', 5]])(
-    'entiende "%s" como %i bidones',
-    (texto, cantidad) => {
-      expect(interpretacionDe(texto, SIN_CANTIDAD)).toEqual({ intencion: 'pedido', items: [{ tipo: '20L', cantidad }] });
-    },
-  );
+  it.each([
+    ['2', 2],
+    ['dos', 2],
+    ['son 3', 3],
+    ['necesito 4 bidones', 4],
+    ['uno', 1],
+    ['un par', 2],
+    ['5 por favor', 5],
+  ])('entiende "%s" como %i bidones', (texto, cantidad) => {
+    expect(interpretacionDe(texto, SIN_CANTIDAD)).toEqual({ intencion: 'pedido', items: [{ tipo: '20L', cantidad }] });
+  });
 
   it('no decide si hay dos tamaños sin cantidad: no sabe a cuál se refiere', () => {
-    const estado: EstadoConversacion = { espera: 'cantidad', items: [{ tipo: '20L', cantidad: null }, { tipo: '12L', cantidad: null }] };
+    const estado: EstadoConversacion = {
+      espera: 'cantidad',
+      items: [
+        { tipo: '20L', cantidad: null },
+        { tipo: '12L', cantidad: null },
+      ],
+    };
     expect(responderEnContexto('2', estado)).toBeNull();
   });
 
   it('completa solo el ítem que faltaba', () => {
-    const estado: EstadoConversacion = { espera: 'cantidad', items: [{ tipo: '20L', cantidad: 2 }, { tipo: '12L', cantidad: null }] };
-    expect(interpretacionDe('3', estado)?.items).toEqual([{ tipo: '20L', cantidad: 2 }, { tipo: '12L', cantidad: 3 }]);
+    const estado: EstadoConversacion = {
+      espera: 'cantidad',
+      items: [
+        { tipo: '20L', cantidad: 2 },
+        { tipo: '12L', cantidad: null },
+      ],
+    };
+    expect(interpretacionDe('3', estado)?.items).toEqual([
+      { tipo: '20L', cantidad: 2 },
+      { tipo: '12L', cantidad: 3 },
+    ]);
   });
 
   it.each(['cuantos hay', 'hola', 'mañana', '1000', '2 de 20'])('no confunde "%s" con una cantidad', (texto) => {
@@ -125,9 +154,12 @@ describe('responderEnContexto: el bot preguntó la cantidad', () => {
 });
 
 describe('responderEnContexto: cancelar y otros casos', () => {
-  it.each(['no', 'No gracias', 'nada', 'cancela', 'olvídalo', 'ya no', 'mejor no', 'dejalo'])('"%s" cancela el pedido a medias', (texto) => {
-    for (const estado of [SIN_TAMANO, SIN_CANTIDAD, SIN_NADA]) expect(responderEnContexto(texto, estado)).toEqual({ tipo: 'cancelar' });
-  });
+  it.each(['no', 'No gracias', 'nada', 'cancela', 'olvídalo', 'ya no', 'mejor no', 'dejalo'])(
+    '"%s" cancela el pedido a medias',
+    (texto) => {
+      for (const estado of [SIN_TAMANO, SIN_CANTIDAD, SIN_NADA]) expect(responderEnContexto(texto, estado)).toEqual({ tipo: 'cancelar' });
+    },
+  );
 
   it('si esperaba un pedido completo, deja que el camino normal lo interprete', () => {
     expect(responderEnContexto('2 de 20', SIN_NADA)).toBeNull();
@@ -183,7 +215,10 @@ describe('responderEnContexto: el bot pidió los datos del cliente (D37)', () =>
     expect(responderEnContexto(texto, PIDE_EDIFICIO)).toEqual({ tipo: 'sin_edificio' });
   });
 
-  it.each(['gracias', 'ok', 'quiero 2 bidones de 20'])('"%s" no es un edificio ni una respuesta sobre él: sigue el camino normal', (texto) => {
-    expect(responderEnContexto(texto, PIDE_EDIFICIO)).toBeNull();
-  });
+  it.each(['gracias', 'ok', 'quiero 2 bidones de 20'])(
+    '"%s" no es un edificio ni una respuesta sobre él: sigue el camino normal',
+    (texto) => {
+      expect(responderEnContexto(texto, PIDE_EDIFICIO)).toBeNull();
+    },
+  );
 });

@@ -68,7 +68,15 @@ const NOMBRE_BIDON = Object.fromEntries(TIPOS_BIDON.map(([valor, texto]) => [val
 
 // Cómo se muestra cada valor de pago, documento y tipo de cliente (D52). Las listas vienen del servidor.
 const ETIQUETAS = {
-  formaPago: { '': 'Sin definir', transferencia: 'Transferencia', efectivo: 'Efectivo', redcompra: 'Redcompra', webpay: 'Webpay', plan: 'Plan mensual', otro: 'Otro' },
+  formaPago: {
+    '': 'Sin definir',
+    transferencia: 'Transferencia',
+    efectivo: 'Efectivo',
+    redcompra: 'Redcompra',
+    webpay: 'Webpay',
+    plan: 'Plan mensual',
+    otro: 'Otro',
+  },
   estadoPago: { pendiente: 'Pendiente', abonado: 'Abonado', informado: 'Por verificar', pagado: 'Pagado' },
   documento: { '': 'Ninguno', boleta: 'Boleta', factura: 'Factura' },
   tipoCliente: { '': 'Sin definir', hogar: 'Hogar', minimarket: 'Minimarket', empresa: 'Empresa' },
@@ -76,7 +84,13 @@ const ETIQUETAS = {
 const CAMPOS_DE_PAGO = ['formaPago', 'estadoPago', 'documento', 'tipoCliente'];
 // Lo que una persona puede elegir a mano en el editor. "Abonado" y "Por verificar" los fijan los pagos (D107).
 const ESTADOS_DE_PAGO_A_MANO = ['pendiente', 'pagado'];
-const FORMAS_DE_UN_PAGO = [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['redcompra', 'Redcompra'], ['webpay', 'Webpay'], ['otro', 'Otro']];
+const FORMAS_DE_UN_PAGO = [
+  ['efectivo', 'Efectivo'],
+  ['transferencia', 'Transferencia'],
+  ['redcompra', 'Redcompra'],
+  ['webpay', 'Webpay'],
+  ['otro', 'Otro'],
+];
 
 const MENSAJE_DE_CAMBIO = {
   Confirmado: 'Pedido confirmado.',
@@ -177,7 +191,8 @@ function enlaceWhatsApp(telefono) {
   return h('a', { href: `https://wa.me/${digitos}`, target: '_blank', rel: 'noopener noreferrer' }, telefonoLegible(digitos));
 }
 
-const humanizarEstados = (texto) => String(texto).replace(new RegExp(Object.keys(ESTADOS).join('|'), 'g'), (nombre) => ESTADOS[nombre].texto);
+const humanizarEstados = (texto) =>
+  String(texto).replace(new RegExp(Object.keys(ESTADOS).join('|'), 'g'), (nombre) => ESTADOS[nombre].texto);
 
 function totalDe(lineas) {
   if (lineas.length === 0) return null;
@@ -222,7 +237,13 @@ async function api(ruta, cuerpo) {
       `/admin${ruta}`,
       cuerpo === undefined
         ? { headers: { ...cabeceras, accept: 'application/json' }, cache: 'no-store', redirect: 'manual' }
-        : { method: 'POST', headers: { ...cabeceras, 'content-type': 'application/json', 'x-panel': '1' }, body: JSON.stringify(cuerpo), cache: 'no-store', redirect: 'manual' },
+        : {
+            method: 'POST',
+            headers: { ...cabeceras, 'content-type': 'application/json', 'x-panel': '1' },
+            body: JSON.stringify(cuerpo),
+            cache: 'no-store',
+            redirect: 'manual',
+          },
     );
   } catch {
     throw new ErrorApi('Sin conexión con el panel. Revisa tu internet.', 0);
@@ -283,14 +304,18 @@ function marcarConexion(conectado, texto = '', sesionVencida = false) {
 
   const aviso = $('conexion');
   aviso.hidden = conectado;
-  aviso.replaceChildren(...(conectado ? [] : sesionVencida ? [texto, ' ', boton('Volver a entrar', 'boton', () => location.reload())] : [texto]));
+  aviso.replaceChildren(
+    ...(conectado ? [] : sesionVencida ? [texto, ' ', boton('Volver a entrar', 'boton', () => location.reload())] : [texto]),
+  );
   actualizarTitulo();
 
   if (conectado) return;
   if (sesionVencida ? !vencidaAntes : estado.fallosSeguidos === FALLOS_ANTES_DE_AVISAR) {
     pitar();
     notificarDelNavegador(
-      sesionVencida ? 'Se cerró tu sesión: abre el panel para volver a entrar.' : 'El panel perdió la conexión: no verás pedidos nuevos hasta que vuelva.',
+      sesionVencida
+        ? 'Se cerró tu sesión: abre el panel para volver a entrar.'
+        : 'El panel perdió la conexión: no verás pedidos nuevos hasta que vuelva.',
       'Brunen: el panel dejó de actualizarse',
     );
   }
@@ -303,7 +328,12 @@ function listaDeLineas(pedido) {
     h(
       'li',
       {},
-      h('span', {}, `${linea.cantidad} × ${NOMBRE_BIDON[linea.tipo] ?? linea.tipo}`, linea.precioUnitario === null ? null : h('span', { clase: 'suave' }, ` · ${pesos.format(linea.precioUnitario)} c/u`)),
+      h(
+        'span',
+        {},
+        `${linea.cantidad} × ${NOMBRE_BIDON[linea.tipo] ?? linea.tipo}`,
+        linea.precioUnitario === null ? null : h('span', { clase: 'suave' }, ` · ${pesos.format(linea.precioUnitario)} c/u`),
+      ),
       linea.subtotal === null ? h('span', { clase: 'falta' }, 'sin precio') : h('span', {}, pesos.format(linea.subtotal)),
     ),
   );
@@ -311,19 +341,26 @@ function listaDeLineas(pedido) {
     'div',
     {},
     h('ul', { clase: 'lineas' }, lineas.length > 0 ? lineas : h('li', {}, h('span', { clase: 'falta' }, 'Sin productos'))),
-    h('div', { clase: 'total' }, h('span', {}, 'Total'), pedido.total === null ? h('span', { clase: 'falta' }, 'falta precio') : h('span', {}, pesos.format(pedido.total))),
+    h(
+      'div',
+      { clase: 'total' },
+      h('span', {}, 'Total'),
+      pedido.total === null ? h('span', { clase: 'falta' }, 'falta precio') : h('span', {}, pesos.format(pedido.total)),
+    ),
   );
 }
 
 /** "Abonado $2.000 de $9.900" mientras falte; si no, el estado a secas. */
 function textoDelEstadoDePago(pedido) {
   const etiqueta = ETIQUETAS.estadoPago[pedido.estadoPago] ?? pedido.estadoPago;
-  if (pedido.estadoPago === 'abonado' && pedido.total !== null) return `${etiqueta} ${pesos.format(pedido.montoPagado)} de ${pesos.format(pedido.total)}`;
+  if (pedido.estadoPago === 'abonado' && pedido.total !== null)
+    return `${etiqueta} ${pesos.format(pedido.montoPagado)} de ${pesos.format(pedido.total)}`;
   return etiqueta;
 }
 
 function datosDelPedido(pedido) {
-  const dato = (nombre, valor, falta = false) => h('span', {}, h('b', {}, `${nombre}: `), falta ? h('span', { clase: 'falta' }, valor) : valor);
+  const dato = (nombre, valor, falta = false) =>
+    h('span', {}, h('b', {}, `${nombre}: `), falta ? h('span', { clase: 'falta' }, valor) : valor);
   return h(
     'div',
     { clase: 'datos' },
@@ -344,7 +381,9 @@ function historialDe(pedido) {
   const lista = h('ul', { clase: 'historial-lista' });
   const pintar = (eventos) =>
     lista.replaceChildren(
-      ...eventos.map((e) => h('li', {}, `${cuando(e.en)} · ${e.quien} · ${humanizarEstados(e.accion)}${e.detalle ? ` (${e.detalle})` : ''}`)),
+      ...eventos.map((e) =>
+        h('li', {}, `${cuando(e.en)} · ${e.quien} · ${humanizarEstados(e.accion)}${e.detalle ? ` (${e.detalle})` : ''}`),
+      ),
     );
   if (historiales.has(pedido.id)) pintar(historiales.get(pedido.id));
 
@@ -384,14 +423,30 @@ function accionesPorEstado(pedido) {
       // Sin precio no se puede confirmar (lo impide también el servidor): primero se completa.
       return pedido.total === null
         ? [boton('Completar precio', 'boton boton-principal', () => abrirEditor(pedido)), cancelar]
-        : [boton(pedido.estado === 'Fuera_de_zona' ? 'Confirmar igual' : 'Confirmar', 'boton boton-principal', () => void confirmarPedidos([pedido])), cambiar, cancelar];
+        : [
+            boton(
+              pedido.estado === 'Fuera_de_zona' ? 'Confirmar igual' : 'Confirmar',
+              'boton boton-principal',
+              () => void confirmarPedidos([pedido]),
+            ),
+            cambiar,
+            cancelar,
+          ];
     case 'Confirmado':
-      return [pasarA('En_Ruta', 'En ruta', 'boton boton-principal'), boton('Entregado', 'boton', () => entregarPedido(pedido)), cambiar, cancelar];
+      return [
+        pasarA('En_Ruta', 'En ruta', 'boton boton-principal'),
+        boton('Entregado', 'boton', () => entregarPedido(pedido)),
+        cambiar,
+        cancelar,
+      ];
     case 'En_Ruta':
       return [boton('Entregado', 'boton boton-principal', () => entregarPedido(pedido)), cambiar, cancelar];
     case 'Cancelado': {
       const avisarCancelacion = accionDeAvisar(pedido.telefono, textoDeCancelacion(datosParaAvisar(pedido)));
-      return [pasarA('Pendiente_Confirmacion', 'Reabrir'), avisarCancelacion && boton(avisarCancelacion.texto, 'boton', avisarCancelacion.alHacerClic)].filter(Boolean);
+      return [
+        pasarA('Pendiente_Confirmacion', 'Reabrir'),
+        avisarCancelacion && boton(avisarCancelacion.texto, 'boton', avisarCancelacion.alHacerClic),
+      ].filter(Boolean);
     }
     default:
       return [];
@@ -439,7 +494,14 @@ function tarjetaPorConfirmar(pedido) {
       )
     : null;
   const acciones = confirmable
-    ? [boton(pedido.estado === 'Fuera_de_zona' ? 'Confirmar igual' : 'Confirmar', 'boton boton-principal', () => void confirmarPedidos([pedido])), boton('Cambiar', 'boton', () => abrirEditor(pedido))]
+    ? [
+        boton(
+          pedido.estado === 'Fuera_de_zona' ? 'Confirmar igual' : 'Confirmar',
+          'boton boton-principal',
+          () => void confirmarPedidos([pedido]),
+        ),
+        boton('Cambiar', 'boton', () => abrirEditor(pedido)),
+      ]
     : [boton('Completar precio', 'boton boton-principal', () => abrirEditor(pedido))];
 
   return h(
@@ -457,11 +519,31 @@ function tarjetaPorConfirmar(pedido) {
       ),
       pedido.estado === 'Fuera_de_zona' ? h('span', { clase: 'insignia rojo' }, 'Fuera de zona') : null,
     ),
-    h('div', { clase: 'compacta-pedido' }, h('span', {}, bidonesEnCorto(pedido)), pedido.total === null ? h('span', { clase: 'falta' }, 'falta el precio') : h('b', {}, pesos.format(pedido.total))),
-    h('p', { clase: 'compacta-entrega' }, `Entrega: ${fechaLarga(pedido.fechaConfirmada ?? pedido.fechaEntrega)}${pedido.fechaConfirmada ? '' : ' (propuesta)'}`),
+    h(
+      'div',
+      { clase: 'compacta-pedido' },
+      h('span', {}, bidonesEnCorto(pedido)),
+      pedido.total === null ? h('span', { clase: 'falta' }, 'falta el precio') : h('b', {}, pesos.format(pedido.total)),
+    ),
+    h(
+      'p',
+      { clase: 'compacta-entrega' },
+      `Entrega: ${fechaLarga(pedido.fechaConfirmada ?? pedido.fechaEntrega)}${pedido.fechaConfirmada ? '' : ' (propuesta)'}`,
+    ),
     faltas.length > 0 ? h('p', { clase: 'compacta-falta' }, `Falta ${faltas.join(' y ')}.`) : null,
     pedido.mensajeCliente ? h('blockquote', { clase: 'cita' }, h('small', {}, 'Escribió'), h('div', {}, pedido.mensajeCliente)) : null,
-    observaciones.length > 0 ? h('div', { clase: 'revision' }, h('b', {}, 'Revisar'), h('ul', {}, observaciones.map((o) => h('li', {}, o)))) : null,
+    observaciones.length > 0
+      ? h(
+          'div',
+          { clase: 'revision' },
+          h('b', {}, 'Revisar'),
+          h(
+            'ul',
+            {},
+            observaciones.map((o) => h('li', {}, o)),
+          ),
+        )
+      : null,
     h('div', { clase: 'acciones' }, acciones),
     h(
       'details',
@@ -473,7 +555,11 @@ function tarjetaPorConfirmar(pedido) {
         h('div', { clase: 'cliente' }, enlaceWhatsApp(pedido.telefono), h('span', { clase: 'id' }, pedido.id)),
         listaDeLineas(pedido),
         datosDelPedido(pedido),
-        h('div', { clase: 'acciones' }, boton('Cancelar pedido', 'boton boton-peligro', () => cancelarPedido(pedido))),
+        h(
+          'div',
+          { clase: 'acciones' },
+          boton('Cancelar pedido', 'boton boton-peligro', () => cancelarPedido(pedido)),
+        ),
         historialDe(pedido),
       ),
     ),
@@ -522,7 +608,10 @@ async function confirmarPedidos(pedidos) {
   let ultimoError = '';
   for (const pedido of lista) {
     try {
-      const { pedido: confirmado } = await api(`/api/pedidos/${encodeURIComponent(pedido.id)}/estado`, { estado: 'Confirmado', ...versionDe(pedido) });
+      const { pedido: confirmado } = await api(`/api/pedidos/${encodeURIComponent(pedido.id)}/estado`, {
+        estado: 'Confirmado',
+        ...versionDe(pedido),
+      });
       hechos.push({ antes: pedido, despues: confirmado });
     } catch (falla) {
       fallos += 1;
@@ -560,7 +649,12 @@ async function deshacerConfirmacion(hechos) {
       ultimoError = falla.message;
     }
   }
-  if (fallos === 0) avisar(hechos.length === 1 ? 'Listo: el pedido volvió a "por confirmar".' : `Listo: los ${hechos.length} pedidos volvieron a "por confirmar".`);
+  if (fallos === 0)
+    avisar(
+      hechos.length === 1
+        ? 'Listo: el pedido volvió a "por confirmar".'
+        : `Listo: los ${hechos.length} pedidos volvieron a "por confirmar".`,
+    );
   else avisar(`${fallos} no se ${fallos === 1 ? 'pudo' : 'pudieron'} deshacer: ${ultimoError}`, true);
   await refrescar();
 }
@@ -573,12 +667,36 @@ function tarjetaDePedido(pedido) {
   return h(
     'article',
     { clase: 'tarjeta', id: `pedido-${pedido.id}` },
-    h('div', { clase: 'tarjeta-cabecera' }, h('span', { clase: 'id' }, pedido.id), h('span', { clase: `insignia ${insignia.color}` }, insignia.texto), h('span', { clase: 'hora' }, cuando(pedido.creadoEn))),
-    h('div', { clase: 'cliente' }, pedido.nombre ? h('strong', {}, pedido.nombre) : h('strong', { clase: 'nuevo' }, 'Sin nombre'), enlaceWhatsApp(pedido.telefono)),
-    pedido.mensajeCliente ? h('blockquote', { clase: 'cita' }, h('small', {}, 'El cliente escribió'), h('div', {}, pedido.mensajeCliente)) : null,
+    h(
+      'div',
+      { clase: 'tarjeta-cabecera' },
+      h('span', { clase: 'id' }, pedido.id),
+      h('span', { clase: `insignia ${insignia.color}` }, insignia.texto),
+      h('span', { clase: 'hora' }, cuando(pedido.creadoEn)),
+    ),
+    h(
+      'div',
+      { clase: 'cliente' },
+      pedido.nombre ? h('strong', {}, pedido.nombre) : h('strong', { clase: 'nuevo' }, 'Sin nombre'),
+      enlaceWhatsApp(pedido.telefono),
+    ),
+    pedido.mensajeCliente
+      ? h('blockquote', { clase: 'cita' }, h('small', {}, 'El cliente escribió'), h('div', {}, pedido.mensajeCliente))
+      : null,
     listaDeLineas(pedido),
     datosDelPedido(pedido),
-    observaciones.length > 0 ? h('div', { clase: 'revision' }, h('b', {}, 'Observaciones'), h('ul', {}, observaciones.map((o) => h('li', {}, o)))) : null,
+    observaciones.length > 0
+      ? h(
+          'div',
+          { clase: 'revision' },
+          h('b', {}, 'Observaciones'),
+          h(
+            'ul',
+            {},
+            observaciones.map((o) => h('li', {}, o)),
+          ),
+        )
+      : null,
     acciones.length > 0 ? h('div', { clase: 'acciones' }, acciones) : null,
     historialDe(pedido),
   );
@@ -590,10 +708,20 @@ function pintarPedidos(pedidos, diasRecientes) {
   // D135: "Cerrados" y "Todos" sin un día elegido muestran solo lo cambiado en los últimos días; se dice para que nadie
   // crea que lo más viejo se perdió.
   const nota = diasRecientes
-    ? h('p', { clase: 'vacio' }, `Se muestran los pedidos cambiados en los últimos ${diasRecientes} días. Para uno más antiguo, elige su día de entrega o búscalo.`)
+    ? h(
+        'p',
+        { clase: 'vacio' },
+        `Se muestran los pedidos cambiados en los últimos ${diasRecientes} días. Para uno más antiguo, elige su día de entrega o búscalo.`,
+      )
     : null;
   if (pedidos.length === 0) {
-    const vacio = estado.buscar ? 'No encontré pedidos con ese texto.' : estado.fecha ? 'No hay pedidos para ese día.' : diasRecientes ? `No hay pedidos de este grupo cambiados en los últimos ${diasRecientes} días. Para uno más antiguo, elige su día de entrega o búscalo.` : VACIO_DE_PEDIDOS[estado.grupo];
+    const vacio = estado.buscar
+      ? 'No encontré pedidos con ese texto.'
+      : estado.fecha
+        ? 'No hay pedidos para ese día.'
+        : diasRecientes
+          ? `No hay pedidos de este grupo cambiados en los últimos ${diasRecientes} días. Para uno más antiguo, elige su día de entrega o búscalo.`
+          : VACIO_DE_PEDIDOS[estado.grupo];
     lista.replaceChildren(h('p', { clase: 'vacio' }, vacio));
   } else {
     lista.replaceChildren(...pedidos.map(tarjetaDePedido), ...(nota ? [nota] : []));
@@ -606,7 +734,9 @@ async function cargarPedidos() {
   const consulta = new URLSearchParams({ grupo: estado.grupo });
   if (estado.fecha) consulta.set('fecha', estado.fecha);
   // Lo que se busca (un nombre, un teléfono) va en el cuerpo, no en la dirección: las direcciones quedan en los registros.
-  const { pedidos, diasRecientes } = estado.buscar ? await api('/api/pedidos/buscar', { texto: estado.buscar }) : await api(`/api/pedidos?${consulta}`);
+  const { pedidos, diasRecientes } = estado.buscar
+    ? await api('/api/pedidos/buscar', { texto: estado.buscar })
+    : await api(`/api/pedidos?${consulta}`);
   if (turno !== estado.turnoDeCarga) return; // llegó otra carga más nueva mientras esta esperaba
   // Si no cambió nada no se vuelve a dibujar: así no se pierde el foco ni lo que la persona dejó desplegado.
   const firma = JSON.stringify([estado.grupo, estado.fecha, estado.buscar, pedidos, diasRecientes]);
@@ -616,7 +746,8 @@ async function cargarPedidos() {
 }
 
 function bloquearTarjeta(idDePedido, bloqueada) {
-  for (const b of document.querySelectorAll(`[id="pedido-${idDePedido}"] .acciones button, [id="parada-${idDePedido}"] .acciones button`)) b.disabled = bloqueada;
+  for (const b of document.querySelectorAll(`[id="pedido-${idDePedido}"] .acciones button, [id="parada-${idDePedido}"] .acciones button`))
+    b.disabled = bloqueada;
 }
 
 const versionDe = (pedido) => (Number.isInteger(pedido.actualizadoEn) ? { actualizadoEn: pedido.actualizadoEn } : {});
@@ -719,12 +850,49 @@ function filaDeLinea(linea = { tipo: '20L', cantidad: 1, precioUnitario: null })
   const fila = h(
     'div',
     { clase: 'linea-editable' },
-    h('label', {}, 'Cantidad', h('input', { type: 'number', name: 'cantidad', min: 1, max: 999, step: 1, inputmode: 'numeric', value: linea.cantidad, required: true })),
-    h('label', {}, 'Bidón', h('select', { name: 'tipo' }, TIPOS_BIDON.map(([valor, texto]) => h('option', { value: valor, selected: valor === linea.tipo }, texto)))),
+    h(
+      'label',
+      {},
+      'Cantidad',
+      h('input', {
+        type: 'number',
+        name: 'cantidad',
+        min: 1,
+        max: 999,
+        step: 1,
+        inputmode: 'numeric',
+        value: linea.cantidad,
+        required: true,
+      }),
+    ),
+    h(
+      'label',
+      {},
+      'Bidón',
+      h(
+        'select',
+        { name: 'tipo' },
+        TIPOS_BIDON.map(([valor, texto]) => h('option', { value: valor, selected: valor === linea.tipo }, texto)),
+      ),
+    ),
     h(
       'div',
       { clase: 'campo-precio' },
-      h('label', {}, 'Precio c/u ($)', h('input', { type: 'number', name: 'precio', min: 0, max: 1000000, step: 1, inputmode: 'numeric', value: linea.precioUnitario ?? '', placeholder: 'sin precio' })),
+      h(
+        'label',
+        {},
+        'Precio c/u ($)',
+        h('input', {
+          type: 'number',
+          name: 'precio',
+          min: 0,
+          max: 1000000,
+          step: 1,
+          inputmode: 'numeric',
+          value: linea.precioUnitario ?? '',
+          placeholder: 'sin precio',
+        }),
+      ),
       // Se llena solo con un toque: la persona decide (D71).
       h('button', {
         type: 'button',
@@ -747,7 +915,11 @@ function filaDeLinea(linea = { tipo: '20L', cantidad: 1, precioUnitario: null })
 function leerLineasDelEditor() {
   return [...$('editar-lineas').querySelectorAll('.linea-editable')].map((fila) => {
     const precio = fila.querySelector('[name=precio]').value.trim();
-    return { tipo: fila.querySelector('[name=tipo]').value, cantidad: Number(fila.querySelector('[name=cantidad]').value), precioUnitario: precio === '' ? null : Number(precio) };
+    return {
+      tipo: fila.querySelector('[name=tipo]').value,
+      cantidad: Number(fila.querySelector('[name=cantidad]').value),
+      precioUnitario: precio === '' ? null : Number(precio),
+    };
   });
 }
 
@@ -770,7 +942,9 @@ function actualizarTotalDelEditor() {
  * quedó vieja.
  */
 function precioDeLista(tipo, cantidad) {
-  const tramo = (estado.opciones.precios ?? []).find((t) => t.tipo === tipo && cantidad >= t.desde && (t.hasta === null || cantidad <= t.hasta));
+  const tramo = (estado.opciones.precios ?? []).find(
+    (t) => t.tipo === tipo && cantidad >= t.desde && (t.hasta === null || cantidad <= t.hasta),
+  );
   return tramo ? tramo.precio : null;
 }
 
@@ -778,7 +952,8 @@ function sugerirPrecios(lineas) {
   const tipoCliente = $('formulario-editar').elements.tipoCliente.value;
   const seSugiere = tipoCliente === '' || tipoCliente === 'hogar';
   const porTipo = new Map();
-  for (const linea of lineas) if (Number.isInteger(linea.cantidad) && linea.cantidad > 0) porTipo.set(linea.tipo, (porTipo.get(linea.tipo) ?? 0) + linea.cantidad);
+  for (const linea of lineas)
+    if (Number.isInteger(linea.cantidad) && linea.cantidad > 0) porTipo.set(linea.tipo, (porTipo.get(linea.tipo) ?? 0) + linea.cantidad);
   const filas = [...$('editar-lineas').querySelectorAll('.linea-editable')];
   filas.forEach((fila, i) => {
     const sugerencia = fila.querySelector('.sugerencia');
@@ -814,7 +989,20 @@ function resumirMasDatos() {
 // Vive en sessionStorage: dura mientras la pestaña esté abierta y no queda guardado en el teléfono con datos de clientes.
 const CLAVE_BORRADOR = 'brunen-borrador-pedido';
 const VIGENCIA_BORRADOR_MS = 12 * 3600 * 1000;
-const CAMPOS_DEL_BORRADOR = ['telefono', 'nombre', 'fecha', 'comuna', 'direccion', 'notas', 'envases', 'tipoCliente', 'formaPago', 'estadoPago', 'documento', 'numeroDocumento'];
+const CAMPOS_DEL_BORRADOR = [
+  'telefono',
+  'nombre',
+  'fecha',
+  'comuna',
+  'direccion',
+  'notas',
+  'envases',
+  'tipoCliente',
+  'formaPago',
+  'estadoPago',
+  'documento',
+  'numeroDocumento',
+];
 
 function guardarBorrador() {
   if (!anotandoNuevo) return;
@@ -858,10 +1046,14 @@ function leerBorrador() {
 function retomarBorrador(borrador) {
   const campos = $('formulario-editar').elements;
   $('texto-pegado').value = String(borrador.texto ?? '');
-  for (const nombre of CAMPOS_DEL_BORRADOR) if (typeof borrador.campos?.[nombre] === 'string') campos[nombre].value = borrador.campos[nombre];
+  for (const nombre of CAMPOS_DEL_BORRADOR)
+    if (typeof borrador.campos?.[nombre] === 'string') campos[nombre].value = borrador.campos[nombre];
   campos.confirmar.checked = borrador.confirmar !== false;
   const lineas = Array.isArray(borrador.lineas) ? borrador.lineas.slice(0, MAX_LINEAS) : [];
-  if (lineas.length > 0) $('editar-lineas').replaceChildren(...lineas.map((l) => filaDeLinea({ tipo: l.tipo, cantidad: l.cantidad, precioUnitario: l.precioUnitario ?? null })));
+  if (lineas.length > 0)
+    $('editar-lineas').replaceChildren(
+      ...lineas.map((l) => filaDeLinea({ tipo: l.tipo, cantidad: l.cantidad, precioUnitario: l.precioUnitario ?? null })),
+    );
 }
 
 function empezarDeNuevo() {
@@ -889,7 +1081,8 @@ function prepararFormulario(esNuevo, titulo, textoDelBoton) {
 /** "Abonado" y "Por verificar" no se eligen a mano: si el pedido ya está así, el desplegable lo muestra sin ofrecerlo a los demás. */
 function ponerEstadoDePago(select, valor) {
   for (const extra of select.querySelectorAll('option[data-extra]')) extra.remove();
-  if (!ESTADOS_DE_PAGO_A_MANO.includes(valor)) select.append(h('option', { value: valor, 'data-extra': '1' }, ETIQUETAS.estadoPago[valor] ?? valor));
+  if (!ESTADOS_DE_PAGO_A_MANO.includes(valor))
+    select.append(h('option', { value: valor, 'data-extra': '1' }, ETIQUETAS.estadoPago[valor] ?? valor));
   select.value = valor;
 }
 
@@ -967,7 +1160,9 @@ async function llenarConMensaje() {
   if (leido.lineas.length > 0) {
     // Sin litros se propone el de 20 L (19 de cada 20 pedidos), y el aviso pide revisarlo.
     $('editar-lineas').replaceChildren(
-      ...leido.lineas.map((l) => filaDeLinea({ tipo: l.tipo === 'no_especificado' ? '20L' : l.tipo, cantidad: l.cantidad ?? 1, precioUnitario: null })),
+      ...leido.lineas.map((l) =>
+        filaDeLinea({ tipo: l.tipo === 'no_especificado' ? '20L' : l.tipo, cantidad: l.cantidad ?? 1, precioUnitario: null }),
+      ),
     );
     actualizarTotalDelEditor();
   }
@@ -999,14 +1194,20 @@ async function reconocerCliente() {
     // Los vacíos que debe de antes se retiran en esta entrega (D108): se llenan solos y la persona puede cambiarlos.
     if (vaciosPendientes > 0 && Number(formulario.elements.envases.value || 0) === 0) formulario.elements.envases.value = vaciosPendientes;
     if (!datos) return;
-    const completados = [['nombre', datos.nombre], ['direccion', datos.direccion], ['comuna', datos.comuna], ['notas', datos.notasRepartidor]].filter(
-      ([campo, valor]) => valor && formulario.elements[campo].value.trim() === '',
-    );
+    const completados = [
+      ['nombre', datos.nombre],
+      ['direccion', datos.direccion],
+      ['comuna', datos.comuna],
+      ['notas', datos.notasRepartidor],
+    ].filter(([campo, valor]) => valor && formulario.elements[campo].value.trim() === '');
     for (const [campo, valor] of completados) formulario.elements[campo].value = valor;
     // El tipo de cliente decide si se sugiere el precio de lista (D71): un minimarket no paga el de hogar.
     if (datos.tipoCliente && formulario.elements.tipoCliente.value === '') formulario.elements.tipoCliente.value = datos.tipoCliente;
     resumirMasDatos();
-    pista.textContent = completados.length > 0 ? `Ya pidió antes: completé sus datos con los del pedido ${datos.idPedido}. Revísalos.` : `Ya pidió antes (pedido ${datos.idPedido}).`;
+    pista.textContent =
+      completados.length > 0
+        ? `Ya pidió antes: completé sus datos con los del pedido ${datos.idPedido}. Revísalos.`
+        : `Ya pidió antes (pedido ${datos.idPedido}).`;
     pista.hidden = false;
   } catch {
     /* sin la ayuda, la persona escribe los datos */
@@ -1016,12 +1217,15 @@ async function reconocerCliente() {
 /** Devuelve el problema en palabras, o '' si está bien. El servidor valida lo mismo: esto solo ahorra una ida y vuelta. */
 function problemaDeLaEdicion(fecha, lineas, envases) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return 'Elige la fecha de entrega.';
-  if (!Number.isInteger(envases) || envases < 0 || envases > 999) return 'Los envases por retirar deben ser un número entero (0 si no hay).';
+  if (!Number.isInteger(envases) || envases < 0 || envases > 999)
+    return 'Los envases por retirar deben ser un número entero (0 si no hay).';
   if (lineas.length === 0) return 'El pedido necesita al menos un producto.';
   for (const linea of lineas) {
-    if (!Number.isInteger(linea.cantidad) || linea.cantidad < 1 || linea.cantidad > 999) return 'La cantidad debe ser un número entero entre 1 y 999.';
+    if (!Number.isInteger(linea.cantidad) || linea.cantidad < 1 || linea.cantidad > 999)
+      return 'La cantidad debe ser un número entero entre 1 y 999.';
     const precio = linea.precioUnitario;
-    if (precio !== null && (!Number.isInteger(precio) || precio < 0 || precio > 1_000_000)) return 'El precio debe ser un número entero de pesos.';
+    if (precio !== null && (!Number.isInteger(precio) || precio < 0 || precio > 1_000_000))
+      return 'El precio debe ser un número entero de pesos.';
   }
   return '';
 }
@@ -1031,7 +1235,11 @@ function cambiosDeLaEdicion(pedido, formulario, lineas) {
   const cambios = {};
   const fecha = formulario.elements.fecha.value;
   if (fecha !== (pedido.fechaConfirmada ?? pedido.fechaEntrega)) cambios.fechaConfirmada = fecha;
-  for (const [campo, clave] of [['comuna', 'comuna'], ['direccion', 'direccion'], ['notas', 'notasRepartidor']]) {
+  for (const [campo, clave] of [
+    ['comuna', 'comuna'],
+    ['direccion', 'direccion'],
+    ['notas', 'notasRepartidor'],
+  ]) {
     const valor = formulario.elements[campo].value.trim();
     if (valor !== pedido[clave]) cambios[clave] = valor;
   }
@@ -1072,7 +1280,11 @@ async function guardarNuevoPedido(formulario, lineas) {
           ? ': ese cliente ya tenía otro pedido ese día, revisa si es el mismo'
           : '';
     borrarBorrador();
-    avisar(pedido.estado === 'Confirmado' ? `Pedido de ${nombreDe(pedido)} anotado y confirmado.` : `Pedido de ${nombreDe(pedido)} anotado: quedó por confirmar${motivo}.`);
+    avisar(
+      pedido.estado === 'Confirmado'
+        ? `Pedido de ${nombreDe(pedido)} anotado y confirmado.`
+        : `Pedido de ${nombreDe(pedido)} anotado: quedó por confirmar${motivo}.`,
+    );
   } catch (falla) {
     mostrarErrorDelEditor(falla.message);
   } finally {
@@ -1100,7 +1312,10 @@ async function guardarEdicion(evento) {
   try {
     const { pedido: guardado } = await api(`/api/pedidos/${encodeURIComponent(pedido.id)}/editar`, { ...cambios, ...versionDe(pedido) });
     $('dialogo-editar').close();
-    const yaSePuedeConfirmar = pedido.total === null && guardado.total !== null && (guardado.estado === 'Pendiente_Confirmacion' || guardado.estado === 'Fuera_de_zona');
+    const yaSePuedeConfirmar =
+      pedido.total === null &&
+      guardado.total !== null &&
+      (guardado.estado === 'Pendiente_Confirmacion' || guardado.estado === 'Fuera_de_zona');
     // Si cambió algo que el cliente nota (el día, los bidones o el total), se ofrece avisarle (D99).
     const antes = datosParaAvisar(pedido);
     const accion = accionDeAvisar(guardado.telefono, textoDeCambio({ nombre: guardado.nombre, antes, despues: datosParaAvisar(guardado) }));
@@ -1133,10 +1348,18 @@ function lineasDeEntrega(entrega, motivos, parada) {
   if (!entrega) return [];
   const lineas = [];
   if (entrega.noEntregado && parada.estado !== 'Entregado') {
-    lineas.push(h('span', { clase: 'falta' }, `No se pudo: ${motivos?.[entrega.noEntregado.motivo] ?? entrega.noEntregado.motivo} (${formatoHora.format(new Date(entrega.noEntregado.en * 1000))})`));
+    lineas.push(
+      h(
+        'span',
+        { clase: 'falta' },
+        `No se pudo: ${motivos?.[entrega.noEntregado.motivo] ?? entrega.noEntregado.motivo} (${formatoHora.format(new Date(entrega.noEntregado.en * 1000))})`,
+      ),
+    );
   }
-  if (entrega.entregadoEn) lineas.push(h('span', { clase: 'suave' }, `Entregó a las ${formatoHora.format(new Date(entrega.entregadoEn * 1000))}`));
-  if (entrega.vaciosRetirados !== null) lineas.push(h('span', {}, h('b', {}, 'Retiró: '), `${entrega.vaciosRetirados} ${entrega.vaciosRetirados === 1 ? 'vacío' : 'vacíos'}`));
+  if (entrega.entregadoEn)
+    lineas.push(h('span', { clase: 'suave' }, `Entregó a las ${formatoHora.format(new Date(entrega.entregadoEn * 1000))}`));
+  if (entrega.vaciosRetirados !== null)
+    lineas.push(h('span', {}, h('b', {}, 'Retiró: '), `${entrega.vaciosRetirados} ${entrega.vaciosRetirados === 1 ? 'vacío' : 'vacíos'}`));
   if (entrega.cobrado !== null) lineas.push(h('span', {}, h('b', {}, 'Cobró: '), pesos.format(entrega.cobrado)));
   return lineas;
 }
@@ -1153,7 +1376,9 @@ function tarjetaDeParada(parada, entrega, motivos, mensaje, seguimiento = null) 
   // y queda aquí solo para cuando avisa por teléfono. "En ruta" sigue en la tarjeta del pedido.
   const pendiente = parada.estado === 'Confirmado' || parada.estado === 'En_Ruta';
   const acciones = pendiente ? [boton('Entregado', 'boton boton-chico', () => entregarPedido(pedido))] : [];
-  const bidones = TAMANOS_DE_MAYOR_A_MENOR.filter(([tipo]) => parada.bidones[tipo] > 0).map(([tipo, texto]) => `${parada.bidones[tipo]} × ${texto}`).join(', ');
+  const bidones = TAMANOS_DE_MAYOR_A_MENOR.filter(([tipo]) => parada.bidones[tipo] > 0)
+    .map(([tipo, texto]) => `${parada.bidones[tipo]} × ${texto}`)
+    .join(', ');
   const dato = (nombre, valor) => h('span', {}, h('b', {}, `${nombre}: `), valor);
   return h(
     'article',
@@ -1181,7 +1406,11 @@ function tarjetaDeParada(parada, entrega, motivos, mensaje, seguimiento = null) 
       'div',
       { clase: 'acciones' },
       // Mientras el repartidor no use su aplicación, se le manda un mensaje por parada, en el orden de la ruta (D64).
-      mensaje && pendiente ? boton('Copiar mensaje', 'boton boton-chico boton-principal', () => copiar(mensaje, `Mensaje de la parada ${parada.orden} copiado: pégalo en el chat del repartidor.`)) : null,
+      mensaje && pendiente
+        ? boton('Copiar mensaje', 'boton boton-chico boton-principal', () =>
+            copiar(mensaje, `Mensaje de la parada ${parada.orden} copiado: pégalo en el chat del repartidor.`),
+          )
+        : null,
       acciones,
       boton('Ver pedido', 'boton boton-chico', () => verPedido(parada.idPedido)),
     ),
@@ -1198,13 +1427,31 @@ function cierreDelDia(caja) {
   const fila = (texto, destacar = false) => h('li', { clase: destacar ? 'falta' : '' }, texto);
   const { efectivo, vacios } = caja;
   const filas = [
-    empezo ? fila(`${caja.entregadas} de ${caja.paradas} entregadas${caja.pendientes > 0 ? `, ${caja.pendientes} por entregar` : ''}`) : null,
-    caja.noSePudo > 0 ? fila(`${caja.noSePudo} no se ${caja.noSePudo === 1 ? 'pudo' : 'pudieron'} entregar: hay que reagendar`, true) : null,
-    efectivo.esperado > 0 || efectivo.cobrado > 0
-      ? fila(empezo ? `Efectivo: cobró ${pesos.format(efectivo.cobrado)} de ${pesos.format(efectivo.esperado)}` : `Efectivo por cobrar: ${pesos.format(efectivo.esperado)}`)
+    empezo
+      ? fila(`${caja.entregadas} de ${caja.paradas} entregadas${caja.pendientes > 0 ? `, ${caja.pendientes} por entregar` : ''}`)
       : null,
-    efectivo.entregadosSinCobrar > 0 ? fila(`${efectivo.entregadosSinCobrar} ${efectivo.entregadosSinCobrar === 1 ? 'entrega' : 'entregas'} en efectivo sin marcar como cobrada: pregúntale`, true) : null,
-    efectivo.sinPrecio > 0 ? fila(`${efectivo.sinPrecio} ${efectivo.sinPrecio === 1 ? 'pedido' : 'pedidos'} en efectivo sin precio: complétalo para saber cuánto cobrar`, true) : null,
+    caja.noSePudo > 0
+      ? fila(`${caja.noSePudo} no se ${caja.noSePudo === 1 ? 'pudo' : 'pudieron'} entregar: hay que reagendar`, true)
+      : null,
+    efectivo.esperado > 0 || efectivo.cobrado > 0
+      ? fila(
+          empezo
+            ? `Efectivo: cobró ${pesos.format(efectivo.cobrado)} de ${pesos.format(efectivo.esperado)}`
+            : `Efectivo por cobrar: ${pesos.format(efectivo.esperado)}`,
+        )
+      : null,
+    efectivo.entregadosSinCobrar > 0
+      ? fila(
+          `${efectivo.entregadosSinCobrar} ${efectivo.entregadosSinCobrar === 1 ? 'entrega' : 'entregas'} en efectivo sin marcar como cobrada: pregúntale`,
+          true,
+        )
+      : null,
+    efectivo.sinPrecio > 0
+      ? fila(
+          `${efectivo.sinPrecio} ${efectivo.sinPrecio === 1 ? 'pedido' : 'pedidos'} en efectivo sin precio: complétalo para saber cuánto cobrar`,
+          true,
+        )
+      : null,
     // A mitad del día se compara con lo ya entregado; el total del día va aparte (D72).
     vacios.esperados > 0 || vacios.retirados > 0
       ? fila(
@@ -1215,7 +1462,12 @@ function cierreDelDia(caja) {
             : `Vacíos por retirar: ${vacios.esperados}`,
         )
       : null,
-    vacios.paradasConFaltante > 0 ? fila(`En ${vacios.paradasConFaltante} ${vacios.paradasConFaltante === 1 ? 'parada' : 'paradas'} retiró menos vacíos de los que había`, true) : null,
+    vacios.paradasConFaltante > 0
+      ? fila(
+          `En ${vacios.paradasConFaltante} ${vacios.paradasConFaltante === 1 ? 'parada' : 'paradas'} retiró menos vacíos de los que había`,
+          true,
+        )
+      : null,
   ].filter(Boolean);
   if (filas.length === 0) return null;
   return h('div', { clase: 'cierre-dia' }, h('h3', {}, empezo ? 'Cierre del día' : 'Para el cierre del día'), h('ul', {}, ...filas));
@@ -1266,14 +1518,32 @@ function lineaDeCambiosSinPublicar(cambios) {
   if (!cambios) return null;
   const partes = [];
   const n = (lista) => lista.length;
-  if (n(cambios.agregadas) > 0) partes.push(n(cambios.agregadas) === 1 ? 'se agregó 1 parada' : `se agregaron ${n(cambios.agregadas)} paradas`);
+  if (n(cambios.agregadas) > 0)
+    partes.push(n(cambios.agregadas) === 1 ? 'se agregó 1 parada' : `se agregaron ${n(cambios.agregadas)} paradas`);
   if (n(cambios.quitadas) > 0) partes.push(n(cambios.quitadas) === 1 ? 'se quitó 1' : `se quitaron ${n(cambios.quitadas)}`);
   if (partes.length === 0) return null;
-  const nuevas = n(cambios.agregadas) > 0 ? ' Las nuevas van al final: vuelve a publicar en «Ruta eficiente y mapa» para ponerlas en orden.' : '';
-  return h('p', { clase: 'revision' }, `Desde que publicaste la ruta, ${partes.join(' y ')}. El repartidor lo ve como aviso en su app.${nuevas}`);
+  const nuevas =
+    n(cambios.agregadas) > 0 ? ' Las nuevas van al final: vuelve a publicar en «Ruta eficiente y mapa» para ponerlas en orden.' : '';
+  return h(
+    'p',
+    { clase: 'revision' },
+    `Desde que publicaste la ruta, ${partes.join(' y ')}. El repartidor lo ve como aviso en su app.${nuevas}`,
+  );
 }
 
-function pintarReparto({ reparto, texto, tsv, entregas = {}, motivos = {}, caja = null, mensajes = {}, sinReparto = null, seguimiento = null, publicacion = null, cambiosSinPublicar = null }) {
+function pintarReparto({
+  reparto,
+  texto,
+  tsv,
+  entregas = {},
+  motivos = {},
+  caja = null,
+  mensajes = {},
+  sinReparto = null,
+  seguimiento = null,
+  publicacion = null,
+  cambiosSinPublicar = null,
+}) {
   const resumen = $('resumen-reparto');
   const lista = $('lista-reparto');
   // Un día marcado sin reparto (D74): el bot ya no lo ofrece, pero lo que se anotó antes hay que moverlo.
@@ -1284,7 +1554,9 @@ function pintarReparto({ reparto, texto, tsv, entregas = {}, motivos = {}, caja 
           { clase: 'aviso-sin-reparto' },
           h('b', {}, 'Día sin reparto'),
           sinReparto ? ` (${sinReparto})` : '',
-          reparto.paradas.length + reparto.sinConfirmar > 0 ? '. Estos pedidos hay que cambiarlos a otro día.' : '. El bot no lo ofrece a los clientes.',
+          reparto.paradas.length + reparto.sinConfirmar > 0
+            ? '. Estos pedidos hay que cambiarlos a otro día.'
+            : '. El bot no lo ofrece a los clientes.',
         )
       : null;
   const titulo = h('div', {}, h('h2', { clase: 'titulo-reparto' }, `Reparto del ${fechaLarga(reparto.fecha)}`), cerrado);
@@ -1293,7 +1565,9 @@ function pintarReparto({ reparto, texto, tsv, entregas = {}, motivos = {}, caja 
       ? h(
           'p',
           { clase: 'revision' },
-          reparto.sinConfirmar === 1 ? 'Hay 1 pedido de este día sin confirmar: todavía no está en la lista. ' : `Hay ${reparto.sinConfirmar} pedidos de este día sin confirmar: todavía no están en la lista. `,
+          reparto.sinConfirmar === 1
+            ? 'Hay 1 pedido de este día sin confirmar: todavía no está en la lista. '
+            : `Hay ${reparto.sinConfirmar} pedidos de este día sin confirmar: todavía no están en la lista. `,
           boton('Verlos', 'boton boton-chico', () => verPorConfirmarDelDia(reparto.fecha)),
         )
       : null;
@@ -1311,8 +1585,12 @@ function pintarReparto({ reparto, texto, tsv, entregas = {}, motivos = {}, caja 
       'ul',
       { clase: 'cifras' },
       cifra(reparto.paradas.length, reparto.paradas.length === 1 ? 'parada' : 'paradas'),
-      ...TAMANOS_DE_MAYOR_A_MENOR.filter(([tipo]) => reparto.carga[tipo] > 0).map(([tipo, nombre]) => cifra(reparto.carga[tipo], `de ${nombre}`)),
-      reparto.envasesARetirar > 0 ? cifra(reparto.envasesARetirar, reparto.envasesARetirar === 1 ? 'vacío extra por retirar' : 'vacíos extra por retirar') : null,
+      ...TAMANOS_DE_MAYOR_A_MENOR.filter(([tipo]) => reparto.carga[tipo] > 0).map(([tipo, nombre]) =>
+        cifra(reparto.carga[tipo], `de ${nombre}`),
+      ),
+      reparto.envasesARetirar > 0
+        ? cifra(reparto.envasesARetirar, reparto.envasesARetirar === 1 ? 'vacío extra por retirar' : 'vacíos extra por retirar')
+        : null,
       reparto.entregadas > 0 ? cifra(reparto.entregadas, reparto.entregadas === 1 ? 'entregada' : 'entregadas') : null,
       reparto.cargas.length > 1 ? cifra(reparto.cargas.length, 'viajes del furgón') : null,
     ),
@@ -1336,7 +1614,15 @@ function pintarReparto({ reparto, texto, tsv, entregas = {}, motivos = {}, caja 
       { clase: 'acciones' },
       boton('Copiar lista', 'boton boton-principal', () => copiar(texto, 'Lista copiada: pégala en WhatsApp.')),
       boton('Copiar para Excel', 'boton', () => copiar(tsv, 'Copiado: pégalo en Excel o en la app de rutas.')),
-      h('a', { clase: 'boton', href: `/admin/api/reparto.csv?fecha=${encodeURIComponent(reparto.fecha)}`, download: `reparto-${reparto.fecha}.csv` }, 'Descargar archivo'),
+      h(
+        'a',
+        {
+          clase: 'boton',
+          href: `/admin/api/reparto.csv?fecha=${encodeURIComponent(reparto.fecha)}`,
+          download: `reparto-${reparto.fecha}.csv`,
+        },
+        'Descargar archivo',
+      ),
     ),
   );
   // Con más de un viaje (el furgón lleva 65 bidones de 20 L, D60, D111), un título antes de la primera parada de cada carga.
@@ -1345,7 +1631,11 @@ function pintarReparto({ reparto, texto, tsv, entregas = {}, motivos = {}, caja 
     ...reparto.paradas.flatMap((parada) => {
       const carga = conCargas ? reparto.cargas.find((c) => c.desde === parada.orden) : undefined;
       const titulo = carga
-        ? h('h3', { clase: `titulo-carga${carga.excedeFurgon ? ' excede' : ''}` }, `Viaje ${carga.numero}: ${textoDeCarga(carga)}${carga.excedeFurgon ? ' (no cabe en un viaje: divídelo)' : ''}`)
+        ? h(
+            'h3',
+            { clase: `titulo-carga${carga.excedeFurgon ? ' excede' : ''}` },
+            `Viaje ${carga.numero}: ${textoDeCarga(carga)}${carga.excedeFurgon ? ' (no cabe en un viaje: divídelo)' : ''}`,
+          )
         : null;
       const tarjeta = tarjetaDeParada(parada, entregas[parada.idPedido], motivos, mensajes[parada.idPedido], seguimiento);
       return titulo ? [titulo, tarjeta] : [tarjeta];
@@ -1418,16 +1708,34 @@ function pintarEstadisticas(e) {
     ...e.dias.map((d) => {
       const barra = h('span', { clase: 'grafico-barra' });
       barra.style.width = `${Math.round((d.bidones.total / maximo) * 100)}%`; // por CSSOM: la política de contenido no deja estilos en línea
-      return h('li', {}, h('span', { clase: 'grafico-dia' }, formatoDiaDeBarra.format(new Date(`${d.fecha}T12:00:00Z`)).replace('.', '')), h('span', { clase: 'grafico-fondo' }, barra), h('span', { clase: 'grafico-numero' }, String(d.bidones.total)));
+      return h(
+        'li',
+        {},
+        h('span', { clase: 'grafico-dia' }, formatoDiaDeBarra.format(new Date(`${d.fecha}T12:00:00Z`)).replace('.', '')),
+        h('span', { clase: 'grafico-fondo' }, barra),
+        h('span', { clase: 'grafico-numero' }, String(d.bidones.total)),
+      );
     }),
   );
-  const vacios = e.vacios.length === 0
-    ? h('p', { clase: 'suave' }, 'No hay vacíos pendientes: en cada entrega el repartidor retiró los que tocaban.')
-    : h(
-        'ul',
-        { clase: 'lista-vacios' },
-        ...e.vacios.slice(0, 30).map((v) => h('li', {}, h('b', {}, `${v.faltan} ${v.faltan === 1 ? 'vacío' : 'vacíos'}`), ` · ${v.nombre || 'Sin nombre'} · `, enlaceWhatsApp(v.telefono), ` · última vez el ${fechaLarga(v.ultimoDia)}`)),
-      );
+  const vacios =
+    e.vacios.length === 0
+      ? h('p', { clase: 'suave' }, 'No hay vacíos pendientes: en cada entrega el repartidor retiró los que tocaban.')
+      : h(
+          'ul',
+          { clase: 'lista-vacios' },
+          ...e.vacios
+            .slice(0, 30)
+            .map((v) =>
+              h(
+                'li',
+                {},
+                h('b', {}, `${v.faltan} ${v.faltan === 1 ? 'vacío' : 'vacíos'}`),
+                ` · ${v.nombre || 'Sin nombre'} · `,
+                enlaceWhatsApp(v.telefono),
+                ` · última vez el ${fechaLarga(v.ultimoDia)}`,
+              ),
+            ),
+        );
   // Mensajes de WhatsApp del bot este mes contra los 1.000 gratis de Meta (D113): rojo desde el aviso de 800.
   const m = e.mensajes;
   const mensajes = m
@@ -1440,11 +1748,22 @@ function pintarEstadisticas(e) {
     : null;
   $('contenido-estadisticas').replaceChildren(
     ...(mensajes ? [mensajes] : []),
-    h('ul', { clase: 'cifras' }, cifra(`el ${fechaLarga(e.hasta)}`, e.dia), cifra('esta semana', e.semana), cifra('este mes', e.mes), cifra('el mes pasado', e.mesAnterior)),
+    h(
+      'ul',
+      { clase: 'cifras' },
+      cifra(`el ${fechaLarga(e.hasta)}`, e.dia),
+      cifra('esta semana', e.semana),
+      cifra('este mes', e.mes),
+      cifra('el mes pasado', e.mesAnterior),
+    ),
     h('h3', { clase: 'titulo-carga' }, 'Últimos 14 días'),
     barras,
     h('h3', { clase: 'titulo-carga' }, 'Vacíos por retirar'),
-    h('p', { clase: 'suave' }, 'Clientes a los que, al entregar, el repartidor les retiró menos vacíos de los que había (desde el mes pasado).'),
+    h(
+      'p',
+      { clase: 'suave' },
+      'Clientes a los que, al entregar, el repartidor les retiró menos vacíos de los que había (desde el mes pasado).',
+    ),
     vacios,
   );
 }
@@ -1492,7 +1811,11 @@ async function marcarDiaSinReparto(evento) {
       pintarFiltros();
       void activarVista('pedidos');
     };
-    if (pedidos > 0) avisar(`Marcado. El ${fechaLarga(fecha)} ya tiene ${pedidos} ${pedidos === 1 ? 'pedido' : 'pedidos'}: cámbialos de día.`, false, { texto: 'Verlos', alHacerClic: verlos });
+    if (pedidos > 0)
+      avisar(`Marcado. El ${fechaLarga(fecha)} ya tiene ${pedidos} ${pedidos === 1 ? 'pedido' : 'pedidos'}: cámbialos de día.`, false, {
+        texto: 'Verlos',
+        alHacerClic: verlos,
+      });
     else avisar(`Listo: el ${fechaLarga(fecha)} no hay reparto. El bot ya no lo ofrece.`);
   } catch (falla) {
     avisar(falla.message, true);
@@ -1542,17 +1865,58 @@ function tarjetaDeAviso(aviso) {
   return h(
     'article',
     { clase: `tarjeta${AVISOS_URGENTES.has(aviso.tipo) ? ' urgente' : ''}`, id: `aviso-${aviso.id}` },
-    h('div', { clase: 'tarjeta-cabecera' }, h('span', { clase: `insignia ${color}` }, texto), h('span', { clase: 'hora' }, cuando(aviso.creadoEn))),
-    aviso.nombre || aviso.telefono ? h('div', { clase: 'cliente' }, aviso.nombre ? h('strong', {}, aviso.nombre) : null, aviso.telefono ? enlaceWhatsApp(aviso.telefono) : null) : null,
+    h(
+      'div',
+      { clase: 'tarjeta-cabecera' },
+      h('span', { clase: `insignia ${color}` }, texto),
+      h('span', { clase: 'hora' }, cuando(aviso.creadoEn)),
+    ),
+    aviso.nombre || aviso.telefono
+      ? h(
+          'div',
+          { clase: 'cliente' },
+          aviso.nombre ? h('strong', {}, aviso.nombre) : null,
+          aviso.telefono ? enlaceWhatsApp(aviso.telefono) : null,
+        )
+      : null,
     h('p', { clase: 'resumen' }, aviso.resumen),
-    aviso.motivos.length > 0 ? h('ul', { clase: 'motivos' }, aviso.motivos.map((m) => h('li', {}, m))) : null,
+    aviso.motivos.length > 0
+      ? h(
+          'ul',
+          { clase: 'motivos' },
+          aviso.motivos.map((m) => h('li', {}, m)),
+        )
+      : null,
     aviso.texto ? h('blockquote', { clase: 'cita' }, h('small', {}, 'El cliente escribió'), h('div', {}, aviso.texto)) : null,
-    aviso.idPedido ? h('p', { clase: 'suave' }, 'Pedido ', h('span', { clase: 'id' }, aviso.idPedido), ' ', boton('Ver pedido', 'boton boton-chico', () => verPedido(aviso.idPedido))) : null,
+    aviso.idPedido
+      ? h(
+          'p',
+          { clase: 'suave' },
+          'Pedido ',
+          h('span', { clase: 'id' }, aviso.idPedido),
+          ' ',
+          boton('Ver pedido', 'boton boton-chico', () => verPedido(aviso.idPedido)),
+        )
+      : null,
     bloqueDeComprobante(aviso),
     aviso.estado === 'abierto'
-      ? h('div', { clase: 'acciones' }, boton('Marcar resuelto', 'boton boton-principal', (evento) => resolverAviso(aviso, evento.currentTarget)))
-      : h('p', { clase: 'suave' }, ['Resuelto', aviso.resueltoPor ? `por ${aviso.resueltoPor}` : '', cuando(aviso.resueltoEn)].filter(Boolean).join(' · ')),
-    aviso.estado === 'abierto' ? null : h('div', { clase: 'acciones' }, boton('Reabrir', 'boton', (evento) => void reabrirAviso(aviso, evento.currentTarget))),
+      ? h(
+          'div',
+          { clase: 'acciones' },
+          boton('Marcar resuelto', 'boton boton-principal', (evento) => resolverAviso(aviso, evento.currentTarget)),
+        )
+      : h(
+          'p',
+          { clase: 'suave' },
+          ['Resuelto', aviso.resueltoPor ? `por ${aviso.resueltoPor}` : '', cuando(aviso.resueltoEn)].filter(Boolean).join(' · '),
+        ),
+    aviso.estado === 'abierto'
+      ? null
+      : h(
+          'div',
+          { clase: 'acciones' },
+          boton('Reabrir', 'boton', (evento) => void reabrirAviso(aviso, evento.currentTarget)),
+        ),
   );
 }
 
@@ -1576,7 +1940,11 @@ function bloqueDeComprobante(aviso) {
   const abierta = fotosAbiertas.get(aviso.id);
   if (abierta) pintar(abierta);
   else {
-    const hasta = new Date(aviso.comprobanteHasta * 1000).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', timeZone: 'America/Santiago' });
+    const hasta = new Date(aviso.comprobanteHasta * 1000).toLocaleDateString('es-CL', {
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'America/Santiago',
+    });
     caja.replaceChildren(
       boton('Ver comprobante', 'boton boton-chico', async (evento) => {
         const elBoton = evento.currentTarget;
@@ -1599,7 +1967,11 @@ function bloqueDeComprobante(aviso) {
 async function pedirComprobante(id) {
   let respuesta;
   try {
-    respuesta = await fetch(`/admin/api/avisos/${encodeURIComponent(id)}/comprobante`, { headers: { 'x-panel': '1' }, cache: 'no-store', redirect: 'manual' });
+    respuesta = await fetch(`/admin/api/avisos/${encodeURIComponent(id)}/comprobante`, {
+      headers: { 'x-panel': '1' },
+      cache: 'no-store',
+      redirect: 'manual',
+    });
   } catch {
     throw new ErrorApi('Sin conexión con el panel. Revisa tu internet.', 0);
   }
@@ -1619,7 +1991,10 @@ async function pedirComprobante(id) {
 
 function pintarAvisos(avisos) {
   const lista = $('lista-avisos');
-  const vacio = estado.estadoDeAvisos === 'abierto' ? 'No hay avisos abiertos. Aquí aparecen reclamos, facturas, comprobantes y lo que el bot no entiende.' : 'Todavía no hay avisos resueltos.';
+  const vacio =
+    estado.estadoDeAvisos === 'abierto'
+      ? 'No hay avisos abiertos. Aquí aparecen reclamos, facturas, comprobantes y lo que el bot no entiende.'
+      : 'Todavía no hay avisos resueltos.';
   if (avisos.length === 0) lista.replaceChildren(h('p', { clase: 'vacio' }, vacio));
   else lista.replaceChildren(...avisos.map(tarjetaDeAviso));
 }
@@ -1701,59 +2076,81 @@ async function verPedido(idDePedido) {
 // ---- Qué mostrar, y cuándo recargar ----
 
 function pintarFiltros() {
-  for (const b of $('filtros-pedidos').querySelectorAll('[data-grupo]')) b.setAttribute('aria-pressed', String(b.dataset.grupo === estado.grupo));
-  for (const b of $('filtros-avisos').querySelectorAll('[data-estado]')) b.setAttribute('aria-pressed', String(b.dataset.estado === estado.estadoDeAvisos));
+  for (const b of $('filtros-pedidos').querySelectorAll('[data-grupo]'))
+    b.setAttribute('aria-pressed', String(b.dataset.grupo === estado.grupo));
+  for (const b of $('filtros-avisos').querySelectorAll('[data-estado]'))
+    b.setAttribute('aria-pressed', String(b.dataset.estado === estado.estadoDeAvisos));
   $('quitar-fecha').hidden = estado.fecha === '';
 }
 
 function construirFiltros() {
   $('filtros-pedidos').append(
     ...GRUPOS.map(([clave, texto]) =>
-      h('button', {
-        type: 'button',
-        'data-grupo': clave,
-        'aria-pressed': 'false',
-        onclick: () => {
-          estado.grupo = clave;
+      h(
+        'button',
+        {
+          type: 'button',
+          'data-grupo': clave,
+          'aria-pressed': 'false',
+          onclick: () => {
+            estado.grupo = clave;
+            pintarFiltros();
+            void recargarVistaActual();
+          },
+        },
+        texto,
+      ),
+    ),
+    h(
+      'label',
+      { clase: 'filtro-fecha' },
+      'Entrega del día',
+      h('input', {
+        type: 'date',
+        id: 'filtro-fecha',
+        onchange: (evento) => {
+          estado.fecha = evento.currentTarget.value;
           pintarFiltros();
           void recargarVistaActual();
         },
-      }, texto),
+      }),
     ),
-    h('label', { clase: 'filtro-fecha' }, 'Entrega del día', h('input', {
-      type: 'date',
-      id: 'filtro-fecha',
-      onchange: (evento) => {
-        estado.fecha = evento.currentTarget.value;
-        pintarFiltros();
-        void recargarVistaActual();
+    h(
+      'button',
+      {
+        type: 'button',
+        id: 'quitar-fecha',
+        clase: 'boton boton-chico',
+        onclick: () => {
+          estado.fecha = '';
+          $('filtro-fecha').value = '';
+          pintarFiltros();
+          void recargarVistaActual();
+        },
       },
-    })),
-    h('button', {
-      type: 'button',
-      id: 'quitar-fecha',
-      clase: 'boton boton-chico',
-      onclick: () => {
-        estado.fecha = '';
-        $('filtro-fecha').value = '';
-        pintarFiltros();
-        void recargarVistaActual();
-      },
-    }, 'Todos los días'),
+      'Todos los días',
+    ),
   );
 
   $('filtros-avisos').append(
-    ...[['abierto', 'Abiertos'], ['resuelto', 'Resueltos']].map(([clave, texto]) =>
-      h('button', {
-        type: 'button',
-        'data-estado': clave,
-        'aria-pressed': 'false',
-        onclick: () => {
-          estado.estadoDeAvisos = clave;
-          pintarFiltros();
-          void recargarVistaActual();
+    ...[
+      ['abierto', 'Abiertos'],
+      ['resuelto', 'Resueltos'],
+    ].map(([clave, texto]) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          'data-estado': clave,
+          'aria-pressed': 'false',
+          onclick: () => {
+            estado.estadoDeAvisos = clave;
+            pintarFiltros();
+            void recargarVistaActual();
+          },
         },
-      }, texto),
+        texto,
+      ),
     ),
   );
   pintarFiltros();
@@ -1852,7 +2249,16 @@ async function cargarHoy() {
 }
 
 function filaDeHoy({ texto, detalle, tono = '', alTocar }) {
-  return h('li', {}, h('button', { type: 'button', clase: `fila-hoy ${tono}`, onclick: alTocar }, h('span', { clase: 'fila-hoy-texto' }, texto), detalle ? h('span', { clase: 'fila-hoy-detalle' }, detalle) : null));
+  return h(
+    'li',
+    {},
+    h(
+      'button',
+      { type: 'button', clase: `fila-hoy ${tono}`, onclick: alTocar },
+      h('span', { clase: 'fila-hoy-texto' }, texto),
+      detalle ? h('span', { clase: 'fila-hoy-detalle' }, detalle) : null,
+    ),
+  );
 }
 
 /**
@@ -1880,7 +2286,14 @@ function filasDelRepartidor(repartoHoy, irAParada) {
       }),
     );
   } else if (seguimiento) {
-    filas.push(filaDeHoy({ texto: 'Sin ubicación del repartidor hoy', detalle: 'Aparece cuando inicia la ruta en su app', tono: 'tranquila', alTocar: () => irAParada(null) }));
+    filas.push(
+      filaDeHoy({
+        texto: 'Sin ubicación del repartidor hoy',
+        detalle: 'Aparece cuando inicia la ruta en su app',
+        tono: 'tranquila',
+        alTocar: () => irAParada(null),
+      }),
+    );
   }
   const publicacion = repartoHoy?.publicacion ?? null;
   if (reparto.publicada && publicacion && publicacion.vistaVersion !== null && publicacion.vistaVersion < publicacion.version) {
@@ -1923,7 +2336,9 @@ function pintarHoy({ hoy, siguiente, resumen, repartoHoy, repartoSiguiente, cerr
   // La respuesta a "¿cómo va el día?" en una frase.
   const frase = [
     paradas > 0 ? `${reparto.entregadas} de ${plural(paradas, 'entrega', 'entregas')}` : null,
-    caja && caja.efectivo.esperado > 0 ? `${pesos.format(caja.efectivo.cobrado)} de ${pesos.format(caja.efectivo.esperado)} en efectivo` : null,
+    caja && caja.efectivo.esperado > 0
+      ? `${pesos.format(caja.efectivo.cobrado)} de ${pesos.format(caja.efectivo.esperado)} en efectivo`
+      : null,
     porConfirmar > 0 ? `${porConfirmar} por confirmar` : null,
     urgentes > 0 ? plural(urgentes, 'aviso urgente', 'avisos urgentes') : null,
   ].filter(Boolean);
@@ -1946,7 +2361,9 @@ function pintarHoy({ hoy, siguiente, resumen, repartoHoy, repartoSiguiente, cerr
   const problemasDelReparto = caja
     ? [
         caja.noSePudo > 0 ? `${caja.noSePudo} no se ${caja.noSePudo === 1 ? 'pudo' : 'pudieron'} entregar` : null,
-        caja.efectivo.entregadosSinCobrar > 0 ? `${plural(caja.efectivo.entregadosSinCobrar, 'efectivo', 'efectivos')} sin marcar cobrado` : null,
+        caja.efectivo.entregadosSinCobrar > 0
+          ? `${plural(caja.efectivo.entregadosSinCobrar, 'efectivo', 'efectivos')} sin marcar cobrado`
+          : null,
       ].filter(Boolean)
     : [];
   const filas = [
@@ -1958,7 +2375,12 @@ function pintarHoy({ hoy, siguiente, resumen, repartoHoy, repartoSiguiente, cerr
     }),
     filaDeHoy({
       texto: abiertos > 0 ? `${plural(abiertos, 'aviso abierto', 'avisos abiertos')}` : 'Sin avisos abiertos',
-      detalle: urgentes > 0 ? `${plural(urgentes, 'es urgente', 'son urgentes')}: reclamo o falla` : abiertos > 0 ? 'Comprobantes, facturas y mensajes para una persona' : null,
+      detalle:
+        urgentes > 0
+          ? `${plural(urgentes, 'es urgente', 'son urgentes')}: reclamo o falla`
+          : abiertos > 0
+            ? 'Comprobantes, facturas y mensajes para una persona'
+            : null,
       tono: urgentes > 0 ? 'urgente' : abiertos > 0 ? 'con-algo' : 'tranquila',
       alTocar: () => {
         estado.estadoDeAvisos = 'abierto';
@@ -1977,14 +2399,22 @@ function pintarHoy({ hoy, siguiente, resumen, repartoHoy, repartoSiguiente, cerr
         cerradoHoy !== null && paradas + (reparto?.sinConfirmar ?? 0) > 0
           ? `Tiene ${plural(paradas + reparto.sinConfirmar, 'pedido', 'pedidos')}: cámbialos de día`
           : problemasDelReparto.length > 0
-          ? `${problemasDelReparto.join(' · ')}`
-          : paradas > 0
-            ? plural(bidonesDe(reparto), 'bidón', 'bidones')
-            : reparto?.sinConfirmar > 0
-              ? `${plural(reparto.sinConfirmar, 'pedido de hoy está', 'pedidos de hoy están')} sin confirmar`
-              : null,
+            ? `${problemasDelReparto.join(' · ')}`
+            : paradas > 0
+              ? plural(bidonesDe(reparto), 'bidón', 'bidones')
+              : reparto?.sinConfirmar > 0
+                ? `${plural(reparto.sinConfirmar, 'pedido de hoy está', 'pedidos de hoy están')} sin confirmar`
+                : null,
       tono:
-        cerradoHoy !== null ? (paradas + (reparto?.sinConfirmar ?? 0) > 0 ? 'urgente' : 'tranquila') : problemasDelReparto.length > 0 ? 'urgente' : paradas > 0 ? 'con-algo' : 'tranquila',
+        cerradoHoy !== null
+          ? paradas + (reparto?.sinConfirmar ?? 0) > 0
+            ? 'urgente'
+            : 'tranquila'
+          : problemasDelReparto.length > 0
+            ? 'urgente'
+            : paradas > 0
+              ? 'con-algo'
+              : 'tranquila',
       alTocar: () => irAlReparto(hoy),
     }),
     ...(cerradoHoy === null ? filasDelRepartidor(repartoHoy, (idParada) => irAlReparto(hoy, idParada)) : []),
@@ -1994,7 +2424,10 @@ function pintarHoy({ hoy, siguiente, resumen, repartoHoy, repartoSiguiente, cerr
           if (cerradoSiguiente !== null) {
             return filaDeHoy({
               texto: `El ${fechaLarga(siguiente)} no hay reparto${cerradoSiguiente ? ` (${cerradoSiguiente})` : ''}`,
-              detalle: pedidosSiguiente > 0 ? `Tiene ${plural(pedidosSiguiente, 'pedido', 'pedidos')}: cámbialos de día` : 'El bot no lo ofrece a los clientes',
+              detalle:
+                pedidosSiguiente > 0
+                  ? `Tiene ${plural(pedidosSiguiente, 'pedido', 'pedidos')}: cámbialos de día`
+                  : 'El bot no lo ofrece a los clientes',
               tono: pedidosSiguiente > 0 ? 'urgente' : 'tranquila',
               alTocar: () => irAlReparto(siguiente),
             });
@@ -2036,10 +2469,21 @@ function pintarHoy({ hoy, siguiente, resumen, repartoHoy, repartoSiguiente, cerr
 
 async function recargarVistaActual() {
   try {
-    await { hoy: cargarHoy, pedidos: cargarPedidos, clientes: cargarClientes, reparto: cargarReparto, cobros: cargarCobros, avisos: cargarAvisos, equipo: cargarEquipo }[estado.vista]();
+    await {
+      hoy: cargarHoy,
+      pedidos: cargarPedidos,
+      clientes: cargarClientes,
+      reparto: cargarReparto,
+      cobros: cargarCobros,
+      avisos: cargarAvisos,
+      equipo: cargarEquipo,
+    }[estado.vista]();
     estado.ultimaCarga = Date.now();
     // Que se vea de cuándo son los datos: si el teléfono estuvo sin señal, la hora queda atrás (Prompt Maestro, D88).
-    $('actualizado').replaceChildren(h('span', { clase: 'actualizado-palabra' }, 'Actualizado '), formatoHora.format(new Date(estado.ultimaCarga)));
+    $('actualizado').replaceChildren(
+      h('span', { clase: 'actualizado-palabra' }, 'Actualizado '),
+      formatoHora.format(new Date(estado.ultimaCarga)),
+    );
     $('actualizado').hidden = false;
   } catch (falla) {
     avisar(falla.message, true);
@@ -2052,7 +2496,10 @@ async function refrescar() {
 }
 
 function pintarContadores({ porConfirmar, avisosAbiertos }) {
-  for (const [id, cantidad] of [['cuenta-pedidos', porConfirmar], ['cuenta-avisos', avisosAbiertos]]) {
+  for (const [id, cantidad] of [
+    ['cuenta-pedidos', porConfirmar],
+    ['cuenta-avisos', avisosAbiertos],
+  ]) {
     $(id).hidden = cantidad === 0;
     $(id).textContent = String(cantidad);
   }
@@ -2085,10 +2532,13 @@ async function sondear({ silencioso = false } = {}) {
 }
 
 function programarSondeo() {
-  setTimeout(async () => {
-    await sondear(); // no lanza: los fallos quedan en el aviso de conexión
-    programarSondeo();
-  }, document.hidden ? INTERVALO_OCULTO_MS : INTERVALO_MS);
+  setTimeout(
+    async () => {
+      await sondear(); // no lanza: los fallos quedan en el aviso de conexión
+      programarSondeo();
+    },
+    document.hidden ? INTERVALO_OCULTO_MS : INTERVALO_MS,
+  );
 }
 
 // ---- Clientes (D53): una ficha por cliente, con sus teléfonos, direcciones y pedidos ----
@@ -2107,7 +2557,12 @@ function tarjetaDeCliente(cliente) {
   return h(
     'article',
     { clase: 'tarjeta persona' },
-    h('div', { clase: 'tarjeta-cabecera' }, h('span', { clase: 'persona-nombre' }, cliente.nombre || 'Sin nombre'), cliente.tipoCliente ? h('span', { clase: 'insignia azul' }, tipo) : null),
+    h(
+      'div',
+      { clase: 'tarjeta-cabecera' },
+      h('span', { clase: 'persona-nombre' }, cliente.nombre || 'Sin nombre'),
+      cliente.tipoCliente ? h('span', { clase: 'insignia azul' }, tipo) : null,
+    ),
     h('div', { clase: 'cliente' }, ...cliente.telefonos.map(enlaceWhatsApp)),
     h(
       'div',
@@ -2116,12 +2571,18 @@ function tarjetaDeCliente(cliente) {
       h('span', {}, h('b', {}, 'Pedidos: '), cliente.pedidos),
       cliente.ultimoPedido ? h('span', {}, h('b', {}, 'Último: '), fechaLarga(cliente.ultimoPedido)) : null,
     ),
-    h('div', { clase: 'acciones' }, boton('Ver ficha', 'boton', () => void abrirCliente(cliente.id))),
+    h(
+      'div',
+      { clase: 'acciones' },
+      boton('Ver ficha', 'boton', () => void abrirCliente(cliente.id)),
+    ),
   );
 }
 
 async function cargarClientes() {
-  const { clientes, total } = busquedaDeClientes ? await api('/api/clientes/buscar', { texto: busquedaDeClientes }) : await api('/api/clientes');
+  const { clientes, total } = busquedaDeClientes
+    ? await api('/api/clientes/buscar', { texto: busquedaDeClientes })
+    : await api('/api/clientes');
   const resumen = $('resumen-clientes');
   // La lista se corta en 50: sin decirlo, parecería que faltan clientes.
   resumen.hidden = !(total > clientes.length);
@@ -2129,7 +2590,14 @@ async function cargarClientes() {
     ? `Calzan ${total} fichas y se muestran ${clientes.length}. Escribe algo más preciso para ver las demás.`
     : `Se muestran ${clientes.length} de ${total} fichas: las que pidieron hace menos. Usa el buscador para las demás.`;
   const lista = $('lista-clientes');
-  if (clientes.length === 0) lista.replaceChildren(h('p', { clase: 'vacio' }, busquedaDeClientes ? 'No encontré clientes con ese texto.' : 'Todavía no hay clientes. Aparecen solos con los pedidos.'));
+  if (clientes.length === 0)
+    lista.replaceChildren(
+      h(
+        'p',
+        { clase: 'vacio' },
+        busquedaDeClientes ? 'No encontré clientes con ese texto.' : 'Todavía no hay clientes. Aparecen solos con los pedidos.',
+      ),
+    );
   else lista.replaceChildren(...clientes.map(tarjetaDeCliente));
 }
 
@@ -2148,7 +2616,14 @@ async function cargarPorPedir() {
   lista.replaceChildren(h('p', { clase: 'suave' }, 'Revisando los pedidos…'));
   try {
     const { clientes, inactivos } = await api('/api/clientes/por-pedir');
-    const nota = inactivos > 0 ? h('p', { clase: 'suave' }, `Además, ${inactivos} ${inactivos === 1 ? 'cliente frecuente lleva' : 'clientes frecuentes llevan'} más de 4 meses sin pedir.`) : null;
+    const nota =
+      inactivos > 0
+        ? h(
+            'p',
+            { clase: 'suave' },
+            `Además, ${inactivos} ${inactivos === 1 ? 'cliente frecuente lleva' : 'clientes frecuentes llevan'} más de 4 meses sin pedir.`,
+          )
+        : null;
     if (clientes.length === 0) {
       lista.replaceChildren(...[h('p', { clase: 'vacio' }, 'Nadie está atrasado según su ritmo de pedidos.'), nota].filter(Boolean));
       return;
@@ -2158,10 +2633,25 @@ async function cargarPorPedir() {
         h(
           'article',
           { clase: 'tarjeta persona' },
-          h('div', { clase: 'tarjeta-cabecera' }, h('span', { clase: 'persona-nombre' }, c.nombre || 'Sin nombre'), h('span', { clase: 'insignia ambar' }, `${c.diasSinPedir} días sin pedir`)),
+          h(
+            'div',
+            { clase: 'tarjeta-cabecera' },
+            h('span', { clase: 'persona-nombre' }, c.nombre || 'Sin nombre'),
+            h('span', { clase: 'insignia ambar' }, `${c.diasSinPedir} días sin pedir`),
+          ),
           h('div', { clase: 'cliente' }, ...c.telefonos.map(enlaceWhatsApp)),
-          h('div', { clase: 'datos' }, h('span', {}, h('b', {}, 'Suele pedir: '), `cada ${c.cadaDias} días`), h('span', {}, h('b', {}, 'Último: '), fechaLarga(c.ultimo))),
-          h('div', { clase: 'acciones' }, escribirleA(c), boton('Ver ficha', 'boton', () => void abrirCliente(c.id))),
+          h(
+            'div',
+            { clase: 'datos' },
+            h('span', {}, h('b', {}, 'Suele pedir: '), `cada ${c.cadaDias} días`),
+            h('span', {}, h('b', {}, 'Último: '), fechaLarga(c.ultimo)),
+          ),
+          h(
+            'div',
+            { clase: 'acciones' },
+            escribirleA(c),
+            boton('Ver ficha', 'boton', () => void abrirCliente(c.id)),
+          ),
         ),
       ),
       ...(nota ? [nota] : []),
@@ -2182,32 +2672,75 @@ function alBuscarClientes(evento) {
 
 function fichaDelCliente(cliente, pedidos, fijo) {
   const direcciones = cliente.direcciones.map((d, i) =>
-    h('li', {}, direccionLegible(d), d.notasRepartidor ? ` · ${d.notasRepartidor}` : '', h('span', { clase: 'suave' }, ` · ${d.usos} ${d.usos === 1 ? 'pedido' : 'pedidos'}${i === 0 ? ' · la vigente' : ''}`)),
+    h(
+      'li',
+      {},
+      direccionLegible(d),
+      d.notasRepartidor ? ` · ${d.notasRepartidor}` : '',
+      h('span', { clase: 'suave' }, ` · ${d.usos} ${d.usos === 1 ? 'pedido' : 'pedidos'}${i === 0 ? ' · la vigente' : ''}`),
+    ),
   );
   const ultimos = pedidos.map((p) => {
     const insignia = ESTADOS[p.estado] ?? { texto: p.estado, color: '' };
     const bidones = p.lineas.map((l) => `${l.cantidad} × ${NOMBRE_BIDON[l.tipo] ?? l.tipo}`).join(', ');
-    return h('li', {}, fechaLarga(p.fechaConfirmada ?? p.fechaEntrega), ' · ', bidones, p.total !== null ? ` · ${pesos.format(p.total)}` : '', ' ', h('span', { clase: `insignia ${insignia.color}` }, insignia.texto));
+    return h(
+      'li',
+      {},
+      fechaLarga(p.fechaConfirmada ?? p.fechaEntrega),
+      ' · ',
+      bidones,
+      p.total !== null ? ` · ${pesos.format(p.total)}` : '',
+      ' ',
+      h('span', { clase: `insignia ${insignia.color}` }, insignia.texto),
+    );
   });
   const campoTelefono = h('input', { type: 'tel', inputmode: 'tel', placeholder: '9 1234 5678', maxlength: 20, autocomplete: 'off' });
-  const campoUnir = h('input', { type: 'tel', inputmode: 'tel', placeholder: 'Teléfono del otro cliente', maxlength: 20, autocomplete: 'off' });
+  const campoUnir = h('input', {
+    type: 'tel',
+    inputmode: 'tel',
+    placeholder: 'Teléfono del otro cliente',
+    maxlength: 20,
+    autocomplete: 'off',
+  });
   return h(
     'div',
     { clase: 'ficha' },
     h('h3', {}, 'Teléfonos'),
     h('div', { clase: 'cliente' }, ...cliente.telefonos.map(enlaceWhatsApp)),
-    h('div', { clase: 'fila-ficha' }, campoTelefono, boton('Agregar teléfono', 'boton boton-chico', () => void agregarTelefono(cliente, campoTelefono.value))),
+    h(
+      'div',
+      { clase: 'fila-ficha' },
+      campoTelefono,
+      boton('Agregar teléfono', 'boton boton-chico', () => void agregarTelefono(cliente, campoTelefono.value)),
+    ),
     h('h3', {}, 'Direcciones'),
     direcciones.length > 0 ? h('ul', { clase: 'historial-lista' }, direcciones) : h('p', { clase: 'suave' }, 'Sin direcciones todavía.'),
     h('h3', {}, `Pedidos (${cliente.pedidos})`),
     ultimos.length > 0 ? h('ul', { clase: 'historial-lista' }, ultimos) : h('p', { clase: 'suave' }, 'Sin pedidos.'),
     ...seccionDePedidoFijo(cliente, fijo),
     h('h3', {}, 'Unir con otro cliente'),
-    h('p', { clase: 'suave' }, 'Si este cliente aparece dos veces (por ejemplo, pidió desde otro teléfono), escribe un teléfono de la otra ficha: todo pasa a esta.'),
-    h('div', { clase: 'fila-ficha' }, campoUnir, boton('Unir', 'boton boton-chico', () => void unirClientes(cliente, campoUnir.value))),
+    h(
+      'p',
+      { clase: 'suave' },
+      'Si este cliente aparece dos veces (por ejemplo, pidió desde otro teléfono), escribe un teléfono de la otra ficha: todo pasa a esta.',
+    ),
+    h(
+      'div',
+      { clase: 'fila-ficha' },
+      campoUnir,
+      boton('Unir', 'boton boton-chico', () => void unirClientes(cliente, campoUnir.value)),
+    ),
     h('h3', {}, 'Borrar los datos de este cliente'),
-    h('p', { clase: 'suave' }, 'Solo si el cliente lo pide. Se borran su nombre, teléfonos, direcciones, notas, su pedido fijo y lo que escribió por WhatsApp. Sus pedidos quedan sin datos personales, para la contabilidad.'),
-    h('div', { clase: 'fila-ficha' }, boton('Borrar sus datos', 'boton boton-chico boton-peligro', () => void olvidarCliente(cliente))),
+    h(
+      'p',
+      { clase: 'suave' },
+      'Solo si el cliente lo pide. Se borran su nombre, teléfonos, direcciones, notas, su pedido fijo y lo que escribió por WhatsApp. Sus pedidos quedan sin datos personales, para la contabilidad.',
+    ),
+    h(
+      'div',
+      { clase: 'fila-ficha' },
+      boton('Borrar sus datos', 'boton boton-chico boton-peligro', () => void olvidarCliente(cliente)),
+    ),
   );
 }
 
@@ -2245,14 +2778,45 @@ async function olvidarCliente(cliente) {
  */
 function seccionDePedidoFijo(cliente, fijo) {
   const linea = fijo?.lineas?.[0];
-  const tipo = h('select', { 'aria-label': 'Tamaño' }, ...['20L', '12L', '10L'].map((t) => h('option', { value: t, selected: (linea?.tipo ?? '20L') === t }, NOMBRE_BIDON[t] ?? t)));
-  const cantidad = h('input', { type: 'number', min: 1, max: 200, value: linea?.cantidad ?? 1, 'aria-label': 'Cantidad de bidones', clase: 'campo-corto' });
-  const cada = h('input', { type: 'number', min: 1, max: 60, value: fijo?.cadaDias ?? 7, 'aria-label': 'Cada cuántos días', clase: 'campo-corto' });
+  const tipo = h(
+    'select',
+    { 'aria-label': 'Tamaño' },
+    ...['20L', '12L', '10L'].map((t) => h('option', { value: t, selected: (linea?.tipo ?? '20L') === t }, NOMBRE_BIDON[t] ?? t)),
+  );
+  const cantidad = h('input', {
+    type: 'number',
+    min: 1,
+    max: 200,
+    value: linea?.cantidad ?? 1,
+    'aria-label': 'Cantidad de bidones',
+    clase: 'campo-corto',
+  });
+  const cada = h('input', {
+    type: 'number',
+    min: 1,
+    max: 60,
+    value: fijo?.cadaDias ?? 7,
+    'aria-label': 'Cada cuántos días',
+    clase: 'campo-corto',
+  });
   const proxima = h('input', { type: 'date', value: fijo?.proximaFecha ?? '', 'aria-label': 'Próxima entrega' });
   const activo = h('input', { type: 'checkbox', checked: fijo ? fijo.activo : true });
-  const notas = h('input', { type: 'text', maxlength: 200, value: fijo?.notas ?? '', placeholder: 'Notas (opcional)', 'aria-label': 'Notas del pedido fijo' });
+  const notas = h('input', {
+    type: 'text',
+    maxlength: 200,
+    value: fijo?.notas ?? '',
+    placeholder: 'Notas (opcional)',
+    'aria-label': 'Notas del pedido fijo',
+  });
   const guardar = () =>
-    void guardarFijo(cliente, { tipo: tipo.value, cantidad: Number(cantidad.value), cadaDias: Number(cada.value), proximaFecha: proxima.value, activo: activo.checked, notas: notas.value });
+    void guardarFijo(cliente, {
+      tipo: tipo.value,
+      cantidad: Number(cantidad.value),
+      cadaDias: Number(cada.value),
+      proximaFecha: proxima.value,
+      activo: activo.checked,
+      notas: notas.value,
+    });
   let estado = 'Si siempre pide lo mismo cada cierta cantidad de días, el pedido se crea solo dos días antes, para que lo confirmes.';
   if (fijo) estado = fijo.activo ? `Activo: el próximo se entrega el ${fechaLarga(fijo.proximaFecha)}.` : 'En pausa: no se crean pedidos.';
   return [
@@ -2365,7 +2929,10 @@ let personaDelDialogo = null; // null = repartidor nuevo; si no, la persona a la
 
 function tarjetaDePersona(persona) {
   const [rol, color] = ROLES[persona.rol] ?? [persona.rol, ''];
-  const abiertos = persona.dispositivos === 0 ? 'Ningún dispositivo con la sesión abierta' : `${persona.dispositivos} ${persona.dispositivos === 1 ? 'dispositivo' : 'dispositivos'} con la sesión abierta`;
+  const abiertos =
+    persona.dispositivos === 0
+      ? 'Ningún dispositivo con la sesión abierta'
+      : `${persona.dispositivos} ${persona.dispositivos === 1 ? 'dispositivo' : 'dispositivos'} con la sesión abierta`;
   const situacion = !persona.activo
     ? 'Desactivado: no puede entrar.'
     : persona.bloqueadoHasta
@@ -2378,15 +2945,32 @@ function tarjetaDePersona(persona) {
   } else if (persona.rol === 'repartidor') {
     acciones.push(boton('Cambiar clave', 'boton', () => abrirDialogoDeUsuario(persona)));
     if (persona.dispositivos > 0) acciones.push(boton('Cerrar sus sesiones', 'boton', () => void cerrarSesiones(persona)));
-    acciones.push(persona.activo ? boton('Desactivar', 'boton boton-peligro', () => void cambiarEstadoDePersona(persona, false)) : boton('Activar', 'boton boton-principal', () => void cambiarEstadoDePersona(persona, true)));
+    acciones.push(
+      persona.activo
+        ? boton('Desactivar', 'boton boton-peligro', () => void cambiarEstadoDePersona(persona, false))
+        : boton('Activar', 'boton boton-principal', () => void cambiarEstadoDePersona(persona, true)),
+    );
   }
   return h(
     'article',
     { clase: 'tarjeta persona' },
-    h('div', { clase: 'tarjeta-cabecera' }, h('span', { clase: 'persona-nombre' }, persona.nombre, persona.soyYo ? ' (tú)' : ''), h('span', { clase: `insignia ${color}` }, rol)),
-    h('div', { clase: 'datos' }, h('span', {}, h('b', {}, 'RUT '), persona.rut), h('span', {}, abiertos), persona.ultimoUso ? h('span', {}, `Último uso: ${cuando(persona.ultimoUso)}`) : null),
+    h(
+      'div',
+      { clase: 'tarjeta-cabecera' },
+      h('span', { clase: 'persona-nombre' }, persona.nombre, persona.soyYo ? ' (tú)' : ''),
+      h('span', { clase: `insignia ${color}` }, rol),
+    ),
+    h(
+      'div',
+      { clase: 'datos' },
+      h('span', {}, h('b', {}, 'RUT '), persona.rut),
+      h('span', {}, abiertos),
+      persona.ultimoUso ? h('span', {}, `Último uso: ${cuando(persona.ultimoUso)}`) : null,
+    ),
     situacion ? h('p', { clase: 'revision' }, situacion) : null,
-    acciones.length > 0 ? h('div', { clase: 'acciones' }, acciones) : h('p', { clase: 'suave' }, 'Su clave y sus dispositivos los administra esa persona.'),
+    acciones.length > 0
+      ? h('div', { clase: 'acciones' }, acciones)
+      : h('p', { clase: 'suave' }, 'Su clave y sus dispositivos los administra esa persona.'),
   );
 }
 
@@ -2431,9 +3015,23 @@ function pintarPorVerificar(pagos) {
       h(
         'article',
         { clase: 'tarjeta compacta' },
-        h('div', { clase: 'tarjeta-cabecera' }, h('b', {}, pago.nombre || telefonoLegible(pago.telefono)), h('b', {}, pesos.format(pago.monto))),
-        h('p', { clase: 'suave' }, `${NOMBRE_DE_FORMA[pago.forma] ?? pago.forma} · pedido ${pago.pedidoId}${pago.totalPedido === null ? '' : ` de ${pesos.format(pago.totalPedido)}`} · lo anotó ${pago.informadoPor} ${cuando(pago.informadoEn)}${pago.nota ? ` · ${pago.nota}` : ''}`),
-        h('div', { clase: 'acciones' }, boton('Llegó', 'boton boton-principal', () => void decidirPago(pago, 'verificar')), boton('No llegó', 'boton boton-peligro', () => void decidirPago(pago, 'rechazar'))),
+        h(
+          'div',
+          { clase: 'tarjeta-cabecera' },
+          h('b', {}, pago.nombre || telefonoLegible(pago.telefono)),
+          h('b', {}, pesos.format(pago.monto)),
+        ),
+        h(
+          'p',
+          { clase: 'suave' },
+          `${NOMBRE_DE_FORMA[pago.forma] ?? pago.forma} · pedido ${pago.pedidoId}${pago.totalPedido === null ? '' : ` de ${pesos.format(pago.totalPedido)}`} · lo anotó ${pago.informadoPor} ${cuando(pago.informadoEn)}${pago.nota ? ` · ${pago.nota}` : ''}`,
+        ),
+        h(
+          'div',
+          { clase: 'acciones' },
+          boton('Llegó', 'boton boton-principal', () => void decidirPago(pago, 'verificar')),
+          boton('No llegó', 'boton boton-peligro', () => void decidirPago(pago, 'rechazar')),
+        ),
       ),
     ),
   );
@@ -2453,11 +3051,39 @@ function pintarRendicion(r) {
   const formulario = h(
     'form',
     { clase: 'campos', novalidate: true, onsubmit: (evento) => void guardarRendicion(evento, r) },
-    h('label', {}, 'Bencina ($)', h('input', { type: 'number', name: 'bencina', min: 0, max: 2000000, step: 1, inputmode: 'numeric', value: g ? g.bencina : 0 })),
-    h('label', {}, 'Entregó ($)', h('input', { type: 'number', name: 'entregado', min: 0, max: 20000000, step: 1, inputmode: 'numeric', required: true, value: g ? g.entregado : r.efectivoCobrado })),
-    h('label', { clase: 'ancho' }, 'Nota (opcional)', h('input', { type: 'text', name: 'nota', maxlength: 300, autocomplete: 'off', value: g ? g.nota : '' })),
+    h(
+      'label',
+      {},
+      'Bencina ($)',
+      h('input', { type: 'number', name: 'bencina', min: 0, max: 2000000, step: 1, inputmode: 'numeric', value: g ? g.bencina : 0 }),
+    ),
+    h(
+      'label',
+      {},
+      'Entregó ($)',
+      h('input', {
+        type: 'number',
+        name: 'entregado',
+        min: 0,
+        max: 20000000,
+        step: 1,
+        inputmode: 'numeric',
+        required: true,
+        value: g ? g.entregado : r.efectivoCobrado,
+      }),
+    ),
+    h(
+      'label',
+      { clase: 'ancho' },
+      'Nota (opcional)',
+      h('input', { type: 'text', name: 'nota', maxlength: 300, autocomplete: 'off', value: g ? g.nota : '' }),
+    ),
     h('p', { clase: 'error-formulario ancho', role: 'alert', hidden: true, id: 'error-rendicion' }),
-    h('div', { clase: 'acciones ancho' }, h('button', { type: 'submit', clase: 'boton boton-principal' }, g ? 'Guardar de nuevo' : 'Rendir y verificar el efectivo')),
+    h(
+      'div',
+      { clase: 'acciones ancho' },
+      h('button', { type: 'submit', clase: 'boton boton-principal' }, g ? 'Guardar de nuevo' : 'Rendir y verificar el efectivo'),
+    ),
   );
   const estadoDeLaRendicion = !g
     ? h('p', { clase: 'suave' }, 'Todavía no se rinde este día.')
@@ -2491,7 +3117,13 @@ async function guardarRendicion(evento, r) {
       nota: campos.nota.value,
     });
     const d = rendicion.guardada?.diferencia ?? 0;
-    avisar(d === 0 ? 'Rendición guardada: cuadra.' : d > 0 ? `Rendición guardada: faltan ${pesos.format(d)}.` : `Rendición guardada: sobran ${pesos.format(-d)}.`);
+    avisar(
+      d === 0
+        ? 'Rendición guardada: cuadra.'
+        : d > 0
+          ? `Rendición guardada: faltan ${pesos.format(d)}.`
+          : `Rendición guardada: sobran ${pesos.format(-d)}.`,
+    );
     await recargarVistaActual();
   } catch (falla) {
     error.textContent = falla.message;
@@ -2512,8 +3144,18 @@ function pintarSaldos(saldos) {
         'article',
         { clase: 'tarjeta compacta' },
         h('div', { clase: 'tarjeta-cabecera' }, h('b', {}, s.nombre || telefonoLegible(s.telefono)), h('b', {}, pesos.format(s.saldo))),
-        h('p', { clase: s.credito ? 'suave' : 'falta' }, `${plural(s.pedidos, 'pedido', 'pedidos')} · debe desde el ${fechaLarga(s.desde)}${s.credito ? ' · a crédito' : ''}`),
-        s.clienteId === null ? null : h('div', { clase: 'acciones' }, boton('Ver cliente', 'boton boton-chico', () => void abrirCliente(s.clienteId))),
+        h(
+          'p',
+          { clase: s.credito ? 'suave' : 'falta' },
+          `${plural(s.pedidos, 'pedido', 'pedidos')} · debe desde el ${fechaLarga(s.desde)}${s.credito ? ' · a crédito' : ''}`,
+        ),
+        s.clienteId === null
+          ? null
+          : h(
+              'div',
+              { clase: 'acciones' },
+              boton('Ver cliente', 'boton boton-chico', () => void abrirCliente(s.clienteId)),
+            ),
       ),
     ),
   );
@@ -2542,7 +3184,9 @@ async function pintarPagos(id) {
     h(
       'p',
       {},
-      datos.total === null ? 'Sin precio todavía. ' : `Total ${pesos.format(datos.total)} · pagado ${pesos.format(datos.pagado)} · verificado ${pesos.format(datos.verificado)}`,
+      datos.total === null
+        ? 'Sin precio todavía. '
+        : `Total ${pesos.format(datos.total)} · pagado ${pesos.format(datos.pagado)} · verificado ${pesos.format(datos.verificado)}`,
       datos.total !== null && datos.saldo > 0 ? h('b', {}, ` · falta ${pesos.format(datos.saldo)}`) : null,
       ' · ',
       h('b', {}, ETIQUETAS.estadoPago[datos.estado] ?? datos.estado),
@@ -2552,7 +3196,10 @@ async function pintarPagos(id) {
     ...(datos.pagos.length === 0
       ? [h('li', { clase: 'suave' }, 'Todavía no hay pagos anotados.')]
       : datos.pagos.map((p) => {
-          const lineas = [`${pesos.format(p.monto)} · ${NOMBRE_DE_FORMA[p.forma] ?? p.forma} · ${textoDeEstadoDeUnPago[p.estado] ?? p.estado}`, `${p.origen === 'repartidor' ? 'Repartidor' : p.informadoPor} ${cuando(p.informadoEn)}${p.nota ? ` · ${p.nota}` : ''}`];
+          const lineas = [
+            `${pesos.format(p.monto)} · ${NOMBRE_DE_FORMA[p.forma] ?? p.forma} · ${textoDeEstadoDeUnPago[p.estado] ?? p.estado}`,
+            `${p.origen === 'repartidor' ? 'Repartidor' : p.informadoPor} ${cuando(p.informadoEn)}${p.nota ? ` · ${p.nota}` : ''}`,
+          ];
           return h(
             'li',
             { clase: p.estado === 'rechazado' ? 'suave' : '' },
@@ -2594,7 +3241,12 @@ async function anotarPago(evento) {
   error.hidden = true;
   $('guardar-pago').disabled = true;
   try {
-    await api(`/api/pedidos/${encodeURIComponent(pedidoDePagos)}/pagos`, { monto, forma: campos.forma.value, verificado: campos.verificado.checked, nota: campos.nota.value });
+    await api(`/api/pedidos/${encodeURIComponent(pedidoDePagos)}/pagos`, {
+      monto,
+      forma: campos.forma.value,
+      verificado: campos.verificado.checked,
+      nota: campos.nota.value,
+    });
     avisar('Pago anotado.');
     campos.monto.value = '';
     campos.nota.value = '';
@@ -2611,7 +3263,14 @@ async function anotarPago(evento) {
 
 // ---- Respaldo (D66) ----
 
-const NOMBRES_DE_RESPALDO = { RESPALDO_PEDIDOS: 'Pedidos', RESPALDO_CLIENTES: 'Fichas de clientes', RESPALDO_PAGOS: 'Pagos', RESPALDO_RENDICIONES: 'Rendiciones', RESPALDO_PEDIDOS_FIJOS: 'Pedidos fijos', RESPALDO_DIAS_SIN_REPARTO: 'Días sin reparto' };
+const NOMBRES_DE_RESPALDO = {
+  RESPALDO_PEDIDOS: 'Pedidos',
+  RESPALDO_CLIENTES: 'Fichas de clientes',
+  RESPALDO_PAGOS: 'Pagos',
+  RESPALDO_RENDICIONES: 'Rendiciones',
+  RESPALDO_PEDIDOS_FIJOS: 'Pedidos fijos',
+  RESPALDO_DIAS_SIN_REPARTO: 'Días sin reparto',
+};
 
 async function mostrarEstadoDelRespaldo() {
   const lista = $('estado-respaldo');
@@ -2625,7 +3284,11 @@ async function mostrarEstadoDelRespaldo() {
       ...hojas.map((hoja) => {
         const nombre = NOMBRES_DE_RESPALDO[hoja.hoja] ?? hoja.hoja;
         const ultima = hoja.ultimoOk ? `última copia ${cuando(hoja.ultimoOk)}` : 'sin copias todavía';
-        return h('li', { clase: hoja.ultimoError ? 'falta' : '' }, `${nombre}: ${ultima}${hoja.ultimoError ? `. Último error: ${hoja.ultimoError}` : ''}`);
+        return h(
+          'li',
+          { clase: hoja.ultimoError ? 'falta' : '' },
+          `${nombre}: ${ultima}${hoja.ultimoError ? `. Último error: ${hoja.ultimoError}` : ''}`,
+        );
       }),
     );
   } catch (falla) {
@@ -2679,7 +3342,8 @@ function abrirDialogoDeUsuario(persona = null) {
   const formulario = $('formulario-usuario');
   formulario.reset();
   for (const campo of formulario.querySelectorAll('.solo-alta')) campo.hidden = persona !== null;
-  $('titulo-usuario').textContent = persona === null ? 'Nuevo repartidor' : persona.soyYo ? 'Cambiar mi clave' : `Cambiar la clave de ${persona.nombre}`;
+  $('titulo-usuario').textContent =
+    persona === null ? 'Nuevo repartidor' : persona.soyYo ? 'Cambiar mi clave' : `Cambiar la clave de ${persona.nombre}`;
   $('texto-usuario').textContent =
     persona === null
       ? 'Dile su clave en persona. Podrá entrar de inmediato desde la entrada "Repartidor".'
@@ -2721,7 +3385,9 @@ async function guardarUsuario(evento) {
 async function cerrarSesiones(persona) {
   const respuesta = await pedirConfirmacion({
     titulo: persona.soyYo ? 'Cerrar mis otros dispositivos' : `Cerrar las sesiones de ${persona.nombre}`,
-    texto: persona.soyYo ? 'Los demás dispositivos donde entraste tendrán que volver a pedir tu RUT y tu clave. Este queda abierto.' : 'Tendrá que volver a entrar con su RUT y su clave en todos sus dispositivos.',
+    texto: persona.soyYo
+      ? 'Los demás dispositivos donde entraste tendrán que volver a pedir tu RUT y tu clave. Este queda abierto.'
+      : 'Tendrá que volver a entrar con su RUT y su clave en todos sus dispositivos.',
     etiqueta: 'Cerrar sesiones',
     clase: 'boton-peligro',
     conMotivo: false,
@@ -2782,7 +3448,10 @@ function prepararAudio() {
 function pitar() {
   if (!audio || audio.state !== 'running') return;
   const inicio = audio.currentTime;
-  for (const [frecuencia, desfase] of [[880, 0], [1175, 0.2]]) {
+  for (const [frecuencia, desfase] of [
+    [880, 0],
+    [1175, 0.2],
+  ]) {
     const oscilador = audio.createOscillator();
     const volumen = audio.createGain();
     oscilador.frequency.value = frecuencia;
@@ -2923,7 +3592,10 @@ async function probarPush() {
   const texto = $('estado-push');
   try {
     const { enviados } = await api('/api/push/prueba', {});
-    texto.textContent = enviados > 0 ? 'Listo: te mandamos un aviso de prueba. Si no lo ves en unos segundos, revisa los ajustes de notificaciones del teléfono.' : 'No se pudo enviar el aviso de prueba. Prueba desactivar y activar de nuevo.';
+    texto.textContent =
+      enviados > 0
+        ? 'Listo: te mandamos un aviso de prueba. Si no lo ves en unos segundos, revisa los ajustes de notificaciones del teléfono.'
+        : 'No se pudo enviar el aviso de prueba. Prueba desactivar y activar de nuevo.';
   } catch (falla) {
     texto.textContent = falla.message;
   }
@@ -2938,7 +3610,9 @@ function mostrarBotonDeAvisos() {
 /** Llena los desplegables de pago, documento y tipo de cliente. Los que admiten "sin definir" empiezan con esa opción. */
 function llenarListasDePago(opciones = {}) {
   const tipos = ['', ...(opciones.tipoCliente ?? ['hogar', 'minimarket', 'empresa'])];
-  $('formulario-cliente').elements.tipoCliente.replaceChildren(...tipos.map((valor) => h('option', { value: valor }, ETIQUETAS.tipoCliente[valor] ?? valor)));
+  $('formulario-cliente').elements.tipoCliente.replaceChildren(
+    ...tipos.map((valor) => h('option', { value: valor }, ETIQUETAS.tipoCliente[valor] ?? valor)),
+  );
   const formulario = $('formulario-editar');
   for (const campo of CAMPOS_DE_PAGO) {
     const valores = opciones[campo] ?? Object.keys(ETIQUETAS[campo]).filter(Boolean);
@@ -2994,7 +3668,10 @@ function iniciar() {
   $('nuevo-pedido-hoy').addEventListener('click', () => abrirNuevoPedido());
   $('empezar-de-nuevo').addEventListener('click', empezarDeNuevo);
   $('elegir-todos').addEventListener('change', (evento) => elegirTodos(evento.currentTarget.checked));
-  $('confirmar-elegidos').addEventListener('click', () => void confirmarPedidos(pedidosALaVista.filter((pedido) => elegidos.has(pedido.id))));
+  $('confirmar-elegidos').addEventListener(
+    'click',
+    () => void confirmarPedidos(pedidosALaVista.filter((pedido) => elegidos.has(pedido.id))),
+  );
   $('formulario-editar').addEventListener('input', resumirMasDatos);
   $('formulario-editar').addEventListener('change', resumirMasDatos);
   $('salir').addEventListener('click', () => void salirDelPanel());
@@ -3094,7 +3771,15 @@ function iniciar() {
 }
 
 function fallarAlArrancar(texto) {
-  $('ingreso').replaceChildren(h('div', { clase: 'ingreso' }, h('h1', { clase: 'ingreso-titulo' }, 'Brunen'), h('p', { clase: 'error-formulario' }, texto), boton('Reintentar', 'boton', () => location.reload())));
+  $('ingreso').replaceChildren(
+    h(
+      'div',
+      { clase: 'ingreso' },
+      h('h1', { clase: 'ingreso-titulo' }, 'Brunen'),
+      h('p', { clase: 'error-formulario' }, texto),
+      boton('Reintentar', 'boton', () => location.reload()),
+    ),
+  );
   $('ingreso').hidden = false;
 }
 
@@ -3124,7 +3809,8 @@ async function arrancar() {
     return fallarAlArrancar('Sin conexión. Revisa tu internet e intenta de nuevo.');
   }
   if (sesion.redirigida || sesion.estado === 401) return recargarUnaVez();
-  if (sesion.estado !== 200 || !sesion.datos) return fallarAlArrancar('El panel no está disponible en este momento. Intenta de nuevo en un rato.');
+  if (sesion.estado !== 200 || !sesion.datos)
+    return fallarAlArrancar('El panel no está disponible en este momento. Intenta de nuevo en un rato.');
 
   const { usuario, primerIngreso, correo } = sesion.datos;
   if (usuario) {
@@ -3136,7 +3822,9 @@ async function arrancar() {
   mostrarIngreso({
     contenedor: $('ingreso'),
     titulo: primerIngreso ? 'Crea tu clave' : 'Administrador',
-    descripcion: primerIngreso ? `Es tu primer ingreso con ${correo}. Elige el RUT y la clave con los que vas a entrar.` : 'Entra con tu RUT y tu clave.',
+    descripcion: primerIngreso
+      ? `Es tu primer ingreso con ${correo}. Elige el RUT y la clave con los que vas a entrar.`
+      : 'Entra con tu RUT y tu clave.',
     rutaEntrar: primerIngreso ? '/admin/api/sesion/primer-ingreso' : '/admin/api/sesion/entrar',
     primerIngreso,
     alEntrar: () => location.reload(),

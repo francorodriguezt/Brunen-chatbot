@@ -45,7 +45,10 @@ function lineasDe(json: string): ItemPedido[] {
     const lista = JSON.parse(json) as unknown;
     return (Array.isArray(lista) ? lista : [])
       .map((l) => l as { tipo?: unknown; cantidad?: unknown })
-      .filter((l): l is ItemPedido => typeof l.tipo === 'string' && TIPOS.has(l.tipo) && Number.isInteger(l.cantidad) && (l.cantidad as number) > 0)
+      .filter(
+        (l): l is ItemPedido =>
+          typeof l.tipo === 'string' && TIPOS.has(l.tipo) && Number.isInteger(l.cantidad) && (l.cantidad as number) > 0,
+      )
       .map((l) => ({ tipo: l.tipo, cantidad: l.cantidad }));
   } catch {
     return [];
@@ -79,7 +82,12 @@ export class RepositorioFijos {
   constructor(private readonly db: BaseDatos) {}
 
   private async filas(sql: string, ...valores: unknown[]): Promise<Array<Record<string, unknown>>> {
-    return ((await this.db.prepare(sql).bind(...valores).run()).results ?? []) as Array<Record<string, unknown>>;
+    return ((
+      await this.db
+        .prepare(sql)
+        .bind(...valores)
+        .run()
+    ).results ?? []) as Array<Record<string, unknown>>;
   }
 
   async deCliente(clienteId: number): Promise<PedidoFijo | null> {
@@ -91,7 +99,11 @@ export class RepositorioFijos {
    * Crea o cambia el pedido fijo del cliente. `datos` viene de la pantalla: se valida todo aquí. El teléfono, si no se
    * indica, es el primero de la ficha.
    */
-  async guardar(clienteId: number, datos: Record<string, unknown>, ahora: number): Promise<{ ok: true; fijo: PedidoFijo } | { ok: false; error: ErrorDeFijo }> {
+  async guardar(
+    clienteId: number,
+    datos: Record<string, unknown>,
+    ahora: number,
+  ): Promise<{ ok: true; fijo: PedidoFijo } | { ok: false; error: ErrorDeFijo }> {
     const tipo = texto(datos.tipo);
     const cantidad = datos.cantidad;
     const cadaDias = datos.cadaDias;
@@ -99,14 +111,21 @@ export class RepositorioFijos {
     const notas = texto(datos.notas).trim().slice(0, 200);
     if (
       !TIPOS.has(tipo) ||
-      !Number.isInteger(cantidad) || (cantidad as number) < 1 || (cantidad as number) > 200 ||
-      !Number.isInteger(cadaDias) || (cadaDias as number) < 1 || (cadaDias as number) > 60 ||
-      !FECHA.test(proximaFecha) || Number.isNaN(Date.parse(`${proximaFecha}T00:00:00Z`)) ||
+      !Number.isInteger(cantidad) ||
+      (cantidad as number) < 1 ||
+      (cantidad as number) > 200 ||
+      !Number.isInteger(cadaDias) ||
+      (cadaDias as number) < 1 ||
+      (cadaDias as number) > 60 ||
+      !FECHA.test(proximaFecha) ||
+      Number.isNaN(Date.parse(`${proximaFecha}T00:00:00Z`)) ||
       typeof datos.activo !== 'boolean'
     ) {
       return { ok: false, error: 'datos_invalidos' };
     }
-    const telefonos = (await this.filas('SELECT telefono FROM telefonos_cliente WHERE cliente_id = ?1 ORDER BY agregado_en, telefono', clienteId)).map((f) => texto(f.telefono));
+    const telefonos = (
+      await this.filas('SELECT telefono FROM telefonos_cliente WHERE cliente_id = ?1 ORDER BY agregado_en, telefono', clienteId)
+    ).map((f) => texto(f.telefono));
     const pedido = texto(datos.telefono);
     const telefono = pedido && telefonos.includes(pedido) ? pedido : telefonos[0];
     if (!telefono) return { ok: false, error: 'sin_telefono' };

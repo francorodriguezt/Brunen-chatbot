@@ -115,14 +115,23 @@ async function rutaDeHoy(ctx: ContextoRepartidor): Promise<Response> {
       estadoPago: pedido?.estadoPago ?? 'pendiente',
       cobrar: estado === 'entregado' ? null : aCobrar,
       // Para "Corregir" una entrega: cuánto se cobra en efectivo y si ya lo cobró, para no perder el cobro.
-      montoEfectivo: pedido?.formaPago === 'efectivo' && parada.total !== null ? Math.max(0, parada.total - (pedido.montoPagado - (entrega?.cobrado ?? 0))) || null : null,
+      montoEfectivo:
+        pedido?.formaPago === 'efectivo' && parada.total !== null
+          ? Math.max(0, parada.total - (pedido.montoPagado - (entrega?.cobrado ?? 0))) || null
+          : null,
       cobrado: entrega?.cobrado ?? null,
       estado,
       vaciosRetirados: entrega?.vaciosRetirados ?? null,
       motivo: estado === 'no_se_pudo' ? (entrega?.noEntregado?.motivo ?? null) : null,
       // Solo el punto exacto: Navegar con uno aproximado llevaría al centro de la comuna. `afinar`: el punto vino de un GPS
       // poco preciso, así que al entregar conviene leerlo de nuevo (un pin puesto a mano nunca se afina).
-      punto: exacto ? { lat: exacto.lat, lng: exacto.lng, afinar: exacto.origen === 'cliente' || (exacto.origen === 'repartidor' && (exacto.precisionM ?? Infinity) > PRECISION_BUENA_M) } : null,
+      punto: exacto
+        ? {
+            lat: exacto.lat,
+            lng: exacto.lng,
+            afinar: exacto.origen === 'cliente' || (exacto.origen === 'repartidor' && (exacto.precisionM ?? Infinity) > PRECISION_BUENA_M),
+          }
+        : null,
     };
   });
   // Por viaje (D67): cuántos bidones de cada tamaño cargar, dónde recargar antes y la ruta del viaje en Google Maps.
@@ -158,7 +167,9 @@ async function rutaDeHoy(ctx: ContextoRepartidor): Promise<Response> {
     // D102: lo que cambió desde la publicación sin volver a publicar (un pedido nuevo o uno que ya no va).
     cambiosSinPublicar: await nombrarCambios(ctx.repositorio, cambiosDesdeLaPublicacion(reparto, viajes)).catch(() => null),
     // D94: la versión publicada y la que confirmó su app; con una nueva sin confirmar, la app avisa del cambio.
-    publicacion: await ctx.repositorio.publicacionDe(hoy).then((p) => (p ? { version: p.version, publicadaEn: p.publicadaEn, vista: p.vistaVersion } : null)),
+    publicacion: await ctx.repositorio
+      .publicacionDe(hoy)
+      .then((p) => (p ? { version: p.version, publicadaEn: p.publicadaEn, vista: p.vistaVersion } : null)),
   });
 }
 
@@ -217,7 +228,13 @@ async function aprenderPunto(ctx: ContextoRepartidor, id: string, cuerpo: Record
   if (typeof lat !== 'number' || typeof lng !== 'number' || typeof precision !== 'number') return;
   try {
     const pedido = await ctx.repositorio.obtenerPedido(id);
-    if (pedido) await ctx.puntos.guardar(pedido.direccion, pedido.comuna, { lat, lng, origen: 'repartidor', precisionM: precision }, ctx.ahoraSegundos);
+    if (pedido)
+      await ctx.puntos.guardar(
+        pedido.direccion,
+        pedido.comuna,
+        { lat, lng, origen: 'repartidor', precisionM: precision },
+        ctx.ahoraSegundos,
+      );
   } catch (falla) {
     console.error('No se pudo guardar el punto de la entrega:', falla instanceof Error ? falla.message : falla);
   }
@@ -256,8 +273,20 @@ export async function manejarRepartidor(request: Request, url: URL, ctx: Context
   if (!opciones) return error(409, MARCA_FUERA_DE_PLAZO);
   const resultado =
     accion[2] === 'entregado'
-      ? await ctx.entregas.entregar(id, { vacios: cuerpo.vacios as number, cobrado: cuerpo.cobrado as boolean, ...(typeof cuerpo.observacion === 'string' ? { observacion: cuerpo.observacion } : {}) }, opciones)
-      : await ctx.entregas.noEntregado(id, { motivo: String(cuerpo.motivo ?? ''), detalle: typeof cuerpo.detalle === 'string' ? cuerpo.detalle : '' }, opciones);
+      ? await ctx.entregas.entregar(
+          id,
+          {
+            vacios: cuerpo.vacios as number,
+            cobrado: cuerpo.cobrado as boolean,
+            ...(typeof cuerpo.observacion === 'string' ? { observacion: cuerpo.observacion } : {}),
+          },
+          opciones,
+        )
+      : await ctx.entregas.noEntregado(
+          id,
+          { motivo: String(cuerpo.motivo ?? ''), detalle: typeof cuerpo.detalle === 'string' ? cuerpo.detalle : '' },
+          opciones,
+        );
   if (resultado.ok) {
     if (accion[2] === 'entregado') await aprenderPunto(ctx, id, cuerpo);
     return json({ ok: true });

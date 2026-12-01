@@ -9,22 +9,45 @@ const envio = (value: Record<string, unknown>, field = 'account_update', tiempo:
 
 describe('extraerCambiosDeCuenta', () => {
   it('lee la desconexión con su motivo y quién la inició', () => {
-    const payload = envio({ event: 'PARTNER_REMOVED', waba_info: { waba_id: '1' }, disconnection_info: { reason: 'BUSINESS_DOWNGRADE', initiated_by: 'USER' } });
-    expect(extraerCambiosDeCuenta(payload)).toEqual([{ evento: 'PARTNER_REMOVED', motivo: 'BUSINESS_DOWNGRADE', iniciadoPor: 'USER', tiempo: 1794582000 }]);
+    const payload = envio({
+      event: 'PARTNER_REMOVED',
+      waba_info: { waba_id: '1' },
+      disconnection_info: { reason: 'BUSINESS_DOWNGRADE', initiated_by: 'USER' },
+    });
+    expect(extraerCambiosDeCuenta(payload)).toEqual([
+      { evento: 'PARTNER_REMOVED', motivo: 'BUSINESS_DOWNGRADE', iniciadoPor: 'USER', tiempo: 1794582000 },
+    ]);
   });
 
   it('lee el cierre y la reconexión (con el tiempo como texto, como los manda Meta en esos casos)', () => {
-    expect(extraerCambiosDeCuenta(envio({ event: 'ACCOUNT_OFFBOARDED' }, 'account_update', '1794582000'))).toEqual([{ evento: 'ACCOUNT_OFFBOARDED', motivo: '', iniciadoPor: '', tiempo: 1794582000 }]);
+    expect(extraerCambiosDeCuenta(envio({ event: 'ACCOUNT_OFFBOARDED' }, 'account_update', '1794582000'))).toEqual([
+      { evento: 'ACCOUNT_OFFBOARDED', motivo: '', iniciadoPor: '', tiempo: 1794582000 },
+    ]);
     expect(extraerCambiosDeCuenta(envio({ event: 'ACCOUNT_RECONNECTED' }))[0]?.evento).toBe('ACCOUNT_RECONNECTED');
   });
 
   it('ignora otros campos (mensajes, historial, contactos) y lo que no tiene la forma esperada', () => {
-    for (const campo of ['messages', 'history', 'smb_app_state_sync', 'smb_message_echoes']) expect(extraerCambiosDeCuenta(envio({ event: 'PARTNER_REMOVED' }, campo))).toEqual([]);
-    for (const raro of [null, 'texto', 42, {}, { object: 'otro', entry: [] }, { object: 'whatsapp_business_account', entry: 'no' }, envio({})]) expect(extraerCambiosDeCuenta(raro)).toEqual([]);
+    for (const campo of ['messages', 'history', 'smb_app_state_sync', 'smb_message_echoes'])
+      expect(extraerCambiosDeCuenta(envio({ event: 'PARTNER_REMOVED' }, campo))).toEqual([]);
+    for (const raro of [
+      null,
+      'texto',
+      42,
+      {},
+      { object: 'otro', entry: [] },
+      { object: 'whatsapp_business_account', entry: 'no' },
+      envio({}),
+    ])
+      expect(extraerCambiosDeCuenta(raro)).toEqual([]);
   });
 
   it('deja solo letras mayúsculas y guiones bajos: lo que viaja al aviso no puede traer texto libre', () => {
-    const [c] = extraerCambiosDeCuenta(envio({ event: 'PARTNER_REMOVED <b>x</b>', disconnection_info: { reason: 'ACCOUNT_DISCONNECTED\nCalle Falsa 123', initiated_by: 'SYSTEM' } }));
+    const [c] = extraerCambiosDeCuenta(
+      envio({
+        event: 'PARTNER_REMOVED <b>x</b>',
+        disconnection_info: { reason: 'ACCOUNT_DISCONNECTED\nCalle Falsa 123', initiated_by: 'SYSTEM' },
+      }),
+    );
     expect(c?.evento).toMatch(/^[A-Za-z0-9_]+$/);
     expect(c?.motivo).toMatch(/^[A-Za-z0-9_]+$/);
   });

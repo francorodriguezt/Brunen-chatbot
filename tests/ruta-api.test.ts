@@ -37,9 +37,14 @@ async function entorno() {
   await repositorio.guardarPedido(pedido('P261114-EEEEE', 'Calle Mañana 5', 'Macul', 5, { fechaEntrega: '2026-11-14' }), AHORA - 60);
   await puntos.guardar('Calle Uno 1', 'Ñuñoa', { lat: -33.4569, lng: -70.5976, origen: 'manual' }, AHORA);
   const ctx = { repositorio, puntos, ahoraSegundos: AHORA };
-  const llamar = (ruta: string, cuerpo?: unknown, cabeceras: Record<string, string> = { 'content-type': 'application/json', 'x-panel': '1' }) => {
+  const llamar = (
+    ruta: string,
+    cuerpo?: unknown,
+    cabeceras: Record<string, string> = { 'content-type': 'application/json', 'x-panel': '1' },
+  ) => {
     const url = new URL(`https://panel.example${ruta}`);
-    const init: RequestInit = cuerpo === undefined ? { method: 'GET' } : { method: 'POST', headers: cabeceras, body: JSON.stringify(cuerpo) };
+    const init: RequestInit =
+      cuerpo === undefined ? { method: 'GET' } : { method: 'POST', headers: cabeceras, body: JSON.stringify(cuerpo) };
     return manejarRuta(new Request(url, init), url, ctx);
   };
   return { db, repositorio, llamar };
@@ -97,7 +102,9 @@ describe('publicar la ruta', () => {
     expect(publicada.publicada).toBe(true);
     expect(publicada.plan.orden).toEqual(orden);
     expect(publicada.sigueLaPublicada).toBe(true);
-    const delRepartidor = (await repositorio.pedidosDelDia(FECHA)).filter((p) => p.ordenRuta !== null).sort((a, b) => (a.ordenRuta ?? 0) - (b.ordenRuta ?? 0));
+    const delRepartidor = (await repositorio.pedidosDelDia(FECHA))
+      .filter((p) => p.ordenRuta !== null)
+      .sort((a, b) => (a.ordenRuta ?? 0) - (b.ordenRuta ?? 0));
     expect(delRepartidor.map((p) => p.id)).toEqual([...orden, 'P261113-DDDDD']); // el que no se pudo ubicar va al final
     const optima = await leer(await llamar(`/api/ruta?fecha=${FECHA}&modo=optima`));
     expect(optima.publicada).toBe(true);
@@ -119,7 +126,9 @@ describe('publicar la ruta', () => {
     const { llamar } = await entorno();
     expect(((await llamar('/api/ruta/publicar', { fecha: FECHA, orden: ['P261113-AAAAA'] })) as Response).status).toBe(422);
     expect(((await llamar('/api/ruta/publicar', { fecha: FECHA, orden: ['X', 'Y', 'Z'] })) as Response).status).toBe(422);
-    expect(((await llamar('/api/ruta/publicar', { fecha: FECHA, orden: [] }, { 'content-type': 'application/json' })) as Response).status).toBe(400);
+    expect(
+      ((await llamar('/api/ruta/publicar', { fecha: FECHA, orden: [] }, { 'content-type': 'application/json' })) as Response).status,
+    ).toBe(400);
   });
 
   it('evaluar un orden a mano devuelve sus kilómetros sin guardar nada', async () => {
@@ -138,7 +147,9 @@ describe('publicar la ruta', () => {
     expect(ruta.entregadas).toEqual(['P261113-AAAAA']);
     expect(ruta.plan.orden).not.toContain('P261113-AAAAA');
     await llamar('/api/ruta/publicar', { fecha: FECHA, orden: ruta.plan.orden });
-    const ordenadas = (await repositorio.pedidosDelDia(FECHA)).filter((p) => p.ordenRuta !== null).sort((a, b) => (a.ordenRuta ?? 0) - (b.ordenRuta ?? 0));
+    const ordenadas = (await repositorio.pedidosDelDia(FECHA))
+      .filter((p) => p.ordenRuta !== null)
+      .sort((a, b) => (a.ordenRuta ?? 0) - (b.ordenRuta ?? 0));
     expect(ordenadas[0]?.id).toBe('P261113-AAAAA');
   });
 });
@@ -154,7 +165,10 @@ describe('viajes guardados al publicar (D86)', () => {
     const ctx = { repositorio, puntos, ahoraSegundos: AHORA };
     const llamar = (ruta: string, cuerpo?: unknown) => {
       const url = new URL(`https://panel.example${ruta}`);
-      const init: RequestInit = cuerpo === undefined ? { method: 'GET' } : { method: 'POST', headers: { 'content-type': 'application/json', 'x-panel': '1' }, body: JSON.stringify(cuerpo) };
+      const init: RequestInit =
+        cuerpo === undefined
+          ? { method: 'GET' }
+          : { method: 'POST', headers: { 'content-type': 'application/json', 'x-panel': '1' }, body: JSON.stringify(cuerpo) };
       return manejarRuta(new Request(url, init), url, ctx);
     };
     return { db, repositorio, llamar };
@@ -164,19 +178,34 @@ describe('viajes guardados al publicar (D86)', () => {
   it('al publicar guarda los viajes; si después se cancela un pedido, el mapa y la lista siguen con los mismos viajes', async () => {
     const { db, repositorio, llamar } = await conTresGrandes();
     expect(((await llamar('/api/ruta/publicar', { fecha: FECHA, orden: ORDEN })) as Response).status).toBe(200);
-    expect(await repositorio.viajesPublicados(FECHA)).toEqual(new Map([['P261113-AAAAA', 1], ['P261113-BBBBB', 1], ['P261113-CCCCC', 2]]));
+    expect(await repositorio.viajesPublicados(FECHA)).toEqual(
+      new Map([
+        ['P261113-AAAAA', 1],
+        ['P261113-BBBBB', 1],
+        ['P261113-CCCCC', 2],
+      ]),
+    );
     db.sql("UPDATE pedidos SET estado = 'Cancelado' WHERE id = 'P261113-AAAAA'");
     const ruta = await leer(await llamar(`/api/ruta?fecha=${FECHA}`));
     expect(ruta.sigueLaPublicada).toBe(true);
     expect(ruta.plan.cargas.map((c) => c.paradas)).toEqual([['P261113-BBBBB'], ['P261113-CCCCC']]);
-    expect(ruta.paradas.map((p) => [p.idPedido, p.carga])).toEqual([['P261113-BBBBB', 1], ['P261113-CCCCC', 2]]);
+    expect(ruta.paradas.map((p) => [p.idPedido, p.carga])).toEqual([
+      ['P261113-BBBBB', 1],
+      ['P261113-CCCCC', 2],
+    ]);
   });
 
   it('publicar de nuevo reemplaza los viajes de ese día', async () => {
     const { repositorio, llamar } = await conTresGrandes();
     await llamar('/api/ruta/publicar', { fecha: FECHA, orden: ORDEN });
     await llamar('/api/ruta/publicar', { fecha: FECHA, orden: ['P261113-CCCCC', 'P261113-AAAAA', 'P261113-BBBBB'] });
-    expect(await repositorio.viajesPublicados(FECHA)).toEqual(new Map([['P261113-CCCCC', 1], ['P261113-AAAAA', 1], ['P261113-BBBBB', 2]]));
+    expect(await repositorio.viajesPublicados(FECHA)).toEqual(
+      new Map([
+        ['P261113-CCCCC', 1],
+        ['P261113-AAAAA', 1],
+        ['P261113-BBBBB', 2],
+      ]),
+    );
   });
 
   it('sin la tabla (antes de aplicar la migración 0016) la ruta se publica igual y los viajes van por capacidad', async () => {
@@ -202,8 +231,12 @@ describe('POST /api/puntos: poner un pin a mano', () => {
 
   it('rechaza coordenadas fuera de la región o datos que no son lo que se espera', async () => {
     const { llamar } = await entorno();
-    expect(((await llamar('/api/puntos', { direccion: 'Calle Dos 2', comuna: 'Las Condes', lat: 10, lng: 10 })) as Response).status).toBe(422);
-    expect(((await llamar('/api/puntos', { direccion: 'Calle Dos 2', comuna: 'Las Condes', lat: '-33.4', lng: -70.5 })) as Response).status).toBe(400);
+    expect(((await llamar('/api/puntos', { direccion: 'Calle Dos 2', comuna: 'Las Condes', lat: 10, lng: 10 })) as Response).status).toBe(
+      422,
+    );
+    expect(
+      ((await llamar('/api/puntos', { direccion: 'Calle Dos 2', comuna: 'Las Condes', lat: '-33.4', lng: -70.5 })) as Response).status,
+    ).toBe(400);
     expect(((await llamar('/api/puntos', { comuna: 'Las Condes', lat: -33.4, lng: -70.5 })) as Response).status).toBe(400);
   });
 });
@@ -212,9 +245,13 @@ describe('versiones de la ruta publicada (D94)', () => {
   it('cada publicación del día sube la versión; el día siguiente empieza en 1', async () => {
     const { repositorio, llamar } = await entorno();
     const orden = ['P261113-AAAAA', 'P261113-BBBBB', 'P261113-CCCCC'];
-    const primera = (await (await llamar('/api/ruta/publicar', { fecha: FECHA, orden }) as Response).json()) as { version: number | null };
+    const primera = (await ((await llamar('/api/ruta/publicar', { fecha: FECHA, orden })) as Response).json()) as {
+      version: number | null;
+    };
     expect(primera.version).toBe(1);
-    const segunda = (await (await llamar('/api/ruta/publicar', { fecha: FECHA, orden: [...orden].reverse() }) as Response).json()) as { version: number | null };
+    const segunda = (await ((await llamar('/api/ruta/publicar', { fecha: FECHA, orden: [...orden].reverse() })) as Response).json()) as {
+      version: number | null;
+    };
     expect(segunda.version).toBe(2);
     expect(await repositorio.publicacionDe(FECHA)).toEqual({ version: 2, publicadaEn: AHORA, vistaVersion: null, vistaEn: null });
     expect(await repositorio.registrarPublicacion('2026-11-14', AHORA)).toBe(1);
@@ -227,7 +264,10 @@ describe('versiones de la ruta publicada (D94)', () => {
     const { db, repositorio, llamar } = await entorno();
     db.sql('DROP TABLE rutas_publicadas');
     const silencio = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const r = (await llamar('/api/ruta/publicar', { fecha: FECHA, orden: ['P261113-AAAAA', 'P261113-BBBBB', 'P261113-CCCCC'] })) as Response;
+    const r = (await llamar('/api/ruta/publicar', {
+      fecha: FECHA,
+      orden: ['P261113-AAAAA', 'P261113-BBBBB', 'P261113-CCCCC'],
+    })) as Response;
     expect(r.status).toBe(200);
     expect(((await r.json()) as { version: number | null }).version).toBeNull();
     expect(await repositorio.publicacionDe(FECHA)).toBeNull();

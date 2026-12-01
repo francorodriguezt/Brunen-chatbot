@@ -117,15 +117,21 @@ describe('vigilarReparto con la base', () => {
 
   async function base() {
     const db = crearBaseSqlite();
-    db.sql("INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (7, '222222222', 'Repartidor Prueba', 'repartidor', 's', 'h', 1, 1)");
+    db.sql(
+      "INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (7, '222222222', 'Repartidor Prueba', 'repartidor', 's', 'h', 1, 1)",
+    );
     const r = new RepositorioD1(db);
-    for (const [id, telefono] of [['P261118-AAAAA', '56911111111'], ['P261118-BBBBB', '56922222222']] as const) {
+    for (const [id, telefono] of [
+      ['P261118-AAAAA', '56911111111'],
+      ['P261118-BBBBB', '56922222222'],
+    ] as const) {
       await r.guardarPedido(pedido(id, telefono), a('08:00'));
       await r.cambiarEstado(id, 'Confirmado', 'prueba', a('08:10'));
     }
     return { db, s: new RepositorioSeguimiento(db, () => 1) };
   }
-  const avisos = (db: ReturnType<typeof crearBaseSqlite>) => db.sql('SELECT tipo, resumen, origen FROM avisos ORDER BY id') as Array<{ tipo: string; resumen: string; origen: string }>;
+  const avisos = (db: ReturnType<typeof crearBaseSqlite>) =>
+    db.sql('SELECT tipo, resumen, origen FROM avisos ORDER BY id') as Array<{ tipo: string; resumen: string; origen: string }>;
 
   it('ruta no iniciada: un solo aviso aunque el vigía pase muchas veces; la app ya se usó esta semana', async () => {
     const { db, s } = await base();
@@ -158,7 +164,10 @@ describe('vigilarReparto con la base', () => {
     await vigilarReparto(db, UMBRALES_POR_DEFECTO, local(9, 30), a('09:30'));
     await s.guardarPosiciones(7, [{ lat: -33.4569, lng: -70.5976, precision: 15, en: a('09:40') }], a('09:40'));
     expect(await vigilarReparto(db, UMBRALES_POR_DEFECTO, local(9, 45), a('09:45'))).toBe(0);
-    const [aviso] = db.sql("SELECT estado, resumen FROM avisos WHERE origen LIKE 'sin-senal:%'") as Array<{ estado: string; resumen: string }>;
+    const [aviso] = db.sql("SELECT estado, resumen FROM avisos WHERE origen LIKE 'sin-senal:%'") as Array<{
+      estado: string;
+      resumen: string;
+    }>;
     expect(aviso?.estado).toBe('resuelto');
     expect(aviso?.resumen).toContain('Volvió la señal a las 09:40.');
   });
@@ -173,7 +182,15 @@ describe('vigilarReparto con la base', () => {
 
   it('si la base falla, no lanza el error', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const rota = { prepare: () => ({ bind: () => ({ run: async () => { throw new Error('caída'); } }) }) };
+    const rota = {
+      prepare: () => ({
+        bind: () => ({
+          run: async () => {
+            throw new Error('caída');
+          },
+        }),
+      }),
+    };
     expect(await vigilarReparto(rota, UMBRALES_POR_DEFECTO, local(11), a('11:00'))).toBe(0);
     vi.restoreAllMocks();
   });
@@ -223,7 +240,15 @@ describe('vigilarReparto con la base', () => {
 
     it('si la base falla, no lanza el error y no pide la hoja', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      const rota = { prepare: () => ({ bind: () => ({ run: async () => { throw new Error('caída'); } }) }) };
+      const rota = {
+        prepare: () => ({
+          bind: () => ({
+            run: async () => {
+              throw new Error('caída');
+            },
+          }),
+        }),
+      };
       expect(await hayAlgoQueRevisar(rota, local(11), a('11:00'))).toBe(false);
       vi.restoreAllMocks();
     });

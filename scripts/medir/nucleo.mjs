@@ -19,7 +19,8 @@ const OMITIDO =
   /^(?:<?(?:multimedia|media) omit(?:ido|ted)>?|(?:imagen|audio|video|sticker|gif|documento|archivo|ubicaci[oó]n) omitid[oa]|se elimin[oó] este mensaje\.?|este mensaje fue eliminado\.?|eliminaste este mensaje\.?|this message was deleted\.?|.*\(archivo adjunto\))$/i;
 const EDITADO = /\s*<se edit[oó] este mensaje\.?>\s*$/i;
 // El iPhone pone el aviso de cifrado como un mensaje del contacto, y "Esperando el mensaje" cuando no se descargó (D103).
-const AVISO_DE_WHATSAPP = /^(?:los mensajes y las llamadas est[aá]n cifrados|messages and calls are end-to-end encrypted|esperando el mensaje|waiting for this message)/i;
+const AVISO_DE_WHATSAPP =
+  /^(?:los mensajes y las llamadas est[aá]n cifrados|messages and calls are end-to-end encrypted|esperando el mensaje|waiting for this message)/i;
 // "Hola, aquí va el pago imagen omitida": el texto que acompaña un archivo sí cuenta, sin la marca del archivo.
 const ARCHIVO_AL_FINAL = /\s*(?:imagen|audio|video|sticker|gif|documento|archivo) omitid[oa]$/i;
 
@@ -136,7 +137,10 @@ export function ocultar(texto, nombres = []) {
     .replace(/\+?\d(?:[\s.-]?\d){7,}/g, '[TELÉFONO]')
     .replace(/(?<!\p{L})(soy|me llamo|mi nombre es|a nombre de|habla)\s+(\p{L}+(?:\s+\p{L}+){0,2})/giu, '$1 [NOMBRE]')
     // Antes que la dirección, para que su número no se lea como calle; "casa 3 de 12" es un pedido y queda.
-    .replace(/(?<!\p{L})(depto|dpto|dto|departamento|depa|casa|block|torre|oficina)\.?\s*#?\s*\d+[a-z]?(?![\p{L}\d])(?!\s*(?:de|x)\b)/giu, '$1 [N]')
+    .replace(
+      /(?<!\p{L})(depto|dpto|dto|departamento|depa|casa|block|torre|oficina)\.?\s*#?\s*\d+[a-z]?(?![\p{L}\d])(?!\s*(?:de|x)\b)/giu,
+      '$1 [N]',
+    )
     .replace(DIRECCION, direccion);
   const palabras = [...new Set(nombres.flatMap((n) => n.split(/\s+/)).filter((p) => p.length >= 3))];
   for (const p of palabras) t = t.replace(new RegExp(String.raw`(?<![\p{L}\d])${escapar(p)}(?![\p{L}\d])`, 'giu'), '[NOMBRE]');
@@ -179,7 +183,10 @@ export function informe({ total, porIntencion, revisar, respuestasADatos = 0 }) 
     `Respuestas a una pregunta por sus datos (no se miden ni se muestran): ${respuestasADatos}. El bot las entiende por el contexto.`,
     '',
     ...(porIntencion.has('llegada')
-      ? ['"llegada": preguntan cuándo llega su pedido. El bot les dice en qué está si tienen un pedido vivo; si no, contesta el horario de reparto (D78).', '']
+      ? [
+          '"llegada": preguntan cuándo llega su pedido. El bot les dice en qué está si tienen un pedido vivo; si no, contesta el horario de reparto (D78).',
+          '',
+        ]
       : []),
     '| Intención | Mensajes | % |',
     '|---|---|---|',

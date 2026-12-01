@@ -61,7 +61,13 @@ export function parsearBotActivo(filas: ReadonlyArray<ReadonlyArray<string>>): b
 
 /** Los datos de pago que escribió la persona, sin espacios de más y sin pasarse del largo de un mensaje. */
 function datosDeTransferencia(valor: string | undefined): { datosDeTransferencia?: string } {
-  const texto = (valor ?? '').replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n').slice(0, MAXIMO_DATOS_TRANSFERENCIA);
+  const texto = (valor ?? '')
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join('\n')
+    .slice(0, MAXIMO_DATOS_TRANSFERENCIA);
   return texto ? { datosDeTransferencia: texto } : {};
 }
 

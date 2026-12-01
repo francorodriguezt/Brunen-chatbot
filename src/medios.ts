@@ -46,7 +46,9 @@ export async function transcribir(ia: IA | undefined, audio: ArrayBuffer): Promi
 export function pistaDePedido(transcripcion: string): string | null {
   const i = interpretar(transcripcion);
   if (i.intencion !== 'pedido' || i.items.length === 0) return null;
-  const lineas = i.items.flatMap((item) => (item.cantidad !== null && item.tipo !== 'no_especificado' ? [{ tipo: item.tipo, cantidad: item.cantidad }] : []));
+  const lineas = i.items.flatMap((item) =>
+    item.cantidad !== null && item.tipo !== 'no_especificado' ? [{ tipo: item.tipo, cantidad: item.cantidad }] : [],
+  );
   if (lineas.length === 0) return 'Parece un pedido: revisa el detalle en el audio.';
   const detalle = textos.resumenLineas(lineas);
   return `Parece un pedido: ${detalle}${i.fecha_texto ? `, para ${i.fecha_texto}` : ''}.`;

@@ -20,7 +20,11 @@ const litros = (tipo: TipoBidon): string => tipo.replace('L', ' L');
 
 const SALEN_A_REPARTO: ReadonlySet<EstadoDePedido> = new Set<EstadoDePedido>(['Confirmado', 'En_Ruta', 'Entregado']);
 const POR_CONFIRMAR: ReadonlySet<EstadoDePedido> = new Set<EstadoDePedido>(['Pendiente_Confirmacion', 'Fuera_de_zona']);
-const ESTADO_EN_PALABRAS: Readonly<Partial<Record<EstadoDePedido, string>>> = { Confirmado: 'Confirmado', En_Ruta: 'En ruta', Entregado: 'Entregado' };
+const ESTADO_EN_PALABRAS: Readonly<Partial<Record<EstadoDePedido, string>>> = {
+  Confirmado: 'Confirmado',
+  En_Ruta: 'En ruta',
+  Entregado: 'Entregado',
+};
 
 export interface ParadaDeReparto {
   orden: number;
@@ -141,15 +145,18 @@ export async function nombrarCambios(
  * cantidad o se cancele un pedido: así no se mueven paradas de un viaje a otro en plena ruta. Lo que llegó después de
  * publicar sigue por capacidad, a continuación. Un viaje que quedó sobre el tope se marca igual.
  */
-export function armarCargas(paradas: ParadaDeReparto[], capacidad: number = CAPACIDAD_FURGON, viajes?: ReadonlyMap<string, number>): CargaDelFurgon[] {
+export function armarCargas(
+  paradas: ParadaDeReparto[],
+  capacidad: number = CAPACIDAD_FURGON,
+  viajes?: ReadonlyMap<string, number>,
+): CargaDelFurgon[] {
   const cargas: CargaDelFurgon[] = [];
   let actual: CargaDelFurgon | null = null;
   let viajeGuardado: number | null = null;
   for (const parada of paradas) {
     const guardado = viajes?.get(parada.idPedido) ?? null;
     const empieza =
-      !actual ||
-      (guardado !== null ? guardado !== viajeGuardado : actual.de20L > 0 && actual.de20L + bidonesEnFurgon(parada) > capacidad);
+      !actual || (guardado !== null ? guardado !== viajeGuardado : actual.de20L > 0 && actual.de20L + bidonesEnFurgon(parada) > capacidad);
     if (empieza) {
       actual = { numero: cargas.length + 1, desde: parada.orden, hasta: parada.orden, totalBidones: 0, de20L: 0, excedeFurgon: false };
       cargas.push(actual);
@@ -167,7 +174,8 @@ export function armarCargas(paradas: ParadaDeReparto[], capacidad: number = CAPA
 
 let comparador: Intl.Collator | undefined;
 /** Orden de diccionario en español (la Ñ después de la N), sin distinguir mayúsculas y con "Calle 9" antes que "Calle 10". */
-const comparar = (a: string, b: string): number => (comparador ??= new Intl.Collator('es', { numeric: true, sensitivity: 'base' })).compare(a, b);
+const comparar = (a: string, b: string): number =>
+  (comparador ??= new Intl.Collator('es', { numeric: true, sensitivity: 'base' })).compare(a, b);
 
 const sinBidones = (): Record<TipoBidon, number> => ({ '20L': 0, '12L': 0, '10L': 0 });
 
@@ -275,7 +283,11 @@ export function mensajeDeParada(p: ParadaDeReparto): string {
     `${p.orden}. ${p.nombre || 'Sin nombre'}`,
     [[p.direccion, p.comuna].filter(Boolean).join(', ') || 'Sin dirección', p.notas].filter(Boolean).join('. '),
     p.telefono ? `+${p.telefono}` : '',
-    [bidones, p.envasesARetirar > 0 ? `retirar ${envases(p.envasesARetirar)}` : '', p.cobrarEnEfectivo !== null ? `*efectivo ${formatearCLP(p.cobrarEnEfectivo)}*` : '']
+    [
+      bidones,
+      p.envasesARetirar > 0 ? `retirar ${envases(p.envasesARetirar)}` : '',
+      p.cobrarEnEfectivo !== null ? `*efectivo ${formatearCLP(p.cobrarEnEfectivo)}*` : '',
+    ]
       .filter(Boolean)
       .join(' · '),
   ]
@@ -288,7 +300,9 @@ export function textoDeReparto(reparto: RepartoDelDia): string {
   const titulo = `Reparto del ${fechaEnPalabras(reparto.fecha)}`;
   if (reparto.paradas.length === 0) return `${titulo}\nSin entregas confirmadas para este día.`;
 
-  const desglose = TAMANOS.filter((tipo) => reparto.carga[tipo] > 0).map((tipo) => `${reparto.carga[tipo]} de ${litros(tipo)}`).join(', ');
+  const desglose = TAMANOS.filter((tipo) => reparto.carga[tipo] > 0)
+    .map((tipo) => `${reparto.carga[tipo]} de ${litros(tipo)}`)
+    .join(', ');
   const resumen = [
     plural(reparto.paradas.length, 'parada', 'paradas'),
     `${plural(reparto.totalBidones, 'bidón', 'bidones')} (${desglose})`,
@@ -299,25 +313,47 @@ export function textoDeReparto(reparto: RepartoDelDia): string {
   const conCargas = reparto.cargas.length > 1;
   const lineas = reparto.paradas.flatMap((p) => {
     const carga = conCargas ? reparto.cargas.find((c) => c.desde === p.orden) : undefined;
-    const encabezado = carga ? [`— Carga ${carga.numero}: ${textoDeCarga(carga)}${carga.excedeFurgon ? ' (no cabe en un viaje)' : ''} —`] : [];
-    return [...encabezado, [
-      `${p.orden}. ${[p.direccion, p.comuna].filter(Boolean).join(', ') || 'sin dirección'}`,
-      p.nombre,
-      TAMANOS.filter((tipo) => p.bidones[tipo] > 0).map((tipo) => `${p.bidones[tipo]} × ${litros(tipo)}`).join(', '),
-      p.total === null ? 'sin precio' : formatearCLP(p.total),
-      p.cobrarEnEfectivo !== null ? `*efectivo ${formatearCLP(p.cobrarEnEfectivo)}*` : '',
-      p.telefono ? `+${p.telefono}` : '',
-      p.notas,
-      p.envasesARetirar > 0 ? `Retirar ${envases(p.envasesARetirar)}` : '',
-      p.estado === 'Entregado' ? 'ENTREGADO' : '',
-    ]
-      .filter(Boolean)
-      .join(' · ')];
+    const encabezado = carga
+      ? [`— Carga ${carga.numero}: ${textoDeCarga(carga)}${carga.excedeFurgon ? ' (no cabe en un viaje)' : ''} —`]
+      : [];
+    return [
+      ...encabezado,
+      [
+        `${p.orden}. ${[p.direccion, p.comuna].filter(Boolean).join(', ') || 'sin dirección'}`,
+        p.nombre,
+        TAMANOS.filter((tipo) => p.bidones[tipo] > 0)
+          .map((tipo) => `${p.bidones[tipo]} × ${litros(tipo)}`)
+          .join(', '),
+        p.total === null ? 'sin precio' : formatearCLP(p.total),
+        p.cobrarEnEfectivo !== null ? `*efectivo ${formatearCLP(p.cobrarEnEfectivo)}*` : '',
+        p.telefono ? `+${p.telefono}` : '',
+        p.notas,
+        p.envasesARetirar > 0 ? `Retirar ${envases(p.envasesARetirar)}` : '',
+        p.estado === 'Entregado' ? 'ENTREGADO' : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    ];
   });
   return [titulo, resumen.join(' · '), '', ...lineas].join('\n');
 }
 
-const ENCABEZADO = ['Orden', 'Pedido', 'Nombre', 'Teléfono', 'Dirección', 'Comuna', '20 L', '12 L', '10 L', 'Bidones', 'Vacíos extra por retirar', 'Total', 'Notas', 'Estado'] as const;
+const ENCABEZADO = [
+  'Orden',
+  'Pedido',
+  'Nombre',
+  'Teléfono',
+  'Dirección',
+  'Comuna',
+  '20 L',
+  '12 L',
+  '10 L',
+  'Bidones',
+  'Vacíos extra por retirar',
+  'Total',
+  'Notas',
+  'Estado',
+] as const;
 
 /**
  * Lo que escribe un cliente (su nombre, su dirección) termina en una celda de Excel: si empieza con =, +, - o @, Excel lo

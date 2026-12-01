@@ -38,7 +38,12 @@ export function pausaPorPersona(env: { PAUSA_POR_PERSONA_MINUTOS?: string }): nu
  * puede entregarlo con atraso); si esa hora no sirve, desde que llegó. Un mensaje nuevo de la persona alarga la pausa y,
  * como ya le respondió, el cliente deja de estar "esperando".
  */
-export async function registrarEcos(db: BaseDatos, ecos: readonly EcoDePersona[], pausaSegundos: number, ahoraSegundos: number): Promise<number> {
+export async function registrarEcos(
+  db: BaseDatos,
+  ecos: readonly EcoDePersona[],
+  pausaSegundos: number,
+  ahoraSegundos: number,
+): Promise<number> {
   if (pausaSegundos <= 0) return 0;
   const ultimoPorCliente = new Map<string, number>();
   for (const eco of ecos) {
@@ -70,7 +75,8 @@ export async function registrarEcos(db: BaseDatos, ecos: readonly EcoDePersona[]
 
 /** true si una persona le escribió a ese cliente y la pausa sigue vigente. */
 export async function conversacionTomada(db: BaseDatos, telefono: string, ahoraSegundos: number): Promise<boolean> {
-  const fila = (await db.prepare('SELECT hasta FROM conversaciones_tomadas WHERE telefono = ?1').bind(telefono).run()).results?.[0] as { hasta?: unknown } | undefined;
+  const fila = (await db.prepare('SELECT hasta FROM conversaciones_tomadas WHERE telefono = ?1').bind(telefono).run()).results?.[0] as
+    { hasta?: unknown } | undefined;
   return typeof fila?.hasta === 'number' && fila.hasta > ahoraSegundos;
 }
 
@@ -83,7 +89,10 @@ export function necesitaRespuesta(mensaje: { tipo: string; texto?: string }): bo
 
 /** El cliente escribió algo que necesita respuesta mientras el bot calla: queda anotado desde cuándo espera (el primer momento). */
 export async function anotarEsperaDelCliente(db: BaseDatos, telefono: string, ahoraSegundos: number): Promise<void> {
-  await db.prepare('UPDATE conversaciones_tomadas SET espera_desde = COALESCE(espera_desde, ?2) WHERE telefono = ?1').bind(telefono, ahoraSegundos).run();
+  await db
+    .prepare('UPDATE conversaciones_tomadas SET espera_desde = COALESCE(espera_desde, ?2) WHERE telefono = ?1')
+    .bind(telefono, ahoraSegundos)
+    .run();
 }
 
 export interface ClienteEnEspera {
@@ -94,14 +103,22 @@ export interface ClienteEnEspera {
 
 /** Borra las pausas que ya terminaron y devuelve los clientes que quedaron esperando una respuesta. */
 export async function cerrarPausasVencidas(db: BaseDatos, ahoraSegundos: number): Promise<ClienteEnEspera[]> {
-  const vencidas = ((await db.prepare(`SELECT telefono, espera_desde FROM conversaciones_tomadas WHERE hasta <= ?1 ORDER BY hasta LIMIT ${MAXIMO_POR_PASADA}`).bind(ahoraSegundos).run()).results ??
-    []) as Array<{ telefono?: unknown; espera_desde?: unknown }>;
+  const vencidas = ((
+    await db
+      .prepare(`SELECT telefono, espera_desde FROM conversaciones_tomadas WHERE hasta <= ?1 ORDER BY hasta LIMIT ${MAXIMO_POR_PASADA}`)
+      .bind(ahoraSegundos)
+      .run()
+  ).results ?? []) as Array<{ telefono?: unknown; espera_desde?: unknown }>;
   const esperando: ClienteEnEspera[] = [];
   for (const fila of vencidas) {
     if (typeof fila.telefono !== 'string') continue;
     // Si justo llegó otro eco, `hasta` creció y la fila ya no se borra: la pausa sigue.
-    const borrada = await db.prepare('DELETE FROM conversaciones_tomadas WHERE telefono = ?1 AND hasta <= ?2').bind(fila.telefono, ahoraSegundos).run();
-    if ((borrada.meta?.changes ?? 0) > 0 && typeof fila.espera_desde === 'number') esperando.push({ telefono: fila.telefono, esperaDesde: fila.espera_desde });
+    const borrada = await db
+      .prepare('DELETE FROM conversaciones_tomadas WHERE telefono = ?1 AND hasta <= ?2')
+      .bind(fila.telefono, ahoraSegundos)
+      .run();
+    if ((borrada.meta?.changes ?? 0) > 0 && typeof fila.espera_desde === 'number')
+      esperando.push({ telefono: fila.telefono, esperaDesde: fila.espera_desde });
   }
   return esperando;
 }

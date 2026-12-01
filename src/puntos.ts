@@ -102,7 +102,9 @@ export class RepositorioPuntos {
       const grupo = claves.slice(i, i + POR_CONSULTA);
       const filas = ((
         await this.db
-          .prepare(`SELECT clave, lat, lng, origen, precision_m FROM puntos WHERE clave IN (${grupo.map((_, n) => `?${n + 1}`).join(', ')})`)
+          .prepare(
+            `SELECT clave, lat, lng, origen, precision_m FROM puntos WHERE clave IN (${grupo.map((_, n) => `?${n + 1}`).join(', ')})`,
+          )
           .bind(...grupo)
           .run()
       ).results ?? []) as Array<Record<string, unknown>>;

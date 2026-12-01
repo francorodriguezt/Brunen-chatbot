@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ErrorPrecio,
-  cotizarCargaInicial,
-  cotizarPedido,
-  formatearCLP,
-  precioPorTramo,
-} from '../src/precios';
+import { ErrorPrecio, cotizarCargaInicial, cotizarPedido, formatearCLP, precioPorTramo } from '../src/precios';
 
 // Casos tomados de docs/conocimiento_brunen.md (secciones 2 y 3). Datos de clientes: ficticios.
 

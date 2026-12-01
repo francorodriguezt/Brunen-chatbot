@@ -8,7 +8,18 @@
  */
 
 const COPIA = 'brunen-v4'; // subir el número al agregar un archivo a BASE: así el teléfono lo guarda al actualizarse
-const BASE = ['/', '/estilos.css', '/portada.js', '/ingreso.js', '/repartidor/', '/repartidor/app.js', '/repartidor/cola.js', '/repartidor/cambios.js', '/manifest.webmanifest', '/iconos/icono-192.png'];
+const BASE = [
+  '/',
+  '/estilos.css',
+  '/portada.js',
+  '/ingreso.js',
+  '/repartidor/',
+  '/repartidor/app.js',
+  '/repartidor/cola.js',
+  '/repartidor/cambios.js',
+  '/manifest.webmanifest',
+  '/iconos/icono-192.png',
+];
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
@@ -32,7 +43,8 @@ self.addEventListener('fetch', (evento) => {
   const solicitud = evento.request;
   const url = new URL(solicitud.url);
   if (solicitud.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (url.pathname === '/admin' || url.pathname.startsWith('/admin/') || url.pathname.startsWith('/api/') || url.pathname === '/salud') return;
+  if (url.pathname === '/admin' || url.pathname.startsWith('/admin/') || url.pathname.startsWith('/api/') || url.pathname === '/salud')
+    return;
 
   evento.respondWith(
     fetch(solicitud)

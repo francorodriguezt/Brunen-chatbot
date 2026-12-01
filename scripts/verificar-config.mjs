@@ -17,13 +17,7 @@ try {
   errores.push(error.message);
 }
 
-const requeridas = [
-  'WHATSAPP_VERIFY_TOKEN',
-  'WHATSAPP_APP_SECRET',
-  'WHATSAPP_TOKEN',
-  'WHATSAPP_PHONE_NUMBER_ID',
-  'NUMEROS_PERMITIDOS',
-];
+const requeridas = ['WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_APP_SECRET', 'WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'NUMEROS_PERMITIDOS'];
 
 if (errores.length === 0) {
   for (const clave of requeridas) {
@@ -47,7 +41,10 @@ if (errores.length === 0) {
   }
 
   // TODOS (sola) abre el bot a todos los números (D130); mezclada con números no abre nada y es un error.
-  const permitidos = (vars.NUMEROS_PERMITIDOS ?? '').split(',').map((n) => n.trim()).filter(Boolean);
+  const permitidos = (vars.NUMEROS_PERMITIDOS ?? '')
+    .split(',')
+    .map((n) => n.trim())
+    .filter(Boolean);
   const conTodos = permitidos.filter((n) => n.toUpperCase() === 'TODOS');
   if (conTodos.length > 0 && permitidos.length > 1) {
     errores.push('NUMEROS_PERMITIDOS: TODOS va sola. Mezclada con números el bot solo atiende a esos números.');

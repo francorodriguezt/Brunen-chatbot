@@ -67,7 +67,8 @@ export interface FichaParaBot extends CondicionesDeFicha {
   comuna: string;
 }
 
-export type ErrorDeCliente = 'no_existe' | 'datos_invalidos' | 'telefono_invalido' | 'telefono_de_otro' | 'mismo_cliente' | 'pedidos_vivos' | 'falta_migracion';
+export type ErrorDeCliente =
+  'no_existe' | 'datos_invalidos' | 'telefono_invalido' | 'telefono_de_otro' | 'mismo_cliente' | 'pedidos_vivos' | 'falta_migracion';
 
 /** Lo que quedó después de borrar los datos de un cliente (D87). */
 export interface ResultadoDeOlvido {
@@ -193,7 +194,15 @@ function aResumen(f: Record<string, unknown>): ResumenDeCliente {
     direccion:
       f.d_id === null || f.d_id === undefined
         ? null
-        : aDireccion({ id: f.d_id, direccion: f.d_direccion, comuna: f.d_comuna, notas_repartidor: f.d_notas, usos: f.d_usos, primer_uso: f.d_primer, ultimo_uso: f.d_ultimo }),
+        : aDireccion({
+            id: f.d_id,
+            direccion: f.d_direccion,
+            comuna: f.d_comuna,
+            notas_repartidor: f.d_notas,
+            usos: f.d_usos,
+            primer_uso: f.d_primer,
+            ultimo_uso: f.d_ultimo,
+          }),
     pedidos: numero(f.pedidos),
     ultimoPedido: typeof f.ultimo_pedido === 'string' ? f.ultimo_pedido : null,
   };
@@ -203,11 +212,23 @@ export class RepositorioClientes {
   constructor(private readonly db: BaseDatos) {}
 
   private async filas(sql: string, ...valores: unknown[]): Promise<Array<Record<string, unknown>>> {
-    return ((await this.db.prepare(sql).bind(...valores).run()).results ?? []) as Array<Record<string, unknown>>;
+    return ((
+      await this.db
+        .prepare(sql)
+        .bind(...valores)
+        .run()
+    ).results ?? []) as Array<Record<string, unknown>>;
   }
 
   private async cambios(sql: string, ...valores: unknown[]): Promise<number> {
-    return (await this.db.prepare(sql).bind(...valores).run()).meta?.changes ?? 0;
+    return (
+      (
+        await this.db
+          .prepare(sql)
+          .bind(...valores)
+          .run()
+      ).meta?.changes ?? 0
+    );
   }
 
   async clienteDeTelefono(telefono: string): Promise<number | null> {
@@ -228,7 +249,12 @@ export class RepositorioClientes {
          comuna = CASE WHEN excluded.ultimo_uso >= ultimo_uso THEN excluded.comuna ELSE comuna END,
          notas_repartidor = CASE WHEN excluded.ultimo_uso >= ultimo_uso AND excluded.notas_repartidor != '' THEN excluded.notas_repartidor ELSE notas_repartidor END,
          ultimo_uso = MAX(ultimo_uso, excluded.ultimo_uso)`,
-      clienteId, claveDeDireccion(limpia, comuna), limpia, comuna.trim().slice(0, 80), notas.trim().slice(0, 500), usadaEn,
+      clienteId,
+      claveDeDireccion(limpia, comuna),
+      limpia,
+      comuna.trim().slice(0, 80),
+      notas.trim().slice(0, 500),
+      usadaEn,
     );
   }
 
@@ -261,7 +287,8 @@ export class RepositorioClientes {
       }
       const tipo = texto(p.tipo_cliente);
       if (tipo !== '') await this.cambios(`UPDATE clientes SET tipo_cliente = ?2 WHERE id = ?1 AND tipo_cliente = ''`, clienteId, tipo);
-      if ((await this.cambios('UPDATE pedidos SET cliente_id = ?2 WHERE id = ?1 AND cliente_id IS NULL', texto(p.id), clienteId)) === 0) continue;
+      if ((await this.cambios('UPDATE pedidos SET cliente_id = ?2 WHERE id = ?1 AND cliente_id IS NULL', texto(p.id), clienteId)) === 0)
+        continue;
       await this.registrarDireccion(clienteId, texto(p.direccion), texto(p.comuna), texto(p.notas_repartidor), numero(p.creado_en));
       vinculados += 1;
     }
@@ -295,7 +322,8 @@ export class RepositorioClientes {
       const cadaDias = mediana(fechas.slice(1).map((fecha, i) => diasEntre(fecha, fechas[i] as string)));
       const diasSinPedir = diasEntre(ultimo, hoy);
       if (diasSinPedir > DIAS_PARA_INACTIVO) inactivos += 1;
-      else if (cadaDias >= 2 && diasSinPedir >= Math.max(cadaDias * ATRASO_PARA_AVISAR, cadaDias + 2)) atrasados.push({ id, cadaDias, ultimo, diasSinPedir });
+      else if (cadaDias >= 2 && diasSinPedir >= Math.max(cadaDias * ATRASO_PARA_AVISAR, cadaDias + 2))
+        atrasados.push({ id, cadaDias, ultimo, diasSinPedir });
     }
     atrasados.sort((a, b) => b.diasSinPedir / b.cadaDias - a.diasSinPedir / a.cadaDias);
     const elegidos = atrasados.slice(0, MAXIMO_EN_LA_LISTA);
@@ -319,9 +347,19 @@ export class RepositorioClientes {
 
   /** Crea la ficha con ese teléfono. Si otro proceso la creó recién, devuelve la de él (el teléfono es único). */
   private async crearConTelefono(nombre: string, telefono: string, desde: number, ahora: number): Promise<number> {
-    const [nuevo] = await this.filas('INSERT INTO clientes (nombre, creado_en, actualizado_en) VALUES (?1, ?2, ?3) RETURNING id', nombre, desde, ahora);
+    const [nuevo] = await this.filas(
+      'INSERT INTO clientes (nombre, creado_en, actualizado_en) VALUES (?1, ?2, ?3) RETURNING id',
+      nombre,
+      desde,
+      ahora,
+    );
     const id = numero(nuevo?.id);
-    const puesto = await this.cambios('INSERT INTO telefonos_cliente (telefono, cliente_id, agregado_en) VALUES (?1, ?2, ?3) ON CONFLICT (telefono) DO NOTHING', telefono, id, desde);
+    const puesto = await this.cambios(
+      'INSERT INTO telefonos_cliente (telefono, cliente_id, agregado_en) VALUES (?1, ?2, ?3) ON CONFLICT (telefono) DO NOTHING',
+      telefono,
+      id,
+      desde,
+    );
     if (puesto > 0) return id;
     await this.cambios('DELETE FROM clientes WHERE id = ?1', id);
     return (await this.clienteDeTelefono(telefono)) ?? id;
@@ -339,7 +377,12 @@ export class RepositorioClientes {
        LIMIT ?1`,
       Math.max(1, Math.min(Math.trunc(limite), 5000)),
     );
-    return filas.map((f) => ({ id: Number(f.id), nombre: String(f.nombre ?? ''), direccion: String(f.direccion ?? ''), comuna: String(f.comuna ?? '') }));
+    return filas.map((f) => ({
+      id: Number(f.id),
+      nombre: String(f.nombre ?? ''),
+      direccion: String(f.direccion ?? ''),
+      comuna: String(f.comuna ?? ''),
+    }));
   }
 
   /** El filtro de una búsqueda por nombre, teléfono o dirección; null si el texto es muy corto para buscar. */
@@ -381,7 +424,14 @@ export class RepositorioClientes {
     // `SELECT *`: así se lee igual antes y después de la migración 0018 (D104).
     const [extra] = await this.filas('SELECT * FROM clientes WHERE id = ?1', id);
     const direcciones = await this.filas('SELECT * FROM direcciones_cliente WHERE cliente_id = ?1 ORDER BY ultimo_uso DESC, id DESC', id);
-    return { ...aResumen(fila), ...aCondiciones(extra), credito: numero(extra?.credito) === 1, notas: texto(extra?.notas), creadoEn: numero(extra?.creado_en), direcciones: direcciones.map(aDireccion) };
+    return {
+      ...aResumen(fila),
+      ...aCondiciones(extra),
+      credito: numero(extra?.credito) === 1,
+      notas: texto(extra?.notas),
+      creadoEn: numero(extra?.creado_en),
+      direcciones: direcciones.map(aDireccion),
+    };
   }
 
   /**
@@ -391,7 +441,11 @@ export class RepositorioClientes {
   async ajustarVacios(clienteId: number, delta: number): Promise<number | null> {
     try {
       if (Number.isInteger(delta) && delta !== 0) {
-        if ((await this.cambios('UPDATE clientes SET vacios_pendientes = MAX(0, vacios_pendientes + ?2) WHERE id = ?1', clienteId, delta)) === 0) return null;
+        if (
+          (await this.cambios('UPDATE clientes SET vacios_pendientes = MAX(0, vacios_pendientes + ?2) WHERE id = ?1', clienteId, delta)) ===
+          0
+        )
+          return null;
       }
       const [fila] = await this.filas('SELECT * FROM clientes WHERE id = ?1', clienteId);
       return fila ? Math.max(0, numero(fila.vacios_pendientes)) : null;
@@ -411,7 +465,12 @@ export class RepositorioClientes {
          ORDER BY c.vacios_pendientes DESC, ultimo_dia DESC LIMIT ?1`,
         limite,
       );
-      return filas.map((f) => ({ telefono: texto(f.telefono), nombre: texto(f.nombre), faltan: numero(f.faltan), ultimoDia: texto(f.ultimo_dia) }));
+      return filas.map((f) => ({
+        telefono: texto(f.telefono),
+        nombre: texto(f.nombre),
+        faltan: numero(f.faltan),
+        ultimoDia: texto(f.ultimo_dia),
+      }));
     } catch {
       return null;
     }
@@ -442,22 +501,34 @@ export class RepositorioClientes {
 
   async editar(
     id: number,
-    datos: { nombre?: unknown; tipoCliente?: unknown; notas?: unknown; precioEspecial20L?: unknown; vaciosPendientes?: unknown; bloqueado?: unknown; credito?: unknown },
+    datos: {
+      nombre?: unknown;
+      tipoCliente?: unknown;
+      notas?: unknown;
+      precioEspecial20L?: unknown;
+      vaciosPendientes?: unknown;
+      bloqueado?: unknown;
+      credito?: unknown;
+    },
     ahora: number,
   ): Promise<ResultadoCliente<true>> {
     const actual = await this.ficha(id);
     if (!actual) return { ok: false, error: 'no_existe' };
-    const nombre = datos.nombre === undefined ? actual.nombre : typeof datos.nombre === 'string' ? datos.nombre.trim().replace(/\s+/g, ' ') : null;
+    const nombre =
+      datos.nombre === undefined ? actual.nombre : typeof datos.nombre === 'string' ? datos.nombre.trim().replace(/\s+/g, ' ') : null;
     const tipo = datos.tipoCliente === undefined ? actual.tipoCliente : datos.tipoCliente;
     const notas = datos.notas === undefined ? actual.notas : typeof datos.notas === 'string' ? datos.notas.trim() : null;
     const tipoOk = tipo === '' || (typeof tipo === 'string' && (OPCIONES_DE_PEDIDO.tipoCliente as readonly string[]).includes(tipo));
-    if (nombre === null || nombre.length > 80 || notas === null || notas.length > 500 || !tipoOk) return { ok: false, error: 'datos_invalidos' };
+    if (nombre === null || nombre.length > 80 || notas === null || notas.length > 500 || !tipoOk)
+      return { ok: false, error: 'datos_invalidos' };
 
     // Las condiciones (D104) solo se escriben si cambian: así se sigue guardando el nombre en una base sin la migración 0018.
     const precio = datos.precioEspecial20L === undefined ? actual.precioEspecial20L : precioValido(datos.precioEspecial20L);
-    const vacios = datos.vaciosPendientes === undefined ? actual.vaciosPendientes : datos.vaciosPendientes === '' ? 0 : Number(datos.vaciosPendientes);
+    const vacios =
+      datos.vaciosPendientes === undefined ? actual.vaciosPendientes : datos.vaciosPendientes === '' ? 0 : Number(datos.vaciosPendientes);
     const bloqueado = datos.bloqueado === undefined ? actual.bloqueado : datos.bloqueado;
-    if (precio === undefined || !Number.isInteger(vacios) || vacios < 0 || vacios > 500 || typeof bloqueado !== 'boolean') return { ok: false, error: 'datos_invalidos' };
+    if (precio === undefined || !Number.isInteger(vacios) || vacios < 0 || vacios > 500 || typeof bloqueado !== 'boolean')
+      return { ok: false, error: 'datos_invalidos' };
 
     const credito = datos.credito === undefined ? actual.credito : datos.credito;
     if (typeof credito !== 'boolean') return { ok: false, error: 'datos_invalidos' };
@@ -470,14 +541,28 @@ export class RepositorioClientes {
         if (/no such column/i.test(falla instanceof Error ? falla.message : String(falla))) return { ok: false, error: 'falta_migracion' };
         throw falla;
       }
-      await this.cambios('UPDATE clientes SET nombre = ?2, tipo_cliente = ?3, notas = ?4, actualizado_en = ?5 WHERE id = ?1', id, nombre, tipo, notas, ahora);
+      await this.cambios(
+        'UPDATE clientes SET nombre = ?2, tipo_cliente = ?3, notas = ?4, actualizado_en = ?5 WHERE id = ?1',
+        id,
+        nombre,
+        tipo,
+        notas,
+        ahora,
+      );
       return { ok: true, valor: true };
     }
     // En una sola escritura: sin la migración 0018 no queda la mitad guardada (D105).
     try {
       await this.cambios(
         'UPDATE clientes SET nombre = ?2, tipo_cliente = ?3, notas = ?4, actualizado_en = ?5, precio_especial_20l = ?6, vacios_pendientes = ?7, bloqueado = ?8 WHERE id = ?1',
-        id, nombre, tipo, notas, ahora, precio, vacios, bloqueado ? 1 : 0,
+        id,
+        nombre,
+        tipo,
+        notas,
+        ahora,
+        precio,
+        vacios,
+        bloqueado ? 1 : 0,
       );
       if (credito !== actual.credito) await this.cambios('UPDATE clientes SET credito = ?2 WHERE id = ?1', id, credito ? 1 : 0);
     } catch (falla) {
@@ -494,7 +579,12 @@ export class RepositorioClientes {
     const dueno = await this.clienteDeTelefono(telefono);
     if (dueno === id) return { ok: true, valor: true };
     if (dueno !== null) return { ok: false, error: 'telefono_de_otro', otroId: dueno };
-    await this.cambios('INSERT INTO telefonos_cliente (telefono, cliente_id, agregado_en) VALUES (?1, ?2, ?3) ON CONFLICT (telefono) DO NOTHING', telefono, id, ahora);
+    await this.cambios(
+      'INSERT INTO telefonos_cliente (telefono, cliente_id, agregado_en) VALUES (?1, ?2, ?3) ON CONFLICT (telefono) DO NOTHING',
+      telefono,
+      id,
+      ahora,
+    );
     await this.vincularDeTelefono(telefono, id);
     return { ok: true, valor: true };
   }
@@ -521,7 +611,8 @@ export class RepositorioClientes {
        ON CONFLICT (cliente_id, clave) DO UPDATE SET usos = usos + excluded.usos, primer_uso = MIN(primer_uso, excluded.primer_uso),
          direccion = CASE WHEN excluded.ultimo_uso > ultimo_uso THEN excluded.direccion ELSE direccion END,
          ultimo_uso = MAX(ultimo_uso, excluded.ultimo_uso)`,
-      destino, origen,
+      destino,
+      origen,
     );
     await this.cambios('DELETE FROM direcciones_cliente WHERE cliente_id = ?1', origen);
     await this.cambios(
@@ -531,14 +622,22 @@ export class RepositorioClientes {
          notas = CASE WHEN ?4 = '' THEN notas WHEN notas = '' THEN ?4 ELSE notas || ' · ' || ?4 END,
          creado_en = MIN(creado_en, ?5), actualizado_en = ?6
        WHERE id = ?1`,
-      destino, b.nombre, b.tipoCliente, b.notas, b.creadoEn, ahora,
+      destino,
+      b.nombre,
+      b.tipoCliente,
+      b.notas,
+      b.creadoEn,
+      ahora,
     );
     // Condiciones (D104): el precio especial de `destino` manda (si no tiene, toma el de `origen`), los vacíos se suman y
     // basta con que una de las dos esté bloqueada. Solo si alguna tiene algo, para no tocar una base sin la migración 0018.
     if (b.precioEspecial20L !== null || b.vaciosPendientes > 0 || b.bloqueado) {
       await this.cambios(
         'UPDATE clientes SET precio_especial_20l = COALESCE(precio_especial_20l, ?2), vacios_pendientes = vacios_pendientes + ?3, bloqueado = MAX(bloqueado, ?4) WHERE id = ?1',
-        destino, b.precioEspecial20L, b.vaciosPendientes, b.bloqueado ? 1 : 0,
+        destino,
+        b.precioEspecial20L,
+        b.vaciosPendientes,
+        b.bloqueado ? 1 : 0,
       );
     }
     if (b.credito) await this.cambios('UPDATE clientes SET credito = 1 WHERE id = ?1', destino);
@@ -563,7 +662,10 @@ export class RepositorioClientes {
     if (!ficha) return { ok: false, error: 'no_existe' };
     const telefonosDe = 'SELECT telefono FROM telefonos_cliente WHERE cliente_id = ?1';
     const suyos = `(cliente_id = ?1 OR (cliente_id IS NULL AND telefono IN (${telefonosDe})))`;
-    const [vivos] = await this.filas(`SELECT COUNT(*) AS n FROM pedidos WHERE ${suyos} AND estado IN ('Pendiente_Confirmacion', 'Confirmado', 'En_Ruta')`, id);
+    const [vivos] = await this.filas(
+      `SELECT COUNT(*) AS n FROM pedidos WHERE ${suyos} AND estado IN ('Pendiente_Confirmacion', 'Confirmado', 'En_Ruta')`,
+      id,
+    );
     if (numero(vivos?.n) > 0) return { ok: false, error: 'pedidos_vivos' };
 
     await this.cambios(

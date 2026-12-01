@@ -19,8 +19,18 @@ const MIERCOLES_22 = new Date('2026-10-28T22:00:00-03:00');
 
 // Todo ficticio: ningún dato real de clientes.
 const ANA: Cliente = {
-  telefono: '56911111111', nombre: 'Ana Prueba', direccion: 'Calle Falsa 123', comuna: 'Ñuñoa', tipo: 'normal',
-  precioEspecial20L: null, envasesPendientes: 0, avisoHora: false, credito: '', notas: '', estado: 'activo', avisos: [],
+  telefono: '56911111111',
+  nombre: 'Ana Prueba',
+  direccion: 'Calle Falsa 123',
+  comuna: 'Ñuñoa',
+  tipo: 'normal',
+  precioEspecial20L: null,
+  envasesPendientes: 0,
+  avisoHora: false,
+  credito: '',
+  notas: '',
+  estado: 'activo',
+  avisos: [],
 };
 const conocido = (cambios: Partial<Cliente> = {}): BusquedaCliente => ({ estado: 'encontrado', cliente: { ...ANA, ...cambios } });
 const PRECIOS_HOJA: TablaPrecios = { tabla: TABLA_PRECIOS, origen: 'hoja', problemas: [] };
@@ -45,7 +55,8 @@ function conversacion(opciones: Opciones = {}) {
     memoria: opciones.sinMemoria ? null : memoria,
     buscarCliente: async () => opciones.cliente ?? conocido(),
     cargarPrecios: async () => opciones.precios ?? PRECIOS_HOJA,
-    proponerEntrega: (solicitada) => proponerEntrega({}, ahora, { cargar: async () => opciones.feriados ?? FERIADOS_2026_2027, solicitada }),
+    proponerEntrega: (solicitada) =>
+      proponerEntrega({}, ahora, { cargar: async () => opciones.feriados ?? FERIADOS_2026_2027, solicitada }),
     servicio: async () => opciones.servicio ?? { reducido: false, mensajeExcepcion: '' },
     interpretar: async (texto) => ({ interpretacion: interpretar(texto), conIa: false }),
     ...opciones.puertos,
@@ -120,14 +131,22 @@ describe('un pedido completo de un cliente conocido', () => {
   });
 
   it('el ID del pedido sale del mensaje: el mismo mensaje da el mismo ID y es legible', async () => {
-    const a = await atenderTexto({ texto: 'quiero 2 de 20', telefono: ANA.telefono, wamid: 'wamid.IGUAL', ahora: MIERCOLES_10 }, puertosFijos());
-    const b = await atenderTexto({ texto: 'quiero 2 de 20', telefono: ANA.telefono, wamid: 'wamid.IGUAL', ahora: MIERCOLES_10 }, puertosFijos());
+    const a = await atenderTexto(
+      { texto: 'quiero 2 de 20', telefono: ANA.telefono, wamid: 'wamid.IGUAL', ahora: MIERCOLES_10 },
+      puertosFijos(),
+    );
+    const b = await atenderTexto(
+      { texto: 'quiero 2 de 20', telefono: ANA.telefono, wamid: 'wamid.IGUAL', ahora: MIERCOLES_10 },
+      puertosFijos(),
+    );
     expect(a.decision.pedido?.idPedido).toBe(b.decision.pedido?.idPedido);
     expect(a.decision.pedido?.idPedido).toMatch(/^P261028-[0-9A-Z]{5}$/);
   });
 
   it('las notas de la ficha, el aviso de hora y los envases por retirar van para el repartidor', async () => {
-    const d = await conversacion({ cliente: conocido({ notas: 'Tocar el timbre', avisoHora: true, envasesPendientes: 2 }) }).decir('quiero 2 de 20');
+    const d = await conversacion({ cliente: conocido({ notas: 'Tocar el timbre', avisoHora: true, envasesPendientes: 2 }) }).decir(
+      'quiero 2 de 20',
+    );
     expect(d.pedido).toMatchObject({ notasRepartidor: 'Tocar el timbre. Avisar hora aproximada de entrega', envasesARetirar: 2 });
   });
 
@@ -181,14 +200,20 @@ describe('el precio según el tipo de cliente', () => {
   });
 
   it('una ficha con datos que no se entienden va a revisión', async () => {
-    const d = await conversacion({ cliente: conocido({ avisos: ['Tipo de cliente "mayorsita" no reconocido; se trató como normal.'] }) }).decir('quiero 2 de 20');
+    const d = await conversacion({
+      cliente: conocido({ avisos: ['Tipo de cliente "mayorsita" no reconocido; se trató como normal.'] }),
+    }).decir('quiero 2 de 20');
     expect(d.alerta?.tipo).toBe('pedido_revision');
     expect(d.alerta?.motivos.join(' ')).toContain('mayorsita');
     expect(d.respuesta).not.toContain('$');
   });
 
   it('con la hoja PRECIOS dañada se usan los precios de respaldo pero no se le promete ninguno al cliente', async () => {
-    const precios: TablaPrecios = { tabla: TABLA_PRECIOS, origen: 'respaldo', problemas: ['20L: el tramo que empieza en 3 debería empezar en 2'] };
+    const precios: TablaPrecios = {
+      tabla: TABLA_PRECIOS,
+      origen: 'respaldo',
+      problemas: ['20L: el tramo que empieza en 3 debería empezar en 2'],
+    };
     const d = await conversacion({ precios }).decir('quiero 2 de 20');
     expect(d.respuesta).not.toContain('$');
     expect(d.alerta?.tipo).toBe('pedido_revision');
@@ -266,7 +291,9 @@ describe('un pedido que se completa en varios mensajes', () => {
 
   it('"quiero pedir" a secas pregunta qué necesita', async () => {
     const c = await conversacion();
-    expect((await c.decir('quiero hacer un pedido')).respuesta).toBe('¿Qué necesitas? Dime cuántos bidones y de cuántos litros (20, 12 o 10).');
+    expect((await c.decir('quiero hacer un pedido')).respuesta).toBe(
+      '¿Qué necesitas? Dime cuántos bidones y de cuántos litros (20, 12 o 10).',
+    );
     expect((await c.decir('2 de 20')).respuesta).toContain('- 2 bidones de 20 L');
   });
 
@@ -362,9 +389,17 @@ describe('"lo de siempre"', () => {
   });
 
   it('si la base no responde, "lo de siempre" vuelve a preguntar en vez de fallar', async () => {
-    const c = await conversacion({ puertos: { buscarUltimoPedidoGuardado: async () => { throw new Error('D1 no responde'); } } });
+    const c = await conversacion({
+      puertos: {
+        buscarUltimoPedidoGuardado: async () => {
+          throw new Error('D1 no responde');
+        },
+      },
+    });
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect((await c.decir('lo de siempre')).respuesta).toBe('No tengo anotado tu último pedido. ¿Cuántos bidones necesitas y de cuántos litros (20, 12 o 10)?');
+    expect((await c.decir('lo de siempre')).respuesta).toBe(
+      'No tengo anotado tu último pedido. ¿Cuántos bidones necesitas y de cuántos litros (20, 12 o 10)?',
+    );
   });
 
   it('un pedido fuera de zona no se recuerda como "lo de siempre"', async () => {
@@ -377,7 +412,9 @@ describe('"lo de siempre"', () => {
 describe('quién escribe y dónde vive', () => {
   it('un cliente nuevo: se anota el pedido, sin precio ni fecha, y se le piden sus datos', async () => {
     const d = await conversacion({ cliente: { estado: 'nuevo' } }).decir('quiero 2 de 20');
-    expect(d.respuesta).toBe('¡Hola! Anotamos tu pedido de 2 bidones de 20 L. Para coordinar la entrega, ¿me dices tu nombre y tu dirección con comuna? Si es departamento, también el edificio y el número.');
+    expect(d.respuesta).toBe(
+      '¡Hola! Anotamos tu pedido de 2 bidones de 20 L. Para coordinar la entrega, ¿me dices tu nombre y tu dirección con comuna? Si es departamento, también el edificio y el número.',
+    );
     expect(d.pedido).toMatchObject({ nombre: '', direccion: '', estado: 'Pendiente_Confirmacion' });
     expect(d.pedido?.observaciones).toContain('Cliente nuevo, sin ficha');
     expect(d.alerta?.tipo).toBe('cliente_nuevo');
@@ -455,7 +492,11 @@ describe('quién escribe y dónde vive', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const d = await conversacion({
         cliente: { estado: 'nuevo' },
-        puertos: { buscarPedidoAnterior: async () => { throw new Error('D1 no responde'); } },
+        puertos: {
+          buscarPedidoAnterior: async () => {
+            throw new Error('D1 no responde');
+          },
+        },
       }).decir('quiero 2 de 20');
       expect(d.respuesta).toContain('¿me dices tu nombre y tu dirección con comuna?');
       expect(d.pedido).toMatchObject({ nombre: '', direccion: '' });
@@ -480,7 +521,15 @@ describe('quién escribe y dónde vive', () => {
   it('si no se pudo leer la hoja de clientes pero ya pidió antes, usa los datos de su pedido anterior', async () => {
     const d = await conversacion({
       cliente: { estado: 'no_disponible' },
-      puertos: { buscarPedidoAnterior: async () => ({ idPedido: 'P261020-AAAAA', nombre: 'Ana', direccion: 'Calle Uno 1', comuna: 'Macul', notasRepartidor: '' }) },
+      puertos: {
+        buscarPedidoAnterior: async () => ({
+          idPedido: 'P261020-AAAAA',
+          nombre: 'Ana',
+          direccion: 'Calle Uno 1',
+          comuna: 'Macul',
+          notasRepartidor: '',
+        }),
+      },
     }).decir('quiero 2 de 20');
     expect(d.pedido).toMatchObject({ direccion: 'Calle Uno 1', comuna: 'Macul' });
     expect(d.respuesta).toContain('Entrega en: Calle Uno 1, Macul');
@@ -552,27 +601,38 @@ describe('preguntas', () => {
   const DATOS = 'Banco Prueba\nCuenta corriente 000000\nTitular: Brunen de Prueba';
 
   it('cómo pagar: con DATOS_TRANSFERENCIA en la hoja, el bot los da y no avisa a nadie (respuesta 42)', async () => {
-    const d = await conversacion({ servicio: { reducido: false, mensajeExcepcion: '', datosDeTransferencia: DATOS } }).decir('a que cuenta les transfiero?');
+    const d = await conversacion({ servicio: { reducido: false, mensajeExcepcion: '', datosDeTransferencia: DATOS } }).decir(
+      'a que cuenta les transfiero?',
+    );
     expect(d.respuesta).toContain('Datos para transferir:\nBanco Prueba\nCuenta corriente 000000\nTitular: Brunen de Prueba');
     expect(d.respuesta).toContain('envíanos el comprobante');
     expect(d.alerta).toBeUndefined();
   });
 
   it('"¿cuánto debo?" sigue yendo a una persona aunque haya datos: el monto no es un dato de la cuenta', async () => {
-    const d = await conversacion({ servicio: { reducido: false, mensajeExcepcion: '', datosDeTransferencia: DATOS } }).decir('cuanto debo?');
+    const d = await conversacion({ servicio: { reducido: false, mensajeExcepcion: '', datosDeTransferencia: DATOS } }).decir(
+      'cuanto debo?',
+    );
     expect(d.alerta?.tipo).toBe('pago');
     expect(d.respuesta).not.toContain('Banco Prueba');
   });
 
   it('un pedido que además pregunta cómo pagar recibe los datos en la misma respuesta, sin aviso extra de pago', async () => {
-    const d = await conversacion({ servicio: { reducido: false, mensajeExcepcion: '', datosDeTransferencia: DATOS } }).decir('quiero 2 de 20, como puedo pagar?');
+    const d = await conversacion({ servicio: { reducido: false, mensajeExcepcion: '', datosDeTransferencia: DATOS } }).decir(
+      'quiero 2 de 20, como puedo pagar?',
+    );
     expect(d.pedido?.lineas.map((l) => [l.tipo, l.cantidad])).toEqual([['20L', 2]]);
     expect(d.respuesta).toContain('Banco Prueba');
     expect(d.alerta?.motivos.join(' ')).not.toContain('También preguntó cómo pagar');
   });
 
   it('envases: explica que son retornables y cómo funciona la carga inicial, sin inventar precios (D110)', async () => {
-    for (const texto of ['son retornables los bidones?', 'tengo que tener bidones?', 'y si no tengo bidones?', 'que es la carga inicial?']) {
+    for (const texto of [
+      'son retornables los bidones?',
+      'tengo que tener bidones?',
+      'y si no tengo bidones?',
+      'que es la carga inicial?',
+    ]) {
       const d = await conversacion().decir(texto);
       expect(d.respuesta, texto).toContain('Los bidones son retornables');
       expect(d.respuesta, texto).not.toMatch(/\$\d/);
@@ -610,7 +670,9 @@ describe('recordatorio de los vacíos en la respuesta del pedido (chats reales, 
 describe('lo que siempre atiende una persona', () => {
   it('un reclamo: respuesta inmediata y aviso con lo que escribió el cliente', async () => {
     const d = await conversacion().decir('el bidón de ayer venía con el sello roto');
-    expect(d.respuesta).toBe('Lamentamos el inconveniente. Ya avisamos al equipo: te contactarán a la brevedad y lo resolvemos a más tardar mañana.');
+    expect(d.respuesta).toBe(
+      'Lamentamos el inconveniente. Ya avisamos al equipo: te contactarán a la brevedad y lo resolvemos a más tardar mañana.',
+    );
     expect(d.alerta).toMatchObject({ tipo: 'reclamo', texto: 'el bidón de ayer venía con el sello roto', telefono: '56911111111' });
     expect(d.pedido).toBeUndefined();
   });
@@ -928,7 +990,10 @@ describe('lo de siempre sin que el cliente lo diga (D69)', () => {
     expect(oferta.pedido).toBeUndefined();
     expect(oferta.respuesta).toBe('¿Te mandamos lo de siempre: 4 bidones de 20 L y 1 bidón de 12 L? Responde «sí», o dime qué necesitas.');
     const si = await charla.decir('sí, gracias');
-    expect(si.pedido?.lineas.map((l) => [l.tipo, l.cantidad])).toEqual([['20L', 4], ['12L', 1]]);
+    expect(si.pedido?.lineas.map((l) => [l.tipo, l.cantidad])).toEqual([
+      ['20L', 4],
+      ['12L', 1],
+    ]);
   });
 
   it('si en vez de "sí" pide otra cosa, se anota lo nuevo', async () => {
@@ -997,7 +1062,9 @@ describe('"¿cuándo llega?" (D78)', () => {
 
   it('"no me ha llegado" no pregunta por el estado: va por el camino de siempre', async () => {
     let consultas = 0;
-    await conversacion({ puertos: { estadoDeMiPedido: async () => (consultas++, { tipo: 'entregado' }) } }).decir('no me ha llegado el pedido');
+    await conversacion({ puertos: { estadoDeMiPedido: async () => (consultas++, { tipo: 'entregado' }) } }).decir(
+      'no me ha llegado el pedido',
+    );
     expect(consultas).toBe(0);
   });
 
@@ -1006,13 +1073,21 @@ describe('"¿cuándo llega?" (D78)', () => {
     const d = await charla.decir('¿ya vienen? los vacíos están en portería');
     expect(d.respuesta).toContain('agendado');
     expect(d.alerta).toMatchObject({ tipo: 'envases', resumen: expect.stringContaining('vacíos') });
-    const solo = await conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'en_reparto', antes: 1 }) } }).decir('¿ya pasaron?');
+    const solo = await conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'en_reparto', antes: 1 }) } }).decir(
+      '¿ya pasaron?',
+    );
     expect(solo.alerta).toBeUndefined();
   });
 
   it('si consultar el estado falla, responde lo de siempre', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const d = await conversacion({ puertos: { estadoDeMiPedido: async () => { throw new Error('D1 caída'); } } }).decir('¿cuándo llega?');
+    const d = await conversacion({
+      puertos: {
+        estadoDeMiPedido: async () => {
+          throw new Error('D1 caída');
+        },
+      },
+    }).decir('¿cuándo llega?');
     expect(d.respuesta).toBe(textos.horarios());
   });
 });
@@ -1020,13 +1095,16 @@ describe('"¿cuándo llega?" (D78)', () => {
 describe('la hora en camino (D80)', () => {
   it('con una ventana dice la hora aproximada en hora de Santiago', async () => {
     const desde = Math.floor(new Date('2026-11-18T12:05:00-03:00').getTime() / 1000);
-    const d = await conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'en_reparto', antes: 0, ventana: { desde, hasta: desde + 20 * 60 } }) } }).decir('¿a qué hora llega?');
+    const d = await conversacion({
+      puertos: { estadoDeMiPedido: async () => ({ tipo: 'en_reparto', antes: 0, ventana: { desde, hasta: desde + 20 * 60 } }) },
+    }).decir('¿a qué hora llega?');
     expect(d.respuesta).toBe('Tu pedido va en camino: eres la próxima entrega y llegaría entre las 12:05 y las 12:25, aprox.');
   });
 });
 
 describe('cotizar lo que preguntan y contestar dos cosas a la vez (D95)', () => {
-  const lineas = (d: { pedido?: { lineas: ReadonlyArray<{ tipo: string; cantidad: number }> } }) => d.pedido?.lineas.map((l) => [l.tipo, l.cantidad]);
+  const lineas = (d: { pedido?: { lineas: ReadonlyArray<{ tipo: string; cantidad: number }> } }) =>
+    d.pedido?.lineas.map((l) => [l.tipo, l.cantidad]);
 
   it('"¿cuánto salen 3 de 20?" recibe su total, sin anotar nada; con "sí" queda anotado', async () => {
     const charla = conversacion();
@@ -1042,13 +1120,17 @@ describe('cotizar lo que preguntan y contestar dos cosas a la vez (D95)', () => 
     const mayorista = await conversacion({ cliente: conocido({ tipo: 'mayorista' }) }).decir('a cuanto me salen 10 de 20?');
     expect(mayorista.respuesta).toContain('10 bidones de 20 L: $12.500 ($1.250 c/u).');
     const mezclado = await conversacion().decir('cuanto sale 1 de 20 y 1 de 12?');
-    expect(mezclado.respuesta).toBe('- 1 bidón de 20 L: $4.500\n- 1 bidón de 12 L: $2.500\nTotal: $7.000.\nEl despacho es gratis. ¿Te los anoto? Responde «sí».');
+    expect(mezclado.respuesta).toBe(
+      '- 1 bidón de 20 L: $4.500\n- 1 bidón de 12 L: $2.500\nTotal: $7.000.\nEl despacho es gratis. ¿Te los anoto? Responde «sí».',
+    );
   });
 
   it('a un cliente sin ficha se le dice que es el precio de recarga', async () => {
     const d = await conversacion({ cliente: { estado: 'nuevo' } }).decir('cuanto salen 2 de 20?');
     expect(d.respuesta).toContain('2 bidones de 20 L: $6.600 ($3.300 c/u).');
-    expect(d.respuesta).toContain('Es el precio de recarga: si no tienes bidones para cambiar, se cobra la carga inicial y te confirmamos el valor.');
+    expect(d.respuesta).toContain(
+      'Es el precio de recarga: si no tienes bidones para cambiar, se cobra la carga inicial y te confirmamos el valor.',
+    );
   });
 
   it('sin un precio seguro (empresa, hoja CLIENTES caída) muestra la tabla como antes y ofrece anotarlo', async () => {
@@ -1068,23 +1150,31 @@ describe('cotizar lo que preguntan y contestar dos cosas a la vez (D95)', () => 
     const d = await conversacion().decir('mandame 2 de 20, a que hora llegan?');
     expect(lineas(d)).toEqual([['20L', 2]]);
     expect(d.respuesta).toContain('Anotamos tu pedido:');
-    expect(d.respuesta).toContain('Repartimos entre las 10:00 y las 18:00 (los sábados hasta las 15:00); no podemos darte una hora exacta.');
+    expect(d.respuesta).toContain(
+      'Repartimos entre las 10:00 y las 18:00 (los sábados hasta las 15:00); no podemos darte una hora exacta.',
+    );
     expect(d.respuesta?.split('\n').at(-1)).toBe('Si algo cambia, te avisamos por aquí.');
     expect(d.alerta?.tipo).toBe('pedido_revision');
     expect(d.alerta?.motivos.join(' ')).toContain('También preguntó por el horario');
     const pago = await conversacion().decir('quiero 2 de 20, como puedo pagar?');
     expect(lineas(pago)).toEqual([['20L', 2]]);
-    expect(pago.respuesta).toContain('Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega. Si quieres transferir, te enviamos los datos.');
+    expect(pago.respuesta).toContain(
+      'Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega. Si quieres transferir, te enviamos los datos.',
+    );
     expect(pago.alerta?.motivos.join(' ')).toContain('También preguntó cómo pagar');
   });
 
   it('un cliente con un pedido en curso que pide otro y pregunta la hora: se anota el nuevo, no se pierde', async () => {
-    const d = await conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'agendado', fecha: '2026-10-29' }) } }).decir('mandame 2 de 20, a que hora llegan?');
+    const d = await conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'agendado', fecha: '2026-10-29' }) } }).decir(
+      'mandame 2 de 20, a que hora llegan?',
+    );
     expect(lineas(d)).toEqual([['20L', 2]]);
   });
 
   it('"¿a qué hora llega mi pedido de 2 de 20?" sigue recibiendo el estado de su pedido', async () => {
-    const d = await conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'en_reparto', antes: 2 }) } }).decir('a que hora llega mi pedido de 2 de 20?');
+    const d = await conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'en_reparto', antes: 2 }) } }).decir(
+      'a que hora llega mi pedido de 2 de 20?',
+    );
     expect(d.respuesta).toBe('Tu pedido va en el reparto de hoy: antes del tuyo quedan 2 entregas.');
   });
 
@@ -1114,7 +1204,12 @@ describe('cotizar lo que preguntan y contestar dos cosas a la vez (D95)', () => 
   });
 
   it('"¿a qué hora me traen los 2 de 20?" de un cliente con pedido en curso recibe su estado, no otro pedido (D97)', async () => {
-    for (const texto of ['a que hora me traen los 2 de 20?', 'cuando me traen mis 4 de 20?', '¿a qué hora me traen los 3 bidones?', 'quiero saber a qué hora llega mi pedido']) {
+    for (const texto of [
+      'a que hora me traen los 2 de 20?',
+      'cuando me traen mis 4 de 20?',
+      '¿a qué hora me traen los 3 bidones?',
+      'quiero saber a qué hora llega mi pedido',
+    ]) {
       const d = await conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'en_reparto', antes: 1 }) } }).decir(texto);
       expect(d.respuesta, texto).toBe('Tu pedido va en el reparto de hoy: antes del tuyo quedan 1 entrega.');
       expect(d.pedido, texto).toBeUndefined();
@@ -1122,7 +1217,9 @@ describe('cotizar lo que preguntan y contestar dos cosas a la vez (D95)', () => 
   });
 
   it('con un solo bidón la oferta dice "¿Te lo anoto?" (D97)', async () => {
-    expect((await conversacion().decir('cuanto sale 1 de 20?')).respuesta).toBe('1 bidón de 20 L: $4.500.\nEl despacho es gratis. ¿Te lo anoto? Responde «sí».');
+    expect((await conversacion().decir('cuanto sale 1 de 20?')).respuesta).toBe(
+      '1 bidón de 20 L: $4.500.\nEl despacho es gratis. ¿Te lo anoto? Responde «sí».',
+    );
   });
 
   it('bidones y una pregunta, sin decir que los quiere: contesta y ofrece anotarlos', async () => {

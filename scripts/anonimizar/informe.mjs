@@ -64,7 +64,11 @@ const miles = (n) => (Number.isFinite(n) ? String(Math.round(n)).replace(/\B(?=(
 function tabla(encabezados, filas) {
   if (filas.length === 0) return ['_(sin datos)_'];
   const limpiar = (v) => String(v).replace(/\|/g, '/');
-  return [`| ${encabezados.join(' | ')} |`, `| ${encabezados.map(() => '---').join(' | ')} |`, ...filas.map((f) => `| ${f.map(limpiar).join(' | ')} |`)];
+  return [
+    `| ${encabezados.join(' | ')} |`,
+    `| ${encabezados.map(() => '---').join(' | ')} |`,
+    ...filas.map((f) => `| ${f.map(limpiar).join(' | ')} |`),
+  ];
 }
 
 function fechaDe(valor) {
@@ -113,8 +117,20 @@ function accesos(hoja) {
 // ---------------------------------------------------------------- secciones
 
 function seccionColumnas(hoja) {
-  const filas = hoja.columnas.map((c, n) => [n + 1, c.nombre, c.rol, c.tratamiento, `${c.vacias} (${pct(c.vacias, hoja.filas.length)})`, c.distintos]);
-  return ['### Columnas y cómo se trataron', '', ...tabla(['#', 'Encabezado', 'Rol', 'Tratamiento', 'Vacías', 'Valores distintos'], filas), ''];
+  const filas = hoja.columnas.map((c, n) => [
+    n + 1,
+    c.nombre,
+    c.rol,
+    c.tratamiento,
+    `${c.vacias} (${pct(c.vacias, hoja.filas.length)})`,
+    c.distintos,
+  ]);
+  return [
+    '### Columnas y cómo se trataron',
+    '',
+    ...tabla(['#', 'Encabezado', 'Rol', 'Tratamiento', 'Vacías', 'Valores distintos'], filas),
+    '',
+  ];
 }
 
 function seccionVolumen(hoja, { celda, tiene }) {
@@ -128,10 +144,21 @@ function seccionVolumen(hoja, { celda, tiene }) {
   L.push(`- Rango: ${claves[0]} a ${claves[claves.length - 1]}.`);
   const porDia = contar(claves);
   const cuentas = [...porDia.values()];
-  L.push(`- Días distintos con filas: ${porDia.size}. Filas por día: media ${redondear(cuentas.reduce((a, b) => a + b, 0) / cuentas.length)}, mediana ${redondear(mediana(cuentas))}, percentil 90 ${percentil(cuentas, 90)}, máximo ${Math.max(...cuentas)}.`);
-  L.push(`- Días con más de ${PEDIDOS_MAXIMOS_POR_DIA} filas: ${cuentas.filter((n) => n > PEDIDOS_MAXIMOS_POR_DIA).length} (el negocio dice que el máximo es ~${PEDIDOS_MAXIMOS_POR_DIA} solicitudes).`);
+  L.push(
+    `- Días distintos con filas: ${porDia.size}. Filas por día: media ${redondear(cuentas.reduce((a, b) => a + b, 0) / cuentas.length)}, mediana ${redondear(mediana(cuentas))}, percentil 90 ${percentil(cuentas, 90)}, máximo ${Math.max(...cuentas)}.`,
+  );
+  L.push(
+    `- Días con más de ${PEDIDOS_MAXIMOS_POR_DIA} filas: ${cuentas.filter((n) => n > PEDIDOS_MAXIMOS_POR_DIA).length} (el negocio dice que el máximo es ~${PEDIDOS_MAXIMOS_POR_DIA} solicitudes).`,
+  );
   const porSemana = contar(validas.map((f) => new Date(f.ms).getUTCDay()));
-  L.push('', ...tabla(['Día de la semana', 'Filas'], DIAS.map((d, n) => [d, porSemana.get(n) ?? 0])), '');
+  L.push(
+    '',
+    ...tabla(
+      ['Día de la semana', 'Filas'],
+      DIAS.map((d, n) => [d, porSemana.get(n) ?? 0]),
+    ),
+    '',
+  );
   return L;
 }
 
@@ -156,7 +183,13 @@ function seccionCantidad(hoja, { celda, tiene, cliente }) {
   const L = ['### Cantidad y tamaño', ''];
   if (!tiene('cantidad')) {
     L.push('_No hay columna de cantidad reconocida._', '');
-    if (tiene('tamano')) L.push('**Tamaños** (el número que es 10, 12 o 20)', '', ...tabla(['Tamaño', 'Filas'], ordenado(contar(hoja.filas.map((f) => tamanoNormal(celda(f, 'tamano')))))), '');
+    if (tiene('tamano'))
+      L.push(
+        '**Tamaños** (el número que es 10, 12 o 20)',
+        '',
+        ...tabla(['Tamaño', 'Filas'], ordenado(contar(hoja.filas.map((f) => tamanoNormal(celda(f, 'tamano')))))),
+        '',
+      );
     return L;
   }
   const valores = hoja.filas.map((f) => celda(f, 'cantidad'));
@@ -164,17 +197,43 @@ function seccionCantidad(hoja, { celda, tiene, cliente }) {
   const validos = numeros.filter(Number.isFinite);
   const enteros = validos.filter(Number.isInteger).length;
   const textos = valores.filter((v, n) => v !== '' && !Number.isFinite(numeros[n]));
-  L.push(`- Vacías: ${valores.filter((v) => v === '').length}. Números enteros: ${enteros}. Con decimales: ${validos.length - enteros}. Con texto: ${textos.length}.`);
-  if (validos.length > 0) L.push(`- Mínimo ${Math.min(...validos)}, mediana ${redondear(mediana(validos))}, máximo ${Math.max(...validos)}.`);
-  const cortes = [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [9, '6 a 9'], [19, '10 a 19'], [Infinity, '20 o más']];
+  L.push(
+    `- Vacías: ${valores.filter((v) => v === '').length}. Números enteros: ${enteros}. Con decimales: ${validos.length - enteros}. Con texto: ${textos.length}.`,
+  );
+  if (validos.length > 0)
+    L.push(`- Mínimo ${Math.min(...validos)}, mediana ${redondear(mediana(validos))}, máximo ${Math.max(...validos)}.`);
+  const cortes = [
+    [1, '1'],
+    [2, '2'],
+    [3, '3'],
+    [4, '4'],
+    [5, '5'],
+    [9, '6 a 9'],
+    [19, '10 a 19'],
+    [Infinity, '20 o más'],
+  ];
   const histograma = contar(validos.filter((n) => n > 0).map((n) => bucket(n, cortes)));
-  L.push('', ...tabla(['Cantidad', 'Filas'], cortes.map(([, etiqueta]) => [etiqueta, histograma.get(etiqueta) ?? 0])));
-  if (textos.length > 0) L.push('', 'Formas de texto en la columna de cantidad (las palabras desconocidas aparecen como `?`):', '', ...tabla(['Texto', 'Filas'], ordenado(contar(textos)).slice(0, 10)));
+  L.push(
+    '',
+    ...tabla(
+      ['Cantidad', 'Filas'],
+      cortes.map(([, etiqueta]) => [etiqueta, histograma.get(etiqueta) ?? 0]),
+    ),
+  );
+  if (textos.length > 0)
+    L.push(
+      '',
+      'Formas de texto en la columna de cantidad (las palabras desconocidas aparecen como `?`):',
+      '',
+      ...tabla(['Texto', 'Filas'], ordenado(contar(textos)).slice(0, 10)),
+    );
 
   if (tiene('tamano')) {
     const tamanos = hoja.filas.map((f) => tamanoNormal(celda(f, 'tamano')));
     L.push('', '**Tamaños** (el número que es 10, 12 o 20)', '', ...tabla(['Tamaño', 'Filas'], ordenado(contar(tamanos))));
-    const combos = ordenado(contar(hoja.filas.map((f, n) => `${tamanos[n]} × ${Number.isFinite(numeros[n]) ? numeros[n] : '(texto o vacío)'}`))).slice(0, 15);
+    const combos = ordenado(
+      contar(hoja.filas.map((f, n) => `${tamanos[n]} × ${Number.isFinite(numeros[n]) ? numeros[n] : '(texto o vacío)'}`)),
+    ).slice(0, 15);
     L.push('', '**Combinaciones tamaño × cantidad más frecuentes**', '', ...tabla(['Combinación', 'Filas'], combos));
   }
 
@@ -187,7 +246,10 @@ function seccionCantidad(hoja, { celda, tiene, cliente }) {
     });
     const repetidos = [...grupos.values()].filter((g) => g.length > 1);
     const mezclados = repetidos.filter((g) => new Set(g.map((f) => tamanoNormal(celda(f, 'tamano')))).size > 1).length;
-    L.push('', `- Mismo cliente y mismo día en más de una fila: ${repetidos.length} casos (${mezclados} con tamaños distintos, que serían pedidos mezclados; ${repetidos.length - mezclados} con el mismo tamaño, que podrían ser duplicados o líneas separadas).`);
+    L.push(
+      '',
+      `- Mismo cliente y mismo día en más de una fila: ${repetidos.length} casos (${mezclados} con tamaños distintos, que serían pedidos mezclados; ${repetidos.length - mezclados} con el mismo tamaño, que podrían ser duplicados o líneas separadas).`,
+    );
   }
   return [...L, ''];
 }
@@ -196,7 +258,11 @@ function seccionPrecios(hoja, { celda, tiene }) {
   const L = ['### Precios', ''];
   if (!tiene('precio') || !tiene('cantidad')) return [...L, '_Faltan columnas de precio o cantidad._', ''];
   const filas = hoja.filas
-    .map((f) => ({ cantidad: aNumero(celda(f, 'cantidad')), precio: aNumero(celda(f, 'precio')), tamano: tiene('tamano') ? tamanoNormal(celda(f, 'tamano')) : '(sin columna de tamaño)' }))
+    .map((f) => ({
+      cantidad: aNumero(celda(f, 'cantidad')),
+      precio: aNumero(celda(f, 'precio')),
+      tamano: tiene('tamano') ? tamanoNormal(celda(f, 'tamano')) : '(sin columna de tamaño)',
+    }))
     .filter((f) => f.cantidad > 0 && f.precio > 0);
   const sinPrecio = hoja.filas.length - filas.length;
   L.push(`- Filas usables (cantidad y precio mayores que cero): ${filas.length}. Descartadas: ${sinPrecio}.`);
@@ -211,7 +277,11 @@ function seccionPrecios(hoja, { celda, tiene }) {
     .sort((a, b) => a[0].localeCompare(b[0], 'es', { numeric: true }))
     .map(([clave, g]) => {
       const [tamano, tramo] = clave.split('|');
-      const top = (valores) => ordenado(contar(valores)).slice(0, 3).map(([v, n]) => `${miles(v)} (${n})`).join(', ');
+      const top = (valores) =>
+        ordenado(contar(valores))
+          .slice(0, 3)
+          .map(([v, n]) => `${miles(v)} (${n})`)
+          .join(', ');
       return [tamano, tramo, g.length, top(g.map((f) => f.precio)), top(g.map((f) => Math.round(f.precio / f.cantidad)))];
     });
   L.push('', ...tabla(['Tamaño', 'Cantidad', 'Filas', 'Precios más comunes (veces)', 'Precio por bidón más común (veces)'], salida));
@@ -222,16 +292,28 @@ function seccionPrecios(hoja, { celda, tiene }) {
     const dos = filas.filter((f) => f.tamano === tamano && f.cantidad === 2).map((f) => f.precio);
     if (uno.length < 3 || dos.length < 3) continue;
     const razon = mediana(dos) / mediana(uno);
-    const lectura = razon > 1.7 && razon < 2.3 ? 'el precio parece ser el total del pedido' : razon > 0.85 && razon < 1.15 ? 'el precio parece ser por bidón' : 'no se ve claro';
-    lineas.push(`- ${tamano}: la mediana con 2 bidones es ${redondear(razon, 2)} veces la de 1 bidón: ${lectura} (patrón, falta confirmar).`);
+    const lectura =
+      razon > 1.7 && razon < 2.3
+        ? 'el precio parece ser el total del pedido'
+        : razon > 0.85 && razon < 1.15
+          ? 'el precio parece ser por bidón'
+          : 'no se ve claro';
+    lineas.push(
+      `- ${tamano}: la mediana con 2 bidones es ${redondear(razon, 2)} veces la de 1 bidón: ${lectura} (patrón, falta confirmar).`,
+    );
   }
   return [...L, '', ...(lineas.length > 0 ? ['¿El precio es del pedido o de cada bidón?', '', ...lineas] : []), ''];
 }
 
 function seccionPagos(hoja, { celda, tiene }) {
   const L = ['### Pagos y facturas', ''];
-  if (!tiene('tipo_pago') && !tiene('estado_pago') && !tiene('factura')) return [...L, '_No hay columnas de pago o factura reconocidas._', ''];
-  for (const [clave, titulo] of [['tipo_pago', 'Tipo de pago'], ['estado_pago', 'Estado del pago'], ['factura', 'Factura']]) {
+  if (!tiene('tipo_pago') && !tiene('estado_pago') && !tiene('factura'))
+    return [...L, '_No hay columnas de pago o factura reconocidas._', ''];
+  for (const [clave, titulo] of [
+    ['tipo_pago', 'Tipo de pago'],
+    ['estado_pago', 'Estado del pago'],
+    ['factura', 'Factura'],
+  ]) {
     if (!tiene(clave)) continue;
     L.push(`**${titulo}**`, '', ...tabla(['Valor', 'Filas'], ordenado(contar(hoja.filas.map((f) => celda(f, clave) || '(vacío)')))), '');
   }
@@ -239,7 +321,15 @@ function seccionPagos(hoja, { celda, tiene }) {
     const tipos = [...new Set(hoja.filas.map((f) => celda(f, 'tipo_pago') || '(vacío)'))].sort();
     const estados = [...new Set(hoja.filas.map((f) => celda(f, 'estado_pago') || '(vacío)'))].sort();
     const cruce = contar(hoja.filas.map((f) => `${celda(f, 'tipo_pago') || '(vacío)'}|${celda(f, 'estado_pago') || '(vacío)'}`));
-    L.push('**Tipo de pago × estado del pago**', '', ...tabla(['Tipo de pago', ...estados], tipos.map((t) => [t, ...estados.map((e) => cruce.get(`${t}|${e}`) ?? 0)])), '');
+    L.push(
+      '**Tipo de pago × estado del pago**',
+      '',
+      ...tabla(
+        ['Tipo de pago', ...estados],
+        tipos.map((t) => [t, ...estados.map((e) => cruce.get(`${t}|${e}`) ?? 0)]),
+      ),
+      '',
+    );
   }
   if (tiene('estado_pago') && tiene('precio')) {
     const suma = new Map();
@@ -247,7 +337,15 @@ function seccionPagos(hoja, { celda, tiene }) {
       const p = aNumero(celda(f, 'precio'));
       if (Number.isFinite(p)) suma.set(celda(f, 'estado_pago') || '(vacío)', (suma.get(celda(f, 'estado_pago') || '(vacío)') ?? 0) + p);
     }
-    L.push('**Suma del precio por estado del pago (pesos)**', '', ...tabla(['Estado', 'Suma'], [...suma.entries()].map(([e, s]) => [e, miles(s)])), '');
+    L.push(
+      '**Suma del precio por estado del pago (pesos)**',
+      '',
+      ...tabla(
+        ['Estado', 'Suma'],
+        [...suma.entries()].map(([e, s]) => [e, miles(s)]),
+      ),
+      '',
+    );
   }
   return L;
 }
@@ -256,10 +354,23 @@ function seccionClientes(hoja, { celda, tiene, cliente }) {
   const L = ['### Clientes e identificación', ''];
   if (!tiene('telefono') && !tiene('nombre')) return [...L, '_No hay columnas de nombre ni de teléfono reconocidas._', ''];
   const total = hoja.filas.length;
-  if (tiene('nombre')) L.push(`- Filas sin nombre: ${hoja.filas.filter((f) => celda(f, 'nombre') === '').length}. Nombres distintos (por código): ${new Set(hoja.filas.map((f) => celda(f, 'nombre')).filter(Boolean)).size}.`);
+  if (tiene('nombre'))
+    L.push(
+      `- Filas sin nombre: ${hoja.filas.filter((f) => celda(f, 'nombre') === '').length}. Nombres distintos (por código): ${new Set(hoja.filas.map((f) => celda(f, 'nombre')).filter(Boolean)).size}.`,
+    );
   if (tiene('telefono')) {
-    L.push(`- Filas sin teléfono: ${hoja.filas.filter((f) => celda(f, 'telefono') === '').length}. Teléfonos distintos (por código): ${new Set(hoja.filas.map((f) => celda(f, 'telefono')).filter(Boolean)).size}.`);
-    L.push('', '**Formatos de teléfono**', '', ...tabla(['Forma (# = dígito)', 'Filas'], ordenado(contar(hoja.filas.map((f) => celda(f, 'telefono_formato')).filter(Boolean))).slice(0, 8)));
+    L.push(
+      `- Filas sin teléfono: ${hoja.filas.filter((f) => celda(f, 'telefono') === '').length}. Teléfonos distintos (por código): ${new Set(hoja.filas.map((f) => celda(f, 'telefono')).filter(Boolean)).size}.`,
+    );
+    L.push(
+      '',
+      '**Formatos de teléfono**',
+      '',
+      ...tabla(
+        ['Forma (# = dígito)', 'Filas'],
+        ordenado(contar(hoja.filas.map((f) => celda(f, 'telefono_formato')).filter(Boolean))).slice(0, 8),
+      ),
+    );
     L.push('', ...tabla(['Tipo de número', 'Filas'], ordenado(contar(hoja.filas.map((f) => celda(f, 'telefono_tipo')).filter(Boolean)))));
   }
   if (tiene('telefono') && tiene('nombre')) {
@@ -272,8 +383,13 @@ function seccionClientes(hoja, { celda, tiene, cliente }) {
       nombresPorTelefono.set(t, (nombresPorTelefono.get(t) ?? new Set()).add(n));
       telefonosPorNombre.set(n, (telefonosPorNombre.get(n) ?? new Set()).add(t));
     }
-    L.push('', `- Teléfonos con más de un nombre: ${[...nombresPorTelefono.values()].filter((s) => s.size > 1).length} (teléfono compartido, o el mismo cliente escrito distinto).`);
-    L.push(`- Nombres con más de un teléfono: ${[...telefonosPorNombre.values()].filter((s) => s.size > 1).length} (cliente que cambió de número, o nombres repetidos de personas distintas).`);
+    L.push(
+      '',
+      `- Teléfonos con más de un nombre: ${[...nombresPorTelefono.values()].filter((s) => s.size > 1).length} (teléfono compartido, o el mismo cliente escrito distinto).`,
+    );
+    L.push(
+      `- Nombres con más de un teléfono: ${[...telefonosPorNombre.values()].filter((s) => s.size > 1).length} (cliente que cambió de número, o nombres repetidos de personas distintas).`,
+    );
   }
 
   const porCliente = new Map();
@@ -281,10 +397,28 @@ function seccionClientes(hoja, { celda, tiene, cliente }) {
     const c = cliente(f);
     if (c) porCliente.set(c, [...(porCliente.get(c) ?? []), f]);
   }
-  const cortes = [[1, '1 pedido'], [2, '2 pedidos'], [5, '3 a 5'], [10, '6 a 10'], [20, '11 a 20'], [Infinity, 'más de 20']];
+  const cortes = [
+    [1, '1 pedido'],
+    [2, '2 pedidos'],
+    [5, '3 a 5'],
+    [10, '6 a 10'],
+    [20, '11 a 20'],
+    [Infinity, 'más de 20'],
+  ];
   const histograma = contar([...porCliente.values()].map((g) => bucket(g.length, cortes)));
-  L.push('', `**Filas por cliente** (cliente = teléfono, o nombre si no hay teléfono; ${porCliente.size} clientes, ${total} filas)`, '', ...tabla(['Filas del cliente', 'Clientes'], cortes.map(([, e]) => [e, histograma.get(e) ?? 0])));
-  const top = [...porCliente.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([c, g]) => [c, g.length]);
+  L.push(
+    '',
+    `**Filas por cliente** (cliente = teléfono, o nombre si no hay teléfono; ${porCliente.size} clientes, ${total} filas)`,
+    '',
+    ...tabla(
+      ['Filas del cliente', 'Clientes'],
+      cortes.map(([, e]) => [e, histograma.get(e) ?? 0]),
+    ),
+  );
+  const top = [...porCliente.entries()]
+    .sort((a, b) => b[1].length - a[1].length)
+    .slice(0, 10)
+    .map(([c, g]) => [c, g.length]);
   L.push('', '**Los 10 clientes con más filas**', '', ...tabla(['Cliente (código)', 'Filas'], top));
 
   if (tiene('fecha')) {
@@ -297,11 +431,27 @@ function seccionClientes(hoja, { celda, tiene, cliente }) {
       if (dias.length >= 3) medianas.push(mediana(dias.slice(1).map((d, n) => (d - dias[n]) / 86400000)));
       if (dias.length >= 2) ultimas.push(dias[dias.length - 1]);
     }
-    const cortesDias = [[7, '7 días o menos'], [14, '8 a 14 días'], [30, '15 a 30 días'], [Infinity, 'más de 30 días']];
+    const cortesDias = [
+      [7, '7 días o menos'],
+      [14, '8 a 14 días'],
+      [30, '15 a 30 días'],
+      [Infinity, 'más de 30 días'],
+    ];
     const dist = contar(medianas.map((m) => bucket(m, cortesDias)));
-    L.push('', `**Cada cuánto piden los clientes con 3 o más días distintos de pedido** (mediana de días entre pedidos; ${medianas.length} clientes)`, '', ...tabla(['Mediana', 'Clientes'], cortesDias.map(([, e]) => [e, dist.get(e) ?? 0])));
+    L.push(
+      '',
+      `**Cada cuánto piden los clientes con 3 o más días distintos de pedido** (mediana de días entre pedidos; ${medianas.length} clientes)`,
+      '',
+      ...tabla(
+        ['Mediana', 'Clientes'],
+        cortesDias.map(([, e]) => [e, dist.get(e) ?? 0]),
+      ),
+    );
     const inactivos = ultimas.filter((u) => (maximo - u) / 86400000 > 60).length;
-    L.push('', `- Clientes con 2 o más días de pedido cuyo último pedido fue hace más de 60 días respecto del último día del archivo: ${inactivos} de ${ultimas.length} (posibles clientes que dejaron de pedir).`);
+    L.push(
+      '',
+      `- Clientes con 2 o más días de pedido cuyo último pedido fue hace más de 60 días respecto del último día del archivo: ${inactivos} de ${ultimas.length} (posibles clientes que dejaron de pedir).`,
+    );
   }
   return [...L, ''];
 }
@@ -309,7 +459,9 @@ function seccionClientes(hoja, { celda, tiene, cliente }) {
 function seccionDirecciones(hoja, { celda, tiene, cliente }) {
   const L = ['### Direcciones y cambios de domicilio', ''];
   if (!tiene('direccion')) return [...L, '_No hay columna de dirección reconocida._', ''];
-  L.push(`- Filas sin dirección: ${hoja.filas.filter((f) => celda(f, 'direccion') === '').length}. Direcciones sin ningún número: ${hoja.filas.filter((f) => celda(f, 'direccion') !== '' && celda(f, 'direccion_tiene_numero') === '0').length}. Con departamento, torre u oficina: ${hoja.filas.filter((f) => celda(f, 'direccion_complemento') !== '').length}.`);
+  L.push(
+    `- Filas sin dirección: ${hoja.filas.filter((f) => celda(f, 'direccion') === '').length}. Direcciones sin ningún número: ${hoja.filas.filter((f) => celda(f, 'direccion') !== '' && celda(f, 'direccion_tiene_numero') === '0').length}. Con departamento, torre u oficina: ${hoja.filas.filter((f) => celda(f, 'direccion_complemento') !== '').length}.`,
+  );
   if (tiene('comuna')) L.push(`- Filas sin comuna: ${hoja.filas.filter((f) => celda(f, 'comuna') === '').length}.`);
 
   const porCliente = new Map();
@@ -323,7 +475,9 @@ function seccionDirecciones(hoja, { celda, tiene, cliente }) {
   let vueltas = 0;
   let cambioDeComuna = 0;
   for (const g of porCliente.values()) {
-    const ordenadas = tiene('fecha') ? [...g].sort((a, b) => (fechaDe(celda(a.f, 'fecha'))?.ms ?? 0) - (fechaDe(celda(b.f, 'fecha'))?.ms ?? 0) || a.n - b.n) : g;
+    const ordenadas = tiene('fecha')
+      ? [...g].sort((a, b) => (fechaDe(celda(a.f, 'fecha'))?.ms ?? 0) - (fechaDe(celda(b.f, 'fecha'))?.ms ?? 0) || a.n - b.n)
+      : g;
     const secuencia = ordenadas.map(({ f }) => celda(f, 'direccion')).filter(Boolean);
     const distintas = new Set(secuencia);
     direccionesPorCliente.push(distintas.size);
@@ -340,11 +494,27 @@ function seccionDirecciones(hoja, { celda, tiene, cliente }) {
     cambios += transiciones;
     if (tiene('comuna') && new Set(g.map(({ f }) => celda(f, 'comuna')).filter(Boolean)).size > 1) cambioDeComuna += 1;
   }
-  const cortes = [[0, 'sin dirección'], [1, '1'], [2, '2'], [3, '3'], [Infinity, '4 o más']];
+  const cortes = [
+    [0, 'sin dirección'],
+    [1, '1'],
+    [2, '2'],
+    [3, '3'],
+    [Infinity, '4 o más'],
+  ];
   const histograma = contar(direccionesPorCliente.map((n) => bucket(n, cortes)));
-  L.push('', '**Direcciones distintas por cliente** (las escritas distinto cuentan como distintas: incluye errores de tipeo, no solo mudanzas)', '', ...tabla(['Direcciones', 'Clientes'], cortes.map(([, e]) => [e, histograma.get(e) ?? 0])));
+  L.push(
+    '',
+    '**Direcciones distintas por cliente** (las escritas distinto cuentan como distintas: incluye errores de tipeo, no solo mudanzas)',
+    '',
+    ...tabla(
+      ['Direcciones', 'Clientes'],
+      cortes.map(([, e]) => [e, histograma.get(e) ?? 0]),
+    ),
+  );
   L.push('', `- Clientes que cambiaron de dirección: ${conCambio} de ${porCliente.size} (cambios en total: ${cambios}).`);
-  L.push(`- Veces que un cliente vuelve a una dirección que ya había usado antes (A, B, A): ${vueltas}. Suele indicar errores de tipeo, no mudanzas.`);
+  L.push(
+    `- Veces que un cliente vuelve a una dirección que ya había usado antes (A, B, A): ${vueltas}. Suele indicar errores de tipeo, no mudanzas.`,
+  );
   if (tiene('comuna')) L.push(`- Clientes con más de una comuna: ${cambioDeComuna}.`);
   return [...L, ''];
 }
@@ -354,14 +524,18 @@ function seccionCalidad(hoja, { celda, tiene }) {
   const exactas = contar(hoja.filas.map((f) => f.join('\u0001')));
   const duplicadas = [...exactas.values()].reduce((a, n) => a + (n > 1 ? n - 1 : 0), 0);
   L.push(`- Filas idénticas a otra (todas las columnas iguales): ${duplicadas}.`);
-  if (tiene('cantidad')) L.push(`- Cantidad vacía, cero, negativa o con texto: ${hoja.filas.filter((f) => !(aNumero(celda(f, 'cantidad')) > 0)).length}.`);
-  if (tiene('precio')) L.push(`- Precio vacío, cero, negativo o con texto: ${hoja.filas.filter((f) => !(aNumero(celda(f, 'precio')) > 0)).length}.`);
+  if (tiene('cantidad'))
+    L.push(`- Cantidad vacía, cero, negativa o con texto: ${hoja.filas.filter((f) => !(aNumero(celda(f, 'cantidad')) > 0)).length}.`);
+  if (tiene('precio'))
+    L.push(`- Precio vacío, cero, negativo o con texto: ${hoja.filas.filter((f) => !(aNumero(celda(f, 'precio')) > 0)).length}.`);
   if (tiene('fecha')) {
     const domingos = hoja.filas.filter((f) => {
       const d = fechaDe(celda(f, 'fecha'));
       return d && new Date(d.ms).getUTCDay() === 0;
     }).length;
-    L.push(`- Filas con entrega en domingo (el negocio no despacha): ${domingos}. Fechas que no se pudieron leer: ${hoja.filas.filter((f) => celda(f, 'fecha') !== '' && !fechaDe(celda(f, 'fecha'))).length}.`);
+    L.push(
+      `- Filas con entrega en domingo (el negocio no despacha): ${domingos}. Fechas que no se pudieron leer: ${hoja.filas.filter((f) => celda(f, 'fecha') !== '' && !fechaDe(celda(f, 'fecha'))).length}.`,
+    );
   }
   if (tiene('comuna')) {
     const grupos = new Map();
@@ -374,9 +548,27 @@ function seccionCalidad(hoja, { celda, tiene }) {
     const fuera = [...grupos.entries()].filter(([n]) => !COMUNAS_ATENDIDAS.has(n));
     const variantes = [...grupos.entries()].filter(([, escrituras]) => escrituras.size > 1);
     L.push('', `**Comunas** (${grupos.size} escrituras distintas, sin contar mayúsculas ni tildes)`);
-    if (fuera.length > 0) L.push('', 'Comunas fuera de las 12 que atiende Brunen:', '', ...tabla(['Comuna', 'Filas'], fuera.map(([, e]) => [[...e.keys()][0], [...e.values()].reduce((a, b) => a + b, 0)])));
+    if (fuera.length > 0)
+      L.push(
+        '',
+        'Comunas fuera de las 12 que atiende Brunen:',
+        '',
+        ...tabla(
+          ['Comuna', 'Filas'],
+          fuera.map(([, e]) => [[...e.keys()][0], [...e.values()].reduce((a, b) => a + b, 0)]),
+        ),
+      );
     else L.push('', 'Todas las comunas están entre las 12 atendidas.');
-    if (variantes.length > 0) L.push('', 'Comunas escritas de más de una forma:', '', ...tabla(['Escrituras', 'Filas'], variantes.map(([, e]) => [[...e.keys()].join(' / '), [...e.values()].reduce((a, b) => a + b, 0)])));
+    if (variantes.length > 0)
+      L.push(
+        '',
+        'Comunas escritas de más de una forma:',
+        '',
+        ...tabla(
+          ['Escrituras', 'Filas'],
+          variantes.map(([, e]) => [[...e.keys()].join(' / '), [...e.values()].reduce((a, b) => a + b, 0)]),
+        ),
+      );
   }
   return [...L, ''];
 }
@@ -396,8 +588,13 @@ function seccionCapacidad(hoja, { celda, tiene }) {
   }
   if (porDia.size === 0) return [...L, '_No hay filas con fecha y cantidad legibles._', ''];
   const totales = [...porDia.values()];
-  L.push('Supone que cada fila es una entrega y que la cantidad son bidones. No distingue entregas hechas con recarga a mitad de ruta.', '');
-  L.push(`- Bidones por día: mediana ${redondear(mediana(totales))}, percentil 90 ${percentil(totales, 90)}, máximo ${Math.max(...totales)}.`);
+  L.push(
+    'Supone que cada fila es una entrega y que la cantidad son bidones. No distingue entregas hechas con recarga a mitad de ruta.',
+    '',
+  );
+  L.push(
+    `- Bidones por día: mediana ${redondear(mediana(totales))}, percentil 90 ${percentil(totales, 90)}, máximo ${Math.max(...totales)}.`,
+  );
   L.push(`- Días con más de ${CAPACIDAD_DEL_FURGON} bidones: ${totales.filter((n) => n > CAPACIDAD_DEL_FURGON).length} de ${porDia.size}.`);
   const mayores = [...porDia.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   L.push('', ...tabla(['Los 5 días con más bidones', 'Bidones'], mayores));
@@ -422,7 +619,11 @@ export function construirInforme({ archivo, hojas }) {
   ];
   for (const hoja of hojas) {
     const a = accesos(hoja);
-    L.push(`## Hoja "${hoja.nombre}"`, '', `- ${hoja.filas.length} filas de datos y ${hoja.columnas.length} columnas. El encabezado estaba en la fila ${hoja.filaEncabezado + 1}.`);
+    L.push(
+      `## Hoja "${hoja.nombre}"`,
+      '',
+      `- ${hoja.filas.length} filas de datos y ${hoja.columnas.length} columnas. El encabezado estaba en la fila ${hoja.filaEncabezado + 1}.`,
+    );
     for (const aviso of hoja.avisos) L.push(`- Aviso: ${aviso}`);
     L.push('');
     L.push(

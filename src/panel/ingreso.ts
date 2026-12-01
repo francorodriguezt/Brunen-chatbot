@@ -36,7 +36,14 @@ export function tokenDeCookie(request: Request): string | null {
  * solicitudes que nacen en otro sitio. Con "recordar" lleva fecha de vencimiento; sin ella, se va al cerrar el navegador.
  */
 export function cookieDeSesion(token: string, recordar: boolean, segura: boolean): string {
-  return [`${COOKIE_DE_SESION}=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', segura ? 'Secure' : '', recordar ? `Max-Age=${DURACION_RECORDADA_SEGUNDOS}` : '']
+  return [
+    `${COOKIE_DE_SESION}=${token}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Strict',
+    segura ? 'Secure' : '',
+    recordar ? `Max-Age=${DURACION_RECORDADA_SEGUNDOS}` : '',
+  ]
     .filter(Boolean)
     .join('; ');
 }
@@ -48,15 +55,38 @@ export function cookieBorrada(segura: boolean): string {
 /** "Android · Chrome": lo justo para que un administrador reconozca de qué dispositivo es una sesión. */
 export function dispositivoDe(agente: string | null): string {
   const ua = agente ?? '';
-  const sistema = /iPhone|iPad|iPod/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
-  const navegador = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+  const sistema = /iPhone|iPad|iPod/.test(ua)
+    ? 'iPhone'
+    : /Android/.test(ua)
+      ? 'Android'
+      : /Windows/.test(ua)
+        ? 'Windows'
+        : /Mac OS X/.test(ua)
+          ? 'Mac'
+          : /Linux/.test(ua)
+            ? 'Linux'
+            : '';
+  const navegador = /Edg\//.test(ua)
+    ? 'Edge'
+    : /SamsungBrowser/.test(ua)
+      ? 'Samsung Internet'
+      : /Firefox\//.test(ua)
+        ? 'Firefox'
+        : /Chrome\/|CriOS/.test(ua)
+          ? 'Chrome'
+          : /Safari\//.test(ua)
+            ? 'Safari'
+            : '';
   return [sistema, navegador].filter(Boolean).join(' · ') || 'Dispositivo desconocido';
 }
 
 const MENSAJES: Readonly<Record<ErrorDeCuenta, { estado: number; mensaje: string }>> = {
   rut_invalido: { estado: 422, mensaje: 'El RUT no es válido. Revisa los números y el dígito verificador.' },
   clave_invalida: { estado: 422, mensaje: 'La clave tiene que ser de 4 dígitos.' },
-  clave_debil: { estado: 422, mensaje: 'Esa clave es muy fácil de adivinar. Evita números repetidos, escaleras (1234) y los números de tu RUT.' },
+  clave_debil: {
+    estado: 422,
+    mensaje: 'Esa clave es muy fácil de adivinar. Evita números repetidos, escaleras (1234) y los números de tu RUT.',
+  },
   nombre_invalido: { estado: 422, mensaje: 'Escribe el nombre (entre 2 y 60 letras).' },
   correo_invalido: { estado: 422, mensaje: 'El correo no es válido.' },
   rut_repetido: { estado: 409, mensaje: 'Ya hay un usuario con ese RUT.' },
@@ -85,7 +115,8 @@ async function responderIngreso(resultado: ResultadoDeIngreso, ctx: ContextoDeIn
     return conCookie(json({ usuario: publico(resultado.usuario) }), cookieDeSesion(resultado.token, resultado.recordar, ctx.cookieSegura));
   }
   if (resultado.motivo === 'credenciales') return error(401, 'RUT o clave incorrectos.');
-  if (resultado.motivo === 'demasiados_intentos') return error(429, 'Demasiados intentos desde esta conexión. Espera una hora antes de volver a probar.');
+  if (resultado.motivo === 'demasiados_intentos')
+    return error(429, 'Demasiados intentos desde esta conexión. Espera una hora antes de volver a probar.');
 
   if (resultado.recien) {
     // Que un administrador se entere: puede ser alguien que olvidó su clave o alguien probando claves ajenas.
@@ -104,7 +135,10 @@ async function responderIngreso(resultado: ResultadoDeIngreso, ctx: ContextoDeIn
       console.error('No se pudo dejar el aviso del bloqueo:', falla instanceof Error ? falla.message : falla);
     }
   }
-  return error(429, `Demasiados intentos fallidos. Podrás probar de nuevo en ${minutosHasta(resultado.hasta, ctx.ahoraSegundos)}, o pide a un administrador que te cambie la clave.`);
+  return error(
+    429,
+    `Demasiados intentos fallidos. Podrás probar de nuevo en ${minutosHasta(resultado.hasta, ctx.ahoraSegundos)}, o pide a un administrador que te cambie la clave.`,
+  );
 }
 
 async function entrar(request: Request, url: URL, ctx: ContextoDeIngreso, rol: Rol, correo?: string): Promise<Response> {
@@ -156,7 +190,11 @@ export function esDelAdministrador(usuario: Usuario | undefined, correo: string)
 }
 
 /** La puerta de administración. `url` ya viene sin el prefijo `/admin`. Devuelve null si la ruta no es de sesión. */
-export async function manejarSesionAdmin(request: Request, url: URL, ctx: ContextoDeIngreso & { correo: string }): Promise<Response | null> {
+export async function manejarSesionAdmin(
+  request: Request,
+  url: URL,
+  ctx: ContextoDeIngreso & { correo: string },
+): Promise<Response | null> {
   const ruta = url.pathname;
   const metodo = request.method;
 
@@ -178,8 +216,13 @@ export async function manejarSesionAdmin(request: Request, url: URL, ctx: Contex
     if (rechazo) return rechazo;
     const cuerpo = await leerCuerpo(request);
     if (!cuerpo) return error(400, 'Solicitud no válida.');
-    if ((await ctx.cuentas.usuarioPorCorreo(ctx.correo)) !== null) return error(409, 'Este correo ya tiene un usuario. Entra con tu RUT y tu clave.');
-    const creado = await ctx.cuentas.crearUsuario({ rut: cuerpo.rut, nombre: cuerpo.nombre, rol: 'administrador', clave: cuerpo.clave, correo: ctx.correo }, ctx.correo, ctx.ahoraSegundos);
+    if ((await ctx.cuentas.usuarioPorCorreo(ctx.correo)) !== null)
+      return error(409, 'Este correo ya tiene un usuario. Entra con tu RUT y tu clave.');
+    const creado = await ctx.cuentas.crearUsuario(
+      { rut: cuerpo.rut, nombre: cuerpo.nombre, rol: 'administrador', clave: cuerpo.clave, correo: ctx.correo },
+      ctx.correo,
+      ctx.ahoraSegundos,
+    );
     if (!creado.ok) return errorDeCuenta(creado.error);
     return responderIngreso(
       await ctx.cuentas.entrar(
@@ -235,7 +278,11 @@ export async function manejarUsuarios(request: Request, url: URL, ctx: ContextoD
   if (!cuerpo) return error(400, 'Solicitud no válida.');
 
   if (ruta === '/api/usuarios') {
-    const creado = await ctx.cuentas.crearUsuario({ rut: cuerpo.rut, nombre: cuerpo.nombre, rol: 'repartidor', clave: cuerpo.clave }, ctx.yo.correo ?? ctx.yo.nombre, ctx.ahoraSegundos);
+    const creado = await ctx.cuentas.crearUsuario(
+      { rut: cuerpo.rut, nombre: cuerpo.nombre, rol: 'repartidor', clave: cuerpo.clave },
+      ctx.yo.correo ?? ctx.yo.nombre,
+      ctx.ahoraSegundos,
+    );
     return creado.ok ? json({ usuario: { id: creado.valor.id, nombre: creado.valor.nombre } }) : errorDeCuenta(creado.error);
   }
 
@@ -262,7 +309,9 @@ export async function manejarUsuarios(request: Request, url: URL, ctx: ContextoD
     // Desactivado: su ubicación y sus jornadas ya no tienen para qué guardarse (D84). Si falla, la cuenta igual queda
     // desactivada y las posiciones se borran solas a los 3 días.
     if (!cuerpo.activo && objetivo.rol === 'repartidor') {
-      await ctx.seguimiento?.olvidar(id).catch((falla: unknown) => console.error('No se pudo borrar el seguimiento:', falla instanceof Error ? falla.message : falla));
+      await ctx.seguimiento
+        ?.olvidar(id)
+        .catch((falla: unknown) => console.error('No se pudo borrar el seguimiento:', falla instanceof Error ? falla.message : falla));
     }
     return json({ ok: true });
   }

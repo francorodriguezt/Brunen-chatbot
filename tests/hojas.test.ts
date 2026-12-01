@@ -93,7 +93,11 @@ describe('claveDeColumna', () => {
 
 describe('filasConEncabezado', () => {
   it('asigna cada dato a su columna por el nombre del encabezado, aunque cambie el orden', () => {
-    const filas = [['Nombre', 'Telefono', 'Comuna'], ['Ana', '56911111111', 'Ñuñoa'], ['Luis', '56922222222']];
+    const filas = [
+      ['Nombre', 'Telefono', 'Comuna'],
+      ['Ana', '56911111111', 'Ñuñoa'],
+      ['Luis', '56922222222'],
+    ];
     expect(filasConEncabezado(filas)).toEqual([
       { nombre: 'Ana', telefono: '56911111111', comuna: 'Ñuñoa' },
       { nombre: 'Luis', telefono: '56922222222', comuna: '' },
@@ -106,7 +110,12 @@ describe('filasConEncabezado', () => {
   });
 
   it('ignora las columnas sin nombre', () => {
-    expect(filasConEncabezado([['A', '', 'C'], ['1', '2', '3']])).toEqual([{ a: '1', c: '3' }]);
+    expect(
+      filasConEncabezado([
+        ['A', '', 'C'],
+        ['1', '2', '3'],
+      ]),
+    ).toEqual([{ a: '1', c: '3' }]);
   });
 });
 

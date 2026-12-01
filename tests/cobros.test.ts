@@ -99,7 +99,10 @@ describe('anotar y verificar pagos', () => {
     const { cobros } = await base(pedido(A));
     expect(await cobros.registrar(A, { monto: 0, forma: 'efectivo' }, por())).toEqual({ ok: false, error: 'datos_invalidos' });
     expect(await cobros.registrar(A, { monto: 100, forma: 'cheque' }, por())).toEqual({ ok: false, error: 'datos_invalidos' });
-    expect(await cobros.registrar(A, { monto: 100, forma: 'efectivo', verificado: 'si' }, por())).toEqual({ ok: false, error: 'datos_invalidos' });
+    expect(await cobros.registrar(A, { monto: 100, forma: 'efectivo', verificado: 'si' }, por())).toEqual({
+      ok: false,
+      error: 'datos_invalidos',
+    });
     expect(await cobros.registrar('P261113-ZZZZZ', { monto: 100, forma: 'efectivo' }, por())).toEqual({ ok: false, error: 'no_existe' });
   });
 
@@ -109,7 +112,14 @@ describe('anotar y verificar pagos', () => {
     await cobros.cobroDeEntrega(B, true, { quien: 'Repartidor Prueba', ahora: AHORA, fecha: HOY });
     const lista = await cobros.porVerificar();
     expect(lista).toHaveLength(1);
-    expect(lista[0]).toMatchObject({ pedidoId: A, monto: 9900, forma: 'transferencia', nombre: 'Ana Prueba', totalPedido: 9900, nota: 'comprobante de las 10:00' });
+    expect(lista[0]).toMatchObject({
+      pedidoId: A,
+      monto: 9900,
+      forma: 'transferencia',
+      nombre: 'Ana Prueba',
+      totalPedido: 9900,
+      nota: 'comprobante de las 10:00',
+    });
   });
 
   it('marcar pagado a mano en el editor anota un pago verificado por lo que falta; pendiente los deja sin contar', async () => {
@@ -162,7 +172,14 @@ describe('la rendición del día', () => {
     expect(await cobros.rendicionDe(HOY)).toMatchObject({ efectivoCobrado: 19800, cobros: 2, porVerificar: 2, guardada: null });
 
     const r = await cobros.guardarRendicion(HOY, { bencina: '$5.000', entregado: 14800, nota: 'cargó bencina' }, quien, AHORA + 3600);
-    expect(r).toMatchObject({ ok: true, valor: { efectivoCobrado: 19800, porVerificar: 0, guardada: { bencina: 5000, entregado: 14800, diferencia: 0, nota: 'cargó bencina', registradoPor: quien } } });
+    expect(r).toMatchObject({
+      ok: true,
+      valor: {
+        efectivoCobrado: 19800,
+        porVerificar: 0,
+        guardada: { bencina: 5000, entregado: 14800, diferencia: 0, nota: 'cargó bencina', registradoPor: quien },
+      },
+    });
     expect(await repositorio.obtenerPedido(A)).toMatchObject({ estadoPago: 'pagado', montoVerificado: 9900 });
 
     // Si entrega menos de lo que corresponde, la diferencia lo dice (positiva = falta plata).
@@ -180,7 +197,11 @@ describe('la rendición del día', () => {
 
 describe('lo que debe cada cliente', () => {
   async function conDeudas() {
-    const b = await base(pedido(A), pedido(B, { telefono: '56922222222', nombre: 'Bruno Prueba', fechaEntrega: '2026-11-10' }), pedido('P261113-CCCCC', { telefono: '56933333333', nombre: 'Carla Prueba' }));
+    const b = await base(
+      pedido(A),
+      pedido(B, { telefono: '56922222222', nombre: 'Bruno Prueba', fechaEntrega: '2026-11-10' }),
+      pedido('P261113-CCCCC', { telefono: '56933333333', nombre: 'Carla Prueba' }),
+    );
     for (const id of [A, B, 'P261113-CCCCC']) await b.repositorio.cambiarEstado(id, 'Entregado', 'prueba', AHORA - 500);
     return b;
   }
@@ -213,8 +234,18 @@ describe('lo que debe cada cliente', () => {
 describe('la API de cobros', () => {
   const pedirApi = async (ctx: Awaited<ReturnType<typeof base>>, ruta: string, cuerpo?: unknown) => {
     const url = new URL(`https://panel.example${ruta}`);
-    const request = new Request(url, cuerpo === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json', 'x-panel': '1' }, body: JSON.stringify(cuerpo) });
-    const respuesta = await manejarCobros(request, url, { cobros: ctx.cobros, repositorio: ctx.repositorio, ahoraSegundos: AHORA, correo: quien });
+    const request = new Request(
+      url,
+      cuerpo === undefined
+        ? {}
+        : { method: 'POST', headers: { 'content-type': 'application/json', 'x-panel': '1' }, body: JSON.stringify(cuerpo) },
+    );
+    const respuesta = await manejarCobros(request, url, {
+      cobros: ctx.cobros,
+      repositorio: ctx.repositorio,
+      ahoraSegundos: AHORA,
+      correo: quien,
+    });
     return { estado: respuesta?.status, datos: (await respuesta?.json()) as Record<string, unknown> };
   };
 
@@ -237,7 +268,12 @@ describe('la API de cobros', () => {
     expect((await pedirApi(ctx, '/api/cobros/rendicion', { fecha: '2026-12-31', entregado: 0 })).estado).toBe(422);
     expect((await pedirApi(ctx, '/api/cobros?fecha=ayer')).estado).toBe(400);
     const url = new URL(`https://panel.example/api/pedidos/${A}/pagos`);
-    const sinCabecera = await manejarCobros(new Request(url, { method: 'POST', body: '{}' }), url, { cobros: ctx.cobros, repositorio: ctx.repositorio, ahoraSegundos: AHORA, correo: quien });
+    const sinCabecera = await manejarCobros(new Request(url, { method: 'POST', body: '{}' }), url, {
+      cobros: ctx.cobros,
+      repositorio: ctx.repositorio,
+      ahoraSegundos: AHORA,
+      correo: quien,
+    });
     expect(sinCabecera?.status).toBe(400);
   });
 
@@ -257,7 +293,11 @@ describe('cambiar los bidones de un pedido ya pagado', () => {
     const antes = await repositorio.obtenerPedido(A);
     const url = new URL(`https://panel.example/api/pedidos/${A}/editar`);
     const cuerpo = { actualizadoEn: antes?.actualizadoEn, lineas: [{ tipo: '20L', cantidad: 4, precioUnitario: 3300 }] };
-    const request = new Request(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-panel': '1' }, body: JSON.stringify(cuerpo) });
+    const request = new Request(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-panel': '1' },
+      body: JSON.stringify(cuerpo),
+    });
     const respuesta = await manejarApi(request, url, { repositorio, cobros, correo: quien, ahoraSegundos: AHORA });
     expect(respuesta?.status).toBe(200);
     expect(((await respuesta?.json()) as { pedido: unknown }).pedido).toMatchObject({ total: 13200, estadoPago: 'abonado' });

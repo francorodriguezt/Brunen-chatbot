@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+// prettier-ignore
 // @ts-expect-error: script de Node sin tipos (scripts/restaurar/nucleo.mjs)
 import { clientesDelRespaldo, diasSinRepartoDelRespaldo, leerCsv, pagosDelRespaldo, pedidosFijosDelRespaldo, pedidosVigentes, rendicionesDelRespaldo, sentenciasDeClientes, sentenciasDeDiasSinReparto, sentenciasDePagos, sentenciasDePedidosFijos, sentenciasDeRendiciones, sqlDeRestauracion, tipoDeRespaldo } from '../scripts/restaurar/nucleo.mjs';
 import { RepositorioCobros } from '../src/cobros';
@@ -14,8 +15,17 @@ const AHORA = Math.floor(new Date('2026-11-14T10:30:00-03:00').getTime() / 1000)
 // Todo ficticio, con los casos difíciles: comillas, punto y coma, saltos de línea y algo que parece fórmula.
 function pedido(id: string, cambios: Partial<PedidoARegistrar> = {}): PedidoARegistrar {
   return {
-    idPedido: id, telefono: '56911111111', nombre: 'Ana Prueba', lineas: [{ tipo: '20L', cantidad: 3, precioUnitario: 3300, subtotal: 9900 }],
-    fechaEntrega: '2026-11-14', estado: 'Confirmado' as PedidoARegistrar['estado'], comuna: 'Ñuñoa', direccion: 'Calle Falsa 123', notasRepartidor: '', envasesARetirar: 2, observaciones: '',
+    idPedido: id,
+    telefono: '56911111111',
+    nombre: 'Ana Prueba',
+    lineas: [{ tipo: '20L', cantidad: 3, precioUnitario: 3300, subtotal: 9900 }],
+    fechaEntrega: '2026-11-14',
+    estado: 'Confirmado' as PedidoARegistrar['estado'],
+    comuna: 'Ñuñoa',
+    direccion: 'Calle Falsa 123',
+    notasRepartidor: '',
+    envasesARetirar: 2,
+    observaciones: '',
     ...cambios,
   };
 }
@@ -27,10 +37,24 @@ const COLUMNAS = `id, creado_en, telefono, nombre, comuna, direccion, fecha_entr
 async function baseConPedidos() {
   const db = crearBaseSqlite();
   const r = new RepositorioD1(db, () => 1);
-  await r.guardarPedido(pedido('P261114-AAAAA', { nombre: 'Ana "la del 3B"; Prueba', observaciones: 'Línea 1\nLínea 2', formaPago: 'efectivo' }), AHORA - 500);
-  await r.guardarPedido(pedido('P261114-BBBBB', { nombre: '=SUMA(1;2)', direccion: '-Pasaje, sin número', lineas: [{ tipo: '12L', cantidad: 1, precioUnitario: null, subtotal: null }] }), AHORA - 400);
+  await r.guardarPedido(
+    pedido('P261114-AAAAA', { nombre: 'Ana "la del 3B"; Prueba', observaciones: 'Línea 1\nLínea 2', formaPago: 'efectivo' }),
+    AHORA - 500,
+  );
+  await r.guardarPedido(
+    pedido('P261114-BBBBB', {
+      nombre: '=SUMA(1;2)',
+      direccion: '-Pasaje, sin número',
+      lineas: [{ tipo: '12L', cantidad: 1, precioUnitario: null, subtotal: null }],
+    }),
+    AHORA - 400,
+  );
   await r.guardarPedido(pedido('P261114-CCCCC', { estado: 'Pendiente_Confirmacion' }), AHORA - 300);
-  await new RepositorioEntregas(db).entregar('P261114-AAAAA', { vacios: 1, cobrado: true }, { fecha: '2026-11-14', quien: 'Repartidor: Prueba', ahora: AHORA - 100 });
+  await new RepositorioEntregas(db).entregar(
+    'P261114-AAAAA',
+    { vacios: 1, cobrado: true },
+    { fecha: '2026-11-14', quien: 'Repartidor: Prueba', ahora: AHORA - 100 },
+  );
   return db;
 }
 
@@ -53,7 +77,8 @@ const csvDelPanel = (filas: Array<Array<string | number>>) =>
     .join('\r\n')}\r\n`;
 
 function aplicar(db: ReturnType<typeof crearBaseSqlite>, sql: string) {
-  for (const sentencia of sql.split(/(?<=WHERE excluded\.actualizado_en > pedidos\.actualizado_en;)\n?/).filter((s) => s.trim())) db.sql(sentencia);
+  for (const sentencia of sql.split(/(?<=WHERE excluded\.actualizado_en > pedidos\.actualizado_en;)\n?/).filter((s) => s.trim()))
+    db.sql(sentencia);
 }
 
 describe('restaurar desde el respaldo (D66)', () => {
@@ -90,7 +115,15 @@ describe('restaurar desde el respaldo (D66)', () => {
 
   it('descarta las filas que no sirven y avisa por qué, sin cortar el resto', () => {
     const fila = (cambios: Record<string, string | number>) => ENCABEZADO_PEDIDOS.map((c) => cambios[c] ?? '');
-    const buena = { ID_Pedido: 'P261114-AAAAA', Estado: 'Confirmado', Fecha_Entrega: '2026-11-14', Lineas_JSON: '[]', Creado_Unix: 1, Actualizado_Unix: 2, Envases_A_Retirar: 0 };
+    const buena = {
+      ID_Pedido: 'P261114-AAAAA',
+      Estado: 'Confirmado',
+      Fecha_Entrega: '2026-11-14',
+      Lineas_JSON: '[]',
+      Creado_Unix: 1,
+      Actualizado_Unix: 2,
+      Envases_A_Retirar: 0,
+    };
     const { pedidos, descartadas } = pedidosVigentes(
       leerCsv(
         csvDeSheets([
@@ -104,7 +137,12 @@ describe('restaurar desde el respaldo (D66)', () => {
       ),
     );
     expect(pedidos).toHaveLength(1);
-    expect(descartadas.map((d: { motivo: string }) => d.motivo)).toEqual(['número de pedido no válido', 'estado no válido', 'Lineas_JSON no válido', 'Total no es un número entero']);
+    expect(descartadas.map((d: { motivo: string }) => d.motivo)).toEqual([
+      'número de pedido no válido',
+      'estado no válido',
+      'Lineas_JSON no válido',
+      'Total no es un número entero',
+    ]);
   });
 
   it('un archivo que no es el respaldo se rechaza con un mensaje claro', () => {
@@ -120,7 +158,11 @@ async function copiasDe(db: ReturnType<typeof crearBaseSqlite>) {
     crearHoja: async (titulo) => void hojas.set(titulo, []),
     agregarFilas: async () => {},
     prepararHoja: async (titulo) => void (hojas.has(titulo) || hojas.set(titulo, [])),
-    escribirRango: async (rango, filas) => void hojas.set(rango.split('!')[0] as string, filas.map((f) => [...f])),
+    escribirRango: async (rango, filas) =>
+      void hojas.set(
+        rango.split('!')[0] as string,
+        filas.map((f) => [...f]),
+      ),
     limpiarRango: async () => {},
   };
   await copiarTodo(db, destino, AHORA);
@@ -134,24 +176,37 @@ async function baseConCobros() {
   await new RepositorioClientes(db).vincularPendientes(AHORA - 50);
   db.sql('UPDATE clientes SET precio_especial_20l = 3500, vacios_pendientes = 2, bloqueado = 1, credito = 1 RETURNING id');
   const cobros = new RepositorioCobros(db);
-  await cobros.registrar('P261114-BBBBB', { monto: 1000, forma: 'transferencia', verificado: true, nota: "con 'comillas'; y punto y coma" }, { quien: 'operadora@brunen.test', ahora: AHORA - 20, origen: 'panel' });
-  db.sql("INSERT INTO rendiciones (fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en) VALUES ('2026-11-14', 9900, 2000, 7900, 'ok', 'operadora@brunen.test', ?1) RETURNING fecha", AHORA - 10);
+  await cobros.registrar(
+    'P261114-BBBBB',
+    { monto: 1000, forma: 'transferencia', verificado: true, nota: "con 'comillas'; y punto y coma" },
+    { quien: 'operadora@brunen.test', ahora: AHORA - 20, origen: 'panel' },
+  );
+  db.sql(
+    "INSERT INTO rendiciones (fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en) VALUES ('2026-11-14', 9900, 2000, 7900, 'ok', 'operadora@brunen.test', ?1) RETURNING fecha",
+    AHORA - 10,
+  );
   // D136: un pedido fijo de la primera ficha y dos días sin reparto, con un motivo que parece fórmula.
   db.sql(
     `INSERT INTO pedidos_fijos (id, cliente_id, telefono, lineas, cada_dias, proxima_fecha, activo, notas, creado_en, actualizado_en)
      VALUES (7, (SELECT MIN(id) FROM clientes), '56911111111', '[{"tipo":"20L","cantidad":10}]', 7, '2026-11-17', 1, 'Portería; "lunes"', ?1, ?1) RETURNING id`,
     AHORA - 5,
   );
-  db.sql("INSERT INTO dias_sin_reparto (fecha, motivo, creado_por, creado_en) VALUES ('2026-11-20', 'Mantención del furgón', 'operadora@brunen.test', ?1), ('2026-12-25', '=Navidad', 'operadora@brunen.test', ?1) RETURNING fecha", AHORA - 4);
+  db.sql(
+    "INSERT INTO dias_sin_reparto (fecha, motivo, creado_por, creado_en) VALUES ('2026-11-20', 'Mantención del furgón', 'operadora@brunen.test', ?1), ('2026-12-25', '=Navidad', 'operadora@brunen.test', ?1) RETURNING fecha",
+    AHORA - 4,
+  );
   return db;
 }
 
 const LEER = {
-  fichas: 'SELECT id, nombre, tipo_cliente, notas, precio_especial_20l, vacios_pendientes, bloqueado, credito, actualizado_en FROM clientes ORDER BY id',
+  fichas:
+    'SELECT id, nombre, tipo_cliente, notas, precio_especial_20l, vacios_pendientes, bloqueado, credito, actualizado_en FROM clientes ORDER BY id',
   telefonos: 'SELECT telefono, cliente_id FROM telefonos_cliente ORDER BY telefono',
   // La copia guarda la dirección vigente de cada cliente (las anteriores solo quedan en sus pedidos).
-  direccionVigente: 'SELECT cliente_id, clave, direccion, comuna FROM direcciones_cliente d WHERE d.id = (SELECT id FROM direcciones_cliente WHERE cliente_id = d.cliente_id ORDER BY ultimo_uso DESC, id DESC LIMIT 1) ORDER BY cliente_id',
-  pagos: 'SELECT pedido_id, monto, forma, origen, fecha, estado, nota, informado_por, informado_en, verificado_por, verificado_en FROM pagos ORDER BY informado_en, pedido_id',
+  direccionVigente:
+    'SELECT cliente_id, clave, direccion, comuna FROM direcciones_cliente d WHERE d.id = (SELECT id FROM direcciones_cliente WHERE cliente_id = d.cliente_id ORDER BY ultimo_uso DESC, id DESC LIMIT 1) ORDER BY cliente_id',
+  pagos:
+    'SELECT pedido_id, monto, forma, origen, fecha, estado, nota, informado_por, informado_en, verificado_por, verificado_en FROM pagos ORDER BY informado_en, pedido_id',
   rendiciones: 'SELECT * FROM rendiciones ORDER BY fecha',
   sumas: 'SELECT id, monto_pagado, monto_verificado, estado_pago FROM pedidos ORDER BY id',
   fijos: 'SELECT * FROM pedidos_fijos ORDER BY id',
@@ -193,7 +248,9 @@ describe('restaurar fichas, pagos, rendiciones (D118), pedidos fijos y días sin
     otra.sql("INSERT INTO clientes (id, nombre, creado_en, actualizado_en) VALUES (1, 'Otro Ficticio', 1, 1) RETURNING id");
     otra.sql("INSERT INTO telefonos_cliente (telefono, cliente_id, agregado_en) VALUES ('56999999999', 1, 1) RETURNING telefono");
     sentencias(otra, sentenciasDeClientes(clientesDelRespaldo((await copiasDe(original))('RESPALDO_CLIENTES')).filas));
-    expect(otra.sql('SELECT nombre, bloqueado, precio_especial_20l FROM clientes WHERE id = 1')).toEqual([{ nombre: 'Otro Ficticio', bloqueado: 0, precio_especial_20l: null }]);
+    expect(otra.sql('SELECT nombre, bloqueado, precio_especial_20l FROM clientes WHERE id = 1')).toEqual([
+      { nombre: 'Otro Ficticio', bloqueado: 0, precio_especial_20l: null },
+    ]);
     expect(otra.sql('SELECT COUNT(*) AS n FROM telefonos_cliente WHERE cliente_id = 1')).toEqual([{ n: 1 }]);
   });
 
@@ -208,7 +265,7 @@ describe('restaurar fichas, pagos, rendiciones (D118), pedidos fijos y días sin
 
     // En la base, el mismo cliente ya tiene otro fijo (otro número) o el mismo, cambiado después de la copia.
     const viva = await baseConCobros();
-    viva.sql("UPDATE pedidos_fijos SET id = 8, cada_dias = 14 RETURNING id");
+    viva.sql('UPDATE pedidos_fijos SET id = 8, cada_dias = 14 RETURNING id');
     sentencias(viva, sentenciasDePedidosFijos(fijos));
     expect(viva.sql('SELECT id, cada_dias FROM pedidos_fijos')).toEqual([{ id: 8, cada_dias: 14 }]);
     viva.sql('UPDATE pedidos_fijos SET id = 7, cada_dias = 21, actualizado_en = ?1 RETURNING id', AHORA + 100);
@@ -220,14 +277,33 @@ describe('restaurar fichas, pagos, rendiciones (D118), pedidos fijos y días sin
     const original = await baseConCobros();
     const hoja = await copiasDe(original);
     const viva = crearBaseSqlite();
-    viva.sql("INSERT INTO dias_sin_reparto (fecha, motivo, creado_por, creado_en) VALUES ('2026-11-20', 'Otro motivo', 'x@y.test', 1) RETURNING fecha");
+    viva.sql(
+      "INSERT INTO dias_sin_reparto (fecha, motivo, creado_por, creado_en) VALUES ('2026-11-20', 'Otro motivo', 'x@y.test', 1) RETURNING fecha",
+    );
     sentencias(viva, sentenciasDeDiasSinReparto(diasSinRepartoDelRespaldo(hoja('RESPALDO_DIAS_SIN_REPARTO')).filas));
-    expect((viva.sql(LEER.dias) as Array<Record<string, unknown>>).map((d) => [d.fecha, d.motivo])).toEqual([['2026-11-20', 'Otro motivo'], ['2026-12-25', '=Navidad']]);
+    expect((viva.sql(LEER.dias) as Array<Record<string, unknown>>).map((d) => [d.fecha, d.motivo])).toEqual([
+      ['2026-11-20', 'Otro motivo'],
+      ['2026-12-25', '=Navidad'],
+    ]);
 
-    const malas = diasSinRepartoDelRespaldo([['Fecha', 'Motivo', 'Creado_Por', 'Creado', 'Creado_Unix'], ['mañana', 'x', 'y', '', '1']]);
+    const malas = diasSinRepartoDelRespaldo([
+      ['Fecha', 'Motivo', 'Creado_Por', 'Creado', 'Creado_Unix'],
+      ['mañana', 'x', 'y', '', '1'],
+    ]);
     expect(malas.descartadas).toEqual([{ fila: 2, motivo: 'fecha no válida' }]);
     const fijoMalo = pedidosFijosDelRespaldo([
-      ['Fijo_Id', 'Cliente_Id', 'Telefono', 'Lineas_JSON', 'Cada_Dias', 'Proxima_Fecha', 'Activo', 'Notas', 'Creado_Unix', 'Actualizado_Unix'],
+      [
+        'Fijo_Id',
+        'Cliente_Id',
+        'Telefono',
+        'Lineas_JSON',
+        'Cada_Dias',
+        'Proxima_Fecha',
+        'Activo',
+        'Notas',
+        'Creado_Unix',
+        'Actualizado_Unix',
+      ],
       ['1', '1', '56911111111', '[{"tipo":"25L","cantidad":1}]', '7', '2026-11-17', '1', '', '1', '1'],
     ]);
     expect(fijoMalo.descartadas).toEqual([{ fila: 2, motivo: 'bidones no válidos' }]);
@@ -235,7 +311,11 @@ describe('restaurar fichas, pagos, rendiciones (D118), pedidos fijos y días sin
 
   it('reconoce de qué hoja es cada archivo', async () => {
     const hoja = await copiasDe(await baseConCobros());
-    expect(['RESPALDO_CLIENTES', 'RESPALDO_PAGOS', 'RESPALDO_RENDICIONES', 'RESPALDO_PEDIDOS_FIJOS', 'RESPALDO_DIAS_SIN_REPARTO'].map((n) => tipoDeRespaldo(hoja(n)[0]))).toEqual(['clientes', 'pagos', 'rendiciones', 'fijos', 'dias']);
+    expect(
+      ['RESPALDO_CLIENTES', 'RESPALDO_PAGOS', 'RESPALDO_RENDICIONES', 'RESPALDO_PEDIDOS_FIJOS', 'RESPALDO_DIAS_SIN_REPARTO'].map((n) =>
+        tipoDeRespaldo(hoja(n)[0]),
+      ),
+    ).toEqual(['clientes', 'pagos', 'rendiciones', 'fijos', 'dias']);
     expect(tipoDeRespaldo([...ENCABEZADO_PEDIDOS])).toBe('pedidos');
     expect(() => tipoDeRespaldo(['Nombre', 'Telefono'])).toThrow('le faltan columnas');
   });

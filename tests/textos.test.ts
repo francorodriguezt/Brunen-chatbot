@@ -31,7 +31,9 @@ describe('textos al cliente', () => {
       { tipo: '12L', desde: 1, hasta: 1, precio: 3000 },
       { tipo: '12L', desde: 2, hasta: null, precio: 2900 },
     ]);
-    expect(texto).toBe('Estos son nuestros valores:\n- Bidón 20 L: $5.000 c/u\n- Bidón 12 L: 1: $3.000 · 2 o más: $2.900 c/u\nEl despacho es gratis.');
+    expect(texto).toBe(
+      'Estos son nuestros valores:\n- Bidón 20 L: $5.000 c/u\n- Bidón 12 L: 1: $3.000 · 2 o más: $2.900 c/u\nEl despacho es gratis.',
+    );
   });
 
   it('un pedido con el valor pendiente no muestra montos', () => {
@@ -41,7 +43,9 @@ describe('textos al cliente', () => {
       entrega: { fecha: '2026-10-29', mismoDia: false, feriadosAlDia: true },
       fechaSegura: true,
     });
-    expect(texto).toBe('Anotamos tu pedido:\n- 1 bidón de 20 L\nEl valor te lo confirmamos a la brevedad.\nEntrega estimada: jueves 29 de octubre.\nSi algo cambia, te avisamos por aquí.');
+    expect(texto).toBe(
+      'Anotamos tu pedido:\n- 1 bidón de 20 L\nEl valor te lo confirmamos a la brevedad.\nEntrega estimada: jueves 29 de octubre.\nSi algo cambia, te avisamos por aquí.',
+    );
   });
 
   it('con una sola respuesta no hay frases sueltas: todo va en un mensaje', () => {
@@ -55,23 +59,46 @@ describe('textos al cliente', () => {
   });
 
   it('un día marcado sin reparto en el panel se explica con su motivo (D74)', () => {
-    const entrega = { fecha: '2026-11-05', mismoDia: false, feriadosAlDia: true, motivoAjuste: 'sin_despacho' as const, fechaPedida: '2026-11-04', motivoSinReparto: 'mantención del furgón' };
+    const entrega = {
+      fecha: '2026-11-05',
+      mismoDia: false,
+      feriadosAlDia: true,
+      motivoAjuste: 'sin_despacho' as const,
+      fechaPedida: '2026-11-04',
+      motivoSinReparto: 'mantención del furgón',
+    };
     const texto = textos.pedidoAnotado({ lineas: [{ tipo: '20L', cantidad: 2, subtotal: 6600 }], total: 6600, entrega, fechaSegura: true });
-    expect(texto).toContain('El miércoles 4 de noviembre no hay reparto (mantención del furgón); la entrega más cercana es el jueves 5 de noviembre.');
+    expect(texto).toContain(
+      'El miércoles 4 de noviembre no hay reparto (mantención del furgón); la entrega más cercana es el jueves 5 de noviembre.',
+    );
     // Sin motivo escrito, solo dice que ese día no hay reparto.
-    const sinMotivo = textos.pedidoAnotado({ lineas: [{ tipo: '20L', cantidad: 2, subtotal: 6600 }], total: 6600, entrega: { ...entrega, motivoSinReparto: '' }, fechaSegura: true });
+    const sinMotivo = textos.pedidoAnotado({
+      lineas: [{ tipo: '20L', cantidad: 2, subtotal: 6600 }],
+      total: 6600,
+      entrega: { ...entrega, motivoSinReparto: '' },
+      fechaSegura: true,
+    });
     expect(sinMotivo).toContain('El miércoles 4 de noviembre no hay reparto; la entrega');
   });
 
   describe('Entrega en (D55)', () => {
-    const base = { lineas: [{ tipo: '20L' as const, cantidad: 2, subtotal: 6600 }], total: 6600, entrega: { fecha: '2026-10-29', mismoDia: false, feriadosAlDia: true }, fechaSegura: true };
+    const base = {
+      lineas: [{ tipo: '20L' as const, cantidad: 2, subtotal: 6600 }],
+      total: 6600,
+      entrega: { fecha: '2026-10-29', mismoDia: false, feriadosAlDia: true },
+      fechaSegura: true,
+    };
 
     it('muestra la dirección y la comuna, e invita a escribir la nueva si cambió', () => {
-      expect(textos.pedidoAnotado({ ...base, direccion: 'Calle Falsa 123', comuna: 'Ñuñoa' })).toContain('Entrega en: Calle Falsa 123, Ñuñoa. Si cambiaste de dirección, escríbenos la nueva.');
+      expect(textos.pedidoAnotado({ ...base, direccion: 'Calle Falsa 123', comuna: 'Ñuñoa' })).toContain(
+        'Entrega en: Calle Falsa 123, Ñuñoa. Si cambiaste de dirección, escríbenos la nueva.',
+      );
     });
 
     it('no repite la comuna si ya viene en la dirección, aunque cambien las tildes', () => {
-      expect(textos.pedidoAnotado({ ...base, direccion: 'Av. Grecia 12, Nunoa.', comuna: 'Ñuñoa' })).toContain('Entrega en: Av. Grecia 12, Nunoa. Si cambiaste');
+      expect(textos.pedidoAnotado({ ...base, direccion: 'Av. Grecia 12, Nunoa.', comuna: 'Ñuñoa' })).toContain(
+        'Entrega en: Av. Grecia 12, Nunoa. Si cambiaste',
+      );
     });
 
     it('no le repite al cliente lo que va entre paréntesis ni un texto larguísimo: pueden ser notas internas del Excel', () => {
@@ -96,7 +123,12 @@ describe('textos al cliente', () => {
 
   it('nunca supera el máximo de WhatsApp aun con muchas líneas', () => {
     const lineas = (['20L', '12L', '10L'] as const).map((tipo) => ({ tipo, cantidad: 999, subtotal: 999000 }));
-    const texto = textos.pedidoAnotado({ lineas, total: 2997000, entrega: { fecha: '2026-10-29', mismoDia: false, feriadosAlDia: true }, fechaSegura: true });
+    const texto = textos.pedidoAnotado({
+      lineas,
+      total: 2997000,
+      entrega: { fecha: '2026-10-29', mismoDia: false, feriadosAlDia: true },
+      fechaSegura: true,
+    });
     expect(texto.length).toBeLessThan(4096);
   });
 });

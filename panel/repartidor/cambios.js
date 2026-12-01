@@ -18,7 +18,11 @@ export function enLista(nombres) {
 /** "16 de 20 L, 1 de 12 L y 1 de 10 L": los bidones de cada tamaño, con una sola "y" (D135). */
 export function textoBidones(bidones) {
   return enLista(
-    [['20L', '20 L'], ['12L', '12 L'], ['10L', '10 L']]
+    [
+      ['20L', '20 L'],
+      ['12L', '12 L'],
+      ['10L', '10 L'],
+    ]
       .filter(([tipo]) => (bidones?.[tipo] ?? 0) > 0)
       .map(([tipo, nombre]) => `${bidones[tipo]} de ${nombre}`),
   );
@@ -30,7 +34,8 @@ export function textoDeCambios(cambios) {
   const agregadas = Array.isArray(cambios.agregadas) ? cambios.agregadas : [];
   const quitadas = Array.isArray(cambios.quitadas) ? cambios.quitadas : [];
   const partes = [];
-  if (agregadas.length > 0) partes.push(`${agregadas.length === 1 ? 'Se agregó' : 'Se agregaron'} ${enLista(agregadas.map(quien))} al final.`);
+  if (agregadas.length > 0)
+    partes.push(`${agregadas.length === 1 ? 'Se agregó' : 'Se agregaron'} ${enLista(agregadas.map(quien))} al final.`);
   if (quitadas.length > 0) partes.push(`Ya no ${quitadas.length === 1 ? 'va' : 'van'} ${enLista(quitadas.map(quien))}.`);
   return partes.join(' ');
 }

@@ -7,7 +7,13 @@
     },
     {
       "mensaje": "3 de 20 y 1 de 12 porfa",
-      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 3 }, { "tipo": "12L", "cantidad": 1 }] }
+      "esperado": {
+        "intencion": "pedido",
+        "items": [
+          { "tipo": "20L", "cantidad": 3 },
+          { "tipo": "12L", "cantidad": 1 }
+        ]
+      }
     },
     {
       "mensaje": "lo de siempre",
@@ -47,7 +53,13 @@
     },
     {
       "mensaje": "necesito un bidon de 12 y dos de 10",
-      "esperado": { "intencion": "pedido", "items": [{ "tipo": "12L", "cantidad": 1 }, { "tipo": "10L", "cantidad": 2 }] }
+      "esperado": {
+        "intencion": "pedido",
+        "items": [
+          { "tipo": "12L", "cantidad": 1 },
+          { "tipo": "10L", "cantidad": 2 }
+        ]
+      }
     },
     {
       "mensaje": "mándame 3 de 20 a Providencia",
@@ -67,7 +79,12 @@
     },
     {
       "mensaje": "bidones de 20 para mañana",
-      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": null }], "accion": "preguntar_cantidad", "fecha_texto": "mañana" }
+      "esperado": {
+        "intencion": "pedido",
+        "items": [{ "tipo": "20L", "cantidad": null }],
+        "accion": "preguntar_cantidad",
+        "fecha_texto": "mañana"
+      }
     },
     {
       "mensaje": "cuanto cuesta el de 12?",
@@ -211,7 +228,12 @@
     },
     {
       "mensaje": "dos de veinte porfa para el sábado en Macul",
-      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }], "fecha_texto": "sábado", "comuna_mencionada": "Macul" }
+      "esperado": {
+        "intencion": "pedido",
+        "items": [{ "tipo": "20L", "cantidad": 2 }],
+        "fecha_texto": "sábado",
+        "comuna_mencionada": "Macul"
+      }
     },
     {
       "mensaje": "necesito ayuda con algo",
@@ -231,11 +253,25 @@
     },
     {
       "mensaje": "buenas, necesito 2 de 20 y un par de 12 para el sábado en las condes",
-      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }, { "tipo": "12L", "cantidad": 2 }], "fecha_texto": "sábado", "comuna_mencionada": "Las Condes" }
+      "esperado": {
+        "intencion": "pedido",
+        "items": [
+          { "tipo": "20L", "cantidad": 2 },
+          { "tipo": "12L", "cantidad": 2 }
+        ],
+        "fecha_texto": "sábado",
+        "comuna_mencionada": "Las Condes"
+      }
     },
     {
       "mensaje": "quiero un par de 20 y una de 10",
-      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }, { "tipo": "10L", "cantidad": 1 }] }
+      "esperado": {
+        "intencion": "pedido",
+        "items": [
+          { "tipo": "20L", "cantidad": 2 },
+          { "tipo": "10L", "cantidad": 1 }
+        ]
+      }
     },
     {
       "mensaje": "reparten los domingo",
@@ -339,7 +375,12 @@
     },
     {
       "mensaje": "hola, pedido para mañana: 3 bidones de 20 litros, pago con transferencia",
-      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 3 }], "fecha_texto": "mañana", "forma_pago": "transferencia" }
+      "esperado": {
+        "intencion": "pedido",
+        "items": [{ "tipo": "20L", "cantidad": 3 }],
+        "fecha_texto": "mañana",
+        "forma_pago": "transferencia"
+      }
     },
     {
       "mensaje": "dos de veinte para el lunes, pago con tarjeta",
@@ -395,225 +436,339 @@
     },
     {
       "mensaje": "Hola, 5 para Las Condes",
-      "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 5}], "comuna_mencionada": "Las Condes", "accion": "preguntar_tipo"}
+      "esperado": {
+        "intencion": "pedido",
+        "items": [{ "tipo": "no_especificado", "cantidad": 5 }],
+        "comuna_mencionada": "Las Condes",
+        "accion": "preguntar_tipo"
+      }
     },
     {
       "mensaje": "y 6 vitacura",
-      "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 6}], "comuna_mencionada": "Vitacura", "accion": "preguntar_tipo"}
+      "esperado": {
+        "intencion": "pedido",
+        "items": [{ "tipo": "no_especificado", "cantidad": 6 }],
+        "comuna_mencionada": "Vitacura",
+        "accion": "preguntar_tipo"
+      }
     },
     {
       "mensaje": "Hola\n5 para la sucursal",
-      "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 5}], "accion": "preguntar_tipo"}
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 5 }], "accion": "preguntar_tipo" }
     },
     {
       "mensaje": "Acabo de transferir las 2 recargas de mi casa. Muchas gracias",
-      "esperado": {"intencion": "pago", "items": []}
+      "esperado": { "intencion": "pago", "items": [] }
     },
     {
       "mensaje": "Hola buenos días, aquí le dejo pago de las dos recargas del martes, perdón la demora",
-      "esperado": {"intencion": "pago", "items": []}
+      "esperado": { "intencion": "pago", "items": [] }
     },
     {
       "mensaje": "Ya le transfiero",
-      "esperado": {"intencion": "pago", "items": []}
+      "esperado": { "intencion": "pago", "items": [] }
     },
     {
       "mensaje": "Hola, buenos días! Bidones quedaron en conserjería",
-      "esperado": {"intencion": "envases", "items": []}
+      "esperado": { "intencion": "envases", "items": [] }
     },
     {
       "mensaje": "Buenos días, ya están en conserjería, gracias",
-      "esperado": {"intencion": "envases", "items": []}
+      "esperado": { "intencion": "envases", "items": [] }
     },
     {
       "mensaje": "Hola buenas, disculpen la demora",
-      "esperado": {"intencion": "saludo", "items": []}
+      "esperado": { "intencion": "saludo", "items": [] }
     },
     {
       "mensaje": "Si gracias",
-      "esperado": {"intencion": "cierre", "items": []}
+      "esperado": { "intencion": "cierre", "items": [] }
     },
     {
       "mensaje": "No hay problema",
-      "esperado": {"intencion": "cierre", "items": []}
+      "esperado": { "intencion": "cierre", "items": [] }
     },
     {
       "mensaje": "Recargas recibidas, muchas gracias!",
-      "esperado": {"intencion": "cierre", "items": []}
+      "esperado": { "intencion": "cierre", "items": [] }
     },
     {
       "mensaje": "Hola, buenos días! Ok, gracias",
-      "esperado": {"intencion": "cierre", "items": []}
+      "esperado": { "intencion": "cierre", "items": [] }
     },
     {
       "mensaje": "Hola si",
-      "esperado": {"intencion": "cierre", "items": []}
+      "esperado": { "intencion": "cierre", "items": [] }
     },
-    {"mensaje": "wena, 2 d 20 pa mañana", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}], "fecha_texto": "mañana"}},
-    {"mensaje": "mandeme dos de a 20", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
-    {"mensaje": "me trae 2 de los grandes", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 2}], "accion": "preguntar_tipo"}},
-    {"mensaje": "2 recargas de 20 porfa", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
-    {"mensaje": "una recarga de 20", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 1}]}},
-    {"mensaje": "necesito 3 recargas", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 3}], "accion": "preguntar_tipo"}},
-    {"mensaje": "me puede traer 2 recargas", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 2}], "accion": "preguntar_tipo"}},
-    {"mensaje": "recarga de 12 x favor", "esperado": {"intencion": "pedido", "items": [{"tipo": "12L", "cantidad": 1}]}},
-    {"mensaje": "2 aguas de 20", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
-    {"mensaje": "podrian traerme agua?", "esperado": {"intencion": "pedido", "items": [], "accion": "preguntar_pedido"}},
-    {"mensaje": "agua para mañana porfa", "esperado": {"intencion": "pedido", "items": [], "fecha_texto": "mañana", "accion": "preguntar_pedido"}},
-    {"mensaje": "2 de 20 pa mñn", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}], "fecha_texto": "mañana"}},
-    {"mensaje": "3 bidones de 20 para mañna", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 3}], "fecha_texto": "mañana"}},
-    {"mensaje": "2 de 20 para esta tarde", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}], "fecha_texto": "hoy"}},
-    {"mensaje": "2 de 20 para provi", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}], "comuna_mencionada": "Providencia"}},
-    {"mensaje": "2 de 20 en barnechea", "esperado": {"intencion": "pedido", "comuna_mencionada": "Lo Barnechea"}},
-    {"mensaje": "1 de 20 a la reyna", "esperado": {"intencion": "pedido", "comuna_mencionada": "La Reina"}},
-    {"mensaje": "2 de 20 en las condez", "esperado": {"intencion": "pedido", "comuna_mencionada": "Las Condes"}},
-    {"mensaje": "5 bidones de 20 a Av. 10 de Julio 450, Santiago", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 5}], "comuna_mencionada": "Santiago Centro"}},
-    {"mensaje": "2 de 20 y retiran los vacios porfa", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
-    {"mensaje": "3 de 20 para mañana, tengo los vacios", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 3}], "fecha_texto": "mañana"}},
-    {"mensaje": "2 de 20, dejo los vacios en conserjeria", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
-    {"mensaje": "quiero agregar 1 de 12 a mi pedido", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "agregue uno mas al pedido", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "igual que la vez pasada", "esperado": {"intencion": "repetir_pedido"}},
-    {"mensaje": "igual que siempre porfa", "esperado": {"intencion": "repetir_pedido"}},
-    {"mensaje": "cuanto esta el bidon?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "precio"}},
-    {"mensaje": "a como el bidon de 20", "esperado": {"intencion": "pregunta", "tipo_pregunta": "precio"}},
-    {"mensaje": "que tamaños tienen?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "precio"}},
-    {"mensaje": "tienen bidones de 10?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "precio"}},
-    {"mensaje": "cobran el despacho?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "precio"}},
-    {"mensaje": "tienen delivery?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "zona"}},
-    {"mensaje": "hacen despacho a domicilio?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "zona"}},
-    {"mensaje": "llegan a barnechea?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "zona", "comuna_mencionada": "Lo Barnechea"}},
-    {"mensaje": "estan atendiendo?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "horario"}},
-    {"mensaje": "trabajan mañana?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "horario"}},
-    {"mensaje": "reparten hoy?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "horario"}},
-    {"mensaje": "aceptan debito?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
-    {"mensaje": "tienen maquinita?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
-    {"mensaje": "me das los datos para transferirte", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
-    {"mensaje": "me trajeron mal el pedido", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "el pedido llego mal", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "me llego uno menos", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "falta un bidon", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "se demoraron demasiado", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "mi pedido esta atrasado", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "el dispensador no funciona", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "el bidon viene con sarro", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "venia con la tapa mala", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "no lo voy a necesitar", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "no voy a poder recibirlo hoy", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "pueden venir mas tarde?", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "mejor mañana", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "no me traigan hoy", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "ya hice la transferencia", "esperado": {"intencion": "pago"}},
-    {"mensaje": "pago realizado", "esperado": {"intencion": "pago"}},
-    {"mensaje": "retiren los bidones porfa", "esperado": {"intencion": "envases", "items": []}},
-    {"mensaje": "wenas", "esperado": {"intencion": "saludo"}},
-    {"mensaje": "hola, una consulta", "esperado": {"intencion": "saludo"}},
-    {"mensaje": "hola buenas noches, consulta", "esperado": {"intencion": "saludo"}},
-    {"mensaje": "👍", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "👌🏽", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "🙏", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "no gracias", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "no, muchas gracias", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "por ahora no, gracias", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "no mas gracias", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "ya po, gracias", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "sipo", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "jajaja ok", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "nos vemos", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "chao, que este bien", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "buen finde!", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "igualmente, gracias", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "como hago un pedido?", "esperado": {"intencion": "pedido", "items": [], "accion": "preguntar_pedido"}},
-    {"mensaje": "2 de 20 a domicilio", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
-    {"mensaje": "me entregan mañana 2 de 20", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}], "fecha_texto": "mañana"}},
-    {"mensaje": "mejor mañana 2 de 20", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}], "fecha_texto": "mañana"}},
-    {"mensaje": "2 de 20 para mañana, ya te transferí", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}], "fecha_texto": "mañana"}},
-    {"mensaje": "Las 2 recargas recibidas, muchas gracias", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "ayer me dejaron 3 de 20", "esperado": {"intencion": "desconocido"}},
-    {"mensaje": "disculpen, estoy atrasado con el pago", "esperado": {"intencion": "desconocido"}},
-    {"mensaje": "quiero saber el precio de las recargas", "esperado": {"intencion": "pregunta", "tipo_pregunta": "precio"}},
-    {"mensaje": "mandame 2 recargas de 20, a que hora llegan?", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}], "tipo_pregunta": "horario"}},
-    {"mensaje": "la recarga cuanto sale?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "precio"}},
-    {"mensaje": "hacen despacho el sabado?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "horario"}},
-    {"mensaje": "2 de 20 y tengo 3 bidones vacios", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}], "menciona_vacios": true}},
-    {"mensaje": "se me acabo el agua, mandenme 2", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 2}]}},
-    {"mensaje": "necesito 2 para mañana", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 2}], "fecha_texto": "mañana"}},
-    {"mensaje": "mandame 3 porfa", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 3}]}},
-    {"mensaje": "hola me pueden retirar 2 bidones vacios y traer 2 de 20?", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
-    {"mensaje": "las 3 recargas, pago con transferencia", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 3}]}},
-    {"mensaje": "lo mismo de la semana pasada, 2 de 20", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
-    {"mensaje": "mañana paso a pagar las 3 recargas", "esperado": {"intencion": "pago", "items": []}},
-    {"mensaje": "ya esta el pago de las 3 recargas", "esperado": {"intencion": "pago", "items": []}},
-    {"mensaje": "te debo las 2 recargas", "esperado": {"intencion": "desconocido", "items": []}},
-    {"mensaje": "las 2 recargas de ayer estaban buenas", "esperado": {"intencion": "desconocido", "items": []}},
-    {"mensaje": "me llegaron 2 aguas en mal estado", "esperado": {"intencion": "reclamo"}},
-    {"mensaje": "deje las 2 recargas vacias en conserjeria", "esperado": {"intencion": "envases", "envases_a_retirar": 2}},
-    {"mensaje": "dame 5 minutos", "esperado": {"intencion": "desconocido", "items": []}},
-    {"mensaje": "necesito 2 mas", "esperado": {"intencion": "desconocido", "items": []}},
-    {"mensaje": "quiero 12", "esperado": {"intencion": "desconocido", "items": []}},
-    {"mensaje": "me equivoque, eran 3", "esperado": {"intencion": "cambio"}},
-    {"mensaje": "como hago el pago de las recargas?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
-    {"mensaje": "ya llego todo, gracias", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "me llego el pedido, muchas gracias", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "1000 gracias", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "gracias por el agua", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "me quedan 2 bidones, mandame 3 mas", "esperado": {"intencion": "pedido", "items": [], "accion": "preguntar_pedido"}},
-    {"mensaje": "me quedan 2 bidones, mandame 3 de 20", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 3}]}},
-    {"mensaje": "tengo una consulta, 2 de 20 para mañana?", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
-    {"mensaje": "el bidon tiene una fuga", "esperado": {"intencion": "reclamo"}},
-    {"mensaje": "el agua sabe raro", "esperado": {"intencion": "reclamo"}},
-    {"mensaje": "pueden pasar el lunes en vez del viernes?", "esperado": {"intencion": "cambio"}},
-    {"mensaje": "ya muchas gracias, que tengan buen dia", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "se aceptan tarjetas?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
-    {"mensaje": "reciben transferencias?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
-    {"mensaje": "se puede pagar en efectivo?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
-    {"mensaje": "no, mejor 3", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "como les pago?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
-    {"mensaje": "donde les pago?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
-    {"mensaje": "como les cancelo?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
-    {"mensaje": "me manda los datos para pagar", "esperado": {"intencion": "pregunta", "tipo_pregunta": "pago"}},
-    {"mensaje": "no me ha llegado", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "aun no me llega el pedido", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "el agua tiene un sabor extraño", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "me llegó un bidón que no es mío", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "el bidón estaba abierto", "esperado": {"intencion": "reclamo", "accion": "escalar"}},
-    {"mensaje": "están abiertos?", "esperado": {"intencion": "desconocido"}},
-    {"mensaje": "manden 2 por favor", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 2}], "accion": "preguntar_tipo"}},
-    {"mensaje": "envien 4 porfavor", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 4}]}},
-    {"mensaje": "me traen 2 para mañana", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 2}], "fecha_texto": "mañana"}},
-    {"mensaje": "se me acabó el agua", "esperado": {"intencion": "pedido", "items": [], "accion": "preguntar_pedido"}},
-    {"mensaje": "nos quedamos sin agua", "esperado": {"intencion": "pedido", "items": [], "accion": "preguntar_pedido"}},
-    {"mensaje": "ya no me queda agua", "esperado": {"intencion": "pedido", "items": [], "accion": "preguntar_pedido"}},
-    {"mensaje": "no me quedan bidones vacíos", "esperado": {"intencion": "envases"}},
-    {"mensaje": "quiero ser cliente", "esperado": {"intencion": "pedido", "items": [], "accion": "preguntar_pedido"}},
-    {"mensaje": "hola, quiero dejar de recibir pedidos", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "suspendan mi pedido de esta semana", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "por favor no vengan mañana", "esperado": {"intencion": "cambio", "accion": "escalar"}},
-    {"mensaje": "2 de 20, no vengan antes de las 12", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
-    {"mensaje": "tienen disponibilidad para hoy?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "horario"}},
-    {"mensaje": "siguen repartiendo?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "horario"}},
-    {"mensaje": "me cambié de casa", "esperado": {"intencion": "desconocido"}},
-    {"mensaje": "quiero cambiar mi dirección de entrega", "esperado": {"intencion": "desconocido"}},
-    {"mensaje": "me puedes confirmar si llegó mi transferencia", "esperado": {"intencion": "pago"}},
-    {"mensaje": "hola, hay alguien?", "esperado": {"intencion": "saludo"}},
-    {"mensaje": "aló", "esperado": {"intencion": "saludo"}},
-    {"mensaje": "tienen bidones chicos?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "precio"}},
-    {"mensaje": "cuáles son los tamaños?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "precio"}},
-    {"mensaje": "dale, quedo atenta", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "ok quedo atento", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "ya, esperaré", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "hay alguien en conserjería hasta las 6", "esperado": {"intencion": "desconocido"}},
-    {"mensaje": "Hola, ¿se puede agendar una recarga de 3 bidones para mañana?", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 3}], "fecha_texto": "mañana"}},
-    {"mensaje": "una recarga de 2 bidones de 20 porfa", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
-    {"mensaje": "quiero 1 recarga de 20", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 1}]}},
-    {"mensaje": "hola, me puedes llevar 4 a Ñuñoa mañana?", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 4}], "comuna_mencionada": "Ñuñoa", "fecha_texto": "mañana"}},
-    {"mensaje": "me pueden llevar 3 a Macul?", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 3}], "comuna_mencionada": "Macul"}},
-    {"mensaje": "llegan a Macul?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "zona"}},
-    {"mensaje": "listo, 3 y cóbrame los envases", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 3}], "pide_envase": true}},
-    {"mensaje": "quiero 2 bidones de 20 y cobrarme los envases", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}], "pide_envase": true}},
-    {"mensaje": "hay que comprar los bidones?", "esperado": {"intencion": "pregunta"}},
-    {"mensaje": "Gracias, les recuerdo que recibimos de 10 a 15:00 hrs.", "esperado": {"intencion": "desconocido"}},
-    {"mensaje": "atienden de 9 a 18?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "horario"}},
-    {"mensaje": "2 de 20, recibimos de 9 a 14", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}}
+    {
+      "mensaje": "wena, 2 d 20 pa mañana",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }], "fecha_texto": "mañana" }
+    },
+    { "mensaje": "mandeme dos de a 20", "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] } },
+    {
+      "mensaje": "me trae 2 de los grandes",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 2 }], "accion": "preguntar_tipo" }
+    },
+    { "mensaje": "2 recargas de 20 porfa", "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] } },
+    { "mensaje": "una recarga de 20", "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 1 }] } },
+    {
+      "mensaje": "necesito 3 recargas",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 3 }], "accion": "preguntar_tipo" }
+    },
+    {
+      "mensaje": "me puede traer 2 recargas",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 2 }], "accion": "preguntar_tipo" }
+    },
+    { "mensaje": "recarga de 12 x favor", "esperado": { "intencion": "pedido", "items": [{ "tipo": "12L", "cantidad": 1 }] } },
+    { "mensaje": "2 aguas de 20", "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] } },
+    { "mensaje": "podrian traerme agua?", "esperado": { "intencion": "pedido", "items": [], "accion": "preguntar_pedido" } },
+    {
+      "mensaje": "agua para mañana porfa",
+      "esperado": { "intencion": "pedido", "items": [], "fecha_texto": "mañana", "accion": "preguntar_pedido" }
+    },
+    {
+      "mensaje": "2 de 20 pa mñn",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }], "fecha_texto": "mañana" }
+    },
+    {
+      "mensaje": "3 bidones de 20 para mañna",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 3 }], "fecha_texto": "mañana" }
+    },
+    {
+      "mensaje": "2 de 20 para esta tarde",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }], "fecha_texto": "hoy" }
+    },
+    {
+      "mensaje": "2 de 20 para provi",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }], "comuna_mencionada": "Providencia" }
+    },
+    { "mensaje": "2 de 20 en barnechea", "esperado": { "intencion": "pedido", "comuna_mencionada": "Lo Barnechea" } },
+    { "mensaje": "1 de 20 a la reyna", "esperado": { "intencion": "pedido", "comuna_mencionada": "La Reina" } },
+    { "mensaje": "2 de 20 en las condez", "esperado": { "intencion": "pedido", "comuna_mencionada": "Las Condes" } },
+    {
+      "mensaje": "5 bidones de 20 a Av. 10 de Julio 450, Santiago",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 5 }], "comuna_mencionada": "Santiago Centro" }
+    },
+    { "mensaje": "2 de 20 y retiran los vacios porfa", "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] } },
+    {
+      "mensaje": "3 de 20 para mañana, tengo los vacios",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 3 }], "fecha_texto": "mañana" }
+    },
+    {
+      "mensaje": "2 de 20, dejo los vacios en conserjeria",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] }
+    },
+    { "mensaje": "quiero agregar 1 de 12 a mi pedido", "esperado": { "intencion": "cambio", "accion": "escalar" } },
+    { "mensaje": "agregue uno mas al pedido", "esperado": { "intencion": "cambio", "accion": "escalar" } },
+    { "mensaje": "igual que la vez pasada", "esperado": { "intencion": "repetir_pedido" } },
+    { "mensaje": "igual que siempre porfa", "esperado": { "intencion": "repetir_pedido" } },
+    { "mensaje": "cuanto esta el bidon?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "precio" } },
+    { "mensaje": "a como el bidon de 20", "esperado": { "intencion": "pregunta", "tipo_pregunta": "precio" } },
+    { "mensaje": "que tamaños tienen?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "precio" } },
+    { "mensaje": "tienen bidones de 10?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "precio" } },
+    { "mensaje": "cobran el despacho?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "precio" } },
+    { "mensaje": "tienen delivery?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "zona" } },
+    { "mensaje": "hacen despacho a domicilio?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "zona" } },
+    {
+      "mensaje": "llegan a barnechea?",
+      "esperado": { "intencion": "pregunta", "tipo_pregunta": "zona", "comuna_mencionada": "Lo Barnechea" }
+    },
+    { "mensaje": "estan atendiendo?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "horario" } },
+    { "mensaje": "trabajan mañana?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "horario" } },
+    { "mensaje": "reparten hoy?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "horario" } },
+    { "mensaje": "aceptan debito?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "pago" } },
+    { "mensaje": "tienen maquinita?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "pago" } },
+    { "mensaje": "me das los datos para transferirte", "esperado": { "intencion": "pregunta", "tipo_pregunta": "pago" } },
+    { "mensaje": "me trajeron mal el pedido", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "el pedido llego mal", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "me llego uno menos", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "falta un bidon", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "se demoraron demasiado", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "mi pedido esta atrasado", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "el dispensador no funciona", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "el bidon viene con sarro", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "venia con la tapa mala", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "no lo voy a necesitar", "esperado": { "intencion": "cambio", "accion": "escalar" } },
+    { "mensaje": "no voy a poder recibirlo hoy", "esperado": { "intencion": "cambio", "accion": "escalar" } },
+    { "mensaje": "pueden venir mas tarde?", "esperado": { "intencion": "cambio", "accion": "escalar" } },
+    { "mensaje": "mejor mañana", "esperado": { "intencion": "cambio", "accion": "escalar" } },
+    { "mensaje": "no me traigan hoy", "esperado": { "intencion": "cambio", "accion": "escalar" } },
+    { "mensaje": "ya hice la transferencia", "esperado": { "intencion": "pago" } },
+    { "mensaje": "pago realizado", "esperado": { "intencion": "pago" } },
+    { "mensaje": "retiren los bidones porfa", "esperado": { "intencion": "envases", "items": [] } },
+    { "mensaje": "wenas", "esperado": { "intencion": "saludo" } },
+    { "mensaje": "hola, una consulta", "esperado": { "intencion": "saludo" } },
+    { "mensaje": "hola buenas noches, consulta", "esperado": { "intencion": "saludo" } },
+    { "mensaje": "👍", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "👌🏽", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "🙏", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "no gracias", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "no, muchas gracias", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "por ahora no, gracias", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "no mas gracias", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "ya po, gracias", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "sipo", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "jajaja ok", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "nos vemos", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "chao, que este bien", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "buen finde!", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "igualmente, gracias", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "como hago un pedido?", "esperado": { "intencion": "pedido", "items": [], "accion": "preguntar_pedido" } },
+    { "mensaje": "2 de 20 a domicilio", "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] } },
+    {
+      "mensaje": "me entregan mañana 2 de 20",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }], "fecha_texto": "mañana" }
+    },
+    {
+      "mensaje": "mejor mañana 2 de 20",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }], "fecha_texto": "mañana" }
+    },
+    {
+      "mensaje": "2 de 20 para mañana, ya te transferí",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }], "fecha_texto": "mañana" }
+    },
+    { "mensaje": "Las 2 recargas recibidas, muchas gracias", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "ayer me dejaron 3 de 20", "esperado": { "intencion": "desconocido" } },
+    { "mensaje": "disculpen, estoy atrasado con el pago", "esperado": { "intencion": "desconocido" } },
+    { "mensaje": "quiero saber el precio de las recargas", "esperado": { "intencion": "pregunta", "tipo_pregunta": "precio" } },
+    {
+      "mensaje": "mandame 2 recargas de 20, a que hora llegan?",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }], "tipo_pregunta": "horario" }
+    },
+    { "mensaje": "la recarga cuanto sale?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "precio" } },
+    { "mensaje": "hacen despacho el sabado?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "horario" } },
+    {
+      "mensaje": "2 de 20 y tengo 3 bidones vacios",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }], "menciona_vacios": true }
+    },
+    {
+      "mensaje": "se me acabo el agua, mandenme 2",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 2 }] }
+    },
+    {
+      "mensaje": "necesito 2 para mañana",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 2 }], "fecha_texto": "mañana" }
+    },
+    { "mensaje": "mandame 3 porfa", "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 3 }] } },
+    {
+      "mensaje": "hola me pueden retirar 2 bidones vacios y traer 2 de 20?",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] }
+    },
+    {
+      "mensaje": "las 3 recargas, pago con transferencia",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 3 }] }
+    },
+    {
+      "mensaje": "lo mismo de la semana pasada, 2 de 20",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] }
+    },
+    { "mensaje": "mañana paso a pagar las 3 recargas", "esperado": { "intencion": "pago", "items": [] } },
+    { "mensaje": "ya esta el pago de las 3 recargas", "esperado": { "intencion": "pago", "items": [] } },
+    { "mensaje": "te debo las 2 recargas", "esperado": { "intencion": "desconocido", "items": [] } },
+    { "mensaje": "las 2 recargas de ayer estaban buenas", "esperado": { "intencion": "desconocido", "items": [] } },
+    { "mensaje": "me llegaron 2 aguas en mal estado", "esperado": { "intencion": "reclamo" } },
+    { "mensaje": "deje las 2 recargas vacias en conserjeria", "esperado": { "intencion": "envases", "envases_a_retirar": 2 } },
+    { "mensaje": "dame 5 minutos", "esperado": { "intencion": "desconocido", "items": [] } },
+    { "mensaje": "necesito 2 mas", "esperado": { "intencion": "desconocido", "items": [] } },
+    { "mensaje": "quiero 12", "esperado": { "intencion": "desconocido", "items": [] } },
+    { "mensaje": "me equivoque, eran 3", "esperado": { "intencion": "cambio" } },
+    { "mensaje": "como hago el pago de las recargas?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "pago" } },
+    { "mensaje": "ya llego todo, gracias", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "me llego el pedido, muchas gracias", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "1000 gracias", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "gracias por el agua", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "me quedan 2 bidones, mandame 3 mas", "esperado": { "intencion": "pedido", "items": [], "accion": "preguntar_pedido" } },
+    {
+      "mensaje": "me quedan 2 bidones, mandame 3 de 20",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 3 }] }
+    },
+    {
+      "mensaje": "tengo una consulta, 2 de 20 para mañana?",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] }
+    },
+    { "mensaje": "el bidon tiene una fuga", "esperado": { "intencion": "reclamo" } },
+    { "mensaje": "el agua sabe raro", "esperado": { "intencion": "reclamo" } },
+    { "mensaje": "pueden pasar el lunes en vez del viernes?", "esperado": { "intencion": "cambio" } },
+    { "mensaje": "ya muchas gracias, que tengan buen dia", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "se aceptan tarjetas?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "pago" } },
+    { "mensaje": "reciben transferencias?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "pago" } },
+    { "mensaje": "se puede pagar en efectivo?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "pago" } },
+    { "mensaje": "no, mejor 3", "esperado": { "intencion": "cambio", "accion": "escalar" } },
+    { "mensaje": "como les pago?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "pago" } },
+    { "mensaje": "donde les pago?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "pago" } },
+    { "mensaje": "como les cancelo?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "pago" } },
+    { "mensaje": "me manda los datos para pagar", "esperado": { "intencion": "pregunta", "tipo_pregunta": "pago" } },
+    { "mensaje": "no me ha llegado", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "aun no me llega el pedido", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "el agua tiene un sabor extraño", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "me llegó un bidón que no es mío", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "el bidón estaba abierto", "esperado": { "intencion": "reclamo", "accion": "escalar" } },
+    { "mensaje": "están abiertos?", "esperado": { "intencion": "desconocido" } },
+    {
+      "mensaje": "manden 2 por favor",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 2 }], "accion": "preguntar_tipo" }
+    },
+    { "mensaje": "envien 4 porfavor", "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 4 }] } },
+    {
+      "mensaje": "me traen 2 para mañana",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 2 }], "fecha_texto": "mañana" }
+    },
+    { "mensaje": "se me acabó el agua", "esperado": { "intencion": "pedido", "items": [], "accion": "preguntar_pedido" } },
+    { "mensaje": "nos quedamos sin agua", "esperado": { "intencion": "pedido", "items": [], "accion": "preguntar_pedido" } },
+    { "mensaje": "ya no me queda agua", "esperado": { "intencion": "pedido", "items": [], "accion": "preguntar_pedido" } },
+    { "mensaje": "no me quedan bidones vacíos", "esperado": { "intencion": "envases" } },
+    { "mensaje": "quiero ser cliente", "esperado": { "intencion": "pedido", "items": [], "accion": "preguntar_pedido" } },
+    { "mensaje": "hola, quiero dejar de recibir pedidos", "esperado": { "intencion": "cambio", "accion": "escalar" } },
+    { "mensaje": "suspendan mi pedido de esta semana", "esperado": { "intencion": "cambio", "accion": "escalar" } },
+    { "mensaje": "por favor no vengan mañana", "esperado": { "intencion": "cambio", "accion": "escalar" } },
+    { "mensaje": "2 de 20, no vengan antes de las 12", "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] } },
+    { "mensaje": "tienen disponibilidad para hoy?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "horario" } },
+    { "mensaje": "siguen repartiendo?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "horario" } },
+    { "mensaje": "me cambié de casa", "esperado": { "intencion": "desconocido" } },
+    { "mensaje": "quiero cambiar mi dirección de entrega", "esperado": { "intencion": "desconocido" } },
+    { "mensaje": "me puedes confirmar si llegó mi transferencia", "esperado": { "intencion": "pago" } },
+    { "mensaje": "hola, hay alguien?", "esperado": { "intencion": "saludo" } },
+    { "mensaje": "aló", "esperado": { "intencion": "saludo" } },
+    { "mensaje": "tienen bidones chicos?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "precio" } },
+    { "mensaje": "cuáles son los tamaños?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "precio" } },
+    { "mensaje": "dale, quedo atenta", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "ok quedo atento", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "ya, esperaré", "esperado": { "intencion": "cierre" } },
+    { "mensaje": "hay alguien en conserjería hasta las 6", "esperado": { "intencion": "desconocido" } },
+    {
+      "mensaje": "Hola, ¿se puede agendar una recarga de 3 bidones para mañana?",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 3 }], "fecha_texto": "mañana" }
+    },
+    {
+      "mensaje": "una recarga de 2 bidones de 20 porfa",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] }
+    },
+    { "mensaje": "quiero 1 recarga de 20", "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 1 }] } },
+    {
+      "mensaje": "hola, me puedes llevar 4 a Ñuñoa mañana?",
+      "esperado": {
+        "intencion": "pedido",
+        "items": [{ "tipo": "no_especificado", "cantidad": 4 }],
+        "comuna_mencionada": "Ñuñoa",
+        "fecha_texto": "mañana"
+      }
+    },
+    {
+      "mensaje": "me pueden llevar 3 a Macul?",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 3 }], "comuna_mencionada": "Macul" }
+    },
+    { "mensaje": "llegan a Macul?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "zona" } },
+    {
+      "mensaje": "listo, 3 y cóbrame los envases",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "no_especificado", "cantidad": 3 }], "pide_envase": true }
+    },
+    {
+      "mensaje": "quiero 2 bidones de 20 y cobrarme los envases",
+      "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }], "pide_envase": true }
+    },
+    { "mensaje": "hay que comprar los bidones?", "esperado": { "intencion": "pregunta" } },
+    { "mensaje": "Gracias, les recuerdo que recibimos de 10 a 15:00 hrs.", "esperado": { "intencion": "desconocido" } },
+    { "mensaje": "atienden de 9 a 18?", "esperado": { "intencion": "pregunta", "tipo_pregunta": "horario" } },
+    { "mensaje": "2 de 20, recibimos de 9 a 14", "esperado": { "intencion": "pedido", "items": [{ "tipo": "20L", "cantidad": 2 }] } }
   ]
 }

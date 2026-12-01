@@ -37,10 +37,14 @@ describe('leer un chat exportado de WhatsApp (D96)', () => {
 
 describe('iPhone en español, con guiones y "a. m." (D103)', () => {
   // Así exporta el iPhone de Brunen: fecha con guiones, segundos y "a. m."/"p. m." con espacios finos.
-  const IOS_ES = '\u200e[28-10-26, 11:29:42\u202fa.\u00a0m.] Cata Ficticia: Hola\n[28-10-26, 1:05:10\u202fp.\u00a0m.] Brunen Spa: Hola, ¿cuántos necesitas?';
+  const IOS_ES =
+    '\u200e[28-10-26, 11:29:42\u202fa.\u00a0m.] Cata Ficticia: Hola\n[28-10-26, 1:05:10\u202fp.\u00a0m.] Brunen Spa: Hola, ¿cuántos necesitas?';
   it('lee el autor, el texto y la hora de la tarde', () => {
     const mensajes = leerChat(IOS_ES);
-    expect(mensajes.map((m) => [m.autor, m.texto])).toEqual([['Cata Ficticia', 'Hola'], ['Brunen Spa', 'Hola, ¿cuántos necesitas?']]);
+    expect(mensajes.map((m) => [m.autor, m.texto])).toEqual([
+      ['Cata Ficticia', 'Hola'],
+      ['Brunen Spa', 'Hola, ¿cuántos necesitas?'],
+    ]);
     expect(mensajes[1].minuto).toBe(Date.UTC(2026, 9, 28, 13, 5) / 60000);
   });
 
@@ -75,7 +79,11 @@ describe('quién es el negocio y qué escribió el cliente (D96)', () => {
   it('junta los mensajes seguidos del cliente (hasta 1 minuto entre uno y otro), como hace el bot', () => {
     const grupos = agrupar(leerChat(ANDROID), new Set(['Brunen']));
     expect(grupos.every((g) => !g.respondeADatos)).toBe(true);
-    expect(grupos.map((g) => g.texto)).toEqual(['Hola!\nquiero 3 de 20 para mañana', 'mi dirección es Calle Falsa 1234 depto 502\ny mi fono +56 9 1234 5678', 'oiga el agua venia rara']);
+    expect(grupos.map((g) => g.texto)).toEqual([
+      'Hola!\nquiero 3 de 20 para mañana',
+      'mi dirección es Calle Falsa 1234 depto 502\ny mi fono +56 9 1234 5678',
+      'oiga el agua venia rara',
+    ]);
   });
 });
 
@@ -85,7 +93,9 @@ describe('ocultar lo que identifica a alguien (D96)', () => {
     expect(ocultar('mi dirección es Calle Falsa 1234 depto 502\ny mi fono +56 9 1234 5678', nombres)).toBe(
       'mi dirección es [DIRECCIÓN] depto [N]\ny mi fono [TELÉFONO]',
     );
-    expect(ocultar('soy Ana, rut 12.345.678-9, beto@correo.cl https://maps.app.goo.gl/abc', nombres)).toBe('soy [NOMBRE], rut [RUT], [CORREO] [ENLACE]');
+    expect(ocultar('soy Ana, rut 12.345.678-9, beto@correo.cl https://maps.app.goo.gl/abc', nombres)).toBe(
+      'soy [NOMBRE], rut [RUT], [CORREO] [ENLACE]',
+    );
     expect(ocultar('Pasaje Los Aromos 45, Ñuñoa', nombres)).toBe('[DIRECCIÓN], Ñuñoa');
     // Escritas en minúscula, con avenida, pasaje o casa, y el nombre que dice el mismo mensaje (D97).
     expect(ocultar('soy juan perez, los aromos 1234 depto 52, ñuñoa', nombres)).toBe('soy [NOMBRE], [DIRECCIÓN] depto [N], ñuñoa');
@@ -94,7 +104,9 @@ describe('ocultar lo que identifica a alguien (D96)', () => {
     expect(ocultar('calle 5 de abril 345', nombres)).toContain('[DIRECCIÓN]');
     expect(ocultar('me llamo Rosa Muñoz', nombres)).toBe('me llamo [NOMBRE]');
     // Lo que sirve para probar el bot queda: cantidades, tamaños, comunas, fechas y horas.
-    expect(ocultar('llegan a las 12? quiero 40 bidones, 2 de 20 para la casa 3 de 12', nombres)).toBe('llegan a las 12? quiero 40 bidones, 2 de 20 para la casa 3 de 12');
+    expect(ocultar('llegan a las 12? quiero 40 bidones, 2 de 20 para la casa 3 de 12', nombres)).toBe(
+      'llegan a las 12? quiero 40 bidones, 2 de 20 para la casa 3 de 12',
+    );
     expect(ocultar('quiero 3 de 20 para el Viernes 28, a Las Condes', nombres)).toBe('quiero 3 de 20 para el Viernes 28, a Las Condes');
   });
 });
@@ -113,7 +125,11 @@ describe('medir cuánto entiende el bot (D96)', () => {
 
   it('cuenta por intención y deja los no entendidos ocultos, para revisarlos', () => {
     const negocio = new Set(['Brunen']);
-    const grupos = [...agrupar(leerChat(ANDROID), negocio), ...agrupar(leerChat(IOS), negocio), { texto: 'juan perez los aromos 1234', respondeADatos: true }];
+    const grupos = [
+      ...agrupar(leerChat(ANDROID), negocio),
+      ...agrupar(leerChat(IOS), negocio),
+      { texto: 'juan perez los aromos 1234', respondeADatos: true },
+    ];
     const medicion = medir(grupos, interpretar, ['Ana Prueba', 'Beto Ejemplo']);
     expect(medicion.total).toBe(5);
     expect(medicion.porIntencion.get('pedido')).toBe(1);

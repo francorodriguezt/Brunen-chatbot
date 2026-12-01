@@ -65,7 +65,12 @@ export interface AvisoDeCuenta {
 export function avisoDeCambioDeCuenta(cambio: CambioDeCuenta): AvisoDeCuenta | null {
   const origen = `cuenta:${cambio.evento}:${cambio.tiempo}`;
   if (DESCONEXIONES.has(cambio.evento)) {
-    const detalle = [cambio.motivo && `motivo ${cambio.motivo}`, cambio.iniciadoPor && `lo inició ${cambio.iniciadoPor === 'USER' ? 'una persona del negocio' : 'el sistema de Meta'}`].filter(Boolean).join(', ');
+    const detalle = [
+      cambio.motivo && `motivo ${cambio.motivo}`,
+      cambio.iniciadoPor && `lo inició ${cambio.iniciadoPor === 'USER' ? 'una persona del negocio' : 'el sistema de Meta'}`,
+    ]
+      .filter(Boolean)
+      .join(', ');
     return {
       alerta: {
         tipo: 'error',
@@ -78,7 +83,16 @@ export function avisoDeCambioDeCuenta(cambio: CambioDeCuenta): AvisoDeCuenta | n
     };
   }
   if (RECONEXIONES.has(cambio.evento)) {
-    return { alerta: { tipo: 'escalamiento', telefono: '', resumen: `El número de WhatsApp volvió a conectarse a la API (${cambio.evento}). El bot debería responder otra vez: prueba con un mensaje.`, motivos: [] }, origen, urgente: false };
+    return {
+      alerta: {
+        tipo: 'escalamiento',
+        telefono: '',
+        resumen: `El número de WhatsApp volvió a conectarse a la API (${cambio.evento}). El bot debería responder otra vez: prueba con un mensaje.`,
+        motivos: [],
+      },
+      origen,
+      urgente: false,
+    };
   }
   return null;
 }

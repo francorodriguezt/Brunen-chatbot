@@ -15,10 +15,40 @@ afterEach(() => {
 });
 
 // Todo ficticio: nombres, direcciones y teléfonos inventados para las pruebas.
-const ENCABEZADO = ['Telefono', 'Nombre', 'Direccion', 'Comuna', 'Tipo', 'Precio_Especial_20L', 'Envases_Pendientes', 'Primera_Compra', 'Aviso_Hora', 'Credito', 'Fecha_Ultimo_Pedido', 'Total_Pedidos', 'Notas', 'Estado'];
+const ENCABEZADO = [
+  'Telefono',
+  'Nombre',
+  'Direccion',
+  'Comuna',
+  'Tipo',
+  'Precio_Especial_20L',
+  'Envases_Pendientes',
+  'Primera_Compra',
+  'Aviso_Hora',
+  'Credito',
+  'Fecha_Ultimo_Pedido',
+  'Total_Pedidos',
+  'Notas',
+  'Estado',
+];
 const HOJA: string[][] = [
   ENCABEZADO,
-  ['56911111111', 'Ana Prueba', 'Calle Falsa 123, depto 4', 'Ñuñoa', 'normal', '', '2', '2026-01-10', 'si', '', '', '', 'Tocar el timbre', 'activo'],
+  [
+    '56911111111',
+    'Ana Prueba',
+    'Calle Falsa 123, depto 4',
+    'Ñuñoa',
+    'normal',
+    '',
+    '2',
+    '2026-01-10',
+    'si',
+    '',
+    '',
+    '',
+    'Tocar el timbre',
+    'activo',
+  ],
   ['+56 9 2222 2222', 'Bodega Demo', 'Av. Inventada 456', 'Las Condes', 'Mayorista', '', '', '', '', '', '', '', '', ''],
   ['933333333', 'Casa Especial', 'Pasaje Ficticio 7', 'Providencia', 'especial', '$3.500', '', '', 'X', '', '', '', '', 'Activo'],
   ['56944444444', 'Cliente Bloqueado', 'Sin calle 0', 'Macul', 'normal', '', '', '', '', '', '', '', '', 'bloqueado'],
@@ -29,7 +59,15 @@ const HOJA: string[][] = [
 
 describe('normalizarTelefono', () => {
   it('deja todos los formatos de un celular chileno en el de WhatsApp', () => {
-    for (const texto of ['56987654321', '+56987654321', '+56 9 8765 4321', '9 8765 4321', '987654321', '0056987654321', '(56) 9-8765-4321']) {
+    for (const texto of [
+      '56987654321',
+      '+56987654321',
+      '+56 9 8765 4321',
+      '9 8765 4321',
+      '987654321',
+      '0056987654321',
+      '(56) 9-8765-4321',
+    ]) {
       expect(normalizarTelefono(texto)).toBe('56987654321');
     }
   });
@@ -65,7 +103,12 @@ describe('parsearClientes', () => {
 
   it('normaliza los teléfonos de la hoja y entiende el tipo sin importar las mayúsculas', () => {
     expect(clientes.get('56922222222')).toMatchObject({ nombre: 'Bodega Demo', tipo: 'mayorista', estado: 'activo' });
-    expect(clientes.get('56933333333')).toMatchObject({ nombre: 'Casa Especial', tipo: 'especial', precioEspecial20L: 3500, avisoHora: true });
+    expect(clientes.get('56933333333')).toMatchObject({
+      nombre: 'Casa Especial',
+      tipo: 'especial',
+      precioEspecial20L: 3500,
+      avisoHora: true,
+    });
   });
 
   it('marca a los bloqueados', () => {
@@ -101,13 +144,20 @@ describe('parsearClientes', () => {
   });
 
   it('si el encabezado cambia de orden, sigue leyendo lo correcto', () => {
-    const otraHoja = [['Nombre', 'Comuna', 'Telefono'], ['Luis Demo', 'Macul', '56977777777']];
+    const otraHoja = [
+      ['Nombre', 'Comuna', 'Telefono'],
+      ['Luis Demo', 'Macul', '56977777777'],
+    ];
     expect(parsearClientes(otraHoja).get('56977777777')).toMatchObject({ nombre: 'Luis Demo', comuna: 'Macul' });
   });
 
   it('un teléfono repetido usa la primera fila y avisa solo la cantidad, sin datos personales', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const repetida = [['Telefono', 'Nombre'], ['56911111111', 'Primera'], ['+56 9 1111 1111', 'Segunda']];
+    const repetida = [
+      ['Telefono', 'Nombre'],
+      ['56911111111', 'Primera'],
+      ['+56 9 1111 1111', 'Segunda'],
+    ];
     expect(parsearClientes(repetida).get('56911111111')?.nombre).toBe('Primera');
     expect(String(error.mock.calls[0]?.[0])).toContain('1 teléfono(s) repetido(s)');
     expect(JSON.stringify(error.mock.calls)).not.toContain('56911111111');
@@ -186,7 +236,10 @@ describe('clientes en un solo lugar: la ficha y la hoja (D104)', () => {
 
   it('minimarket es mayorista y un precio especial vale aunque sea minimarket', () => {
     const mayorista = combinarConFicha({ estado: 'nuevo' }, ficha({ tipoCliente: 'minimarket' }));
-    expect(mayorista).toMatchObject({ estado: 'encontrado', cliente: { tipo: 'mayorista', direccion: 'Calle Uno 1', comuna: 'Ñuñoa', avisos: [] } });
+    expect(mayorista).toMatchObject({
+      estado: 'encontrado',
+      cliente: { tipo: 'mayorista', direccion: 'Calle Uno 1', comuna: 'Ñuñoa', avisos: [] },
+    });
     const especial = combinarConFicha({ estado: 'nuevo' }, ficha({ tipoCliente: 'minimarket', precioEspecial20L: 1311 }));
     expect(especial).toMatchObject({ estado: 'encontrado', cliente: { tipo: 'especial', precioEspecial20L: 1311 } });
     if (especial.estado !== 'encontrado') throw new Error('debía encontrarlo');
@@ -211,14 +264,21 @@ describe('clientes en un solo lugar: la ficha y la hoja (D104)', () => {
     expect(especial).toMatchObject({ cliente: { nombre: 'Casa Especial', tipo: 'especial', precioEspecial20L: 3500, avisos: [] } });
     const empresa = parsearClientes([ENCABEZADO, ['56977777777', 'Oficina Prueba', 'Calle 7', 'Macul', 'empresa']]).get('56977777777');
     if (!empresa) throw new Error('debía leerla');
-    expect(combinarConFicha({ estado: 'encontrado', cliente: empresa }, ficha({ tipoCliente: 'hogar' }))).toMatchObject({ cliente: { tipo: 'empresa', avisos: [] } });
+    expect(combinarConFicha({ estado: 'encontrado', cliente: empresa }, ficha({ tipoCliente: 'hogar' }))).toMatchObject({
+      cliente: { tipo: 'empresa', avisos: [] },
+    });
     // Los vacíos que debe según la ficha sí pasan al repartidor.
-    expect(combinarConFicha(deHoja('56911111111'), ficha({ tipoCliente: 'hogar', vaciosPendientes: 5 }))).toMatchObject({ cliente: { envasesPendientes: 5 } });
+    expect(combinarConFicha(deHoja('56911111111'), ficha({ tipoCliente: 'hogar', vaciosPendientes: 5 }))).toMatchObject({
+      cliente: { envasesPendientes: 5 },
+    });
   });
 
   it('sin dirección en la ficha queda como antes, salvo que esté bloqueado', () => {
     expect(combinarConFicha({ estado: 'nuevo' }, ficha({ tipoCliente: 'minimarket', direccion: '' }))).toEqual({ estado: 'nuevo' });
-    expect(combinarConFicha({ estado: 'nuevo' }, ficha({ bloqueado: true, direccion: '' }))).toMatchObject({ estado: 'encontrado', cliente: { estado: 'bloqueado' } });
+    expect(combinarConFicha({ estado: 'nuevo' }, ficha({ bloqueado: true, direccion: '' }))).toMatchObject({
+      estado: 'encontrado',
+      cliente: { estado: 'bloqueado' },
+    });
   });
 
   it('si la hoja dice otra cosa, manda la ficha y queda un aviso; una fila normal o sin tipo no es un desacuerdo', () => {
@@ -249,7 +309,10 @@ describe('clientes en un solo lugar: la ficha y la hoja (D104)', () => {
     const caida = async (): Promise<FichaParaBot | null> => {
       throw new Error('D1 caída');
     };
-    expect(await buscarClienteConFicha(env, caida, '56911111111')).toMatchObject({ estado: 'encontrado', cliente: { nombre: 'Ana Prueba', tipo: 'normal' } });
+    expect(await buscarClienteConFicha(env, caida, '56911111111')).toMatchObject({
+      estado: 'encontrado',
+      cliente: { nombre: 'Ana Prueba', tipo: 'normal' },
+    });
     const r = await buscarClienteConFicha(env, async () => ficha({ tipoCliente: 'minimarket' }), '+56 9 7777 7777');
     expect(r).toMatchObject({ estado: 'encontrado', cliente: { telefono: '56977777777', tipo: 'mayorista' } });
   });

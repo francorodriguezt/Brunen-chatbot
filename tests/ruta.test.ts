@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { ACTUM, CAPACIDAD_POR_VIAJE, PLANTA, distanciaKm, evaluarOrden, optimizar, puntoDeParada, type ParadaParaRuta, type Punto } from '../src/ruta';
+import {
+  ACTUM,
+  CAPACIDAD_POR_VIAJE,
+  PLANTA,
+  distanciaKm,
+  evaluarOrden,
+  optimizar,
+  puntoDeParada,
+  type ParadaParaRuta,
+  type Punto,
+} from '../src/ruta';
 
 // Todo ficticio salvo las dos plantas del negocio.
 /** Un punto a `km` kilómetros al este de otro (1° de longitud ≈ 111,32 km × cos(latitud)). */
@@ -53,17 +63,24 @@ describe('ordenar la ruta', () => {
 
   it('nunca es peor que probar todos los órdenes posibles (hasta 7 paradas)', () => {
     let semilla = 7;
-    const azar = () => ((semilla = (semilla * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const azar = () => (semilla = (semilla * 1103515245 + 12345) % 2147483648) / 2147483648;
     for (let caso = 0; caso < 12; caso++) {
-      const paradas = Array.from({ length: 7 }, (_, i) => parada(`P${i}`, { lat: PLANTA.lat + (azar() - 0.5) * 0.12, lng: PLANTA.lng + (azar() - 0.5) * 0.12 }, 3));
-      const permutaciones = (lista: string[]): string[][] => (lista.length <= 1 ? [lista] : lista.flatMap((x, i) => permutaciones([...lista.slice(0, i), ...lista.slice(i + 1)]).map((r) => [x, ...r])));
+      const paradas = Array.from({ length: 7 }, (_, i) =>
+        parada(`P${i}`, { lat: PLANTA.lat + (azar() - 0.5) * 0.12, lng: PLANTA.lng + (azar() - 0.5) * 0.12 }, 3),
+      );
+      const permutaciones = (lista: string[]): string[][] =>
+        lista.length <= 1
+          ? [lista]
+          : lista.flatMap((x, i) => permutaciones([...lista.slice(0, i), ...lista.slice(i + 1)]).map((r) => [x, ...r]));
       const mejor = Math.min(...permutaciones(paradas.map((p) => p.id)).map((orden) => evaluarOrden(paradas, orden).km));
       expect(optimizar(paradas).km).toBeLessThanOrEqual(mejor * 1.03 + 1e-9);
     }
   });
 
   it('da lo mismo dos veces con los mismos datos', () => {
-    const paradas = [alEste(PLANTA, 4), alNorte(PLANTA, 2), alEste(alNorte(PLANTA, 5), 3), alEste(PLANTA, -2)].map((p, i) => parada(`P${i}`, p));
+    const paradas = [alEste(PLANTA, 4), alNorte(PLANTA, 2), alEste(alNorte(PLANTA, 5), 3), alEste(PLANTA, -2)].map((p, i) =>
+      parada(`P${i}`, p),
+    );
     expect(optimizar(paradas)).toEqual(optimizar(paradas));
   });
 
@@ -102,7 +119,10 @@ describe('cargas y recarga a mitad de ruta', () => {
     expect(plan.tramos[0]?.desde).toBe('planta');
     expect(plan.tramos.at(-1)?.hasta).toBe('planta');
     expect(plan.tramos.some((t) => t.hasta === 'actum')).toBe(true);
-    expect(plan.km).toBeCloseTo(plan.tramos.reduce((s, t) => s + t.km, 0), 5);
+    expect(plan.km).toBeCloseTo(
+      plan.tramos.reduce((s, t) => s + t.km, 0),
+      5,
+    );
     expect(plan.minutos).toBeGreaterThan((plan.km / 25) * 60);
   });
 });

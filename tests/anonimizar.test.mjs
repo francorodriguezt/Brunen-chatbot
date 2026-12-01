@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { aCsv, anonimizarArchivo } from '../scripts/anonimizar-excel.mjs';
 import { construirInforme } from '../scripts/anonimizar/informe.mjs';
 import { columnaDe, leerArchivo, leerCsv, leerXlsx, serialAFecha } from '../scripts/anonimizar/lector.mjs';
-import { anonimizarHoja, buscarFiltraciones, clasificarColumnas, crearEstado, detectarEncabezado, normalizar } from '../scripts/anonimizar/nucleo.mjs';
+import {
+  anonimizarHoja,
+  buscarFiltraciones,
+  clasificarColumnas,
+  crearEstado,
+  detectarEncabezado,
+  normalizar,
+} from '../scripts/anonimizar/nucleo.mjs';
 
 // ---------------------------------------------------------------- ayudas para armar un .xlsx de prueba
 
@@ -57,7 +64,11 @@ function filasXml(filas) {
     .map(
       (fila, r) =>
         `<row r="${r + 1}">${fila
-          .map((v, c) => (typeof v === 'number' ? `<c r="${letra(c)}${r + 1}"><v>${v}</v></c>` : `<c r="${letra(c)}${r + 1}" t="inlineStr"><is><t>${esc(v)}</t></is></c>`))
+          .map((v, c) =>
+            typeof v === 'number'
+              ? `<c r="${letra(c)}${r + 1}"><v>${v}</v></c>`
+              : `<c r="${letra(c)}${r + 1}" t="inlineStr"><is><t>${esc(v)}</t></is></c>`,
+          )
           .join('')}</row>`,
     )
     .join('');
@@ -73,13 +84,31 @@ function xlsx({ hojas, compartidas = [], comprimir = true, estilos }) {
       'xl/styles.xml':
         estilos ??
         '<styleSheet><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><cellXfs count="4"><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="22"/><xf numFmtId="164"/></cellXfs></styleSheet>',
-      ...Object.fromEntries(hojas.map((h, i) => [`xl/worksheets/sheet${i + 1}.xml`, `<worksheet><sheetData>${h.xml ?? filasXml(h.filas)}</sheetData></worksheet>`])),
+      ...Object.fromEntries(
+        hojas.map((h, i) => [
+          `xl/worksheets/sheet${i + 1}.xml`,
+          `<worksheet><sheetData>${h.xml ?? filasXml(h.filas)}</sheetData></worksheet>`,
+        ]),
+      ),
     },
     comprimir,
   );
 }
 
-const ENCABEZADOS = ['Fecha de entrega', 'Nombre del cliente', 'Dirección', 'Comuna', 'Teléfono', 'Tipo de cliente', 'Cantidad de bidones', 'Tamaño de los bidones', 'Precio a pagar', 'Tipo de pago', 'Si el cliente necesita factura', 'Estado del pago'];
+const ENCABEZADOS = [
+  'Fecha de entrega',
+  'Nombre del cliente',
+  'Dirección',
+  'Comuna',
+  'Teléfono',
+  'Tipo de cliente',
+  'Cantidad de bidones',
+  'Tamaño de los bidones',
+  'Precio a pagar',
+  'Tipo de pago',
+  'Si el cliente necesita factura',
+  'Estado del pago',
+];
 
 const PEDIDOS = [
   ['2026-01-05', 'Ana Uno', 'Calle 1 10', 'Ñuñoa', '911111111', 'hogar', '2', '20 L', '6600', 'efectivo', 'No', 'Pagado'],
@@ -87,8 +116,34 @@ const PEDIDOS = [
   ['2026-02-02', 'Ana Uno', 'Calle 2 20', 'Providencia', '911111111', 'hogar', '2', '20 L', '6600', 'efectivo', 'No', 'Pagado'],
   ['2026-01-04', 'Beto Dos', 'Av 5 100', 'Macul', '922222222', 'hogar', '1', '12 L', '2500', 'transferencia', 'No', 'Pendiente'],
   ['2026-01-06', 'Beto D.', 'Av 5 100', 'Macul', '922222222', 'hogar', '1', '12 L', '2500', 'transferencia', 'No', 'Pendiente'],
-  ['2026-03-02', 'Carla Tres', 'Pasaje 9 1', 'Las Condes', '933333333', 'empresa', '40', '20 L', '110000', 'transferencia', 'Sí', 'Pendiente'],
-  ['2026-03-02', 'Carla Tres', 'Pasaje 9 1', 'Las Condes', '933333333', 'empresa', '30', '20 L', '82500', 'transferencia', 'Sí', 'Pendiente'],
+  [
+    '2026-03-02',
+    'Carla Tres',
+    'Pasaje 9 1',
+    'Las Condes',
+    '933333333',
+    'empresa',
+    '40',
+    '20 L',
+    '110000',
+    'transferencia',
+    'Sí',
+    'Pendiente',
+  ],
+  [
+    '2026-03-02',
+    'Carla Tres',
+    'Pasaje 9 1',
+    'Las Condes',
+    '933333333',
+    'empresa',
+    '30',
+    '20 L',
+    '82500',
+    'transferencia',
+    'Sí',
+    'Pendiente',
+  ],
   ['2026-03-03', 'Carla Tres', 'Pasaje 9 1', 'Las Condes', '933333333', 'empresa', '3', '10 L', '6600', 'efectivo', 'No', 'Pagado'],
 ];
 
@@ -97,7 +152,11 @@ const PEDIDOS = [
 describe('lector de csv', () => {
   it('detecta ; como separador, respeta comillas y quita el BOM', () => {
     const [hoja] = leerCsv(Buffer.from('﻿Nombre;Tel\r\n"Ana; Pérez";"5691234"\r\n"Dice ""hola""";x\r\n', 'utf8'));
-    expect(hoja.filas).toEqual([['Nombre', 'Tel'], ['Ana; Pérez', '5691234'], ['Dice "hola"', 'x']]);
+    expect(hoja.filas).toEqual([
+      ['Nombre', 'Tel'],
+      ['Ana; Pérez', '5691234'],
+      ['Dice "hola"', 'x'],
+    ]);
   });
 
   it('si no es UTF-8 lo lee como Windows-1252 (CSV guardado desde Excel antiguo)', () => {
@@ -114,7 +173,11 @@ describe('lector de xlsx', () => {
 
   for (const comprimir of [true, false]) {
     it(`lee textos compartidos, números, fechas con estilo, booleanos y filas vacías (${comprimir ? 'comprimido' : 'sin comprimir'})`, () => {
-      const buffer = xlsx({ comprimir, compartidas: ['Fecha', 'Teléfono', 'Nombre & Apellido'], hojas: [{ nombre: 'Pedidos', xml: hojaDeTipos }] });
+      const buffer = xlsx({
+        comprimir,
+        compartidas: ['Fecha', 'Teléfono', 'Nombre & Apellido'],
+        hojas: [{ nombre: 'Pedidos', xml: hojaDeTipos }],
+      });
       const [hoja] = leerXlsx(buffer);
       expect(hoja.nombre).toBe('Pedidos');
       expect(hoja.filas).toEqual([
@@ -127,7 +190,12 @@ describe('lector de xlsx', () => {
   }
 
   it('lee varias hojas en el orden del libro', () => {
-    const buffer = xlsx({ hojas: [{ nombre: 'Uno', filas: [['a']] }, { nombre: 'Dos', filas: [['b']] }] });
+    const buffer = xlsx({
+      hojas: [
+        { nombre: 'Uno', filas: [['a']] },
+        { nombre: 'Dos', filas: [['b']] },
+      ],
+    });
     expect(leerXlsx(buffer).map((h) => h.nombre)).toEqual(['Uno', 'Dos']);
   });
 
@@ -153,7 +221,20 @@ describe('lector de xlsx', () => {
 
 describe('roles de columna', () => {
   it('reconoce los 12 encabezados del Excel de Brunen sin confundir "tipo de cliente" con el nombre', () => {
-    expect(clasificarColumnas(ENCABEZADOS)).toEqual(['fecha', 'nombre', 'direccion', 'comuna', 'telefono', 'tipo_cliente', 'cantidad', 'tamano', 'precio', 'tipo_pago', 'factura', 'estado_pago']);
+    expect(clasificarColumnas(ENCABEZADOS)).toEqual([
+      'fecha',
+      'nombre',
+      'direccion',
+      'comuna',
+      'telefono',
+      'tipo_cliente',
+      'cantidad',
+      'tamano',
+      'precio',
+      'tipo_pago',
+      'factura',
+      'estado_pago',
+    ]);
   });
 
   it('distingue "cantidad de bidones" de "cant bidones y tamaño" (así las describió Franco)', () => {
@@ -171,13 +252,26 @@ describe('roles de columna', () => {
   });
 
   it('una sobrescritura manda sobre lo automático', () => {
-    expect(clasificarColumnas(['Apodo', 'Vendedor'], new Map([['apodo', 'nombre'], ['vendedor', 'omitir']]))).toEqual(['nombre', 'omitir']);
+    expect(
+      clasificarColumnas(
+        ['Apodo', 'Vendedor'],
+        new Map([
+          ['apodo', 'nombre'],
+          ['vendedor', 'omitir'],
+        ]),
+      ),
+    ).toEqual(['nombre', 'omitir']);
   });
 
   it('encuentra el encabezado aunque haya filas de título antes', () => {
     expect(detectarEncabezado([['Registro de pedidos 2026'], [], ['Fecha', 'Nombre', 'Dirección'], ['2026-01-01', 'Ana', 'x']])).toBe(2);
     expect(detectarEncabezado([['Nombre'], ['Ana']])).toBe(0);
-    expect(detectarEncabezado([['1', '2'], ['3', '4']])).toBe(-1);
+    expect(
+      detectarEncabezado([
+        ['1', '2'],
+        ['3', '4'],
+      ]),
+    ).toBe(-1);
   });
 
   it('normaliza tildes, mayúsculas y espacios', () => {
@@ -189,9 +283,54 @@ describe('anonimizar una hoja', () => {
   const encabezados = [...ENCABEZADOS, 'Observaciones', 'Correo'];
   const filas = [
     encabezados,
-    ['05/01/2026', 'Juanita Ñandú', 'Calle Falsa 123, depto 4', 'Ñuñoa', '+56 9 1234 5678', 'hogar', '2', '20 L', '6600', 'efectivo', 'No', 'Pagado', 'Llamar a Don Pedro al portón', 'juanita@correo.cl'],
-    ['2026-01-12', 'JUANITA NANDU', 'calle falsa 123 depto 4', 'Ñuñoa', '912345678', 'hogar', '2', '20 L', '6600', 'efectivo', 'No', 'Pagado', '', ''],
-    ['12/01/2026', 'Pedro Soto', 'Av. Otra 45', 'Providencia', '988887777', 'minimarket', '2 de Juan', '20 L', '5500', 'transferencia', 'Sí', 'Pendiente', '', ''],
+    [
+      '05/01/2026',
+      'Juanita Ñandú',
+      'Calle Falsa 123, depto 4',
+      'Ñuñoa',
+      '+56 9 1234 5678',
+      'hogar',
+      '2',
+      '20 L',
+      '6600',
+      'efectivo',
+      'No',
+      'Pagado',
+      'Llamar a Don Pedro al portón',
+      'juanita@correo.cl',
+    ],
+    [
+      '2026-01-12',
+      'JUANITA NANDU',
+      'calle falsa 123 depto 4',
+      'Ñuñoa',
+      '912345678',
+      'hogar',
+      '2',
+      '20 L',
+      '6600',
+      'efectivo',
+      'No',
+      'Pagado',
+      '',
+      '',
+    ],
+    [
+      '12/01/2026',
+      'Pedro Soto',
+      'Av. Otra 45',
+      'Providencia',
+      '988887777',
+      'minimarket',
+      '2 de Juan',
+      '20 L',
+      '5500',
+      'transferencia',
+      'Sí',
+      'Pendiente',
+      '',
+      '',
+    ],
   ];
   const resultado = anonimizarHoja(filas);
   const columna = (nombre) => resultado.encabezados.indexOf(nombre);
@@ -255,20 +394,35 @@ describe('anonimizar una hoja', () => {
   });
 
   it('una columna desconocida con pocas opciones se deja visible, y avisa cómo quitarla', () => {
-    const r = anonimizarHoja([['Turno', 'x'], ['mañana', '1'], ['tarde', '2'], ['mañana', '3']]);
+    const r = anonimizarHoja([
+      ['Turno', 'x'],
+      ['mañana', '1'],
+      ['tarde', '2'],
+      ['mañana', '3'],
+    ]);
     expect(r.columnas[0].tratamiento).toBe('categoria');
     expect(r.filas.map((f) => f[0])).toEqual(['mañana', 'tarde', 'mañana']);
     expect(r.avisos.join(' ')).toContain('--col "Turno=omitir"');
   });
 
   it('las coordenadas de la plataforma de rutas se ocultan: son la casa del cliente', () => {
-    const r = anonimizarHoja([['Latitud', 'Longitud', 'Orden'], ['-33.4567', '-70.6123', '1'], ['-33.4001', '-70.5999', '2']]);
+    const r = anonimizarHoja([
+      ['Latitud', 'Longitud', 'Orden'],
+      ['-33.4567', '-70.6123', '1'],
+      ['-33.4001', '-70.5999', '2'],
+    ]);
     expect(JSON.stringify(r.filas)).not.toMatch(/33\.4|70\.6|70\.5/);
     expect(r.columnas.map((c) => c.rol)).toEqual(['coordenadas', 'coordenadas', 'otro']);
   });
 
   it('si la fila de encabezados en realidad son datos, no copia esos valores como títulos', () => {
-    const r = anonimizarHoja([['Juanita Ñandú', '56912345678', 'Calle Falsa 123'], ['Ana', '911111111', 'x']], { filaEncabezado: 0 });
+    const r = anonimizarHoja(
+      [
+        ['Juanita Ñandú', '56912345678', 'Calle Falsa 123'],
+        ['Ana', '911111111', 'x'],
+      ],
+      { filaEncabezado: 0 },
+    );
     expect(JSON.stringify(r.encabezados)).not.toMatch(/56912345678/);
   });
 
@@ -287,7 +441,12 @@ describe('anonimizar una hoja', () => {
   });
 
   it('exige encabezado', () => {
-    expect(() => anonimizarHoja([['1', '2'], ['3', '4']])).toThrow(/fila de encabezados/);
+    expect(() =>
+      anonimizarHoja([
+        ['1', '2'],
+        ['3', '4'],
+      ]),
+    ).toThrow(/fila de encabezados/);
   });
 });
 
@@ -295,13 +454,32 @@ describe('revisión de fugas', () => {
   const sensibles = new Set(['juanita nandu', '912345678', 'calle falsa 123']);
 
   it('detecta un valor original, un correo, un RUT y números largos sin mostrar el valor', () => {
-    const problemas = buscarFiltraciones(['Cliente-0001', 'Juanita Ñandú', 'a@b.cl', '12.345.678-9', '912345678', '56912345678'], sensibles);
+    const problemas = buscarFiltraciones(
+      ['Cliente-0001', 'Juanita Ñandú', 'a@b.cl', '12.345.678-9', '912345678', '56912345678'],
+      sensibles,
+    );
     expect(problemas.length).toBeGreaterThanOrEqual(5);
     expect(problemas.join(' ')).not.toMatch(/Juanita|a@b|912345678/);
   });
 
   it('no se queja de códigos, fechas, precios ni cantidades', () => {
-    expect(buscarFiltraciones(['Cliente-0007', 'Tel-0003', 'Dir-0120', '2026-01-05', '2026-01-05 12:00', '110000', '2 de ?', '+## # #### ####', 'llamar|porton', 'Ñuñoa'], sensibles)).toEqual([]);
+    expect(
+      buscarFiltraciones(
+        [
+          'Cliente-0007',
+          'Tel-0003',
+          'Dir-0120',
+          '2026-01-05',
+          '2026-01-05 12:00',
+          '110000',
+          '2 de ?',
+          '+## # #### ####',
+          'llamar|porton',
+          'Ñuñoa',
+        ],
+        sensibles,
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -339,16 +517,36 @@ describe('informe', () => {
   });
 
   it('el informe del Excel de Brunen pregunta si el precio es del pedido o por bidón cuando hay datos suficientes', () => {
-    const filas = Array.from({ length: 6 }, (_, n) => ['2026-01-0' + (n + 1), `Cliente ${n}`, `Calle ${n}`, 'Macul', `9000000${n}0`, 'hogar', n % 2 ? '2' : '1', '20 L', n % 2 ? '6600' : '4500', 'efectivo', 'No', 'Pagado']);
+    const filas = Array.from({ length: 6 }, (_, n) => [
+      '2026-01-0' + (n + 1),
+      `Cliente ${n}`,
+      `Calle ${n}`,
+      'Macul',
+      `9000000${n}0`,
+      'hogar',
+      n % 2 ? '2' : '1',
+      '20 L',
+      n % 2 ? '6600' : '4500',
+      'efectivo',
+      'No',
+      'Pagado',
+    ]);
     const hojaPrecios = { nombre: 'Pedidos', ...anonimizarHoja([ENCABEZADOS, ...filas]) };
-    expect(construirInforme({ archivo: 'x.xlsx', hojas: [hojaPrecios] })).toMatch(/20 L: la mediana con 2 bidones es 1\.47 veces la de 1 bidón/);
+    expect(construirInforme({ archivo: 'x.xlsx', hojas: [hojaPrecios] })).toMatch(
+      /20 L: la mediana con 2 bidones es 1\.47 veces la de 1 bidón/,
+    );
   });
 });
 
 // ---------------------------------------------------------------- de punta a punta
 
 describe('anonimizarArchivo', () => {
-  const buffer = xlsx({ hojas: [{ nombre: 'Pedidos', filas: [ENCABEZADOS, ...PEDIDOS] }, { nombre: 'Vacía', filas: [] }] });
+  const buffer = xlsx({
+    hojas: [
+      { nombre: 'Pedidos', filas: [ENCABEZADOS, ...PEDIDOS] },
+      { nombre: 'Vacía', filas: [] },
+    ],
+  });
 
   it('lee el xlsx, anonimiza, arma el informe y no encuentra fugas', () => {
     const r = anonimizarArchivo({ buffer, nombreArchivo: 'datos/Historial 2026.xlsx' });
@@ -370,7 +568,15 @@ describe('anonimizarArchivo', () => {
   });
 
   it('el CSV de salida neutraliza fórmulas y cita lo que lleva comas', () => {
-    expect(aCsv(['a', 'b'], [['=1+1', 'x, y'], ['-5', 'ok']])).toBe("a,b\n'=1+1,\"x, y\"\n-5,ok\n");
+    expect(
+      aCsv(
+        ['a', 'b'],
+        [
+          ['=1+1', 'x, y'],
+          ['-5', 'ok'],
+        ],
+      ),
+    ).toBe('a,b\n\'=1+1,"x, y"\n-5,ok\n');
   });
 });
 
@@ -380,25 +586,43 @@ describe('ajustes por el Excel real de Brunen', () => {
   });
 
   it('una columna "Contacto" con números de teléfono se trata como teléfono', () => {
-    const r = anonimizarHoja([['Cliente', 'Contacto'], ['Ana Uno', '+56 9 1111 1111'], ['Beto Dos', '922222222'], ['Carla Tres', '933333333']]);
+    const r = anonimizarHoja([
+      ['Cliente', 'Contacto'],
+      ['Ana Uno', '+56 9 1111 1111'],
+      ['Beto Dos', '922222222'],
+      ['Carla Tres', '933333333'],
+    ]);
     expect(r.columnas.map((c) => c.rol)).toEqual(['nombre', 'telefono']);
     expect(JSON.stringify(r.filas)).not.toContain('1111');
   });
 
   it('una columna con nombres de contacto sigue siendo nombre', () => {
-    const r = anonimizarHoja([['Cliente', 'Contacto'], ['Ana Uno', 'Pedro'], ['Beto Dos', 'Marta']]);
+    const r = anonimizarHoja([
+      ['Cliente', 'Contacto'],
+      ['Ana Uno', 'Pedro'],
+      ['Beto Dos', 'Marta'],
+    ]);
     expect(r.columnas.map((c) => c.rol)).toEqual(['nombre', 'nombre']);
   });
 
   it('las columnas vacías sin título se descartan', () => {
-    const r = anonimizarHoja([['Fecha', '', '', ''], ['2026-01-05', '', '', ''], ['2026-01-06', '', '', '']]);
+    const r = anonimizarHoja([
+      ['Fecha', '', '', ''],
+      ['2026-01-05', '', '', ''],
+      ['2026-01-06', '', '', ''],
+    ]);
     expect(r.encabezados).toEqual(['Fecha']);
   });
 });
 
 describe('categorías con datos personales adentro', () => {
   it('una dirección escrita en la columna Comuna se tapa', () => {
-    const r = anonimizarHoja([['Direccion', 'Comuna'], ['Calle Falsa 123', 'Ñuñoa'], ['Av Otra 45', 'Calle Falsa 123'], ['Pasaje Uno 9', 'Macul']]);
+    const r = anonimizarHoja([
+      ['Direccion', 'Comuna'],
+      ['Calle Falsa 123', 'Ñuñoa'],
+      ['Av Otra 45', 'Calle Falsa 123'],
+      ['Pasaje Uno 9', 'Macul'],
+    ]);
     expect(JSON.stringify(r.filas)).not.toContain('Falsa');
     expect(r.filas[1][r.encabezados.indexOf('Comuna')]).toBe('[dato personal]');
     expect(r.avisos.join(' ')).toMatch(/1 celdas/);

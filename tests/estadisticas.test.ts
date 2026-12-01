@@ -8,7 +8,15 @@ import { crearBaseSqlite } from './ayudas';
 const HASTA = '2026-11-13';
 
 function entrega(dia: string, veinte: number, cambios: Partial<EntregaParaContar> = {}): EntregaParaContar {
-  return { dia, telefono: '56911111111', nombre: 'Ana Prueba', lineas: [{ tipo: '20L', cantidad: veinte }], envasesARetirar: 0, vaciosRetirados: null, ...cambios };
+  return {
+    dia,
+    telefono: '56911111111',
+    nombre: 'Ana Prueba',
+    lineas: [{ tipo: '20L', cantidad: veinte }],
+    envasesARetirar: 0,
+    vaciosRetirados: null,
+    ...cambios,
+  };
 }
 
 describe('bidones entregados por día, semana y mes (D65)', () => {
@@ -23,7 +31,12 @@ describe('bidones entregados por día, semana y mes (D65)', () => {
   it('suma por día, semana, mes y mes anterior, por tamaño', () => {
     const e = resumirEntregas(
       [
-        entrega('2026-11-13', 4, { lineas: [{ tipo: '20L', cantidad: 4 }, { tipo: '12L', cantidad: 2 }] }),
+        entrega('2026-11-13', 4, {
+          lineas: [
+            { tipo: '20L', cantidad: 4 },
+            { tipo: '12L', cantidad: 2 },
+          ],
+        }),
         entrega('2026-11-10', 10),
         entrega('2026-11-03', 5), // este mes, semana anterior
         entrega('2026-10-30', 7), // mes anterior
@@ -61,9 +74,17 @@ describe('bidones entregados por día, semana y mes (D65)', () => {
     const db = crearBaseSqlite();
     const r = new RepositorioD1(db, () => 1);
     const pedido = (id: string, fecha: string, estado: string): PedidoARegistrar => ({
-      idPedido: id, telefono: '56911111111', nombre: 'Ana Prueba', lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: 3300, subtotal: 6600 }],
-      fechaEntrega: fecha, estado: estado as PedidoARegistrar['estado'], comuna: 'Ñuñoa', direccion: 'Calle Falsa 123', notasRepartidor: '',
-      envasesARetirar: 2, observaciones: '',
+      idPedido: id,
+      telefono: '56911111111',
+      nombre: 'Ana Prueba',
+      lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: 3300, subtotal: 6600 }],
+      fechaEntrega: fecha,
+      estado: estado as PedidoARegistrar['estado'],
+      comuna: 'Ñuñoa',
+      direccion: 'Calle Falsa 123',
+      notasRepartidor: '',
+      envasesARetirar: 2,
+      observaciones: '',
     });
     await r.guardarPedido(pedido('P261112-AAAAA', '2026-11-12', 'Entregado'), 1);
     await r.guardarPedido(pedido('P261112-BBBBB', '2026-11-12', 'Confirmado'), 1);

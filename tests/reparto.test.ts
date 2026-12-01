@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { armarReparto, cambiosDesdeLaPublicacion, csvDeReparto, enLista, mensajeDeParada, nombrarCambios, textoDeReparto, tsvDeReparto } from '../src/reparto';
+import {
+  armarReparto,
+  cambiosDesdeLaPublicacion,
+  csvDeReparto,
+  enLista,
+  mensajeDeParada,
+  nombrarCambios,
+  textoDeReparto,
+  tsvDeReparto,
+} from '../src/reparto';
 import type { PedidoGuardado } from '../src/repositorio';
 
 const DIA = '2026-11-10'; // martes
@@ -40,7 +49,11 @@ const ids = (pedidos: PedidoGuardado[], fecha = DIA) => armarReparto(pedidos, fe
 
 describe('armarReparto: qué pedidos salen a reparto', () => {
   it('entran los confirmados, en ruta y entregados de ese día', () => {
-    const pedidos = [pedido('P261109-AAAAA'), pedido('P261109-BBBBB', { estado: 'En_Ruta' }), pedido('P261109-CCCCC', { estado: 'Entregado' })];
+    const pedidos = [
+      pedido('P261109-AAAAA'),
+      pedido('P261109-BBBBB', { estado: 'En_Ruta' }),
+      pedido('P261109-CCCCC', { estado: 'Entregado' }),
+    ];
     expect(ids(pedidos).sort()).toEqual(['P261109-AAAAA', 'P261109-BBBBB', 'P261109-CCCCC']);
   });
 
@@ -52,7 +65,11 @@ describe('armarReparto: qué pedidos salen a reparto', () => {
 
   it('los que siguen por confirmar o fuera de zona no entran, pero se cuentan para avisar', () => {
     const reparto = armarReparto(
-      [pedido('P261109-AAAAA'), pedido('P261109-BBBBB', { estado: 'Pendiente_Confirmacion', fechaConfirmada: null }), pedido('P261109-CCCCC', { estado: 'Fuera_de_zona', fechaConfirmada: null })],
+      [
+        pedido('P261109-AAAAA'),
+        pedido('P261109-BBBBB', { estado: 'Pendiente_Confirmacion', fechaConfirmada: null }),
+        pedido('P261109-CCCCC', { estado: 'Fuera_de_zona', fechaConfirmada: null }),
+      ],
       DIA,
     );
     expect(reparto.paradas.map((p) => p.idPedido)).toEqual(['P261109-AAAAA']);
@@ -99,7 +116,14 @@ describe('armarReparto: orden y carga', () => {
   });
 
   it('la Ñ va después de la N, como en el diccionario', () => {
-    const reparto = armarReparto([pedido('P261109-AAAAA', { comuna: 'Ñuñoa' }), pedido('P261109-BBBBB', { comuna: 'Providencia' }), pedido('P261109-CCCCC', { comuna: 'Macul' })], DIA);
+    const reparto = armarReparto(
+      [
+        pedido('P261109-AAAAA', { comuna: 'Ñuñoa' }),
+        pedido('P261109-BBBBB', { comuna: 'Providencia' }),
+        pedido('P261109-CCCCC', { comuna: 'Macul' }),
+      ],
+      DIA,
+    );
     expect(reparto.paradas.map((p) => p.comuna)).toEqual(['Macul', 'Ñuñoa', 'Providencia']);
   });
 
@@ -119,7 +143,12 @@ describe('armarReparto: orden y carga', () => {
     const reparto = armarReparto(
       [
         pedido('P261109-AAAAA', { lineas: [{ tipo: '20L', cantidad: 4, precioUnitario: 2750, subtotal: 11000 }] }),
-        pedido('P261109-BBBBB', { lineas: [{ tipo: '20L', cantidad: 1, precioUnitario: 4500, subtotal: 4500 }, { tipo: '10L', cantidad: 2, precioUnitario: 2200, subtotal: 4400 }] }),
+        pedido('P261109-BBBBB', {
+          lineas: [
+            { tipo: '20L', cantidad: 1, precioUnitario: 4500, subtotal: 4500 },
+            { tipo: '10L', cantidad: 2, precioUnitario: 2200, subtotal: 4400 },
+          ],
+        }),
       ],
       DIA,
     );
@@ -128,7 +157,10 @@ describe('armarReparto: orden y carga', () => {
   });
 
   it('suma los envases por retirar y cuenta las entregas ya hechas', () => {
-    const reparto = armarReparto([pedido('P261109-AAAAA', { envasesARetirar: 2 }), pedido('P261109-BBBBB', { envasesARetirar: 1, estado: 'Entregado' })], DIA);
+    const reparto = armarReparto(
+      [pedido('P261109-AAAAA', { envasesARetirar: 2 }), pedido('P261109-BBBBB', { envasesARetirar: 1, estado: 'Entregado' })],
+      DIA,
+    );
     expect([reparto.envasesARetirar, reparto.entregadas]).toEqual([3, 1]);
   });
 });
@@ -138,7 +170,17 @@ describe('textoDeReparto: lo que se copia para mandarle al repartidor', () => {
     const reparto = armarReparto(
       [
         pedido('P261109-AAAAA', { notasRepartidor: 'Tocar el timbre', envasesARetirar: 2 }),
-        pedido('P261109-BBBBB', { comuna: 'Macul', direccion: 'Avenida Ficticia 987', nombre: 'Pedro Muestra', telefono: '56955550004', lineas: [{ tipo: '20L', cantidad: 4, precioUnitario: 2750, subtotal: 11000 }, { tipo: '12L', cantidad: 1, precioUnitario: 2500, subtotal: 2500 }], total: 13500 }),
+        pedido('P261109-BBBBB', {
+          comuna: 'Macul',
+          direccion: 'Avenida Ficticia 987',
+          nombre: 'Pedro Muestra',
+          telefono: '56955550004',
+          lineas: [
+            { tipo: '20L', cantidad: 4, precioUnitario: 2750, subtotal: 11000 },
+            { tipo: '12L', cantidad: 1, precioUnitario: 2500, subtotal: 2500 },
+          ],
+          total: 13500,
+        }),
       ],
       DIA,
     );
@@ -152,14 +194,34 @@ describe('textoDeReparto: lo que se copia para mandarle al repartidor', () => {
   });
 
   it('una sola parada y un solo envase se escriben en singular', () => {
-    const texto = textoDeReparto(armarReparto([pedido('P261109-AAAAA', { envasesARetirar: 1, lineas: [{ tipo: '20L', cantidad: 1, precioUnitario: 4500, subtotal: 4500 }], total: 4500 })], DIA));
+    const texto = textoDeReparto(
+      armarReparto(
+        [
+          pedido('P261109-AAAAA', {
+            envasesARetirar: 1,
+            lineas: [{ tipo: '20L', cantidad: 1, precioUnitario: 4500, subtotal: 4500 }],
+            total: 4500,
+          }),
+        ],
+        DIA,
+      ),
+    );
     expect(texto).toContain('1 parada · 1 bidón (1 de 20 L) · retirar 1 vacío extra');
     expect(texto).toContain('Retirar 1 vacío extra');
   });
 
   it('sin precio dice "sin precio" y una entrega ya hecha queda marcada', () => {
     const texto = textoDeReparto(
-      armarReparto([pedido('P261109-AAAAA', { estado: 'Entregado', total: null, lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: null, subtotal: null }] })], DIA),
+      armarReparto(
+        [
+          pedido('P261109-AAAAA', {
+            estado: 'Entregado',
+            total: null,
+            lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: null, subtotal: null }],
+          }),
+        ],
+        DIA,
+      ),
     );
     expect(texto).toContain('· sin precio ·');
     expect(texto.endsWith('· ENTREGADO')).toBe(true);
@@ -174,8 +236,38 @@ describe('tsvDeReparto: lo que se pega en Excel', () => {
   it('tiene encabezado y una fila por parada, separadas por tabuladores', () => {
     const tsv = tsvDeReparto(armarReparto([pedido('P261109-AAAAA', { envasesARetirar: 2, notasRepartidor: 'Tocar el timbre' })], DIA));
     expect(tsv.split('\n').map((fila) => fila.split('\t'))).toEqual([
-      ['Orden', 'Pedido', 'Nombre', 'Teléfono', 'Dirección', 'Comuna', '20 L', '12 L', '10 L', 'Bidones', 'Vacíos extra por retirar', 'Total', 'Notas', 'Estado'],
-      ['1', 'P261109-AAAAA', 'Ana Prueba', '56955550001', 'Calle Falsa 123', 'Ñuñoa', '2', '0', '0', '2', '2', '6600', 'Tocar el timbre', 'Confirmado'],
+      [
+        'Orden',
+        'Pedido',
+        'Nombre',
+        'Teléfono',
+        'Dirección',
+        'Comuna',
+        '20 L',
+        '12 L',
+        '10 L',
+        'Bidones',
+        'Vacíos extra por retirar',
+        'Total',
+        'Notas',
+        'Estado',
+      ],
+      [
+        '1',
+        'P261109-AAAAA',
+        'Ana Prueba',
+        '56955550001',
+        'Calle Falsa 123',
+        'Ñuñoa',
+        '2',
+        '0',
+        '0',
+        '2',
+        '2',
+        '6600',
+        'Tocar el timbre',
+        'Confirmado',
+      ],
     ]);
   });
 
@@ -187,13 +279,28 @@ describe('tsvDeReparto: lo que se pega en Excel', () => {
   });
 
   it('un dato que Excel leería como fórmula se escribe como texto', () => {
-    const tsv = tsvDeReparto(armarReparto([pedido('P261109-AAAAA', { nombre: '=HYPERLINK("http://malo.test")', direccion: '+56 calle', notasRepartidor: '@cmd', comuna: '-Macul' })], DIA));
+    const tsv = tsvDeReparto(
+      armarReparto(
+        [
+          pedido('P261109-AAAAA', {
+            nombre: '=HYPERLINK("http://malo.test")',
+            direccion: '+56 calle',
+            notasRepartidor: '@cmd',
+            comuna: '-Macul',
+          }),
+        ],
+        DIA,
+      ),
+    );
     const fila = tsv.split('\n')[1]?.split('\t') ?? [];
-    expect([fila[2], fila[4], fila[5], fila[12]]).toEqual(["'=HYPERLINK(\"http://malo.test\")", "'+56 calle", "'-Macul", "'@cmd"]);
+    expect([fila[2], fila[4], fila[5], fila[12]]).toEqual(['\'=HYPERLINK("http://malo.test")', "'+56 calle", "'-Macul", "'@cmd"]);
   });
 
   it('sin precio la columna Total queda vacía, y el estado se lee en palabras', () => {
-    const fila = tsvDeReparto(armarReparto([pedido('P261109-AAAAA', { estado: 'En_Ruta', total: null })], DIA)).split('\n')[1]?.split('\t') ?? [];
+    const fila =
+      tsvDeReparto(armarReparto([pedido('P261109-AAAAA', { estado: 'En_Ruta', total: null })], DIA))
+        .split('\n')[1]
+        ?.split('\t') ?? [];
     expect([fila[11], fila[13]]).toEqual(['', 'En ruta']);
   });
 });
@@ -201,12 +308,18 @@ describe('tsvDeReparto: lo que se pega en Excel', () => {
 describe('csvDeReparto: el archivo que se descarga', () => {
   it('empieza con la marca que hace que Excel lea bien los acentos, separa con punto y coma y termina cada fila con CRLF', () => {
     const csv = csvDeReparto(armarReparto([pedido('P261109-AAAAA')], DIA));
-    expect(csv.startsWith('﻿Orden;Pedido;Nombre;Teléfono;Dirección;Comuna;20 L;12 L;10 L;Bidones;Vacíos extra por retirar;Total;Notas;Estado\r\n')).toBe(true);
+    expect(
+      csv.startsWith(
+        '﻿Orden;Pedido;Nombre;Teléfono;Dirección;Comuna;20 L;12 L;10 L;Bidones;Vacíos extra por retirar;Total;Notas;Estado\r\n',
+      ),
+    ).toBe(true);
     expect(csv.endsWith('1;P261109-AAAAA;Ana Prueba;56955550001;Calle Falsa 123;Ñuñoa;2;0;0;2;0;6600;;Confirmado\r\n')).toBe(true);
   });
 
   it('un dato con punto y coma, comillas o salto de línea va entre comillas', () => {
-    const csv = csvDeReparto(armarReparto([pedido('P261109-AAAAA', { direccion: 'Calle Uno 1; depto 2', notasRepartidor: 'Dice "ojo"\ncon el perro' })], DIA));
+    const csv = csvDeReparto(
+      armarReparto([pedido('P261109-AAAAA', { direccion: 'Calle Uno 1; depto 2', notasRepartidor: 'Dice "ojo"\ncon el perro' })], DIA),
+    );
     expect(csv).toContain(';"Calle Uno 1; depto 2";');
     expect(csv).toContain(';"Dice ""ojo""\ncon el perro";');
   });
@@ -234,8 +347,14 @@ describe('cargas del furgón (fase C, D60)', () => {
   });
 
   it('pasado el tope, se arma otra carga siguiendo el orden de las paradas', () => {
-    const reparto = armarReparto([de20('P1', 30, 'Calle 1'), de20('P2', 30, 'Calle 2'), de20('P3', 10, 'Calle 3'), de20('P4', 20, 'Calle 4')], DIA);
-    expect(reparto.cargas.map((c) => [c.desde, c.hasta, c.totalBidones])).toEqual([[1, 2, 60], [3, 4, 30]]);
+    const reparto = armarReparto(
+      [de20('P1', 30, 'Calle 1'), de20('P2', 30, 'Calle 2'), de20('P3', 10, 'Calle 3'), de20('P4', 20, 'Calle 4')],
+      DIA,
+    );
+    expect(reparto.cargas.map((c) => [c.desde, c.hasta, c.totalBidones])).toEqual([
+      [1, 2, 60],
+      [3, 4, 30],
+    ]);
     expect(reparto.paradas.map((p) => p.carga)).toEqual([1, 1, 2, 2]);
     const texto = textoDeReparto(reparto);
     expect(texto).toContain('2 cargas (el furgón lleva 65 de 20 L)');
@@ -245,7 +364,11 @@ describe('cargas del furgón (fase C, D60)', () => {
 
   it('un pedido más grande que el furgón va solo en su carga y queda marcado', () => {
     const reparto = armarReparto([de20('P1', 10, 'Calle 1'), de20('P2', 80, 'Calle 2'), de20('P3', 5, 'Calle 3')], DIA);
-    expect(reparto.cargas.map((c) => [c.desde, c.hasta, c.excedeFurgon])).toEqual([[1, 1, false], [2, 2, true], [3, 3, false]]);
+    expect(reparto.cargas.map((c) => [c.desde, c.hasta, c.excedeFurgon])).toEqual([
+      [1, 1, false],
+      [2, 2, true],
+      [3, 3, false],
+    ]);
     expect(textoDeReparto(reparto)).toContain('— Carga 2: 80 bidones de 20 L (no cabe en un viaje) —');
   });
 });
@@ -270,7 +393,10 @@ describe('la capacidad del furgón cuenta solo los de 20 L (respuesta 47, D111)'
 
   it('los de 20 L sí: pasados 65 se arma otro viaje, y el texto dice cuántos de cada grupo', () => {
     const reparto = armarReparto([mezcla('P1', 40, 5, 'Calle 1'), mezcla('P2', 30, 0, 'Calle 2')], DIA);
-    expect(reparto.cargas.map((c) => [c.desde, c.hasta, c.de20L, c.totalBidones])).toEqual([[1, 1, 40, 45], [2, 2, 30, 30]]);
+    expect(reparto.cargas.map((c) => [c.desde, c.hasta, c.de20L, c.totalBidones])).toEqual([
+      [1, 1, 40, 45],
+      [2, 2, 30, 30],
+    ]);
     expect(textoDeReparto(reparto)).toContain('— Carga 1: 40 de 20 L y 5 de 12 y 10 L —');
   });
 
@@ -296,13 +422,20 @@ describe('orden de la ruta publicada (fase C, D63)', () => {
   });
 
   it('un pedido que llegó después de publicar va al final, por comuna y dirección', () => {
-    expect(ids([con('P1', 2, 'Calle A'), con('NUEVO-B', null, 'Calle B'), con('P2', 1, 'Calle Z'), con('NUEVO-A', null, 'Calle A')])).toEqual(['P2', 'P1', 'NUEVO-A', 'NUEVO-B']);
+    expect(
+      ids([con('P1', 2, 'Calle A'), con('NUEVO-B', null, 'Calle B'), con('P2', 1, 'Calle Z'), con('NUEVO-A', null, 'Calle A')]),
+    ).toEqual(['P2', 'P1', 'NUEVO-A', 'NUEVO-B']);
   });
 
   it('las cargas del furgón siguen el orden publicado', () => {
-    const grande = (id: string, orden: number) => pedido(id, { ordenRuta: orden, lineas: [{ tipo: '20L', cantidad: 30, precioUnitario: 3300, subtotal: 99000 }] });
+    const grande = (id: string, orden: number) =>
+      pedido(id, { ordenRuta: orden, lineas: [{ tipo: '20L', cantidad: 30, precioUnitario: 3300, subtotal: 99000 }] });
     const reparto = armarReparto([grande('A', 3), grande('B', 1), grande('C', 2)], DIA);
-    expect(reparto.paradas.map((p) => [p.idPedido, p.carga])).toEqual([['B', 1], ['C', 1], ['A', 2]]);
+    expect(reparto.paradas.map((p) => [p.idPedido, p.carga])).toEqual([
+      ['B', 1],
+      ['C', 1],
+      ['A', 2],
+    ]);
   });
 });
 
@@ -319,19 +452,43 @@ describe('viajes guardados al publicar la ruta (D86)', () => {
   it('cada parada sigue en su viaje aunque se cancele un pedido o suba una cantidad', () => {
     // Al publicar: A y B (60) en el viaje 1, C en el 2. Después se canceló A: por capacidad, C subiría al viaje 1.
     const sinA = [de('B', 2, 30), de('C', 3, 30)];
-    expect(cargaDe(armarReparto(sinA, DIA))).toEqual([['B', 1], ['C', 1]]);
-    expect(cargaDe(armarReparto(sinA, DIA, viajes))).toEqual([['B', 1], ['C', 2]]);
+    expect(cargaDe(armarReparto(sinA, DIA))).toEqual([
+      ['B', 1],
+      ['C', 1],
+    ]);
+    expect(cargaDe(armarReparto(sinA, DIA, viajes))).toEqual([
+      ['B', 1],
+      ['C', 2],
+    ]);
     // Una cantidad que sube después de publicar no mueve paradas: el viaje queda marcado sobre el tope.
     const reparto = armarReparto([de('A', 1, 30), de('B', 2, 40), de('C', 3, 30)], DIA, viajes);
-    expect(reparto.cargas.map((c) => [c.numero, c.totalBidones, c.excedeFurgon])).toEqual([[1, 70, true], [2, 30, false]]);
+    expect(reparto.cargas.map((c) => [c.numero, c.totalBidones, c.excedeFurgon])).toEqual([
+      [1, 70, true],
+      [2, 30, false],
+    ]);
   });
 
   it('lo que llegó después de publicar sigue por capacidad; si falta el viaje de una parada publicada, todo va por capacidad', () => {
-    const dos = new Map([['A', 1], ['B', 2]]);
-    expect(cargaDe(armarReparto([de('A', 1, 30), de('B', 2, 30), de('NUEVO', null, 20)], DIA, dos))).toEqual([['A', 1], ['B', 2], ['NUEVO', 2]]);
-    expect(cargaDe(armarReparto([de('A', 1, 30), de('B', 2, 30), de('NUEVO', null, 40)], DIA, dos))).toEqual([['A', 1], ['B', 2], ['NUEVO', 3]]);
+    const dos = new Map([
+      ['A', 1],
+      ['B', 2],
+    ]);
+    expect(cargaDe(armarReparto([de('A', 1, 30), de('B', 2, 30), de('NUEVO', null, 20)], DIA, dos))).toEqual([
+      ['A', 1],
+      ['B', 2],
+      ['NUEVO', 2],
+    ]);
+    expect(cargaDe(armarReparto([de('A', 1, 30), de('B', 2, 30), de('NUEVO', null, 40)], DIA, dos))).toEqual([
+      ['A', 1],
+      ['B', 2],
+      ['NUEVO', 3],
+    ]);
     // C está publicada pero sin viaje guardado: no se mezclan los dos criterios.
-    expect(cargaDe(armarReparto([de('A', 1, 30), de('B', 2, 30), de('C', 3, 30)], DIA, dos))).toEqual([['A', 1], ['B', 1], ['C', 2]]);
+    expect(cargaDe(armarReparto([de('A', 1, 30), de('B', 2, 30), de('C', 3, 30)], DIA, dos))).toEqual([
+      ['A', 1],
+      ['B', 1],
+      ['C', 2],
+    ]);
   });
 });
 
@@ -347,14 +504,30 @@ describe('enLista: una sola "y", antes de la última parte (D135)', () => {
 describe('mensajeDeParada: un mensaje por parada, como el que hoy se escribe a mano (D64)', () => {
   it('número y nombre, dirección con notas, teléfono, y lo que deja con lo que cobra en efectivo', () => {
     const [parada] = armarReparto(
-      [pedido('P261109-AAAAA', { notasRepartidor: 'Portería', envasesARetirar: 2, formaPago: 'efectivo', lineas: [{ tipo: '20L', cantidad: 15, precioUnitario: 2750, subtotal: 41250 }], total: 41250 })],
+      [
+        pedido('P261109-AAAAA', {
+          notasRepartidor: 'Portería',
+          envasesARetirar: 2,
+          formaPago: 'efectivo',
+          lineas: [{ tipo: '20L', cantidad: 15, precioUnitario: 2750, subtotal: 41250 }],
+          total: 41250,
+        }),
+      ],
       DIA,
     ).paradas;
-    expect(mensajeDeParada(parada!)).toBe('1. Ana Prueba\nCalle Falsa 123, Ñuñoa. Portería\n+56955550001\n15 de 20 L · retirar 2 vacíos extra · *efectivo $41.250*');
+    expect(mensajeDeParada(parada!)).toBe(
+      '1. Ana Prueba\nCalle Falsa 123, Ñuñoa. Portería\n+56955550001\n15 de 20 L · retirar 2 vacíos extra · *efectivo $41.250*',
+    );
   });
 
   it('por transferencia, o en efectivo ya pagado, no dice que cobre', () => {
-    const paradas = armarReparto([pedido('P261109-AAAAA', { formaPago: 'transferencia' }), pedido('P261109-BBBBB', { formaPago: 'efectivo', estadoPago: 'pagado', direccion: 'Otra 1' })], DIA).paradas;
+    const paradas = armarReparto(
+      [
+        pedido('P261109-AAAAA', { formaPago: 'transferencia' }),
+        pedido('P261109-BBBBB', { formaPago: 'efectivo', estadoPago: 'pagado', direccion: 'Otra 1' }),
+      ],
+      DIA,
+    ).paradas;
     expect(paradas.map((p) => p.cobrarEnEfectivo)).toEqual([null, null]);
     for (const p of paradas) expect(mensajeDeParada(p)).not.toContain('efectivo');
   });
@@ -366,7 +539,11 @@ describe('mensajeDeParada: un mensaje por parada, como el que hoy se escribe a m
 
 describe('cambios desde la publicación (D102)', () => {
   const publicados = [pedido('P1', { ordenRuta: 1 }), pedido('P2', { ordenRuta: 2, nombre: 'Luis Prueba', comuna: 'Macul' })];
-  const viajes = new Map([['P1', 1], ['P2', 1], ['P3', 1]]); // P3 estaba al publicar y ya no está (se canceló)
+  const viajes = new Map([
+    ['P1', 1],
+    ['P2', 1],
+    ['P3', 1],
+  ]); // P3 estaba al publicar y ya no está (se canceló)
 
   it('nombra lo que se agregó después de publicar y lo que ya no está', () => {
     const nuevo = pedido('P9', { nombre: 'Rosa Prueba', comuna: 'Macul' });
@@ -383,7 +560,10 @@ describe('cambios desde la publicación (D102)', () => {
     const base = { obtenerPedido: async (id: string) => (id === 'P3' ? { nombre: 'Pedro Prueba', comuna: 'Ñuñoa' } : null) };
     expect(await nombrarCambios(base, { agregadas: [], quitadas: ['P3', 'P4'] })).toEqual({
       agregadas: [],
-      quitadas: [{ nombre: 'Pedro Prueba', comuna: 'Ñuñoa' }, { nombre: '', comuna: '' }],
+      quitadas: [
+        { nombre: 'Pedro Prueba', comuna: 'Ñuñoa' },
+        { nombre: '', comuna: '' },
+      ],
     });
     expect(await nombrarCambios(base, { agregadas: [], quitadas: [] })).toBeNull();
     expect(await nombrarCambios(base, null)).toBeNull();

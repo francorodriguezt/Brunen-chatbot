@@ -85,7 +85,9 @@ describe('extraerEcos: lo que una persona envía desde la app', () => {
   });
 
   it('si el mensaje no trae el teléfono, lo toma de los contactos', () => {
-    expect(extraerEcos(payloadEco({ para: undefined, contactos: [{ wa_id: PEDRO, user_id: 'CL.BSUID1' }] })).map((e) => e.para)).toEqual([PEDRO]);
+    expect(extraerEcos(payloadEco({ para: undefined, contactos: [{ wa_id: PEDRO, user_id: 'CL.BSUID1' }] })).map((e) => e.para)).toEqual([
+      PEDRO,
+    ]);
   });
 
   it('si Meta no entrega el teléfono (el cliente usa nombre de usuario), ese eco se salta', () => {
@@ -93,13 +95,25 @@ describe('extraerEcos: lo que una persona envía desde la app', () => {
   });
 
   it('una edición o un borrado hechos desde la app también cuentan como actividad de una persona', () => {
-    expect(extraerEcos(payloadEco({ mensaje: { type: 'edit', edit: { original_message_id: 'wamid.X' } } })).map((e) => e.tipo)).toEqual(['edit']);
-    expect(extraerEcos(payloadEco({ mensaje: { type: 'revoke', revoke: { original_message_id: 'wamid.X' } } })).map((e) => e.tipo)).toEqual(['revoke']);
+    expect(extraerEcos(payloadEco({ mensaje: { type: 'edit', edit: { original_message_id: 'wamid.X' } } })).map((e) => e.tipo)).toEqual([
+      'edit',
+    ]);
+    expect(extraerEcos(payloadEco({ mensaje: { type: 'revoke', revoke: { original_message_id: 'wamid.X' } } })).map((e) => e.tipo)).toEqual(
+      ['revoke'],
+    );
   });
 
   it('ignora los avisos que no son ecos, y lo que no tiene forma de aviso', () => {
-    const deCliente = { object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'messages', value: { messages: [{ id: 'wamid.1', from: ANA, type: 'text', text: { body: 'hola' } }] } }] }] };
-    const historial = { object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'history', value: { history: [{ threads: [] }] } }] }] };
+    const deCliente = {
+      object: 'whatsapp_business_account',
+      entry: [
+        { changes: [{ field: 'messages', value: { messages: [{ id: 'wamid.1', from: ANA, type: 'text', text: { body: 'hola' } }] } }] },
+      ],
+    };
+    const historial = {
+      object: 'whatsapp_business_account',
+      entry: [{ changes: [{ field: 'history', value: { history: [{ threads: [] }] } }] }],
+    };
     for (const otro of [deCliente, historial, null, 'texto', {}, { object: 'otro', entry: [] }]) expect(extraerEcos(otro)).toEqual([]);
   });
 
@@ -114,7 +128,19 @@ describe('extraerMensajes con el número compartido', () => {
   });
 
   it('solo cuentan los avisos del campo "messages", aunque otro campo trajera una lista con ese nombre', () => {
-    const raro = { object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'history', value: { messages: [{ id: 'wamid.VIEJO', from: ANA, type: 'text', text: { body: 'un mensaje de hace un mes' } }] } }] }] };
+    const raro = {
+      object: 'whatsapp_business_account',
+      entry: [
+        {
+          changes: [
+            {
+              field: 'history',
+              value: { messages: [{ id: 'wamid.VIEJO', from: ANA, type: 'text', text: { body: 'un mensaje de hace un mes' } }] },
+            },
+          ],
+        },
+      ],
+    };
     expect(extraerMensajes(raro)).toEqual([]);
   });
 });
@@ -182,7 +208,11 @@ describe('registrarEcos y conversacionTomada', () => {
 
   it('al tomar la conversación se olvida lo que el bot le había preguntado a ese cliente, y solo a ese', async () => {
     const db = crearBaseSqlite();
-    for (const telefono of [ANA, PEDRO]) await db.prepare('INSERT INTO conversaciones (telefono, estado, actualizado_en) VALUES (?1, ?2, ?3)').bind(telefono, '{"espera":"tipo","items":[]}', T - 60).run();
+    for (const telefono of [ANA, PEDRO])
+      await db
+        .prepare('INSERT INTO conversaciones (telefono, estado, actualizado_en) VALUES (?1, ?2, ?3)')
+        .bind(telefono, '{"espera":"tipo","items":[]}', T - 60)
+        .run();
     await registrarEcos(db, [eco(ANA, T)], UNA_HORA, T);
     expect(db.sql('SELECT telefono FROM conversaciones')).toEqual([{ telefono: PEDRO }]);
   });
@@ -251,11 +281,19 @@ const HOJAS = {
   ],
   PRECIOS: [
     ['Tipo', 'Desde', 'Hasta', 'Precio'],
-    ['20L', '1', '1', '4500'], ['20L', '2', '3', '3300'], ['20L', '4', '', '2750'],
-    ['12L', '1', '1', '2500'], ['12L', '2', '', '2400'], ['10L', '1', '', '2200'],
+    ['20L', '1', '1', '4500'],
+    ['20L', '2', '3', '3300'],
+    ['20L', '4', '', '2750'],
+    ['12L', '1', '1', '2500'],
+    ['12L', '2', '', '2400'],
+    ['10L', '1', '', '2200'],
   ],
   FERIADOS: [...FERIADOS_2026_2027].map((fecha) => [fecha, 'Feriado']),
-  CONFIGURACION: [['BOT_ACTIVO', 'SI'], ['ESTADO_SERVICIO', 'normal'], ['MENSAJE_EXCEPCION', '']],
+  CONFIGURACION: [
+    ['BOT_ACTIVO', 'SI'],
+    ['ESTADO_SERVICIO', 'normal'],
+    ['MENSAJE_EXCEPCION', ''],
+  ],
 };
 
 async function entorno(cambios: Partial<Env> = {}): Promise<Env & { DB: Base }> {
@@ -281,7 +319,11 @@ async function recibir(env: Env, payload: unknown) {
   const pendientes: Promise<unknown>[] = [];
   const ctx: Contexto = { waitUntil: (p) => pendientes.push(p) };
   const respuesta = await worker.fetch(
-    new Request('https://bot.example/webhook', { method: 'POST', headers: { 'content-type': 'application/json', 'x-hub-signature-256': `sha256=${firma}` }, body: cuerpo }),
+    new Request('https://bot.example/webhook', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-hub-signature-256': `sha256=${firma}` },
+      body: cuerpo,
+    }),
     env,
     ctx,
   );
@@ -291,7 +333,17 @@ async function recibir(env: Env, payload: unknown) {
 
 const deCliente = (mensaje: Record<string, unknown>, de = ANA) => ({
   object: 'whatsapp_business_account',
-  entry: [{ id: 'WABA', changes: [{ field: 'messages', value: { messaging_product: 'whatsapp', messages: [{ id: `wamid.C${++contador}`, from: de, timestamp: String(T), ...mensaje }] } }] }],
+  entry: [
+    {
+      id: 'WABA',
+      changes: [
+        {
+          field: 'messages',
+          value: { messaging_product: 'whatsapp', messages: [{ id: `wamid.C${++contador}`, from: de, timestamp: String(T), ...mensaje }] },
+        },
+      ],
+    },
+  ],
 });
 const texto = (cuerpo: string, de = ANA) => deCliente({ type: 'text', text: { body: cuerpo } }, de);
 const espera = (env: { DB: Base }) => env.DB.sql('SELECT telefono, espera_desde FROM conversaciones_tomadas ORDER BY telefono');
@@ -390,7 +442,16 @@ describe('el Worker con el número compartido entre el bot y la app', () => {
     const env = await entorno();
     await recibir(env, payloadEco());
     const fallando: BaseDatos = {
-      prepare: (sql) => (sql.includes('conversaciones_tomadas') ? { bind: () => ({ run: async () => { throw new Error('D1 caída'); } }) } : env.DB.prepare(sql)),
+      prepare: (sql) =>
+        sql.includes('conversaciones_tomadas')
+          ? {
+              bind: () => ({
+                run: async () => {
+                  throw new Error('D1 caída');
+                },
+              }),
+            }
+          : env.DB.prepare(sql),
     };
     await recibir({ ...env, DB: fallando }, texto('quiero 2 de 20'));
     expect(mundo.enviados).toHaveLength(1);
@@ -399,13 +460,22 @@ describe('el Worker con el número compartido entre el bot y la app', () => {
   it('si no se puede anotar el eco, el webhook igual responde 200', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     stubMundo({ hojas: HOJAS });
-    const rota: BaseDatos = { prepare: () => ({ bind: () => ({ run: async () => { throw new Error('D1 caída'); } }) }) };
+    const rota: BaseDatos = {
+      prepare: () => ({
+        bind: () => ({
+          run: async () => {
+            throw new Error('D1 caída');
+          },
+        }),
+      }),
+    };
     expect((await recibir({ ...(await entorno()), DB: rota }, payloadEco())).status).toBe(200);
   });
 });
 
 describe('el vigía y las pausas', () => {
-  const avisos = (env: { DB: Base }) => env.DB.sql('SELECT tipo, telefono, resumen FROM avisos ORDER BY id') as Array<{ tipo: string; telefono: string; resumen: string }>;
+  const avisos = (env: { DB: Base }) =>
+    env.DB.sql('SELECT tipo, telefono, resumen FROM avisos ORDER BY id') as Array<{ tipo: string; telefono: string; resumen: string }>;
 
   it('si la pausa termina con el cliente esperando, deja un aviso para una persona, sin Telegram', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
@@ -414,7 +484,11 @@ describe('el vigía y las pausas', () => {
     await anotarEsperaDelCliente(env.DB, ANA, T + 600);
     await tareaProgramada(env, new Date((T + UNA_HORA + 60) * 1000));
     expect(avisos(env)).toEqual([
-      { tipo: 'escalamiento', telefono: ANA, resumen: 'Escribió a las 10:10 mientras una persona atendía su conversación, y después nadie le respondió. Revisa su chat.' },
+      {
+        tipo: 'escalamiento',
+        telefono: ANA,
+        resumen: 'Escribió a las 10:10 mientras una persona atendía su conversación, y después nadie le respondió. Revisa su chat.',
+      },
     ]);
     expect(mundo.telegram).toEqual([]);
   });

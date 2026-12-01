@@ -2,7 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BaseDatos } from '../src/almacen';
 import { procesarMensaje, type Env } from '../src/index';
 import { interpretar } from '../src/interprete';
-import { completarConRespuesta, interpretarConRespaldo, jsonDeWorkersAi, LLAMADAS_CLOUDFLARE_POR_DIA, LLAMADAS_POR_DIA, MAX_CARACTERES, MODELO_CLOUDFLARE } from '../src/llm';
+import {
+  completarConRespuesta,
+  interpretarConRespaldo,
+  jsonDeWorkersAi,
+  LLAMADAS_CLOUDFLARE_POR_DIA,
+  LLAMADAS_POR_DIA,
+  MAX_CARACTERES,
+  MODELO_CLOUDFLARE,
+} from '../src/llm';
 import { crearBaseSqlite } from './ayudas';
 
 // Todos los valores son ficticios: ninguna clave real entra al repo.
@@ -29,7 +37,10 @@ function baseFalsa(cambios: number | Error = 1) {
 }
 
 function respuestaGroq(contenido: unknown, status = 200): Response {
-  const cuerpo = status === 200 ? { choices: [{ message: { content: typeof contenido === 'string' ? contenido : JSON.stringify(contenido) } }] } : { error: 'x' };
+  const cuerpo =
+    status === 200
+      ? { choices: [{ message: { content: typeof contenido === 'string' ? contenido : JSON.stringify(contenido) } }] }
+      : { error: 'x' };
   return new Response(JSON.stringify(cuerpo), { status });
 }
 
@@ -54,8 +65,12 @@ describe('completarConRespuesta: validación de lo que devuelve el modelo', () =
   });
 
   it('un pedido sin tamaño pregunta el tamaño; sin cantidad, la cantidad; sin nada, el pedido', () => {
-    expect(completarConRespuesta({ intencion: 'pedido', items: [{ tipo: 'no_especificado', cantidad: 3 }] }, REGLAS_DESCONOCIDO)?.accion).toBe('preguntar_tipo');
-    expect(completarConRespuesta({ intencion: 'pedido', items: [{ tipo: '12L', cantidad: null }] }, REGLAS_DESCONOCIDO)?.accion).toBe('preguntar_cantidad');
+    expect(
+      completarConRespuesta({ intencion: 'pedido', items: [{ tipo: 'no_especificado', cantidad: 3 }] }, REGLAS_DESCONOCIDO)?.accion,
+    ).toBe('preguntar_tipo');
+    expect(completarConRespuesta({ intencion: 'pedido', items: [{ tipo: '12L', cantidad: null }] }, REGLAS_DESCONOCIDO)?.accion).toBe(
+      'preguntar_cantidad',
+    );
     expect(completarConRespuesta({ intencion: 'pedido', items: [] }, REGLAS_DESCONOCIDO)?.accion).toBe('preguntar_pedido');
   });
 
@@ -67,7 +82,13 @@ describe('completarConRespuesta: validación de lo que devuelve el modelo', () =
 
   it('suma los ítems repetidos del mismo tipo', () => {
     const r = completarConRespuesta(
-      { intencion: 'pedido', items: [{ tipo: '20L', cantidad: 2 }, { tipo: '20L', cantidad: 1 }] },
+      {
+        intencion: 'pedido',
+        items: [
+          { tipo: '20L', cantidad: 2 },
+          { tipo: '20L', cantidad: 1 },
+        ],
+      },
       REGLAS_DESCONOCIDO,
     );
     expect(r?.items).toEqual([{ tipo: '20L', cantidad: 3 }]);
@@ -79,7 +100,9 @@ describe('completarConRespuesta: validación de lo que devuelve el modelo', () =
   });
 
   it('pregunta: acepta el tipo y descarta uno inventado', () => {
-    expect(completarConRespuesta({ intencion: 'pregunta', items: [], tipo_pregunta: 'horario' }, REGLAS_DESCONOCIDO)?.tipo_pregunta).toBe('horario');
+    expect(completarConRespuesta({ intencion: 'pregunta', items: [], tipo_pregunta: 'horario' }, REGLAS_DESCONOCIDO)?.tipo_pregunta).toBe(
+      'horario',
+    );
     const inventado = completarConRespuesta({ intencion: 'pregunta', items: [], tipo_pregunta: 'clima' }, REGLAS_DESCONOCIDO);
     expect(inventado?.intencion).toBe('pregunta');
     expect(inventado?.tipo_pregunta).toBeUndefined();
@@ -153,7 +176,12 @@ describe('interpretarConRespaldo', () => {
 
   it('si Groq no responde a tiempo o falla la red, deja el resultado de las reglas', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('timeout', 'TimeoutError'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new DOMException('timeout', 'TimeoutError');
+      }),
+    );
     const r = await interpretarConRespaldo('xyz abc qwerty', { GROQ_API_KEY: CLAVE }, AHORA);
     expect(r.conIa).toBe(false);
   });
@@ -302,7 +330,9 @@ describe('Workers AI como respaldo de Groq (D114)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await interpretarConRespaldo(TEXTO, { AI: iaFalsa(new Error('boom')).ia }, AHORA)).conIa).toBe(false);
     expect((await interpretarConRespaldo(TEXTO, { AI: iaFalsa({ response: 'no sé' }).ia }, AHORA)).conIa).toBe(false);
-    expect((await interpretarConRespaldo(TEXTO, { AI: iaFalsa({ response: { intencion: 'inventada', items: [] } }).ia }, AHORA)).conIa).toBe(false);
+    expect(
+      (await interpretarConRespaldo(TEXTO, { AI: iaFalsa({ response: { intencion: 'inventada', items: [] } }).ia }, AHORA)).conIa,
+    ).toBe(false);
   });
 
   it('las reglas que ya entienden el mensaje no gastan ninguna IA', async () => {
@@ -368,7 +398,10 @@ describe('modo prueba con el respaldo de IA', () => {
         return new Response('{}', { status: 200 });
       }),
     );
-    const r = await procesarMensaje({ id: 'wamid.IA1', de: '56900000001', timestamp: AHORA, tipo: 'text', texto: 'xyz necesito aguita pal finde' }, ENV);
+    const r = await procesarMensaje(
+      { id: 'wamid.IA1', de: '56900000001', timestamp: AHORA, tipo: 'text', texto: 'xyz necesito aguita pal finde' },
+      ENV,
+    );
     expect(r).toEqual({ resultado: 'respondido', intencion: 'pedido' });
     expect(enviados).toHaveLength(1);
     expect(enviados[0]).toContain('pedido');

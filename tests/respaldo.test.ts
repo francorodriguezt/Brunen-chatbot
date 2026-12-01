@@ -110,7 +110,15 @@ describe('respaldo de pedidos en Google Sheets (D66)', () => {
     expect(hoja[0]).toEqual([...ENCABEZADO_PEDIDOS]);
     expect(hoja).toHaveLength(3);
     const fila = Object.fromEntries(ENCABEZADO_PEDIDOS.map((c, i) => [c, hoja[2]?.[i]]));
-    expect(fila).toMatchObject({ ID_Pedido: 'P261114-BBBBB', Nombre: '=HIPERVINCULO("x")', Telefono: '56911111111', Bidones: '3 × 20 L', Total: 9900, Forma_Pago: 'efectivo', Estado: 'Pendiente_Confirmacion' });
+    expect(fila).toMatchObject({
+      ID_Pedido: 'P261114-BBBBB',
+      Nombre: '=HIPERVINCULO("x")',
+      Telefono: '56911111111',
+      Bidones: '3 × 20 L',
+      Total: 9900,
+      Forma_Pago: 'efectivo',
+      Estado: 'Pendiente_Confirmacion',
+    });
     expect(JSON.parse(String(fila.Lineas_JSON))).toEqual([{ tipo: '20L', cantidad: 3, precioUnitario: 3300, subtotal: 9900 }]);
 
     // Nada cambió: no se escribe nada.
@@ -161,10 +169,16 @@ describe('respaldo de las fichas de clientes', () => {
     const db = crearBaseSqlite();
     const r = new RepositorioD1(db, () => 1);
     await r.guardarPedido(pedido('P261114-AAAAA'), AHORA - 300);
-    await r.guardarPedido(pedido('P261114-BBBBB', { telefono: '56922222222', nombre: 'Luis Ficticio', direccion: 'Pasaje Uno 9', comuna: 'Macul' }), AHORA - 200);
+    await r.guardarPedido(
+      pedido('P261114-BBBBB', { telefono: '56922222222', nombre: 'Luis Ficticio', direccion: 'Pasaje Uno 9', comuna: 'Macul' }),
+      AHORA - 200,
+    );
     await new RepositorioClientes(db).vincularPendientes(AHORA);
     const { destino, hojas } = planillaFalsa();
-    hojas.set(HOJA_CLIENTES, Array.from({ length: 10 }, () => ['viejo']));
+    hojas.set(
+      HOJA_CLIENTES,
+      Array.from({ length: 10 }, () => ['viejo']),
+    );
 
     expect(await copiarTodo(db, destino, AHORA)).toMatchObject({ [HOJA_CLIENTES]: 2 });
     const hoja = hojas.get(HOJA_CLIENTES) as Array<Array<string | number>>;
@@ -178,7 +192,8 @@ describe('respaldo de las fichas de clientes', () => {
 });
 
 describe('respaldo de cobros, rendiciones y condiciones (D118)', () => {
-  const filaPorNombre = (hoja: Array<Array<string | number>>, n: number) => Object.fromEntries((hoja[0] as string[]).map((c, i) => [c, hoja[n]?.[i]]));
+  const filaPorNombre = (hoja: Array<Array<string | number>>, n: number) =>
+    Object.fromEntries((hoja[0] as string[]).map((c, i) => [c, hoja[n]?.[i]]));
 
   it('la copia de las fichas lleva el precio especial, los vacíos que debe, el bloqueo y el crédito', async () => {
     const db = crearBaseSqlite();
@@ -197,16 +212,33 @@ describe('respaldo de cobros, rendiciones y condiciones (D118)', () => {
       "INSERT INTO pagos (pedido_id, monto, forma, origen, fecha, estado, informado_por, informado_en) VALUES ('P261114-AAAAA', 9900, 'efectivo', 'repartidor', '2026-11-14', 'informado', 'Repartidor: Prueba', ?1) RETURNING id",
       AHORA,
     );
-    db.sql("INSERT INTO rendiciones (fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en) VALUES ('2026-11-14', 9900, 2000, 7900, '', 'operadora@brunen.test', ?1) RETURNING fecha", AHORA);
+    db.sql(
+      "INSERT INTO rendiciones (fecha, efectivo_cobrado, bencina, entregado, nota, registrado_por, registrado_en) VALUES ('2026-11-14', 9900, 2000, 7900, '', 'operadora@brunen.test', ?1) RETURNING fecha",
+      AHORA,
+    );
     const { destino, hojas } = planillaFalsa();
 
     expect(await copiarTodo(db, destino, AHORA)).toMatchObject({ [HOJA_PAGOS]: 1, [HOJA_RENDICIONES]: 1 });
-    const pagos =hojas.get(HOJA_PAGOS) as Array<Array<string | number>>;
+    const pagos = hojas.get(HOJA_PAGOS) as Array<Array<string | number>>;
     expect(pagos[0]).toEqual([...ENCABEZADO_PAGOS]);
-    expect(filaPorNombre(pagos, 1)).toMatchObject({ ID_Pedido: 'P261114-AAAAA', Monto: 9900, Forma: 'efectivo', Estado: 'informado', Informado: '2026-11-14 10:30', Informado_Unix: AHORA, Verificado_Unix: '' });
+    expect(filaPorNombre(pagos, 1)).toMatchObject({
+      ID_Pedido: 'P261114-AAAAA',
+      Monto: 9900,
+      Forma: 'efectivo',
+      Estado: 'informado',
+      Informado: '2026-11-14 10:30',
+      Informado_Unix: AHORA,
+      Verificado_Unix: '',
+    });
     const rendiciones = hojas.get(HOJA_RENDICIONES) as Array<Array<string | number>>;
     expect(rendiciones[0]).toEqual([...ENCABEZADO_RENDICIONES]);
-    expect(filaPorNombre(rendiciones, 1)).toMatchObject({ Fecha: '2026-11-14', Efectivo_Cobrado: 9900, Bencina: 2000, Entregado: 7900, Registrado_Unix: AHORA });
+    expect(filaPorNombre(rendiciones, 1)).toMatchObject({
+      Fecha: '2026-11-14',
+      Efectivo_Cobrado: 9900,
+      Bencina: 2000,
+      Entregado: 7900,
+      Registrado_Unix: AHORA,
+    });
 
     // Un pago que se borra en la base también sale de la copia.
     db.sql('DELETE FROM pagos RETURNING id');
@@ -223,16 +255,31 @@ describe('respaldo de cobros, rendiciones y condiciones (D118)', () => {
        VALUES ((SELECT MIN(id) FROM clientes), '56911111111', '[{"tipo":"20L","cantidad":10}]', 7, '2026-11-17', 1, 'Portería', ?1, ?1) RETURNING id`,
       AHORA,
     );
-    db.sql("INSERT INTO dias_sin_reparto (fecha, motivo, creado_por, creado_en) VALUES ('2026-11-20', 'Mantención', 'operadora@brunen.test', ?1), ('2026-12-25', 'Navidad', 'operadora@brunen.test', ?1) RETURNING fecha", AHORA);
+    db.sql(
+      "INSERT INTO dias_sin_reparto (fecha, motivo, creado_por, creado_en) VALUES ('2026-11-20', 'Mantención', 'operadora@brunen.test', ?1), ('2026-12-25', 'Navidad', 'operadora@brunen.test', ?1) RETURNING fecha",
+      AHORA,
+    );
     const { destino, hojas } = planillaFalsa();
 
     expect(await copiarTodo(db, destino, AHORA)).toMatchObject({ [HOJA_PEDIDOS_FIJOS]: 1, [HOJA_DIAS_SIN_REPARTO]: 2 });
     const fijos = hojas.get(HOJA_PEDIDOS_FIJOS) as Array<Array<string | number>>;
     expect(fijos[0]).toEqual([...ENCABEZADO_PEDIDOS_FIJOS]);
-    expect(filaPorNombre(fijos, 1)).toMatchObject({ Nombre: 'Ana Prueba', Telefono: '56911111111', Bidones: '10 × 20 L', Cada_Dias: 7, Proxima_Fecha: '2026-11-17', Activo: 1, Notas: 'Portería', Actualizado_Unix: AHORA });
+    expect(filaPorNombre(fijos, 1)).toMatchObject({
+      Nombre: 'Ana Prueba',
+      Telefono: '56911111111',
+      Bidones: '10 × 20 L',
+      Cada_Dias: 7,
+      Proxima_Fecha: '2026-11-17',
+      Activo: 1,
+      Notas: 'Portería',
+      Actualizado_Unix: AHORA,
+    });
     const dias = hojas.get(HOJA_DIAS_SIN_REPARTO) as Array<Array<string | number>>;
     expect(dias[0]).toEqual([...ENCABEZADO_DIAS_SIN_REPARTO]);
-    expect(dias.slice(1).map((d) => [d[0], d[1]])).toEqual([['2026-12-25', 'Navidad'], ['2026-11-20', 'Mantención']]);
+    expect(dias.slice(1).map((d) => [d[0], d[1]])).toEqual([
+      ['2026-12-25', 'Navidad'],
+      ['2026-11-20', 'Mantención'],
+    ]);
 
     // Un fijo o un día que se borran en la base también salen de la copia de la noche siguiente.
     db.sql('DELETE FROM pedidos_fijos RETURNING id');
@@ -257,7 +304,8 @@ describe('copias nocturnas por tandas (D120)', () => {
        SELECT 'P261114-AAAAA', 1000, 'efectivo', 'panel', '2026-11-14', 'operadora@brunen.test', i FROM n RETURNING id`,
       cuantos,
     );
-  const estadoDe = async (db: ReturnType<typeof crearBaseSqlite>, hoja: string) => (await new RepositorioRespaldo(db).estado()).find((e) => e.hoja === hoja);
+  const estadoDe = async (db: ReturnType<typeof crearBaseSqlite>, hoja: string) =>
+    (await new RepositorioRespaldo(db).estado()).find((e) => e.hoja === hoja);
 
   it('cada vuelta copia una sola tanda: las fichas, los pagos, las rendiciones, los pedidos fijos y los días sin reparto', async () => {
     const db = crearBaseSqlite();
@@ -286,7 +334,10 @@ describe('copias nocturnas por tandas (D120)', () => {
     const total = 2 * FILAS_POR_VUELTA + 5;
     agregarPagos(db, total);
     const { destino, hojas, llamadas } = planillaFalsa();
-    hojas.set(HOJA_PAGOS, Array.from({ length: total + 50 }, () => ['copia anterior']));
+    hojas.set(
+      HOJA_PAGOS,
+      Array.from({ length: total + 50 }, () => ['copia anterior']),
+    );
     await copiarTanda(db, destino, AHORA); // las fichas (no hay ninguna)
     llamadas.length = 0;
 
@@ -304,7 +355,12 @@ describe('copias nocturnas por tandas (D120)', () => {
       `limpiar ${HOJA_PAGOS}!A${total + 2}:Z`,
     ]);
     // Del más nuevo al más antiguo, sin repetir ni saltarse ninguno.
-    expect(hojas.get(HOJA_PAGOS)?.slice(1).map((f) => f[0])).toEqual(Array.from({ length: total }, (_, i) => total - i));
+    expect(
+      hojas
+        .get(HOJA_PAGOS)
+        ?.slice(1)
+        .map((f) => f[0]),
+    ).toEqual(Array.from({ length: total }, (_, i) => total - i));
     expect((await estadoDe(db, HOJA_PAGOS))?.ultimoOk).toBe(AHORA);
   });
 
@@ -323,7 +379,8 @@ describe('copias nocturnas por tandas (D120)', () => {
     await expect(copiarTanda(db, caida, AHORA)).rejects.toThrow('503');
 
     // Las otras copias siguen; después se retoma la que falló.
-    for (const hoja of [HOJA_RENDICIONES, HOJA_PEDIDOS_FIJOS, HOJA_DIAS_SIN_REPARTO]) expect((await copiarTanda(db, destino, AHORA))?.hoja).toBe(hoja);
+    for (const hoja of [HOJA_RENDICIONES, HOJA_PEDIDOS_FIJOS, HOJA_DIAS_SIN_REPARTO])
+      expect((await copiarTanda(db, destino, AHORA))?.hoja).toBe(hoja);
     expect(await copiarTanda(db, destino, AHORA)).toEqual({ hoja: HOJA_PAGOS, filas: FILAS_POR_VUELTA + 5, terminada: true });
     expect(hojas.get(HOJA_PAGOS)).toHaveLength(FILAS_POR_VUELTA + 6);
     expect((await estadoDe(db, HOJA_PAGOS))?.ultimoError).toBe('');
@@ -340,7 +397,13 @@ describe('copias nocturnas por tandas (D120)', () => {
 
     await copiarTodo(db, destino, AHORA + 86_400);
     expect(await copiasAtrasadas(db, AHORA + 86_400 + 3600)).toBeNull();
-    expect((await copiasAtrasadas(db, AHORA + 86_400 + 27 * 3600))?.hojas).toEqual([HOJA_CLIENTES, HOJA_PAGOS, HOJA_RENDICIONES, HOJA_PEDIDOS_FIJOS, HOJA_DIAS_SIN_REPARTO]);
+    expect((await copiasAtrasadas(db, AHORA + 86_400 + 27 * 3600))?.hojas).toEqual([
+      HOJA_CLIENTES,
+      HOJA_PAGOS,
+      HOJA_RENDICIONES,
+      HOJA_PEDIDOS_FIJOS,
+      HOJA_DIAS_SIN_REPARTO,
+    ]);
   });
 });
 

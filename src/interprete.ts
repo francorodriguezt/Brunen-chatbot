@@ -145,7 +145,9 @@ export function tieneVerboDePedido(texto: string): boolean {
  */
 export function diceCuantos(texto: string): boolean {
   const t = aclararDe(preparar(texto));
-  return [CANTIDAD_Y_TIPO, TIPO_POR_CANTIDAD, TIPO_CON_UNIDAD_POR_CANTIDAD, CANTIDAD_POR_TIPO, TIPO_SUELTO_POR_CANTIDAD].some((patron) => new RegExp(patron.source).test(t));
+  return [CANTIDAD_Y_TIPO, TIPO_POR_CANTIDAD, TIPO_CON_UNIDAD_POR_CANTIDAD, CANTIDAD_POR_TIPO, TIPO_SUELTO_POR_CANTIDAD].some((patron) =>
+    new RegExp(patron.source).test(t),
+  );
 }
 
 const DIAS_SEMANA: Readonly<Record<string, string>> = {
@@ -312,65 +314,281 @@ const palabras = (...frases: string[]): RegExp => new RegExp(String.raw`\b(?:${f
 // Principio 3: reclamos, facturas y pagos a proveedores se derivan siempre a una persona.
 // Ante la duda se escala (principio 4), por eso estas listas son generosas.
 const RECLAMO = palabras(
-  'nadie vino', 'no vino nadie', 'no vinieron',
-  'reclamo', 'reclamos', 'reclamar', 'queja', 'quejas', 'quejarme', 'defectuoso', 'defectuosa',
-  'roto', 'rota', 'rotos', 'rotas', 'sucio', 'sucia', 'sucios', 'sucias', 'danado', 'danada',
-  'danados', 'danadas', 'sello abierto', 'sin sello', 'derramado', 'derramada', 'gotea', 'goteando',
-  'filtra', 'filtrando', 'pesimo', 'pesima', 'mal sabor', 'sabor raro', 'sabor feo', 'huele mal',
-  'mal olor', 'olor raro', 'olor feo', 'agua rara', 'venia rara', 'venia raro', 'viene rara', 'viene raro',
-  'color raro', 'turbia', 'turbio', 'no llego', 'no me llego', 'no han llegado', 'no ha llegado', 'no llegaron',
-  'aun no llega', 'todavia no llega', 'aun no llegan', 'todavia no llegan', 'me faltaron', 'me falto',
-  'se equivocaron', 'se equivoco', 'equivocado', 'equivocada', 'me cobraron de mas', 'cobro de mas',
-  'cobraron mal', 'mala atencion', 'inaceptable', 'molesto', 'molesta', 'enojado', 'enojada',
+  'nadie vino',
+  'no vino nadie',
+  'no vinieron',
+  'reclamo',
+  'reclamos',
+  'reclamar',
+  'queja',
+  'quejas',
+  'quejarme',
+  'defectuoso',
+  'defectuosa',
+  'roto',
+  'rota',
+  'rotos',
+  'rotas',
+  'sucio',
+  'sucia',
+  'sucios',
+  'sucias',
+  'danado',
+  'danada',
+  'danados',
+  'danadas',
+  'sello abierto',
+  'sin sello',
+  'derramado',
+  'derramada',
+  'gotea',
+  'goteando',
+  'filtra',
+  'filtrando',
+  'pesimo',
+  'pesima',
+  'mal sabor',
+  'sabor raro',
+  'sabor feo',
+  'huele mal',
+  'mal olor',
+  'olor raro',
+  'olor feo',
+  'agua rara',
+  'venia rara',
+  'venia raro',
+  'viene rara',
+  'viene raro',
+  'color raro',
+  'turbia',
+  'turbio',
+  'no llego',
+  'no me llego',
+  'no han llegado',
+  'no ha llegado',
+  'no llegaron',
+  'aun no llega',
+  'todavia no llega',
+  'aun no llegan',
+  'todavia no llegan',
+  'me faltaron',
+  'me falto',
+  'se equivocaron',
+  'se equivoco',
+  'equivocado',
+  'equivocada',
+  'me cobraron de mas',
+  'cobro de mas',
+  'cobraron mal',
+  'mala atencion',
+  'inaceptable',
+  'molesto',
+  'molesta',
+  'enojado',
+  'enojada',
   // D121: llegó mal, llegó de menos, atrasos y fallas del bidón ("un" y "uno" ya llegan como "1").
-  'mal el pedido', 'pedido mal', 'llego mal', 'llegaron mal', 'vino mal', 'venia mal', 'llego 1 menos', 'llegaron menos',
-  'trajeron menos', 'vino 1 menos', 'falta 1 bidon', 'falta 1 recarga', 'me falta 1', 'faltan bidones', 'falto 1 bidon', 'se demoraron',
-  'demoraron mucho', 'demoraron demasiado', 'pedido atrasado', 'pedido esta atrasado', 'viene atrasado', 'van atrasados',
-  'no funciona', 'sarro', 'hongos', 'moho', 'tapa mala', 'tapa rota', 'tapa suelta', 'mal sellado', 'mal sellada', 'sin tapa',
-  'trizado', 'trizada', 'mal estado', 'fuga', 'se esta filtrando', 'sabe raro', 'sabe mal', 'sabe feo',
+  'mal el pedido',
+  'pedido mal',
+  'llego mal',
+  'llegaron mal',
+  'vino mal',
+  'venia mal',
+  'llego 1 menos',
+  'llegaron menos',
+  'trajeron menos',
+  'vino 1 menos',
+  'falta 1 bidon',
+  'falta 1 recarga',
+  'me falta 1',
+  'faltan bidones',
+  'falto 1 bidon',
+  'se demoraron',
+  'demoraron mucho',
+  'demoraron demasiado',
+  'pedido atrasado',
+  'pedido esta atrasado',
+  'viene atrasado',
+  'van atrasados',
+  'no funciona',
+  'sarro',
+  'hongos',
+  'moho',
+  'tapa mala',
+  'tapa rota',
+  'tapa suelta',
+  'mal sellado',
+  'mal sellada',
+  'sin tapa',
+  'trizado',
+  'trizada',
+  'mal estado',
+  'fuga',
+  'se esta filtrando',
+  'sabe raro',
+  'sabe mal',
+  'sabe feo',
   // "No me ha llegado" es un reclamo (D78); también un envase ajeno o que llegó abierto.
-  'no me ha llegado', 'no me han llegado', 'no me llega', 'no me llegaron', 'sabor extrano', 'olor extrano', 'agua extrana',
-  'no es mio', 'no es nuestro', 'estaba abierto', 'estaba abierta', 'venia abierto', 'venia abierta', 'llego abierto',
-  'llego abierta', 'vino abierto', 'vino abierta',
+  'no me ha llegado',
+  'no me han llegado',
+  'no me llega',
+  'no me llegaron',
+  'sabor extrano',
+  'olor extrano',
+  'agua extrana',
+  'no es mio',
+  'no es nuestro',
+  'estaba abierto',
+  'estaba abierta',
+  'venia abierto',
+  'venia abierta',
+  'llego abierto',
+  'llego abierta',
+  'vino abierto',
+  'vino abierta',
 );
 // PENDIENTE (dueño): ¿el bot maneja boletas o también las deriva? Mientras tanto se derivan.
 const FACTURA = palabras(
-  'factura', 'facturas', 'facturar', 'facturacion', 'boleta', 'boletas', 'nota de credito',
-  'nota de debito', 'guia de despacho', 'rut',
+  'factura',
+  'facturas',
+  'facturar',
+  'facturacion',
+  'boleta',
+  'boletas',
+  'nota de credito',
+  'nota de debito',
+  'guia de despacho',
+  'rut',
 );
 const PROVEEDOR = palabras('proveedor', 'proveedores', 'cobranza', 'me deben', 'cuando me pagan', 'pago pendiente');
 // Frases específicas: "semana pasada" o "repetir" sueltas también aparecen en preguntas y reclamos.
 const REPETIR = palabras(
-  'lo de siempre', 'de siempre', 'como siempre', 'lo mismo', 'lo habitual', 'lo de costumbre',
-  'mismo pedido', 'repetir el pedido', 'repite el pedido', 'repetir pedido',
-  'lo de la semana pasada', 'lo de la vez pasada', 'lo de la ultima vez', 'lo de la otra vez', 'como la otra vez',
-  'igual que siempre', 'igual que antes', 'igual que la vez pasada', 'igual que la semana pasada', 'igual que la ultima vez',
-  'como la vez pasada', 'como la ultima vez',
+  'lo de siempre',
+  'de siempre',
+  'como siempre',
+  'lo mismo',
+  'lo habitual',
+  'lo de costumbre',
+  'mismo pedido',
+  'repetir el pedido',
+  'repite el pedido',
+  'repetir pedido',
+  'lo de la semana pasada',
+  'lo de la vez pasada',
+  'lo de la ultima vez',
+  'lo de la otra vez',
+  'como la otra vez',
+  'igual que siempre',
+  'igual que antes',
+  'igual que la vez pasada',
+  'igual que la semana pasada',
+  'igual que la ultima vez',
+  'como la vez pasada',
+  'como la ultima vez',
 );
 const VERBO_PEDIDO = palabras(
-  'quiero', 'quisiera', 'queria', 'necesito', 'necesitamos', 'necesitaria', 'solicito', 'pido',
-  'kiero', 'nesesito', 'necesto', 'podrian traer', 'podria traer', 'podrias traer', 'podrian traerme', 'podria traerme',
-  'traerme', 'mandarme', 'enviarme', 'podrian mandar', 'podria mandar', 'me traerian', 'me mandarian', 'mandenme',
-  'traiganme', 'envienme',
-  'pedir', 'encargar', 'encargo', 'agendar', 'anota', 'anotame', 'ponme', 'dame', 'deme',
-  'dejame', 'mandame', 'mandeme', 'traeme', 'traigame', 'enviame', 'envieme',
-  'me puede traer', 'me pueden traer', 'puede traer', 'pueden traer', 'me puede mandar',
-  'me pueden mandar', 'me puede enviar', 'me pueden enviar', 'me trae', 'me traen', 'me manda',
-  'me mandan', 'me envia', 'me envian',
+  'quiero',
+  'quisiera',
+  'queria',
+  'necesito',
+  'necesitamos',
+  'necesitaria',
+  'solicito',
+  'pido',
+  'kiero',
+  'nesesito',
+  'necesto',
+  'podrian traer',
+  'podria traer',
+  'podrias traer',
+  'podrian traerme',
+  'podria traerme',
+  'traerme',
+  'mandarme',
+  'enviarme',
+  'podrian mandar',
+  'podria mandar',
+  'me traerian',
+  'me mandarian',
+  'mandenme',
+  'traiganme',
+  'envienme',
+  'pedir',
+  'encargar',
+  'encargo',
+  'agendar',
+  'anota',
+  'anotame',
+  'ponme',
+  'dame',
+  'deme',
+  'dejame',
+  'mandame',
+  'mandeme',
+  'traeme',
+  'traigame',
+  'enviame',
+  'envieme',
+  'me puede traer',
+  'me pueden traer',
+  'puede traer',
+  'pueden traer',
+  'me puede mandar',
+  'me pueden mandar',
+  'me puede enviar',
+  'me pueden enviar',
+  'me trae',
+  'me traen',
+  'me manda',
+  'me mandan',
+  'me envia',
+  'me envian',
   // P12: "¿me puedes llevar 4 a Ñuñoa mañana?".
-  'me puedes llevar', 'me puede llevar', 'me pueden llevar', 'me podrias llevar', 'me podria llevar', 'me podrian llevar',
-  'llevarme', 'me llevas', 'me lleva', 'me llevan', 'lleveme', 'llevame',
+  'me puedes llevar',
+  'me puede llevar',
+  'me pueden llevar',
+  'me podrias llevar',
+  'me podria llevar',
+  'me podrian llevar',
+  'llevarme',
+  'me llevas',
+  'me lleva',
+  'me llevan',
+  'lleveme',
+  'llevame',
 );
 // Con un verbo de pedir pero sin bidones nombrados, solo es pedido si hablan del producto ("necesito ayuda" no lo es).
 const MENCIONA_PRODUCTO = palabras(
-  'bidon', 'bidones', 'vidon', 'vidones', 'botellon', 'botellones', 'garrafon', 'garrafones', 'agua',
-  'recarga', 'recargas', 'carga', 'cargas',
+  'bidon',
+  'bidones',
+  'vidon',
+  'vidones',
+  'botellon',
+  'botellones',
+  'garrafon',
+  'garrafones',
+  'agua',
+  'recarga',
+  'recargas',
+  'carga',
+  'cargas',
 );
 const PEDIR_EXPLICITO = palabras('pedir', 'pido', 'encargar', 'encargo', 'agendar', 'pedido');
 // Hablan de envases propios, no de pedir: "tengo 3 bidones vacios para devolver".
 const DEVOLUCION = palabras(
-  'vacio', 'vacios', 'vacia', 'vacias', 'devolver', 'devolucion', 'retirar', 'retiran', 'retiren', 'envase', 'envases',
-  'buscar los bidones', 'buscar los vacios', 'busquen los bidones',
+  'vacio',
+  'vacios',
+  'vacia',
+  'vacias',
+  'devolver',
+  'devolucion',
+  'retirar',
+  'retiran',
+  'retiren',
+  'envase',
+  'envases',
+  'buscar los bidones',
+  'buscar los vacios',
+  'busquen los bidones',
 );
 // "Tengo los vacíos", "me quedan 2": cuentan qué hay, no qué se pide.
 const DE_LO_QUE_TIENE = /^(?:y )?(?:hola )?(?:ya )?(?:tengo|tenemos|me quedan|quedan|quedaron|deje|dejamos|dejo|te dejo|les dejo)\b/;
@@ -405,34 +623,111 @@ const CON_PORFA = /\b(?:por ?fa(?:vor)?|porfis|x ?fa(?:vor)?|x favor)\b/;
 const COMO_PEDIR = /\bcomo (?:(?:hago|se hace|puedo hacer|realizo) (?:1 |el )?pedido|pido|puedo pedir)\b/;
 // Pide envases nuevos (carga inicial), no devuelve: "2 bidones de 20 con envase nuevo", "no tengo envases".
 const SIN_ENVASE = palabras(
-  'envase nuevo', 'envases nuevos', 'bidon nuevo', 'bidones nuevos', 'sin envase', 'sin envases', 'no tengo envase',
-  'no tengo envases', 'no tengo bidon', 'no tengo bidones', 'con envase', 'con envases', 'carga inicial', 'primera vez',
+  'envase nuevo',
+  'envases nuevos',
+  'bidon nuevo',
+  'bidones nuevos',
+  'sin envase',
+  'sin envases',
+  'no tengo envase',
+  'no tengo envases',
+  'no tengo bidon',
+  'no tengo bidones',
+  'con envase',
+  'con envases',
+  'carga inicial',
+  'primera vez',
   // P12: pedir que le cobren los envases es una carga inicial, no una devolución.
-  'cobrar los envases', 'cobrar el envase', 'cobrarme los envases', 'cobrarme el envase', 'cobrame los envases', 'cobreme los envases',
-  'comprar los envases', 'comprar el envase', 'comprar envases', 'comprar los bidones', 'comprar bidones',
+  'cobrar los envases',
+  'cobrar el envase',
+  'cobrarme los envases',
+  'cobrarme el envase',
+  'cobrame los envases',
+  'cobreme los envases',
+  'comprar los envases',
+  'comprar el envase',
+  'comprar envases',
+  'comprar los bidones',
+  'comprar bidones',
 );
 // Cancelar, cambiar o mover un pedido que ya hizo: lo ve una persona (no se anota otro pedido encima).
 // En Chile "cancelar" también es pagar ("cancelo en efectivo"): ese uso se quita antes de buscar.
 const CAMBIO = palabras(
-  'cancelar', 'cancela', 'cancelo', 'cancelen', 'cancelame', 'anular', 'anula', 'anulo', 'anulen',
-  'ya no quiero', 'ya no necesito', 'no quiero el pedido', 'no lo quiero', 'no los quiero',
-  'cambiar el pedido', 'cambiar mi pedido', 'cambiar pedido', 'cambio el pedido', 'cambio de pedido',
-  'modificar el pedido', 'modificar mi pedido', 'modificar pedido', 'corregir el pedido', 'corregir mi pedido',
-  'mejor que sean', 'mejor que sea', 'en vez de', 'en lugar de', 'no voy a estar', 'no estare', 'no vamos a estar',
-  'no estaremos', 'no hay nadie', 'reagendar', 'reagenda', 'reagendame', 'reprogramar', 'reprograma', 'otro dia',
-  'cambiar la fecha', 'cambiar el dia', 'postergar', 'posponer',
-  'no lo voy a necesitar', 'no la voy a necesitar', 'no los voy a necesitar', 'no voy a poder recibir', 'no voy a poder recibirlo',
-  'no puedo recibir', 'no puedo recibirlo', 'no podre recibir', 'no me traigan', 'no traigan', 'no vengan hoy', 'me equivoque',
-  'nos equivocamos', 'en vez del', 'en lugar del',
+  'cancelar',
+  'cancela',
+  'cancelo',
+  'cancelen',
+  'cancelame',
+  'anular',
+  'anula',
+  'anulo',
+  'anulen',
+  'ya no quiero',
+  'ya no necesito',
+  'no quiero el pedido',
+  'no lo quiero',
+  'no los quiero',
+  'cambiar el pedido',
+  'cambiar mi pedido',
+  'cambiar pedido',
+  'cambio el pedido',
+  'cambio de pedido',
+  'modificar el pedido',
+  'modificar mi pedido',
+  'modificar pedido',
+  'corregir el pedido',
+  'corregir mi pedido',
+  'mejor que sean',
+  'mejor que sea',
+  'en vez de',
+  'en lugar de',
+  'no voy a estar',
+  'no estare',
+  'no vamos a estar',
+  'no estaremos',
+  'no hay nadie',
+  'reagendar',
+  'reagenda',
+  'reagendame',
+  'reprogramar',
+  'reprograma',
+  'otro dia',
+  'cambiar la fecha',
+  'cambiar el dia',
+  'postergar',
+  'posponer',
+  'no lo voy a necesitar',
+  'no la voy a necesitar',
+  'no los voy a necesitar',
+  'no voy a poder recibir',
+  'no voy a poder recibirlo',
+  'no puedo recibir',
+  'no puedo recibirlo',
+  'no podre recibir',
+  'no me traigan',
+  'no traigan',
+  'no vengan hoy',
+  'me equivoque',
+  'nos equivocamos',
+  'en vez del',
+  'en lugar del',
   // Dejar el reparto o no venir. "No vengan antes de las 12" es una hora, no un cambio: por eso va con el día.
-  'dejar de recibir', 'no quiero recibir', 'suspendan', 'suspender', 'suspende', 'suspendo', 'no vengan manana', 'no pasen hoy',
+  'dejar de recibir',
+  'no quiero recibir',
+  'suspendan',
+  'suspender',
+  'suspende',
+  'suspendo',
+  'no vengan manana',
+  'no pasen hoy',
   'no pasen manana',
 );
 // "No, mejor 3": cambia lo que acaba de pedir (D121). Con el tamaño ("mejor 3 de 12") es un pedido que reemplaza al
 // que estaba a medias.
 const MEJOR_CANTIDAD = /\bmejor \d{1,3}\b/;
 // "Agrega 1 de 12 a mi pedido": cambia el que ya hizo (D121).
-const AGREGAR_AL_PEDIDO = /\b(?:agrega|agregar|agregue|agreguen|agregame|agregueme|sumar|suma|sumen|sumame)\b.*\b(?:al|mi|el) (?:pedido|encargo)\b/;
+const AGREGAR_AL_PEDIDO =
+  /\b(?:agrega|agregar|agregue|agreguen|agregame|agregueme|sumar|suma|sumen|sumame)\b.*\b(?:al|mi|el) (?:pedido|encargo)\b/;
 // "Mejor mañana", "pueden venir más tarde": sin nombrar bidones, mueven el pedido que ya tiene.
 const OTRO_MOMENTO = new RegExp(
   String.raw`\bmejor (?:manana|pasado manana|el (?:lunes|martes|miercoles|jueves|viernes|sabado)|mas tarde|en la tarde)\b|\b(?:venir|vengan|pasar|pasen|traer|traigan|llegar)\b.*\bmas tarde\b`,
@@ -456,46 +751,165 @@ function formaDePago(t: string): FormaDePagoMencionada | undefined {
 
 // "¿Hay un mínimo?" (respuesta 43: no hay). Va antes que el precio: "¿cuánto es el mínimo?" también dice "cuánto es".
 const PREGUNTA_MINIMO = palabras(
-  'hay minimo', 'hay un minimo', 'hay algun minimo', 'tienen minimo', 'tienen un minimo', 'cual es el minimo', 'cuanto es el minimo',
-  'minimo de pedido', 'minimo de compra', 'minimo de bidones', 'minimo de recarga', 'minimo para pedir', 'minimo para el despacho',
-  'pedido minimo', 'compra minima', 'cantidad minima', 'minimo de envio', 'minimo de despacho',
-  'puedo pedir solo uno', 'puedo pedir uno solo', 'puedo pedir solo 1', 'puedo pedir un solo bidon', 'se puede pedir solo uno', 'se puede pedir un solo bidon',
+  'hay minimo',
+  'hay un minimo',
+  'hay algun minimo',
+  'tienen minimo',
+  'tienen un minimo',
+  'cual es el minimo',
+  'cuanto es el minimo',
+  'minimo de pedido',
+  'minimo de compra',
+  'minimo de bidones',
+  'minimo de recarga',
+  'minimo para pedir',
+  'minimo para el despacho',
+  'pedido minimo',
+  'compra minima',
+  'cantidad minima',
+  'minimo de envio',
+  'minimo de despacho',
+  'puedo pedir solo uno',
+  'puedo pedir uno solo',
+  'puedo pedir solo 1',
+  'puedo pedir un solo bidon',
+  'se puede pedir solo uno',
+  'se puede pedir un solo bidon',
 );
 
 // Cómo funcionan los envases (chats reales: "¿no son desechables?", "me tienes que cobrar los envases"). Solo preguntas:
 // "quiero devolver 3 envases" es otra cosa (intención envases) y "no tengo envases" dentro de un pedido es carga inicial.
 const PREGUNTA_ENVASES = palabras(
-  'son retornables', 'son desechables', 'es retornable', 'es desechable', 'son de ustedes', 'son de brunen', 'bidones retornables',
-  'tengo que tener bidones', 'tengo que tener envases',
-  'tengo que comprar el envase', 'tengo que comprar el bidon', 'tengo que comprar los bidones', 'tengo que comprar los envases',
-  'hay que comprar el envase', 'hay que comprar los envases', 'hay que comprar el bidon', 'hay que comprar los bidones', 'cobran el envase', 'cobran los envases', 'cobran el bidon',
-  'cuanto cuesta el envase', 'cuanto cuesta el bidon vacio', 'cuanto sale el envase', 'cuanto vale el envase', 'precio del envase', 'precio del bidon vacio',
-  'que es la carga inicial', 'que es carga inicial', 'como funciona la carga inicial', 'como funcionan los envases', 'como funcionan los bidones', 'como funciona la recarga',
-  'si no tengo bidones', 'si no tengo envases', 'y si no tengo bidon', 'y si no tengo envase', 'no tengo bidones que hago', 'no tengo envases que hago',
+  'son retornables',
+  'son desechables',
+  'es retornable',
+  'es desechable',
+  'son de ustedes',
+  'son de brunen',
+  'bidones retornables',
+  'tengo que tener bidones',
+  'tengo que tener envases',
+  'tengo que comprar el envase',
+  'tengo que comprar el bidon',
+  'tengo que comprar los bidones',
+  'tengo que comprar los envases',
+  'hay que comprar el envase',
+  'hay que comprar los envases',
+  'hay que comprar el bidon',
+  'hay que comprar los bidones',
+  'cobran el envase',
+  'cobran los envases',
+  'cobran el bidon',
+  'cuanto cuesta el envase',
+  'cuanto cuesta el bidon vacio',
+  'cuanto sale el envase',
+  'cuanto vale el envase',
+  'precio del envase',
+  'precio del bidon vacio',
+  'que es la carga inicial',
+  'que es carga inicial',
+  'como funciona la carga inicial',
+  'como funcionan los envases',
+  'como funcionan los bidones',
+  'como funciona la recarga',
+  'si no tengo bidones',
+  'si no tengo envases',
+  'y si no tengo bidon',
+  'y si no tengo envase',
+  'no tengo bidones que hago',
+  'no tengo envases que hago',
 );
 
 const PREGUNTA_PRECIO = palabras(
-  'cuanto sale', 'cuanto salen', 'cuanto cuesta', 'cuanto cuestan', 'cuanto vale', 'cuanto valen',
-  'cuanto es', 'cuanto seria', 'cuanto me sale', 'cuanto cobran', 'precio', 'precios', 'valor',
-  'valores', 'tarifa', 'tarifas', 'a cuanto', 'a como', 'que tamanos', 'que formatos', 'que medidas', 'cobran el despacho',
-  'cobran despacho', 'cobran el envio', 'cobran envio', 'cuanto esta el', 'cuanto esta la', 'cuanto estan los', 'cuanto estan las',
+  'cuanto sale',
+  'cuanto salen',
+  'cuanto cuesta',
+  'cuanto cuestan',
+  'cuanto vale',
+  'cuanto valen',
+  'cuanto es',
+  'cuanto seria',
+  'cuanto me sale',
+  'cuanto cobran',
+  'precio',
+  'precios',
+  'valor',
+  'valores',
+  'tarifa',
+  'tarifas',
+  'a cuanto',
+  'a como',
+  'que tamanos',
+  'que formatos',
+  'que medidas',
+  'cobran el despacho',
+  'cobran despacho',
+  'cobran el envio',
+  'cobran envio',
+  'cuanto esta el',
+  'cuanto esta la',
+  'cuanto estan los',
+  'cuanto estan las',
   // Preguntando por los tamaños (no "2 bidones chicos porfa", que es un pedido).
-  'cuales son los tamanos', 'tienen bidones chicos', 'tienen bidones pequenos', 'tienen mas chicos',
+  'cuales son los tamanos',
+  'tienen bidones chicos',
+  'tienen bidones pequenos',
+  'tienen mas chicos',
 );
 // "¿Tienen bidones de 10?": se contesta con la tabla de precios, que dice los tamaños.
 const TIENEN_TAMANO = /\b(?:tienen|venden|manejan) (?:(?:bidones|recargas|agua|botellones) )?de (?:5|6|10|12|20)\b/;
 const PREGUNTA_HORARIO = palabras(
-  'horario', 'horarios', 'a que hora', 'hasta que hora', 'desde que hora', 'atienden', 'abren',
-  'cierran', 'dias de reparto', 'dias de despacho', 'dias de entrega', 'que dias reparten',
-  'que dias llegan', 'que dias despachan', 'que dias atienden', 'cuando llega', 'cuando llegan',
-  'cuando entregan', 'cuando reparten', 'cuando me pueden traer',
-  'trabajan el sabado', 'trabajan el domingo', 'trabajan sabado', 'trabajan domingo',
-  'reparten el sabado', 'reparten el domingo', 'reparten sabado', 'reparten domingo',
-  'reparten feriados', 'reparten festivos', 'trabajan feriados', 'trabajan festivos',
-  'reparten los sabados', 'reparten los domingos', 'trabajan los sabados', 'trabajan los domingos',
-  'llegan los sabados', 'llegan los domingos', 'llegan sabado', 'llegan domingo', 'atendiendo', 'estan repartiendo',
-  'estan despachando', 'estan trabajando', 'siguen repartiendo', 'siguen despachando', 'siguen atendiendo',
-  'disponibilidad para hoy', 'disponibilidad para manana', 'disponibilidad hoy', 'disponibilidad manana',
+  'horario',
+  'horarios',
+  'a que hora',
+  'hasta que hora',
+  'desde que hora',
+  'atienden',
+  'abren',
+  'cierran',
+  'dias de reparto',
+  'dias de despacho',
+  'dias de entrega',
+  'que dias reparten',
+  'que dias llegan',
+  'que dias despachan',
+  'que dias atienden',
+  'cuando llega',
+  'cuando llegan',
+  'cuando entregan',
+  'cuando reparten',
+  'cuando me pueden traer',
+  'trabajan el sabado',
+  'trabajan el domingo',
+  'trabajan sabado',
+  'trabajan domingo',
+  'reparten el sabado',
+  'reparten el domingo',
+  'reparten sabado',
+  'reparten domingo',
+  'reparten feriados',
+  'reparten festivos',
+  'trabajan feriados',
+  'trabajan festivos',
+  'reparten los sabados',
+  'reparten los domingos',
+  'trabajan los sabados',
+  'trabajan los domingos',
+  'llegan los sabados',
+  'llegan los domingos',
+  'llegan sabado',
+  'llegan domingo',
+  'atendiendo',
+  'estan repartiendo',
+  'estan despachando',
+  'estan trabajando',
+  'siguen repartiendo',
+  'siguen despachando',
+  'siguen atendiendo',
+  'disponibilidad para hoy',
+  'disponibilidad para manana',
+  'disponibilidad hoy',
+  'disponibilidad manana',
 );
 // "¿Trabajan mañana?". Sin "entregan": "me entregan mañana 2 de 20" es un pedido.
 const HORARIO_HOY_O_MANANA = new RegExp(
@@ -509,19 +923,76 @@ const HORARIO_POR_DIA = new RegExp(
   String.raw`\b(?:reparten|reparte|despachan|despacha|entregan|entrega|trabajan|atienden|abren|hay reparto|hay despacho|hay entrega|hacen reparto|hacen despacho)\b.*\b(?:domingos?|sabados?|feriados?|festivos?|lunes|martes|miercoles|jueves|viernes)\b|\b(?:domingos?|sabados?|feriados?|festivos?|lunes|martes|miercoles|jueves|viernes)\b.*\b(?:reparten|reparte|despachan|despacha|entregan|entrega|trabajan|atienden|abren|hay reparto|hay despacho|hay entrega|hacen reparto|hacen despacho)\b`,
 );
 const PREGUNTA_PAGO = palabras(
-  'como se paga', 'como pago', 'como pagar', 'como puedo pagar', 'medio de pago', 'medios de pago',
-  'forma de pago', 'formas de pago', 'datos de la cuenta', 'datos para la transferencia', 'a que cuenta', 'a donde transfiero',
-  'donde transfiero', 'como transfiero', 'como le transfiero', 'como les transfiero', 'donde le transfiero', 'le transfiero o',
-  'datos de transferencia', 'datos para transferir', 'numero de cuenta', 'cuenta bancaria',
-  'aceptan tarjeta', 'aceptan efectivo', 'aceptan transferencia', 'se puede pagar', 'puedo pagar',
-  'como cancelo', 'como puedo cancelar', 'como se cancela', 'donde cancelo', 'forma de cancelar',
-  'se paga al recibir', 'se cancela al recibir', 'se paga contra entrega', 'se cancela contra entrega',
-  'cuanto me cobraron', 'cuanto les debo', 'cuanto debo', 'cuanto les pague', 'cuanto pague',
-  'aceptan debito', 'aceptan credito', 'reciben tarjeta', 'reciben debito', 'tienen maquina', 'tienen maquinita', 'tienen redcompra',
-  'datos para transferirte', 'datos para transferirle', 'datos para depositar', 'datos bancarios', 'como hago el pago',
-  'como se hace el pago', 'como realizo el pago', 'como les pago', 'como le pago', 'como te pago', 'como les puedo pagar',
-  'como le puedo pagar', 'como pagamos', 'como les pagamos', 'donde les pago', 'donde le pago', 'donde pago',
-  'como les cancelo', 'como le cancelo', 'donde les cancelo', 'datos para pagar', 'datos para el pago',
+  'como se paga',
+  'como pago',
+  'como pagar',
+  'como puedo pagar',
+  'medio de pago',
+  'medios de pago',
+  'forma de pago',
+  'formas de pago',
+  'datos de la cuenta',
+  'datos para la transferencia',
+  'a que cuenta',
+  'a donde transfiero',
+  'donde transfiero',
+  'como transfiero',
+  'como le transfiero',
+  'como les transfiero',
+  'donde le transfiero',
+  'le transfiero o',
+  'datos de transferencia',
+  'datos para transferir',
+  'numero de cuenta',
+  'cuenta bancaria',
+  'aceptan tarjeta',
+  'aceptan efectivo',
+  'aceptan transferencia',
+  'se puede pagar',
+  'puedo pagar',
+  'como cancelo',
+  'como puedo cancelar',
+  'como se cancela',
+  'donde cancelo',
+  'forma de cancelar',
+  'se paga al recibir',
+  'se cancela al recibir',
+  'se paga contra entrega',
+  'se cancela contra entrega',
+  'cuanto me cobraron',
+  'cuanto les debo',
+  'cuanto debo',
+  'cuanto les pague',
+  'cuanto pague',
+  'aceptan debito',
+  'aceptan credito',
+  'reciben tarjeta',
+  'reciben debito',
+  'tienen maquina',
+  'tienen maquinita',
+  'tienen redcompra',
+  'datos para transferirte',
+  'datos para transferirle',
+  'datos para depositar',
+  'datos bancarios',
+  'como hago el pago',
+  'como se hace el pago',
+  'como realizo el pago',
+  'como les pago',
+  'como le pago',
+  'como te pago',
+  'como les puedo pagar',
+  'como le puedo pagar',
+  'como pagamos',
+  'como les pagamos',
+  'donde les pago',
+  'donde le pago',
+  'donde pago',
+  'como les cancelo',
+  'como le cancelo',
+  'donde les cancelo',
+  'datos para pagar',
+  'datos para el pago',
 );
 // "¿Se aceptan tarjetas?", "¿reciben transferencias?" (D121).
 const ACEPTAN_PAGO = /\b(?:aceptan|reciben) (?:las? )?(?:tarjetas?|debito|credito|efectivo|transferencias?|maquinita)\b/;
@@ -531,15 +1002,46 @@ const VERBO_ZONA = new RegExp(
 );
 const PALABRA_ZONA = palabras('cobertura', 'zona', 'zonas', 'comunas', 'sector', 'sectores');
 const MENCION_PAGO = palabras(
-  'transferi', 'transferimos', 'transferido', 'pague', 'pagamos', 'pagado', 'deposite', 'abone',
+  'transferi',
+  'transferimos',
+  'transferido',
+  'pague',
+  'pagamos',
+  'pagado',
+  'deposite',
+  'abone',
   // Chats reales (D103): "acabo de transferir las 2 recargas", "ya le transfiero", "aquí le dejo pago de las dos recargas".
   // "Le transfiero" sin "ya" suele ser una pregunta ("¿a qué cuenta le transfiero?"): no es un aviso de pago (D105).
-  'acabo de transferir', 'acabamos de transferir', 'ya le transfiero', 'ya les transfiero', 'ya te transfiero',
-  'le dejo pago', 'le dejo el pago', 'les dejo el pago', 'te dejo el pago', 'dejo el pago',
-  'aqui esta el pago', 'ahi va el pago', 'envio el pago',
-  'comprobante', 'voucher', 'cancele', 'ya cancele', 'esta cancelado', 'ya esta cancelado',
-  'hice la transferencia', 'hecha la transferencia', 'realice la transferencia', 'transferencia hecha', 'transferencia realizada',
-  'pago realizado', 'pago hecho', 'llego mi transferencia', 'llego la transferencia', 'llego mi pago', 'les llego el pago',
+  'acabo de transferir',
+  'acabamos de transferir',
+  'ya le transfiero',
+  'ya les transfiero',
+  'ya te transfiero',
+  'le dejo pago',
+  'le dejo el pago',
+  'les dejo el pago',
+  'te dejo el pago',
+  'dejo el pago',
+  'aqui esta el pago',
+  'ahi va el pago',
+  'envio el pago',
+  'comprobante',
+  'voucher',
+  'cancele',
+  'ya cancele',
+  'esta cancelado',
+  'ya esta cancelado',
+  'hice la transferencia',
+  'hecha la transferencia',
+  'realice la transferencia',
+  'transferencia hecha',
+  'transferencia realizada',
+  'pago realizado',
+  'pago hecho',
+  'llego mi transferencia',
+  'llego la transferencia',
+  'llego mi pago',
+  'les llego el pago',
 );
 
 // Los saludos largos van antes que "buenas", para que no quede "tardes" suelto.
@@ -559,9 +1061,11 @@ const PALABRAS_CIERRE = new RegExp(
   String.raw`\b(?:muchas|mil|gracias|ok+|okey|oka|listo|dale|perfecto|vale|genial|excelente|bacan|buenisimo|super|ya|de acuerdo|entendido|recibido|recibidas?|recibidos|nada mas|eso es todo|eso seria todo|eso nomas|por todo|saludos|si|no hay problema|sin problema|recargas recibidas|po|sipo|sip|yapo|ja(?:ja)+|je(?:je)+|jiji|nos vemos|chao+|chau|adios|hasta luego|hasta pronto|que (?:este|estes|esten) bien|buen finde|buen fin de semana|buena semana|igualmente|un abrazo|que tengas?n?|bonito dia|lindo dia|(?:quedo|quedamos) atent[oa]s?|esperare|(?:los|las|te|les) espero)\b`,
   'g',
 );
-const CIERRA_CON_GRACIAS = /\b(?:ya llego todo|ya llego el pedido|me llego el pedido|llego todo bien|llego todo|1000|por el agua|por las recargas|por los bidones)\b/g;
+const CIERRA_CON_GRACIAS =
+  /\b(?:ya llego todo|ya llego el pedido|me llego el pedido|llego todo bien|llego todo|1000|por el agua|por las recargas|por los bidones)\b/g;
 // "No, muchas gracias", "por ahora no, gracias": rechazar no pide respuesta.
-const NO_GRACIAS = /^(?:hola )?(?:(?:por ahora|por el momento) )?no(?: (?:por ahora|por el momento|mas|nada mas))?(?: muchas)? gracias(?: por ahora)?$/;
+const NO_GRACIAS =
+  /^(?:hola )?(?:(?:por ahora|por el momento) )?no(?: (?:por ahora|por el momento|mas|nada mas))?(?: muchas)? gracias(?: por ahora)?$/;
 // Un mensaje que es solo un visto bueno ("👍", "🙏"), con o sin tono de piel.
 const SOLO_EMOJI_AMABLE = /^(?:\s|👍|👌|🙏|✅|🙌|👏|🤝|😊|☺|😀|😃|😄|🙂|❤|💙|🫶|\p{Emoji_Modifier}|\uFE0F|\u200D)+$/u;
 /** Un pulgar arriba o parecido: a "¿te mandamos lo de siempre?" vale como sí (D121). */
@@ -574,7 +1078,15 @@ function esSoloSaludo(t: string): boolean {
 
 /** "Ok, gracias", y también con saludo delante: "Hola, buenos días! Ok, gracias" (chats reales, D103). */
 function esSoloCierre(t: string): boolean {
-  if (NO_GRACIAS.test(t.replace(/[?/!.]/g, ' ').replace(/\s+/g, ' ').trim())) return true;
+  if (
+    NO_GRACIAS.test(
+      t
+        .replace(/[?/!.]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+  )
+    return true;
   const sinSaludo = t.replace(SALUDOS, ' ').replace(RELLENO, ' ');
   // Con un "gracias", avisar que llegó o agradecer el agua también cierra.
   const sinAviso = /\bgracias\b/.test(t) ? sinSaludo.replace(CIERRA_CON_GRACIAS, ' ') : sinSaludo;
@@ -585,7 +1097,8 @@ function esSoloCierre(t: string): boolean {
 // contestara como pregunta, no quedaría aviso para que una persona lo agende.
 const DUDA_DE_DEVOLUCION = palabras('tengo que devolver', 'hay que devolver', 'debo devolver');
 const PIDE_QUE_PASEN = palabras('pasar', 'pasan', 'pasen', 'retirar', 'retiran', 'retiren', 'buscar', 'buscan', 'venir', 'vienen');
-const esDudaDeDevolucion = (t: string): boolean => DUDA_DE_DEVOLUCION.test(t) && t.includes('?') && !/\d/.test(t) && !PIDE_QUE_PASEN.test(t);
+const esDudaDeDevolucion = (t: string): boolean =>
+  DUDA_DE_DEVOLUCION.test(t) && t.includes('?') && !/\d/.test(t) && !PIDE_QUE_PASEN.test(t);
 
 // "Recibimos de 10 a 15" (P12): sin "?", el cliente avisa a qué hora recibe; no
 // pregunta el horario de reparto. Lo ve una persona (principio 4) en vez de contestarle el horario del negocio.
@@ -636,7 +1149,8 @@ const VACIOS_LISTOS = new RegExp(
  */
 const CANTIDAD_PARA_LUGAR = /^(?:y )?(\d{1,2}) (?:para (?:el |la |los )?)?([a-z][a-z ]{2,30})$/;
 // Sin una comuna, "para" solo cuenta con un lugar donde se deja agua: "5 para retirar" o "2 para el repartidor" no (D105).
-const LUGAR_DE_ENTREGA = /^(?:otr[oa] )?(?:sucursal|local|casa|oficina|depto|departamento|bodega|tienda|negocio|restaurante?|cafe|otr[oa])\b/;
+const LUGAR_DE_ENTREGA =
+  /^(?:otr[oa] )?(?:sucursal|local|casa|oficina|depto|departamento|bodega|tienda|negocio|restaurante?|cafe|otr[oa])\b/;
 
 /**
  * Para qué lugar pide, si no es su casa ni una comuna (D137, Franco 2026-12-01): "8 para la oficina", "5 para el local
@@ -651,12 +1165,18 @@ const ES_UN_MOMENTO =
   /^(?:antes|temprano|medio|mediodia|desayuno|almuerzo|colacion|once|onces|cena|primera|ultima|rato|momento|altiro|urgente|finde|asado|evento|fiesta|cumpleanos|celebracion)\b/;
 const INFINITIVO = /^[a-zñ]+(?:ar|er|ir)(?:lo|los|la|las|le|les|me|te|se|nos)?\b/;
 const ARTICULOS = /^(?:el|la|los|las|mi|mis|nuestro|nuestra|nuestros|nuestras|un|una) /;
-const COLA_DE_CORTESIA = /\s+(?:por favor|porfa|porfis|gracias|muchas gracias|de antemano|hoy|manana|pasado manana|cuando (?:se )?puedan?|si se puede)\b.*$/;
+const COLA_DE_CORTESIA =
+  /\s+(?:por favor|porfa|porfis|gracias|muchas gracias|de antemano|hoy|manana|pasado manana|cuando (?:se )?puedan?|si se puede)\b.*$/;
 
 export function lugarMencionado(texto: string): string | null {
   const plano = texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   for (const parte of plano.split(/[,.;:!?\n¿¡]/)) {
-    const m = /\bpara\s+([a-zñ][a-zñ ]*)$/.exec(parte.replace(/[^a-zñ0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim());
+    const m = /\bpara\s+([a-zñ][a-zñ ]*)$/.exec(
+      parte
+        .replace(/[^a-zñ0-9 ]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    );
     if (!m?.[1]) continue;
     const conCola = m[1].replace(COLA_DE_CORTESIA, '');
     // Sin artículo, un verbo ("para devolverlos", "para consultar") no es un lugar; con artículo sí ("para el taller").
@@ -670,7 +1190,11 @@ export function lugarMencionado(texto: string): string | null {
 
 function cantidadParaLugar(t: string, hayComuna: boolean, texto: string): number | null {
   if (t.includes('?') || DEVOLUCION.test(t)) return null;
-  const limpio = t.replace(SALUDOS, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const limpio = t
+    .replace(SALUDOS, ' ')
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const m = CANTIDAD_PARA_LUGAR.exec(limpio);
   if (!m) return null;
   const cantidad = Number(m[1]);
@@ -691,7 +1215,8 @@ export function interpretar(texto: string): Interpretacion {
   const t = preparar(texto);
   const nombrados = extraerItems(texto);
   const comuna = detectarComuna(texto);
-  const soloCuantos = nombrados.length === 0 ? (CANTIDAD_SUELTA.exec(t)?.[1] ?? (comuna !== null ? CANTIDAD_A_COMUNA.exec(t)?.[1] : undefined)) : undefined;
+  const soloCuantos =
+    nombrados.length === 0 ? (CANTIDAD_SUELTA.exec(t)?.[1] ?? (comuna !== null ? CANTIDAD_A_COMUNA.exec(t)?.[1] : undefined)) : undefined;
   const items: ItemInterpretado[] = soloCuantos ? [{ tipo: 'no_especificado', cantidad: Number(soloCuantos) }] : nombrados;
   const fecha = extraerFecha(texto);
 

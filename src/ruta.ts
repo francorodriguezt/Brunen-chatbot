@@ -41,10 +41,10 @@ const DEPOSITOS: ReadonlyArray<readonly [Deposito, Punto]> = [
  * conoce. Es una aproximación: la pantalla las marca como "aproximadas" y se corrigen al entregar o con un pin.
  */
 export const CENTRO_DE_COMUNA: Readonly<Record<string, Punto>> = {
-  'Ñuñoa': { lat: -33.4569, lng: -70.5976 },
+  Ñuñoa: { lat: -33.4569, lng: -70.5976 },
   Macul: { lat: -33.49, lng: -70.594 },
   'San Joaquín': { lat: -33.495, lng: -70.623 },
-  'Peñalolén': { lat: -33.485, lng: -70.54 },
+  Peñalolén: { lat: -33.485, lng: -70.54 },
   'Santiago Centro': { lat: -33.4489, lng: -70.6693 },
   Providencia: { lat: -33.432, lng: -70.612 },
   'Las Condes': { lat: -33.408, lng: -70.567 },
@@ -138,7 +138,11 @@ function planDe(paradas: readonly ParadaParaRuta[], capacidad: number, viajeDe?:
       // Entre dos viajes se recarga donde sobre menos camino: en la planta o en Actum.
       let mejor = DEPOSITOS[0] as (typeof DEPOSITOS)[number];
       for (const deposito of DEPOSITOS) {
-        if (distanciaKm(ultimo.punto, deposito[1]) + distanciaKm(deposito[1], primero.punto) < distanciaKm(ultimo.punto, mejor[1]) + distanciaKm(mejor[1], primero.punto) - 1e-9) mejor = deposito;
+        if (
+          distanciaKm(ultimo.punto, deposito[1]) + distanciaKm(deposito[1], primero.punto) <
+          distanciaKm(ultimo.punto, mejor[1]) + distanciaKm(mejor[1], primero.punto) - 1e-9
+        )
+          mejor = deposito;
       }
       tramo(ultimo.id, ultimo.punto, mejor[0], mejor[1]);
       ultimo = { id: mejor[0], punto: mejor[1] };
@@ -171,7 +175,11 @@ export function evaluarOrden(
   if (orden.length !== paradas.length || new Set(orden).size !== orden.length || orden.some((id) => !porId.has(id))) {
     throw new Error('El orden no usa cada parada exactamente una vez');
   }
-  return planDe(orden.map((id) => porId.get(id) as ParadaParaRuta), capacidad, viajeDe);
+  return planDe(
+    orden.map((id) => porId.get(id) as ParadaParaRuta),
+    capacidad,
+    viajeDe,
+  );
 }
 
 const MAXIMO_DE_PASADAS = 60;
@@ -210,7 +218,10 @@ export function optimizar(paradas: readonly ParadaParaRuta[], capacidad: number 
       const actual = orden[k] as number;
       const b = bidones[actual] as number;
       if (enViaje + b > capacidad) {
-        km += Math.min((aPlanta[anterior] as number) + (aPlanta[actual] as number), (aActum[anterior] as number) + (aActum[actual] as number));
+        km += Math.min(
+          (aPlanta[anterior] as number) + (aPlanta[actual] as number),
+          (aActum[anterior] as number) + (aActum[actual] as number),
+        );
         enViaje = b;
       } else {
         km += entre[anterior * n + actual] as number;
@@ -281,5 +292,8 @@ export function optimizar(paradas: readonly ParadaParaRuta[], capacidad: number 
     }
     if (!mejoro) break;
   }
-  return planDe(Array.from(orden, (i) => lista[i] as ParadaParaRuta), capacidad);
+  return planDe(
+    Array.from(orden, (i) => lista[i] as ParadaParaRuta),
+    capacidad,
+  );
 }
