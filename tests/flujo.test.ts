@@ -60,6 +60,27 @@ function conversacion(opciones: Opciones = {}) {
   };
 }
 
+describe('pide para otro de sus lugares (D137)', () => {
+  it('se anota para revisión y la respuesta no promete la dirección de su ficha', async () => {
+    const d = await conversacion().decir('quiero 2 de 20 para la oficina por favor');
+    expect(d.pedido).toMatchObject({ lineas: [{ tipo: '20L', cantidad: 2 }], direccion: 'Calle Falsa 123' });
+    expect(d.respuesta).not.toContain('Entrega en');
+    expect(d.respuesta).toContain('El valor te lo confirmamos');
+    expect(d.alerta).toMatchObject({ tipo: 'pedido_revision', motivos: expect.arrayContaining([expect.stringContaining('"oficina"')]) });
+  });
+
+  it('para su casa sigue como siempre', async () => {
+    const d = await conversacion().decir('quiero 2 de 20 para mi casa');
+    expect(d.respuesta).toContain('Entrega en: Calle Falsa 123, Ñuñoa.');
+  });
+
+  it('con otra comuna tampoco promete la dirección de siempre', async () => {
+    const d = await conversacion().decir('quiero 2 de 20 para Macul');
+    expect(d.respuesta).not.toContain('Entrega en');
+    expect(d.alerta?.motivos).toEqual(expect.arrayContaining([expect.stringContaining('Macul')]));
+  });
+});
+
 describe('un pedido completo de un cliente conocido', () => {
   it('se anota, se cotiza, se propone la entrega y se responde una vez', async () => {
     const d = await conversacion().decir('quiero 2 de 20 para el viernes');

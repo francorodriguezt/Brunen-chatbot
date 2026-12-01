@@ -265,6 +265,8 @@ export interface Interpretacion {
   pide_envase?: true;
   /** Además de pedir, habló de vacíos para retirar (D121): queda en la nota del pedido. */
   menciona_vacios?: true;
+  /** Pide "para" un lugar que no es su casa ni una comuna (D137): una persona confirma dónde se entrega. */
+  lugar_mencionado?: string;
 }
 
 /** Las formas de pago que el cliente puede nombrar, con las mismas palabras que usa el panel (D52). */
@@ -636,13 +638,40 @@ const CANTIDAD_PARA_LUGAR = /^(?:y )?(\d{1,2}) (?:para (?:el |la |los )?)?([a-z]
 // Sin una comuna, "para" solo cuenta con un lugar donde se deja agua: "5 para retirar" o "2 para el repartidor" no (D105).
 const LUGAR_DE_ENTREGA = /^(?:otr[oa] )?(?:sucursal|local|casa|oficina|depto|departamento|bodega|tienda|negocio|restaurante?|cafe|otr[oa])\b/;
 
-function cantidadParaLugar(t: string, hayComuna: boolean): number | null {
+/**
+ * Para qué lugar pide, si no es su casa ni una comuna (D137, Franco 2026-12-01): "8 para la oficina", "5 para el local
+ * del centro". El pedido se anota igual y una persona confirma dónde se entrega; la respuesta no dice "Entrega en".
+ * Devuelve el lugar tal como lo escribió (sin artículo, hasta 6 palabras) o null.
+ */
+const NO_ES_LUGAR = new RegExp(
+  String.raw`^(?:que|ver|saber|cuando|cuanto|hoy|manana|pasado|ahora|ya|despues|luego|mas|esta|este|estos|estas|semana|proxima|siguiente|dia|fin|tarde|noche|lunes|martes|miercoles|jueves|viernes|sabado|domingo|retirar|devolver|cambiar|pagar|repartidor|chofer|casa|depto|departamento|hogar|aca|aqui|alla|nosotros|mi|ti|usted|ustedes|mi casa|1|2|consumo|tomar|beber|el agua|agua|recargas?|bidones?)\b`,
+);
+const INFINITIVO = /^[a-zñ]+(?:ar|er|ir)(?:lo|los|la|las|le|les|me|te|se|nos)?\b/;
+const ARTICULOS = /^(?:el|la|los|las|mi|mis|nuestro|nuestra|nuestros|nuestras|un|una) /;
+const COLA_DE_CORTESIA = /\s+(?:por favor|porfa|porfis|gracias|muchas gracias|de antemano|hoy|manana|pasado manana|cuando (?:se )?puedan?|si se puede)\b.*$/;
+
+export function lugarMencionado(texto: string): string | null {
+  const plano = texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  for (const parte of plano.split(/[,.;:!?\n¿¡]/)) {
+    const m = /\bpara\s+([a-zñ][a-zñ ]*)$/.exec(parte.replace(/[^a-zñ0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim());
+    if (!m?.[1]) continue;
+    const conCola = m[1].replace(COLA_DE_CORTESIA, '');
+    // Sin artículo, un verbo ("para devolverlos", "para consultar") no es un lugar; con artículo sí ("para el taller").
+    if (!ARTICULOS.test(conCola) && INFINITIVO.test(conCola)) continue;
+    const lugar = conCola.replace(ARTICULOS, '').trim();
+    if (lugar.length < 3 || NO_ES_LUGAR.test(lugar) || detectarComuna(lugar) !== null) continue;
+    return lugar.split(' ').slice(0, 6).join(' ');
+  }
+  return null;
+}
+
+function cantidadParaLugar(t: string, hayComuna: boolean, texto: string): number | null {
   if (t.includes('?') || DEVOLUCION.test(t)) return null;
   const limpio = t.replace(SALUDOS, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   const m = CANTIDAD_PARA_LUGAR.exec(limpio);
   if (!m) return null;
   const cantidad = Number(m[1]);
-  const conLugar = /^(?:y )?\d{1,2} para /.test(limpio) && LUGAR_DE_ENTREGA.test(m[2] ?? '');
+  const conLugar = /^(?:y )?\d{1,2} para /.test(limpio) && (LUGAR_DE_ENTREGA.test(m[2] ?? '') || lugarMencionado(texto) !== null);
   return cantidad >= 1 && (conLugar || hayComuna) ? cantidad : null;
 }
 
@@ -664,6 +693,7 @@ export function interpretar(texto: string): Interpretacion {
   const fecha = extraerFecha(texto);
 
   const pago = formaDePago(t);
+  const lugar = comuna === null ? lugarMencionado(texto) : null;
 
   const resultado = (intencion: Intencion, extra: Partial<Interpretacion> = {}): Interpretacion => ({
     intencion,
@@ -671,6 +701,7 @@ export function interpretar(texto: string): Interpretacion {
     ...(fecha !== undefined && { fecha_texto: fecha }),
     ...(comuna !== null && { comuna_mencionada: comuna.nombre }),
     ...(pago !== undefined && CON_FORMA_DE_PAGO.has(intencion) && { forma_pago: pago }),
+    ...(intencion === 'pedido' && comuna === null && lugar !== null && { lugar_mencionado: lugar }),
     ...extra,
   });
 
@@ -710,7 +741,7 @@ export function interpretar(texto: string): Interpretacion {
   if (items.length === 0 && !verbo && VACIOS_LISTOS.test(t)) return { ...resultado('envases'), items: [] };
 
   // "5 para Las Condes": un pedido sin tamaño (D103).
-  const suelta = items.length === 0 && !verbo ? cantidadParaLugar(t, comuna !== null) : null;
+  const suelta = items.length === 0 && !verbo ? cantidadParaLugar(t, comuna !== null, texto) : null;
   if (suelta !== null) {
     return { ...resultado('pedido', { accion: 'preguntar_tipo' }), items: [{ tipo: 'no_especificado', cantidad: suelta }] };
   }

@@ -293,6 +293,18 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     fueraDeZona = !esComunaAtendida(mencionada);
   }
   const comuna = detectada?.nombre ?? conocido?.comuna ?? mencionada ?? '';
+  // Pidió para otro de sus lugares (D137, Franco 2026-12-01): se anota igual y una persona elige la dirección.
+  const otroLugar = e.interpretacion.lugar_mencionado;
+  if (otroLugar) {
+    if (conocido) {
+      precioSeguro = false;
+      motivos.push(`Pidió para "${otroLugar}", que puede no ser la dirección de ${cliente ? 'su ficha' : 'su pedido anterior'}: confirma dónde se entrega.`);
+    } else {
+      notas.push(`Pidió para "${otroLugar}".`);
+    }
+  }
+  // Con otro lugar u otra comuna, la respuesta no promete la dirección de siempre.
+  const direccionDistinta = Boolean(otroLugar) || Boolean(conocido && mencionada && detectada && mencionada !== detectada.nombre);
 
   // Fecha de entrega.
   const fechaSegura = e.entrega.feriadosAlDia && e.entrega.motivoAjuste !== 'no_entendida';
@@ -360,7 +372,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     // El pedido ya queda anotado; lo que conteste el cliente lo completa (D37).
     memoria = { accion: 'guardar', estado: { espera: 'datos', items: [], id_pedido: idPedido, intentos: 0 } };
   } else {
-    respuesta = textos.pedidoAnotado({ lineas, total: precioSeguro && cotizacion ? cotizacion.total : null, entrega: e.entrega, fechaSegura, direccion: pedido.direccion, comuna: pedido.comuna, extra, vaciosPendientes: e.interpretacion.pide_envase ? null : pedido.envasesARetirar });
+    respuesta = textos.pedidoAnotado({ lineas, total: precioSeguro && cotizacion ? cotizacion.total : null, entrega: e.entrega, fechaSegura, direccion: direccionDistinta ? '' : pedido.direccion, comuna: direccionDistinta ? '' : pedido.comuna, extra, vaciosPendientes: e.interpretacion.pide_envase ? null : pedido.envasesARetirar });
   }
 
   return {

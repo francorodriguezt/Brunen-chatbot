@@ -9,6 +9,27 @@ describe('interpretar: casos de tests/mensajes.json', () => {
   });
 });
 
+describe('interpretar: pedidos para otro lugar (D137)', () => {
+  it('guarda el lugar si no es su casa ni una comuna', () => {
+    expect(interpretar('5 para el local del centro')).toEqual({
+      intencion: 'pedido',
+      items: [{ tipo: 'no_especificado', cantidad: 5 }],
+      accion: 'preguntar_tipo',
+      lugar_mencionado: 'local del centro',
+    });
+    expect(interpretar('quería encargar 6 recargas para la oficina por favor\nmuchas gracias').lugar_mencionado).toBe('oficina');
+    expect(interpretar('Hola\n3 para bodega norte')).toMatchObject({ intencion: 'pedido', items: [{ cantidad: 3 }], lugar_mencionado: 'bodega norte' });
+  });
+
+  it('no confunde su casa, una fecha, una comuna ni a quién se lo entregan', () => {
+    for (const texto of ['2 recargas para mi casa porfa', '3 de 20 para mañana', 'quiero 2 de 20 para el viernes', '4 para Macul', '2 de 20 para cuando se pueda', 'quiero 2 de 20 para hoy gracias']) {
+      expect(interpretar(texto).lugar_mencionado, texto).toBeUndefined();
+    }
+    expect(interpretar('5 para retirar').intencion).not.toBe('pedido');
+    expect(interpretar('2 para el repartidor').intencion).not.toBe('pedido');
+  });
+});
+
 describe('interpretar: forma exacta del resultado', () => {
   it('un pedido que además pregunta algo guarda la pregunta (D95)', () => {
     expect(interpretar('mandame 2 de 20, a que hora llegan?')).toEqual({ intencion: 'pedido', items: [{ tipo: '20L', cantidad: 2 }], tipo_pregunta: 'horario' });
