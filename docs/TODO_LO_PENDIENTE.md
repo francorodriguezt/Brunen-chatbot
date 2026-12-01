@@ -60,7 +60,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] Mapa dentro de la app del repartidor (82).
 - [x] Estado "En curso" en una parada (83). Hecho (D140): automático en la siguiente con la ruta iniciada.
 - [x] Navegación abajo en el teléfono (84), notch y tablas anchas (85). Hecho (D140).
-- [ ] Panel de administración instalable en el celular (87).
+- [x] Panel de administración instalable en el celular (87). Hecho (D141); falta probarlo en un teléfono real.
 - [ ] Espejo nocturno de pedidos en la planilla (96).
 - [ ] Confirmar el `changes = 0` de D1 (97).
 

@@ -8,9 +8,11 @@
     <meta name="theme-color" content="#0b6cb0" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Brunen" />
+    <meta name="apple-mobile-web-app-title" content="Panel Brunen" />
     <title>Brunen · Panel</title>
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Su propio manifiesto (D141): instalado abre directo en /admin/. "use-credentials" para que el navegador lo pida
+         con la sesión de Cloudflare Access, que lo protege como al resto de la administración. -->
+    <link rel="manifest" href="/admin/manifest.webmanifest" crossorigin="use-credentials" />
     <link rel="icon" href="/iconos/icono-192.png" />
     <link rel="apple-touch-icon" href="/iconos/apple-touch-icon.png" />
     <link rel="stylesheet" href="/estilos.css" />
@@ -192,6 +194,13 @@
           <ul id="estado-respaldo" class="lista-respaldo"></ul>
           <div class="acciones">
             <button type="button" id="descargar-respaldo" class="boton">Descargar todos los pedidos (Excel)</button>
+          </div>
+        </section>
+        <section class="tarjeta respaldo" aria-labelledby="titulo-instalar">
+          <h2 id="titulo-instalar" class="titulo-reparto">El panel en este teléfono</h2>
+          <p id="estado-instalar" class="suave" role="status"></p>
+          <div class="acciones">
+            <button type="button" id="instalar-panel" class="boton boton-principal" hidden>Instalar</button>
           </div>
         </section>
         <section class="tarjeta respaldo" aria-labelledby="titulo-push">

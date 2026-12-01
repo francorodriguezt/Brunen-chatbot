@@ -132,7 +132,7 @@ Hoy el bot solo contesta a los números de prueba. Para abrirlo a todos, en este
 84. ~~Navegación abajo en el teléfono (app y panel), cuando haya más secciones.~~ Hecho en el panel (D140); la app del repartidor tiene una sola pantalla.
 85. ~~Revisar el borde de la pantalla del iPhone (notch) y las tablas que quedan anchas.~~ Hecho (D140): no hay tablas; el texto largo sin espacios ya no ensancha la pantalla.
 86. Avisos en el iPhone con la app cerrada (instalada en la pantalla de inicio).
-87. Panel de administración instalable en el celular.
+87. ~~Panel de administración instalable en el celular.~~ Hecho (D141): su propio manifiesto; falta probarlo en un teléfono real.
 88. ~~Acotar por fecha las listas "Cerrados" y "Todos" cuando haya miles de pedidos.~~ Hecho (D135): sin día elegido, los cambiados en los últimos 30 días.
 
 **Calidad y mantenimiento del código**

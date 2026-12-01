@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fechaLarga, humanizarEstados, sumarDias, telefonoLegible, totalDe } from '../panel/admin/modulos/formatos.js';
+import { esIPhone, textoDeInstalacion } from '../panel/admin/modulos/instalar.js';
 
 // La pantalla de administración separada en módulos (D139). Lo que se ve se comprueba con `npm run pantallas`; aquí, que
 // los módulos calcen entre sí y que los formatos sigan dando lo mismo.
@@ -77,5 +78,21 @@ describe('formatos del panel', () => {
 
   it('los estados se leen en palabras', () => {
     expect(humanizarEstados('Pendiente_Confirmacion → Confirmado')).not.toContain('_');
+  });
+});
+
+describe('instalar el panel en el celular (D141)', () => {
+  it('dice lo que corresponde a cada teléfono', () => {
+    expect(textoDeInstalacion({ instalado: true, hayOferta: true, iphone: true })).toMatch(/desde su ícono/);
+    expect(textoDeInstalacion({ instalado: false, hayOferta: true, iphone: false })).toMatch(/pantalla de inicio/);
+    expect(textoDeInstalacion({ instalado: false, hayOferta: false, iphone: true })).toMatch(/Compartir ▸ Agregar a pantalla de inicio/);
+    expect(textoDeInstalacion({ instalado: false, hayOferta: false, iphone: false })).toMatch(/Chrome/);
+  });
+
+  it('reconoce el iPhone y el iPad, que se presenta como Mac', () => {
+    expect(esIPhone('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5)).toBe(true);
+    expect(esIPhone('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5)).toBe(true);
+    expect(esIPhone('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0)).toBe(false);
+    expect(esIPhone('Mozilla/5.0 (Linux; Android 14; Pixel 8)', 5)).toBe(false);
   });
 });

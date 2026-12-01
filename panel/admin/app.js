@@ -23,6 +23,7 @@ import {
 import { hoyEnSantiago, sumarDias } from '/admin/modulos/formatos.js';
 import { programarSondeo, sondear } from '/admin/modulos/hoy.js';
 import { cargarOpciones, llenarListasDePago, revisarFechaDelEditor } from '/admin/modulos/opciones.js';
+import { instalarPanel } from '/admin/modulos/instalar.js';
 import { confirmarPedidos, elegidos, elegirTodos, pedidosALaVista } from '/admin/modulos/por-confirmar.js';
 import { activarPush, desactivarPush, mostrarBotonDeAvisos, probarPush } from '/admin/modulos/push.js';
 import { elegirDiaDelReparto, rutaDelDia } from '/admin/modulos/reparto.js';
@@ -133,6 +134,7 @@ function iniciar() {
   $('activar-push').addEventListener('click', () => void activarPush());
   $('desactivar-push').addEventListener('click', () => void desactivarPush());
   $('probar-push').addEventListener('click', () => void probarPush());
+  $('instalar-panel').addEventListener('click', () => void instalarPanel());
   $('formulario-editar').addEventListener('submit', (evento) => void guardarEdicion(evento));
   $('cancelar-editar').addEventListener('click', () => $('dialogo-editar').close());
   $('formulario-editar').elements.fecha.addEventListener('change', revisarFechaDelEditor);

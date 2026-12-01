@@ -1510,6 +1510,13 @@ describe('la API: avisos en el teléfono (D115)', () => {
     expect((await pedir(env, '/sw.js')).status).toBe(200);
     expect(archivos).toEqual(['/admin/sw.js']);
   });
+
+  it('el manifiesto para instalar la administración se sirve solo con sesión, desde /admin/ (D141)', async () => {
+    const { env, archivos } = await entornoPanel();
+    expect((await pedir(env, '/manifest.webmanifest', { token: null })).status).toBe(401);
+    expect((await pedir(env, '/manifest.webmanifest')).status).toBe(200);
+    expect(archivos).toEqual(['/admin/manifest.webmanifest']);
+  });
 });
 
 describe('la foto del comprobante en el panel (D132)', () => {

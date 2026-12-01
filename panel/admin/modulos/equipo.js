@@ -2,6 +2,7 @@
 
 import { $, boton, h } from '/admin/modulos/comun.js';
 import { cuando, formatoHora } from '/admin/modulos/formatos.js';
+import { pintarInstalacion } from '/admin/modulos/instalar.js';
 import { pintarPush } from '/admin/modulos/push.js';
 import { abrirDialogoDeUsuario, cambiarEstadoDePersona, cerrarSesiones, mostrarEstadoDelRespaldo } from '/admin/modulos/respaldo.js';
 import { api } from '/admin/modulos/servidor.js';
@@ -62,4 +63,5 @@ export async function cargarEquipo() {
   $('lista-equipo').replaceChildren(...usuarios.map(tarjetaDePersona));
   void mostrarEstadoDelRespaldo();
   void pintarPush();
+  pintarInstalacion();
 }
