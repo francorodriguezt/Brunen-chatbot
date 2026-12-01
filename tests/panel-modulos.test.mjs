@@ -8,6 +8,7 @@ import { esIPhone, textoDeInstalacion } from '../panel/admin/modulos/instalar.js
 const CARPETA = new URL('../panel/admin/', import.meta.url);
 const MODULOS = readdirSync(new URL('modulos/', CARPETA)).filter((n) => n.endsWith('.js'));
 const leer = (ruta) => readFileSync(new URL(ruta, CARPETA), 'utf8');
+const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const exportados = (texto) =>
   new Set([...texto.matchAll(/^export (?:async\s+)?(?:function\*?|const|let|var|class)\s+([\w$]+)/gm)].map((m) => m[1]));
 const importados = (texto) =>
@@ -36,7 +37,7 @@ describe('módulos de la administración (D139)', () => {
       expect(texto, nombre).not.toMatch(/from '\/admin\/app\.js'/);
       const ajenos = importados(texto).flatMap((i) => i.nombres);
       for (const ajeno of ajenos)
-        expect(texto, `${nombre} cambia ${ajeno}`).not.toMatch(new RegExp(String.raw`^\s*${ajeno.replace('$', '\\$')}\s*=[^=]`, 'm'));
+        expect(texto, `${nombre} cambia ${ajeno}`).not.toMatch(new RegExp(String.raw`^\s*${escaparRegex(ajeno)}\s*=[^=]`, 'm'));
     }
   });
 
