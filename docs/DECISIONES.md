@@ -1143,3 +1143,16 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - La revisión de las 7:30 avisa también si una de estas copias lleva más de un día sin completarse, y **Equipo ▸ Respaldo** las muestra con su nombre. El registro de tratamientos y el plan B nombran las hojas nuevas.
 - Sin migración: usa la tabla `respaldos` de siempre. Para activarlo basta publicar el bot; la primera noche crea las dos hojas.
 - **Siguen sin copia:** puntos del mapa, direcciones anteriores de cada ficha, avisos, historial de cada pedido y cuentas del panel (RESPALDO.md explica por qué).
+
+### D137 · 2026-12-01 · Segunda medición con los chats reales: cuatro errores corregidos y lo que falta saber (P12)
+**Franco pidió volver a medir el bot con los 6 chats del 2026-11-27 usando `main`, corregir lo que entiende mal y listar lo que dicen los chats y aún no está en el proyecto.** Los chats se leyeron fuera del repositorio; los ejemplos de `tests/mensajes.json` y de los comentarios están inventados. La lista, con las dudas para Franco: [LO_QUE_DICEN_LOS_CHATS.md](LO_QUE_DICEN_LOS_CHATS.md).
+- **Resultado:** `main` entendía 49 de 64 mensajes (77 %), lo mismo que al cerrar D103 (antes de D103: 29 de 66, 44 %). Ahora: **50 de 64 (78 %)**. El total sube poco: lo importante era lo que entendía **mal** sin que se notara.
+- **Entendía mal, y ya no:**
+  - **"Una recarga de N bidones" anotaba N + 1:** el "una" se contaba como otro bidón.
+  - **"¿Me llevas N a [comuna]?" se contestaba como pregunta de zona** y el pedido se perdía. Ahora es un pedido de N sin tamaño. El número se lee así solo si después viene una comuna y no una hora ("llévame 2 a las 3" no).
+  - **Una cantidad con "cóbrame los envases" se anotaba como devolución de vacíos.** Es una carga inicial: ahora es un pedido con envases nuevos, sin precio prometido y para revisión.
+  - **El aviso del cliente de a qué hora recibe ("de 10 a 15") recibía el horario de reparto del negocio.** Sin "?" y con un rango de horas ya no es una pregunta y lo ve una persona, como D110 quería.
+- **"¿Ya vienen?" con algo de los vacíos:** el bot contesta el estado antes del intérprete (D78) y lo de los vacíos se perdía. Ahora deja además un aviso de envases (`hablaDeLosVacios`), sin mensaje extra al cliente.
+- **El medidor cuenta "¿cuándo llega?" aparte:** esas preguntas salían como no entendidas o como vacíos aunque el bot las contesta. Ahora usa también `preguntaPorLlegada` y las cuenta como "llegada" (5 de 64).
+- **Sigue igual, a propósito:** respuestas sueltas a una persona, un saldo pedido, un "me faltó" sobre un pago (se lee como reclamo: falso urgente, pero escalar de más es más seguro) y un local que no es comuna, que espera la decisión de Franco sobre clientes con varios lugares.
+- Pruebas: 13 casos nuevos en `tests/mensajes.json`, 1 en el flujo y 1 en el medidor.
