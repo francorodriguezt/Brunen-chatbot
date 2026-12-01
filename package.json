@@ -11,9 +11,10 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.tipos-bot.json && tsc -p tsconfig.tipos-panel.json",
     "tipos": "wrangler types tipos/bot/wrangler.d.ts --include-runtime=false --strict-vars=false --include-main-module=false --env-interface EnvWranglerBot --env-file .dev.vars.example && wrangler types tipos/panel/wrangler.d.ts -c wrangler.panel.toml --include-runtime=false --strict-vars=false --include-main-module=false --env-interface EnvWranglerPanel",
     "tipos:revisar": "wrangler types tipos/bot/wrangler.d.ts --include-runtime=false --strict-vars=false --include-main-module=false --env-interface EnvWranglerBot --env-file .dev.vars.example --check && wrangler types tipos/panel/wrangler.d.ts -c wrangler.panel.toml --include-runtime=false --strict-vars=false --include-main-module=false --env-interface EnvWranglerPanel --check",
-    "check": "npm run formato:revisar && npm run tipos:revisar && npm run typecheck && npm test",
+    "check": "npm run formato:revisar && npm run lint && npm run tipos:revisar && npm run typecheck && npm test",
     "formato": "prettier --write .",
     "formato:revisar": "prettier --check .",
+    "lint": "eslint .",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "dev:panel": "wrangler dev -c wrangler.panel.toml",
@@ -37,7 +38,10 @@
     "node": ">=22.18"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "globals": "17.14.0",
     "prettier": "3.10.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
