@@ -134,6 +134,17 @@ describe('leerDatosDelCliente: nombre, dirección y comuna', () => {
   });
 });
 
+describe('un mensaje larguísimo no se analiza como dirección ni como edificio (D124)', () => {
+  // Sin tope, miles de espacios o puntos seguidos hacían que estas expresiones gastaran casi los 10 ms de CPU.
+  it('una respuesta enorme va a una persona', () => {
+    expect(leerDatosDelCliente(`Calle Falsa 123, Ñuñoa${' .'.repeat(400)}`)).toBeNull();
+    expect(leerEdificio(`Torre Norte${' '.repeat(400)}`)).toBeNull();
+  });
+  it('una respuesta larga pero normal se sigue leyendo', () => {
+    expect(leerDatosDelCliente(`Calle Falsa 123, Ñuñoa, ${'portón azul '.repeat(20)}`)?.comuna?.nombre).toBe('Ñuñoa');
+  });
+});
+
 describe('leerEdificio', () => {
   it.each([
     ['Torre Norte', 'Torre Norte'],

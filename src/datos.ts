@@ -80,8 +80,16 @@ function esNombreSuelto(segmento: string): boolean {
   );
 }
 
+/**
+ * Un nombre con su dirección, o el nombre de un edificio, son cortos. Más largo que esto no se analiza (lo ve una persona):
+ * con miles de espacios o signos seguidos, estas expresiones gastaban casi los 10 ms de CPU del plan gratis (D124).
+ */
+const MAX_LARGO_DE_DATOS = 600;
+const MAX_LARGO_DE_LA_RESPUESTA_DEL_EDIFICIO = 200;
+
 /** null = no parece una dirección (por ejemplo "gracias", "20" o un pedido): sigue el camino normal. */
 export function leerDatosDelCliente(texto: string): DatosDelCliente | null {
+  if (texto.length > MAX_LARGO_DE_DATOS) return null;
   const segmentos = texto
     .split(SEPARADORES)
     .map((segmento, i) => {
@@ -124,6 +132,7 @@ export function leerDatosDelCliente(texto: string): DatosDelCliente | null {
 
 /** La respuesta a "¿Cómo se llama el edificio?": un nombre corto. null = no lo es ("no sé", un pedido...). */
 export function leerEdificio(texto: string): string | null {
+  if (texto.length > MAX_LARGO_DE_LA_RESPUESTA_DEL_EDIFICIO) return null;
   const limpio = texto.replace(/\s+/g, ' ').trim().replace(PREFIJO_DE_EDIFICIO, '').replace(GRACIAS_AL_FINAL, '').trim();
   const normalizado = normalizar(limpio);
   if (limpio === '' || limpio.length > MAX_LARGO_DEL_EDIFICIO || limpio.split(' ').length > MAX_PALABRAS_DEL_EDIFICIO) return null;

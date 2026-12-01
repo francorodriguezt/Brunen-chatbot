@@ -4,6 +4,9 @@
 name = "brunen-chatbot"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
+# Sin direcciones de versión (`<versión>-brunen-chatbot.…workers.dev`, D124): cada versión vieja seguiría accesible con los
+# mismos secretos (https://developers.cloudflare.com/workers/configuration/previews/).
+preview_urls = false
 
 [vars]
 # Versión de la Graph API de Meta. Copiar la que aparece en el ejemplo de "API Setup"
