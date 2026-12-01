@@ -16,7 +16,8 @@ La fuente de verdad del negocio es `docs/conocimiento_brunen.md` (importado abaj
 - Decisiones y su porqué: `docs/DECISIONES.md`. Plan por etapas: `docs/ETAPAS.md`.
 
 ## Comandos
-- `npm run check` — typecheck + pruebas. Córrelo antes de dar algo por terminado.
+- `npm run check` — formato, tipos del entorno, typecheck y pruebas. Córrelo antes de dar algo por terminado.
+- `npm run formato` — formatea con Prettier. `npm run tipos` — regenera los tipos del entorno tras cambiar `wrangler.toml` (D138).
 - `npm test` — solo pruebas. `npm run dev` — Worker local en http://localhost:8787.
 - `npm run deploy` — publica en Cloudflare. **Pide confirmación antes.**
 - `npm run medir-bot -- "datos/chats"` — mide el intérprete con chats reales exportados (lo corre Franco; Claude no lee `datos/` ni `datos-anonimos/`, D96).
