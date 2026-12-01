@@ -35,7 +35,7 @@ y no pasa a `conocimiento_brunen.md` hasta que él responda.
 
 ## 6. Clientes con varios lugares
 - Un cliente tiene varios locales y pide solo la cantidad y el nombre del local o la comuna. Otro pide unas veces para su casa y otras para su trabajo, y paga cada uno aparte.
-- El bot entiende la cantidad cuando el lugar es una comuna (D103), pero responde "Entrega en: [dirección de la ficha]" aunque pida para otro lugar, y no entiende el nombre de un local que no es comuna. Pregunta hecha a Franco en el hilo (2026-12-01).
+- El bot entiende la cantidad cuando el lugar es una comuna (D103), pero responde "Entrega en: [dirección de la ficha]" aunque pida para otro lugar, y no entiende el nombre de un local que no es comuna. **Decidido por Franco (2026-12-01) y hecho (D137):** el pedido se anota para revisión con "Pidió para: …" y la respuesta no dice "Entrega en".
 
 ## 7. Cobros y saldos
 - El equipo recuerda pagos pendientes varias veces; un cliente pagó en efectivo el pedido del día y por transferencia el anterior.
