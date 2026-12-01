@@ -1751,3 +1751,65 @@ body.documento {
 .documento-contenido code {
   overflow-wrap: anywhere;
 }
+
+/* Texto largo sin espacios (un correo, un enlace, una nota pegada) se corta donde haga falta en vez de ensanchar la
+   pantalla del teléfono (D140). "anywhere" también achica el ancho mínimo de las tarjetas, que "break-word" no hace. */
+main,
+dialog {
+  overflow-wrap: anywhere;
+}
+
+/* Bordes del iPhone (D140): con viewport-fit=cover la página llega bajo el notch y la barra de inicio. En un navegador
+   común los env() valen 0 y nada cambia; en horizontal o instalada en la pantalla de inicio, el contenido se aparta. */
+.barra {
+  padding-top: env(safe-area-inset-top);
+}
+.barra-contenido,
+.pestanas,
+main {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+/* Teléfono (D140): las pestañas pasan abajo, al alcance del pulgar, fijas sobre la barra de inicio del iPhone. Arriba
+   quedan la marca, Equipo y Salir. Lo que flota abajo (la barra de selección y los mensajes) sube para no taparlas. */
+@media (max-width: 520px) {
+  .barra .pestanas {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    max-width: none;
+    padding-top: 0;
+    padding-left: max(0.25rem, env(safe-area-inset-left));
+    padding-right: max(0.25rem, env(safe-area-inset-right));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--superficie);
+    border-top: 1px solid var(--borde);
+    box-shadow: 0 -2px 10px rgba(20, 32, 43, 0.08);
+  }
+  .barra .pestanas button {
+    min-height: 3.25rem;
+    border-bottom: 0;
+    border-top: 3px solid transparent;
+  }
+  .barra .pestanas button[aria-selected='true'] {
+    border-top-color: var(--acento);
+  }
+  .barra-contenido {
+    padding-bottom: 0.6rem;
+  }
+  body:has(.barra:not([hidden]) .pestanas) {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+  body:has(.barra:not([hidden]) .pestanas) .barra-seleccion {
+    bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+  body:has(.barra:not([hidden]) .pestanas) .mensaje {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+  body.con-seleccion:has(.barra:not([hidden]) .pestanas) .mensaje {
+    bottom: calc(8.75rem + env(safe-area-inset-bottom));
+  }
+}
