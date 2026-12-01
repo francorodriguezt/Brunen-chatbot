@@ -188,6 +188,12 @@ export class RepositorioSeguimiento {
     return deLaJornada.length;
   }
 
+  /** Si algún repartidor tiene hoy la ruta iniciada y sin terminar (D140): con eso, su siguiente parada va "En curso". */
+  async hayJornadaAbierta(hoy: string): Promise<boolean> {
+    const filas = await this.filas('SELECT 1 FROM jornadas WHERE fecha = ?1 AND terminada_en IS NULL LIMIT 1', hoy);
+    return filas.length > 0;
+  }
+
   /**
    * La posición más reciente de hoy, con el nombre del repartidor. Si hay dos repartidores (el de emergencia), vale el
    * que tiene la jornada abierta: el que terminó la suya no lleva la ruta (D80, revisado en D84).
@@ -345,6 +351,11 @@ export interface EstimacionDelDia {
   llegadas: Map<string, { llegaEn: number; desde: number; hasta: number }>;
   /** El pedido que sigue (al que va en camino), si se sabe. */
   siguiente: string | null;
+  /**
+   * La parada "En curso" (D140): con la ruta publicada y una jornada abierta, la primera que falta, aunque no haya una
+   * posición reciente para estimar horas. Sin jornada abierta, null.
+   */
+  enCurso: string | null;
   repartidor: PosicionDelRepartidor | null;
   minutosPorParada: number;
 }
@@ -357,12 +368,15 @@ export async function estimarElDia(db: BaseDatos, hoy: string, ahoraSegundos: nu
   const seguimiento = new RepositorioSeguimiento(db);
   // Sin las tablas de seguimiento (antes de la migración 0015) se estima igual, solo con las entregas.
   const repartidor = await seguimiento.ultimaDeHoy(hoy).catch(() => null);
-  const vacia: EstimacionDelDia = { llegadas: new Map(), siguiente: null, repartidor, minutosPorParada: MINUTOS_POR_PARADA };
+  const vacia: EstimacionDelDia = { llegadas: new Map(), siguiente: null, enCurso: null, repartidor, minutosPorParada: MINUTOS_POR_PARADA };
 
   const pedidos = await new RepositorioD1(db).pedidosDelDia(hoy);
   const reparto = armarReparto(pedidos, hoy);
   if (!reparto.publicada) return vacia;
   const entregas = await new RepositorioEntregas(db).deDia(hoy);
+  const pendientes = reparto.paradas.filter((p) => p.estado !== 'Entregado' && !entregas.get(p.idPedido)?.noEntregado);
+  const jornadaAbierta = Boolean(repartidor?.jornadaAbierta) || (await seguimiento.hayJornadaAbierta(hoy).catch(() => false));
+  const enCurso = jornadaAbierta ? (pendientes[0]?.idPedido ?? null) : null;
   const puntos = await new RepositorioPuntos(db).deDirecciones(reparto.paradas);
   const puntoDe = (p: { direccion: string; comuna: string }): Punto | null =>
     puntoDeParada(p.direccion.trim() ? (puntos.get(claveDePunto(p.direccion, p.comuna)) ?? null) : null, p.comuna)?.punto ?? null;
@@ -377,9 +391,8 @@ export async function estimarElDia(db: BaseDatos, hoy: string, ahoraSegundos: nu
   if (repartidor && repartidor.jornadaAbierta && (!referencia || repartidor.en > referencia.en)) {
     referencia = { en: repartidor.en, punto: { lat: repartidor.lat, lng: repartidor.lng } };
   }
-  if (!referencia || ahoraSegundos - referencia.en > REFERENCIA_VIGENTE_S) return vacia;
+  if (!referencia || ahoraSegundos - referencia.en > REFERENCIA_VIGENTE_S) return { ...vacia, enCurso };
 
-  const pendientes = reparto.paradas.filter((p) => p.estado !== 'Entregado' && !entregas.get(p.idPedido)?.noEntregado);
   const minutosPorParada = await minutosPorParadaGuardados(db, ahoraSegundos);
   const horas = calcularLlegadas(
     pendientes.map((p) => ({ id: p.idPedido, punto: puntoDe(p) })),
@@ -388,5 +401,5 @@ export async function estimarElDia(db: BaseDatos, hoy: string, ahoraSegundos: nu
     minutosPorParada,
   );
   const llegadas = new Map([...horas].map(([id, llegaEn]) => [id, { llegaEn, ...ventanaDeLlegada(llegaEn, ahoraSegundos) }]));
-  return { llegadas, siguiente: pendientes[0]?.idPedido ?? null, repartidor, minutosPorParada };
+  return { llegadas, siguiente: pendientes[0]?.idPedido ?? null, enCurso, repartidor, minutosPorParada };
 }

@@ -125,12 +125,12 @@ Hoy el bot solo contesta a los números de prueba. Para abrirlo a todos, en este
 80. Horarios de clientes ("solo en la tarde") como condición de la ruta.
 81. Tiempo entre paradas por zona y hora (hoy se aprende solo el tiempo en cada parada).
 82. Un mapa dentro de la app del repartidor.
-83. Estado "En curso" en una parada (opcional en la especificación).
+83. ~~Estado "En curso" en una parada (opcional en la especificación).~~ Hecho (D140): la siguiente parada, sola, cuando el repartidor inició la ruta.
 
 **Pantallas**
 
-84. Navegación abajo en el teléfono (app y panel), cuando haya más secciones.
-85. Revisar el borde de la pantalla del iPhone (notch) y las tablas que quedan anchas.
+84. ~~Navegación abajo en el teléfono (app y panel), cuando haya más secciones.~~ Hecho en el panel (D140); la app del repartidor tiene una sola pantalla.
+85. ~~Revisar el borde de la pantalla del iPhone (notch) y las tablas que quedan anchas.~~ Hecho (D140): no hay tablas; el texto largo sin espacios ya no ensancha la pantalla.
 86. Avisos en el iPhone con la app cerrada (instalada en la pantalla de inicio).
 87. Panel de administración instalable en el celular.
 88. ~~Acotar por fecha las listas "Cerrados" y "Todos" cuando haya miles de pedidos.~~ Hecho (D135): sin día elegido, los cambiados en los últimos 30 días.

@@ -247,6 +247,7 @@ async function seguimientoDelDia(ctx: ContextoApi, fecha: string) {
           }
         : null,
       siguiente: e.siguiente,
+      enCurso: e.enCurso,
       horas: Object.fromEntries([...e.llegadas].map(([id, v]) => [id, { desde: v.desde, hasta: v.hasta }])),
     };
   } catch (falla) {

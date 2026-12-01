@@ -113,7 +113,10 @@ export function filasDelRepartidor(repartoHoy, irAParada) {
     filas.push(
       filaDeHoy({
         texto: 'Sin ubicación del repartidor hoy',
-        detalle: 'Aparece cuando inicia la ruta en su app',
+        // Inició la ruta (hay una parada en curso, D140) pero no comparte su ubicación, o todavía no llega la primera.
+        detalle: seguimiento.enCurso
+          ? 'Ya inició la ruta en su app, sin compartir su ubicación'
+          : 'Aparece cuando inicia la ruta en su app',
         tono: 'tranquila',
         alTocar: () => irAParada(null),
       }),
@@ -138,7 +141,8 @@ export function filasDelRepartidor(repartoHoy, irAParada) {
     const masAun = resto.length - despues.length;
     filas.push(
       filaDeHoy({
-        texto: `${resto.length === 0 ? 'Última entrega' : 'Siguiente'}: ${quien(primera)}${ventana ? ` · ${ventanaEnTexto(ventana)} aprox.` : ''}`,
+        // Con la ruta iniciada en su app, la que sigue es la que está haciendo: "En curso" (D140).
+        texto: `${seguimiento?.enCurso === primera.idPedido ? 'En curso' : resto.length === 0 ? 'Última entrega' : 'Siguiente'}: ${quien(primera)}${ventana ? ` · ${ventanaEnTexto(ventana)} aprox.` : ''}`,
         detalle: despues.length > 0 ? `Después: ${despues.join(', ')}${masAun > 0 ? ` y ${plural(masAun, 'más', 'más')}` : ''}` : null,
         alTocar: () => irAParada(primera.idPedido),
       }),
