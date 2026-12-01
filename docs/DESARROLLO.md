@@ -31,7 +31,7 @@ Todo corre en tu computador y no toca la base real (`--local`):
 ## Comandos
 | Comando | Qué hace |
 |---|---|
-| `npm run check` | Typecheck + pruebas |
+| `npm run check` | Formato, lint, tipos del entorno, typecheck y pruebas |
 | `npm test` | Solo pruebas |
 | `npm run dev` | Worker local en http://localhost:8787 (lee `.dev.vars`) |
 | `npm run deploy` | Publica el bot en Cloudflare |
