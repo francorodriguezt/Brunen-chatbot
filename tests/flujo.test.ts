@@ -980,6 +980,15 @@ describe('"¿cuándo llega?" (D78)', () => {
     expect(consultas).toBe(0);
   });
 
+  it('si además habla de los vacíos, deja un aviso para el repartidor (P12)', async () => {
+    const charla = conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'agendado', fecha: '2026-10-29' }) } });
+    const d = await charla.decir('¿ya vienen? los vacíos están en portería');
+    expect(d.respuesta).toContain('agendado');
+    expect(d.alerta).toMatchObject({ tipo: 'envases', resumen: expect.stringContaining('vacíos') });
+    const solo = await conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'en_reparto', antes: 1 }) } }).decir('¿ya pasaron?');
+    expect(solo.alerta).toBeUndefined();
+  });
+
   it('si consultar el estado falla, responde lo de siempre', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const d = await conversacion({ puertos: { estadoDeMiPedido: async () => { throw new Error('D1 caída'); } } }).decir('¿cuándo llega?');
