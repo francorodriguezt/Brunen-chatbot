@@ -115,6 +115,14 @@ Antes de abrir a clientes, borrar los pedidos de prueba (con permiso).
 
 ---
 
+## Antes del piloto con clientes reales
+
+El plan acordado es un piloto de 5 a 10 clientes antes de abrir a todos. Dos cosas:
+- El número de prueba de Meta admite 5 destinatarios como máximo: un piloto más grande necesita el número de Brunen ya conectado ([TECH_PROVIDER.md](TECH_PROVIDER.md)).
+- Cargar antes los dos clientes con precio especial y los minimarkets (precio mayorista), o el bot les cotizará el precio normal.
+
+---
+
 ## Cuando algo falle
 
 Anota qué mandaste, qué contestó y a qué hora. Si el bot entendió mal, el mensaje se agrega (sin datos personales) a `tests/mensajes.json` y se corrige con su prueba.

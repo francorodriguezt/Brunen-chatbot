@@ -24,6 +24,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] Avisos al teléfono: generar claves, cargarlas, publicar y probar en un iPhone (86). La clave privada no se muestra en el chat.
 - [ ] Foto de comprobantes: crear el espacio de KV, descomentar su bloque en `wrangler.toml` y `wrangler.panel.toml`, publicar.
 - [ ] Revisar contigo el panel publicado (Cobros, Avisos, Equipo).
+- [ ] Explicarte cómo conectar el dominio brunen.cl al panel (pediste verlo más adelante, 50).
 - [ ] Aplicar lo que comente el dueño sobre el panel y actualizar la guía.
 - [ ] Comparar Workers AI con Groq (`npm run comparar-ia`); necesita tus claves en `.dev.vars` (66).
 
@@ -64,7 +65,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 
 ### 2.4 Espera una respuesta
 - [ ] Roles de operadora y despacho en el panel (33, 101): decides si ahora.
-- [ ] Incidencias sin parada en la app del repartidor (73): falta la lista del dueño y la operadora.
+- [ ] Incidencias sin parada en la app del repartidor (73): diste dos (falla del furgón y emergencia del repartidor, 60); falta saber si hay más.
 - [ ] Promociones (75): hay propuesta en la investigación; falta el sí del dueño.
 - [ ] Distancia real de calle (77): después del día de prueba.
 - [ ] IA con contexto (65): solo si la medición lo pide.
@@ -100,6 +101,8 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] App de Meta, App Review con dos videos y día de la conexión: `TECH_PROVIDER.md`.
 
 ### Datos y cuentas
+- [ ] **Antes de que escriba un cliente real:** cargar las condiciones de los **dos clientes con precio especial** de 20 L ($3.500 y $3.000), del minimarket con precio propio ($1.311) y de **todos los minimarkets** (precio mayorista), en su ficha del panel o en la hoja CLIENTES, y comprobarlo. Sin eso, el bot les cotiza el precio normal. Los teléfonos no van al repositorio. Si se cambia de planilla (117), volver a revisarlo.
+- [ ] Chats de WhatsApp: los mandaste al Proyecto el 27-11 (D103, D110); este computador no los tiene. Para volver a medir el bot, exportarlos a `datos/chats` y correr `npm run medir-bot` (61).
 - [ ] UptimeRobot apuntando a `/salud` (5).
 - [ ] Secreto del panel y clave de Google al gestor de claves (13, 14).
 - [ ] Pasar a nombre de Brunen Google Cloud, la planilla y la app de Meta (113).
