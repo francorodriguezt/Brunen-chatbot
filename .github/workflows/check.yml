@@ -15,10 +15,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # v7 de las dos acciones: corren con Node 24 (las v4 usaban Node 20, que GitHub retira). D133.
-      - uses: actions/checkout@v7
+      # Fijadas a un commit exacto (D124): una etiqueta movida no cambia lo que se ejecuta. Dependabot propone las nuevas.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: npm

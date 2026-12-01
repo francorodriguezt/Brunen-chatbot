@@ -20,13 +20,18 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v7
+      # Fijadas a un commit exacto (D124); Dependabot propone las nuevas.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: github/codeql-action/init@v4
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           languages: javascript-typescript
           queries: security-extended
-      - uses: github/codeql-action/analyze@v4
+          # Las pruebas no se publican: sus direcciones inventadas daban avisos que tapaban los reales (D124).
+          config: |
+            paths-ignore:
+              - tests
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: '/language:javascript-typescript'

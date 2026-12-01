@@ -10,6 +10,10 @@ updates:
       day: monday
       timezone: America/Santiago
     open-pull-requests-limit: 3
+    # Una versión recién publicada espera 7 días antes de proponerse (D124): da tiempo a que se detecte un paquete
+    # malicioso. Las de seguridad no esperan.
+    cooldown:
+      default-days: 7
     groups:
       dependencias:
         patterns: ['*']
@@ -20,6 +24,8 @@ updates:
       interval: weekly
       day: monday
       timezone: America/Santiago
+    cooldown:
+      default-days: 7
     groups:
       acciones:
         patterns: ['*']
