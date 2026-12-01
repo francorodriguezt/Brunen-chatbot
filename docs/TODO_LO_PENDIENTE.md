@@ -111,7 +111,14 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 - [ ] Dominio propio para el panel (50, 111).
 - [ ] Historial del Excel: correr la simulación cuando tengas el archivo (21).
 - [ ] Más chats para medir el bot (61): `npm run medir-bot`.
-- [ ] Opcional: pedir a GitHub Support que borre los commits antiguos.
+
+
+### Seguridad (D124)
+- [ ] Pedir a GitHub Support que borre las referencias del PR 1: conserva commits de antes de la limpieza (D106).
+- [ ] Verificación en dos pasos en el correo de Brunen y en tu correo (entran al panel y a la planilla) y en la cuenta de Meta.
+- [ ] Confirmar que la planilla no está compartida con "cualquiera con el enlace".
+- [ ] Pasar los archivos de la carpeta `Brunen-secretos` a un gestor de claves y borrarlos.
+- [ ] Verificación en dos pasos en GitHub (confirmarlo).
 
 ### Se repite cada cierto tiempo
 - [ ] Con coexistencia, abrir la app de WhatsApp Business cada 14 días (121).
