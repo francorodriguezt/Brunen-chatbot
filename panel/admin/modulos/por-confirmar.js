@@ -1,0 +1,308 @@
+/** Por confirmar: tarjetas cortas, elegir varios y deshacer (D70). Parte de la pantalla de administración (D139). */
+
+import { cancelarPedido } from '/admin/modulos/avisar.js';
+import { $, ESTADOS, TIPOS_BIDON, VACIO_DE_PEDIDOS, boton, estado, h } from '/admin/modulos/comun.js';
+import { abrirEditor } from '/admin/modulos/editor.js';
+import { cuando, enlaceWhatsApp, fechaLarga, pesos, telefonoLegible } from '/admin/modulos/formatos.js';
+import { refrescar } from '/admin/modulos/hoy.js';
+import { accionesDe, datosDelPedido, historialDe, listaDeLineas } from '/admin/modulos/pedidos.js';
+import { api, avisar } from '/admin/modulos/servidor.js';
+
+// ---- Por confirmar: tarjetas cortas, elegir varios y deshacer (D70) ----
+
+export const TEXTO_BIDON = Object.fromEntries(TIPOS_BIDON);
+export const elegidos = new Set(); // los pedidos marcados para confirmar juntos
+export let pedidosALaVista = [];
+
+export const esPorConfirmar = (pedido) => pedido.estado === 'Pendiente_Confirmacion' || pedido.estado === 'Fuera_de_zona';
+export const sePuedeConfirmar = (pedido) => esPorConfirmar(pedido) && pedido.total !== null; // sin precio, el servidor no deja
+export const nombreDe = (pedido) => pedido.nombre || telefonoLegible(pedido.telefono);
+
+/** "3 de 20 L + 2 de 12 L": como lo dicen en Brunen ("15 de 20lts"). */
+export function bidonesEnCorto(pedido) {
+  return pedido.lineas.map((linea) => `${linea.cantidad} de ${TEXTO_BIDON[linea.tipo] ?? linea.tipo}`).join(' + ') || 'Sin productos';
+}
+
+/**
+ * Lo que hace falta para decidir, nada más: quién, qué, cuánto, para cuándo y lo que escribió. El resto (pago, historial,
+ * cancelar) queda plegado en "Más datos". Así caben varios pedidos en la pantalla del celular.
+ */
+export function tarjetaPorConfirmar(pedido) {
+  const confirmable = sePuedeConfirmar(pedido);
+  const faltas = [!pedido.comuna && 'la comuna', !pedido.direccion && 'la dirección'].filter(Boolean);
+  // "Falta el precio" ya se ve junto al total: no se repite en "Revisar".
+  const observaciones = pedido.observaciones.split(' | ').filter((o) => o && !/^falta el precio/i.test(o));
+  const casilla = confirmable
+    ? h(
+        'label',
+        { clase: 'elegir-pedido' },
+        h('input', {
+          type: 'checkbox',
+          'aria-label': `Elegir el pedido de ${nombreDe(pedido)}`,
+          checked: elegidos.has(pedido.id),
+          onchange: (evento) => {
+            if (evento.currentTarget.checked) elegidos.add(pedido.id);
+            else elegidos.delete(pedido.id);
+            pintarSeleccion();
+          },
+        }),
+      )
+    : null;
+  const acciones = confirmable
+    ? [
+        boton(
+          pedido.estado === 'Fuera_de_zona' ? 'Confirmar igual' : 'Confirmar',
+          'boton boton-principal',
+          () => void confirmarPedidos([pedido]),
+        ),
+        boton('Cambiar', 'boton', () => abrirEditor(pedido)),
+      ]
+    : [boton('Completar precio', 'boton boton-principal', () => abrirEditor(pedido))];
+
+  return h(
+    'article',
+    { clase: `tarjeta compacta${elegidos.has(pedido.id) ? ' elegida' : ''}`, id: `pedido-${pedido.id}` },
+    h(
+      'div',
+      { clase: 'compacta-cabecera' },
+      casilla,
+      h(
+        'div',
+        { clase: 'compacta-titulo' },
+        h('strong', { clase: pedido.nombre ? null : 'nuevo' }, pedido.nombre || 'Sin nombre'),
+        h('span', { clase: 'suave' }, [pedido.comuna, cuando(pedido.creadoEn)].filter(Boolean).join(' · ')),
+      ),
+      pedido.estado === 'Fuera_de_zona' ? h('span', { clase: 'insignia rojo' }, 'Fuera de zona') : null,
+    ),
+    h(
+      'div',
+      { clase: 'compacta-pedido' },
+      h('span', {}, bidonesEnCorto(pedido)),
+      pedido.total === null ? h('span', { clase: 'falta' }, 'falta el precio') : h('b', {}, pesos.format(pedido.total)),
+    ),
+    h(
+      'p',
+      { clase: 'compacta-entrega' },
+      `Entrega: ${fechaLarga(pedido.fechaConfirmada ?? pedido.fechaEntrega)}${pedido.fechaConfirmada ? '' : ' (propuesta)'}`,
+    ),
+    faltas.length > 0 ? h('p', { clase: 'compacta-falta' }, `Falta ${faltas.join(' y ')}.`) : null,
+    pedido.mensajeCliente ? h('blockquote', { clase: 'cita' }, h('small', {}, 'Escribió'), h('div', {}, pedido.mensajeCliente)) : null,
+    observaciones.length > 0
+      ? h(
+          'div',
+          { clase: 'revision' },
+          h('b', {}, 'Revisar'),
+          h(
+            'ul',
+            {},
+            observaciones.map((o) => h('li', {}, o)),
+          ),
+        )
+      : null,
+    h('div', { clase: 'acciones' }, acciones),
+    h(
+      'details',
+      { clase: 'mas-del-pedido' },
+      h('summary', {}, 'Más datos'),
+      h(
+        'div',
+        { clase: 'mas-del-pedido-contenido' },
+        h('div', { clase: 'cliente' }, enlaceWhatsApp(pedido.telefono), h('span', { clase: 'id' }, pedido.id)),
+        listaDeLineas(pedido),
+        datosDelPedido(pedido),
+        h(
+          'div',
+          { clase: 'acciones' },
+          boton('Cancelar pedido', 'boton boton-peligro', () => cancelarPedido(pedido)),
+        ),
+        historialDe(pedido),
+      ),
+    ),
+  );
+}
+
+/** La barra de abajo aparece cuando hay dos o más pedidos que se pueden confirmar. */
+export function pintarSeleccion() {
+  const confirmables = pedidosALaVista.filter(sePuedeConfirmar);
+  for (const id of [...elegidos]) if (!confirmables.some((pedido) => pedido.id === id)) elegidos.delete(id);
+  const cantidad = elegidos.size;
+  const barra = $('barra-seleccion');
+  barra.hidden = estado.vista !== 'pedidos' || confirmables.length < 2;
+  document.body.classList.toggle('con-seleccion', !barra.hidden);
+  $('elegir-todos').checked = cantidad > 0 && cantidad === confirmables.length;
+  $('elegir-todos').indeterminate = cantidad > 0 && cantidad < confirmables.length;
+  $('texto-elegir-todos').textContent = `Elegir los ${confirmables.length}`;
+  $('confirmar-elegidos').disabled = cantidad === 0;
+  $('confirmar-elegidos').textContent = cantidad === 0 ? 'Confirmar' : cantidad === 1 ? 'Confirmar 1' : `Confirmar ${cantidad}`;
+  for (const pedido of confirmables) {
+    const tarjeta = document.querySelector(`[id="pedido-${pedido.id}"]`);
+    if (!tarjeta) continue;
+    tarjeta.classList.toggle('elegida', elegidos.has(pedido.id));
+    const casilla = tarjeta.querySelector('.elegir-pedido input');
+    if (casilla) casilla.checked = elegidos.has(pedido.id);
+  }
+}
+
+export function elegirTodos(marcar) {
+  elegidos.clear();
+  if (marcar) for (const pedido of pedidosALaVista.filter(sePuedeConfirmar)) elegidos.add(pedido.id);
+  pintarSeleccion();
+}
+
+/**
+ * Confirma uno o varios, de a uno (cada uno con su versión: si alguien lo cambió, ese no se confirma). Después ofrece
+ * "Deshacer" por unos segundos, por si se confirmó el que no era.
+ */
+export async function confirmarPedidos(pedidos) {
+  const lista = pedidos.filter(sePuedeConfirmar);
+  if (lista.length === 0) return;
+  $('confirmar-elegidos').disabled = true;
+  for (const pedido of lista) bloquearTarjeta(pedido.id, true);
+  const hechos = [];
+  let fallos = 0;
+  let ultimoError = '';
+  for (const pedido of lista) {
+    try {
+      const { pedido: confirmado } = await api(`/api/pedidos/${encodeURIComponent(pedido.id)}/estado`, {
+        estado: 'Confirmado',
+        ...versionDe(pedido),
+      });
+      hechos.push({ antes: pedido, despues: confirmado });
+    } catch (falla) {
+      fallos += 1;
+      ultimoError = falla.message;
+      bloquearTarjeta(pedido.id, false);
+      if (falla.sesionVencida) break;
+    }
+  }
+  for (const { antes } of hechos) elegidos.delete(antes.id);
+  if (hechos.length === 0) {
+    avisar(ultimoError || 'No se pudo confirmar.', true);
+  } else {
+    const texto = hechos.length === 1 ? `Confirmaste el pedido de ${nombreDe(hechos[0].antes)}.` : `Confirmaste ${hechos.length} pedidos.`;
+    const problema = fallos > 0 ? ` ${fallos} no se ${fallos === 1 ? 'pudo' : 'pudieron'} confirmar: ${ultimoError}` : '';
+    avisar(texto + problema, fallos > 0, { texto: 'Deshacer', alHacerClic: () => void deshacerConfirmacion(hechos) });
+  }
+  await refrescar();
+  // Si nada cambió (todo falló), la lista no se vuelve a dibujar: la barra se repinta aquí para no quedar apagada.
+  pintarSeleccion();
+}
+
+/** Vuelve cada pedido a "por confirmar", con la fecha que tenía antes. Si alguien ya lo tocó, ese no se deshace. */
+export async function deshacerConfirmacion(hechos) {
+  let fallos = 0;
+  let ultimoError = '';
+  for (const { antes, despues } of hechos) {
+    try {
+      await api(`/api/pedidos/${encodeURIComponent(despues.id)}/estado`, {
+        estado: antes.estado, // "por confirmar" o "fuera de zona", como estaba
+        ...(antes.fechaConfirmada && { fechaConfirmada: antes.fechaConfirmada }),
+        ...versionDe(despues),
+      });
+    } catch (falla) {
+      fallos += 1;
+      ultimoError = falla.message;
+    }
+  }
+  if (fallos === 0)
+    avisar(
+      hechos.length === 1
+        ? 'Listo: el pedido volvió a "por confirmar".'
+        : `Listo: los ${hechos.length} pedidos volvieron a "por confirmar".`,
+    );
+  else avisar(`${fallos} no se ${fallos === 1 ? 'pudo' : 'pudieron'} deshacer: ${ultimoError}`, true);
+  await refrescar();
+}
+
+export function tarjetaDePedido(pedido) {
+  if (esPorConfirmar(pedido)) return tarjetaPorConfirmar(pedido);
+  const insignia = ESTADOS[pedido.estado] ?? { texto: pedido.estado, color: '' };
+  const observaciones = pedido.observaciones.split(' | ').filter(Boolean);
+  const acciones = accionesDe(pedido);
+  return h(
+    'article',
+    { clase: 'tarjeta', id: `pedido-${pedido.id}` },
+    h(
+      'div',
+      { clase: 'tarjeta-cabecera' },
+      h('span', { clase: 'id' }, pedido.id),
+      h('span', { clase: `insignia ${insignia.color}` }, insignia.texto),
+      h('span', { clase: 'hora' }, cuando(pedido.creadoEn)),
+    ),
+    h(
+      'div',
+      { clase: 'cliente' },
+      pedido.nombre ? h('strong', {}, pedido.nombre) : h('strong', { clase: 'nuevo' }, 'Sin nombre'),
+      enlaceWhatsApp(pedido.telefono),
+    ),
+    pedido.mensajeCliente
+      ? h('blockquote', { clase: 'cita' }, h('small', {}, 'El cliente escribió'), h('div', {}, pedido.mensajeCliente))
+      : null,
+    listaDeLineas(pedido),
+    datosDelPedido(pedido),
+    observaciones.length > 0
+      ? h(
+          'div',
+          { clase: 'revision' },
+          h('b', {}, 'Observaciones'),
+          h(
+            'ul',
+            {},
+            observaciones.map((o) => h('li', {}, o)),
+          ),
+        )
+      : null,
+    acciones.length > 0 ? h('div', { clase: 'acciones' }, acciones) : null,
+    historialDe(pedido),
+  );
+}
+
+export function pintarPedidos(pedidos, diasRecientes) {
+  const lista = $('lista-pedidos');
+  pedidosALaVista = pedidos;
+  // D135: "Cerrados" y "Todos" sin un día elegido muestran solo lo cambiado en los últimos días; se dice para que nadie
+  // crea que lo más viejo se perdió.
+  const nota = diasRecientes
+    ? h(
+        'p',
+        { clase: 'vacio' },
+        `Se muestran los pedidos cambiados en los últimos ${diasRecientes} días. Para uno más antiguo, elige su día de entrega o búscalo.`,
+      )
+    : null;
+  if (pedidos.length === 0) {
+    const vacio = estado.buscar
+      ? 'No encontré pedidos con ese texto.'
+      : estado.fecha
+        ? 'No hay pedidos para ese día.'
+        : diasRecientes
+          ? `No hay pedidos de este grupo cambiados en los últimos ${diasRecientes} días. Para uno más antiguo, elige su día de entrega o búscalo.`
+          : VACIO_DE_PEDIDOS[estado.grupo];
+    lista.replaceChildren(h('p', { clase: 'vacio' }, vacio));
+  } else {
+    lista.replaceChildren(...pedidos.map(tarjetaDePedido), ...(nota ? [nota] : []));
+  }
+  pintarSeleccion();
+}
+
+export async function cargarPedidos() {
+  const turno = ++estado.turnoDeCarga;
+  const consulta = new URLSearchParams({ grupo: estado.grupo });
+  if (estado.fecha) consulta.set('fecha', estado.fecha);
+  // Lo que se busca (un nombre, un teléfono) va en el cuerpo, no en la dirección: las direcciones quedan en los registros.
+  const { pedidos, diasRecientes } = estado.buscar
+    ? await api('/api/pedidos/buscar', { texto: estado.buscar })
+    : await api(`/api/pedidos?${consulta}`);
+  if (turno !== estado.turnoDeCarga) return; // llegó otra carga más nueva mientras esta esperaba
+  // Si no cambió nada no se vuelve a dibujar: así no se pierde el foco ni lo que la persona dejó desplegado.
+  const firma = JSON.stringify([estado.grupo, estado.fecha, estado.buscar, pedidos, diasRecientes]);
+  if (firma === estado.firmas.pedidos) return;
+  estado.firmas.pedidos = firma;
+  pintarPedidos(pedidos, diasRecientes);
+}
+
+export function bloquearTarjeta(idDePedido, bloqueada) {
+  for (const b of document.querySelectorAll(`[id="pedido-${idDePedido}"] .acciones button, [id="parada-${idDePedido}"] .acciones button`))
+    b.disabled = bloqueada;
+}
+
+export const versionDe = (pedido) => (Number.isInteger(pedido.actualizadoEn) ? { actualizadoEn: pedido.actualizadoEn } : {});

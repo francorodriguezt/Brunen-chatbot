@@ -16,7 +16,7 @@ export default [
     languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } },
   },
   {
-    files: ['scripts/**/*.mjs', 'tests/**/*.mjs', 'eslint.config.js'],
+    files: ['scripts/**/*.mjs', 'tests/**/*.mjs', 'eslint.config.js', 'vitest.config.mjs'],
     languageOptions: { sourceType: 'module', globals: { ...globals.node } },
   },
   {
