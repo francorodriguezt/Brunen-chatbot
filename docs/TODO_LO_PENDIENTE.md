@@ -43,6 +43,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 ## 2. Lo trabaja el PROYECTO (código y documentos, por pull request)
 
 ### 2.1 Antes de abrir a clientes
+- [ ] **P12:** volver a medir el bot con los chats, corregir lo que no entienda y listar lo que dicen los chats y aún no está en el proyecto.
 - [x] Todo hecho: abrir con `TODOS` (D130), avisos que nadie recibe (D131), foto del comprobante (D132), registro de tratamientos y plan B (D134), copia de pedidos fijos y días sin reparto (D136).
 
 ### 2.2 Calidad del código
@@ -102,7 +103,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 
 ### Datos y cuentas
 - [ ] **Antes de que escriba un cliente real:** cargar las condiciones de los **dos clientes con precio especial** de 20 L ($3.500 y $3.000), del minimarket con precio propio ($1.311) y de **todos los minimarkets** (precio mayorista), en su ficha del panel o en la hoja CLIENTES, y comprobarlo. Sin eso, el bot les cotiza el precio normal. Los teléfonos no van al repositorio. Si se cambia de planilla (117), volver a revisarlo.
-- [ ] Chats de WhatsApp: los mandaste al Proyecto el 27-11 (D103, D110); este computador no los tiene. Para volver a medir el bot, exportarlos a `datos/chats` y correr `npm run medir-bot` (61).
+- [ ] Chats de WhatsApp: los mandaste al Proyecto el 27-11 (D103, D110); este computador no los tiene. Pegar en el Proyecto el mensaje nuevo (P12) y, si te los pide, volver a mandarle el zip (61).
 - [ ] UptimeRobot apuntando a `/salud` (5).
 - [ ] Secreto del panel y clave de Google al gestor de claves (13, 14).
 - [ ] Pasar a nombre de Brunen Google Cloud, la planilla y la app de Meta (113).
