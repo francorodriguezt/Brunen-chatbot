@@ -1,191 +1,135 @@
-# Todo lo pendiente para dejar el proyecto al 100%
+# Todo lo pendiente (lista única y completa)
 
-Foto al 2026-12-01. Reúne `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md` y `PROXIMA_SESION.md`, sin lo ya resuelto. Entre paréntesis, el número de `LO_QUE_FALTA.md` cuando existe.
+Al 2026-12-01, después de publicar. **Esta es la lista vigente.** Reúne lo que seguía abierto en `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md`, `MEJORAS.md`, `ETAPAS.md`, `AVISO_PRIVACIDAD.md`, `REGISTRO_TRATAMIENTOS.md`, `TECH_PROVIDER.md` y `LO_QUE_DICEN_LOS_CHATS.md`; lo que esos documentos antiguos marcan como pendiente y no está aquí, ya está hecho. Entre paréntesis, el número de `LO_QUE_FALTA.md`.
 
-**Estado:** publicado todo hasta D120 (migraciones 0001 a 0022). En `main`, **sin publicar**: D121 a D125 y D130 a D141. Todas las pruebas en verde, 0 vulnerabilidades y 0 avisos de seguridad en GitHub. La base real está vacía. El bot contesta solo a números de prueba.
+**Estado:** publicado todo hasta D141 (2026-12-01), con las migraciones 0001 a 0024. `npm run comprobar` 9 de 9. La base real está vacía. El bot contesta solo a números de prueba. Fase: **7, producción y piloto**; avance estimado hacia usarlo con clientes: cerca del 55 %.
 
-**Para empezar a probar:** [PRUEBAS.md](PRUEBAS.md).
-
-## 0. Lo último que se hizo
-- Unidos todos los pull requests del Proyecto: P1 a P6b, P8 a P10 y P12 (revisados, D125). No queda ninguno abierto.
-- Revisión de seguridad y endurecimiento de GitHub y Cloudflare (D124); ramas viejas borradas.
-- Aquí: el bot entiende muchas más formas de escribir (D121, D123), índice por día de entrega (D122), simulador `npm run probar-bot` y guía de pruebas.
+Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este computador (Claude, con tu permiso) · **Proyecto** = pull requests.
 
 ---
 
-## 1. Se trabaja AQUÍ (este computador)
+## 1. Empezar a probar (ahora)
+| # | Qué | Quién |
+|---|---|---|
+| 1 | Escribir "hola" al número de prueba desde tu celular y seguir el guion de [PRUEBAS.md](PRUEBAS.md) | Tú |
+| 2 | Fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION (sin ella, "¿cómo pago?" va a una persona) (42) | Tú / Operadora |
+| 3 | Si prueban más personas (máximo 5): agregarlas en Meta y en `NUMEROS_PERMITIDOS` | Tú |
+| 4 | Anotar lo que el bot entienda mal y pasarlo para corregirlo (62) | Tú → Aquí |
 
-Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o cambio real pide tu permiso.
+## 2. Antes de un piloto con clientes reales
+| # | Qué | Quién |
+|---|---|---|
+| 5 | Cargar en su ficha o en la hoja CLIENTES los **dos clientes con precio especial** ($3.500 y $3.000), el minimarket de $1.311 y **todos los minimarkets** (mayorista). Sin eso el bot cotiza precio normal. Los teléfonos no van al repositorio | Tú / Dueño |
+| 6 | Pedidos fijos de las empresas con plan mensual (cuáles, qué reciben y cada cuánto) (56) | Operadora → Aquí |
+| 7 | Avisos al teléfono: generar claves, cargarlas y probar en el iPhone (86) | Aquí con permiso |
+| 8 | Foto de los comprobantes en el panel: crear el espacio de KV, descomentar su bloque en `wrangler.toml` y `wrangler.panel.toml` y publicar. Hasta entonces (y sin Telegram) la foto no se guarda: el aviso dice "Míralo en su chat", y con el número de prueba no hay chat donde verla | Aquí con permiso |
+| 9 | Bot de Telegram (opcional, segundo canal de avisos) (PASOS_FRANCO, 2) | Tú |
+| 10 | Monitoreo: UptimeRobot revisando `/salud` con aviso al correo (5) | Tú |
+| 11 | Borrar los pedidos de prueba antes de abrir (6) | Aquí con permiso |
 
-### 1.1 Ahora
-- [ ] **Publicar lo que está en `main`:** punto de restauración, migraciones `0023` y `0024`, administración, pública, bot y `npm run comprobar`.
-- [ ] Desde el 2026-12-01: comprobar en la planilla que las copias nocturnas quedan completas (tras publicar, también `RESPALDO_PEDIDOS_FIJOS` y `RESPALDO_DIAS_SIN_REPARTO`).
-- [ ] Mirar en la analítica la CPU del bot (antes de publicar D120: 8 ms de mediana y 14 en el 10 % peor; el límite gratis es 10).
-- [ ] Avisos al teléfono: generar claves, cargarlas, publicar y probar en un iPhone (86). La clave privada no se muestra en el chat.
-- [ ] Foto de comprobantes: crear el espacio de KV, descomentar su bloque en `wrangler.toml` y `wrangler.panel.toml`, publicar.
-- [ ] Revisar contigo el panel publicado (Cobros, Avisos, Equipo).
-- [ ] Explicarte cómo conectar el dominio brunen.cl al panel (pediste verlo más adelante, 50).
-- [ ] Aplicar lo que comente el dueño sobre el panel y actualizar la guía.
-- [ ] Comparar Workers AI con Groq (`npm run comparar-ia`); necesita tus claves en `.dev.vars` (66).
+## 3. Usar el panel y la app (reparto)
+| # | Qué | Quién |
+|---|---|---|
+| 12 | Acceso de la operadora: su correo en la política de Access y su cuenta en el panel (16, 17) | Tú / Operadora |
+| 13 | Crear al repartidor en Equipo e instalar su app (Chrome → pantalla de inicio, ubicación, batería sin restricciones) (18, 19) | Tú |
+| 14 | Prueba de ubicación de 10 minutos y mandar la captura (20) | Tú / repartidor |
+| 15 | Instalar el panel en un teléfono real (Equipo ▸ "El panel en este teléfono") y ver que Access no pida el código cada vez (D141) | Tú |
+| 16 | Mandar la guía al dueño, recoger sus comentarios y revisarla con la operadora (23) | Tú |
+| 17 | Un día de reparto real y contar qué falló (22) | Tú / Operadora / repartidor |
+| 18 | Dos semanas en paralelo con Optiroute y decidir cuándo cancelarlo (24, 104) | Dueño / Tú |
+| 19 | Cargar el historial del Excel (cuando tengas el archivo: simulación, totales y una sola carga) (21) | Tú → Aquí |
+| 20 | Pasar a la planilla definitiva: copiarla, `npm run preparar-planilla`, cambiar `GOOGLE_SHEET_ID` y revisar quién puede editarla (117) | Tú → Aquí |
 
-### 1.2 Cuando esté lo tuyo o lo del dueño
-- [ ] Sumar el correo de la operadora a la política de acceso (16).
-- [ ] Publicar `/privacidad` cuando haya aprobación, RUT y correo (4).
-- [ ] Activar `/conectar` solo el día de la conexión del número y apagarlo después (1).
-- [ ] Pasar a la planilla definitiva: copiarla, `npm run preparar-planilla`, cambiar `GOOGLE_SHEET_ID` (117).
-- [ ] Cargar el historial del Excel (21), siempre después de aplicar la `0023`.
-- [ ] Borrar los pedidos de prueba antes de abrir (6).
-- [ ] Abrir el bot a todos: `NUMEROS_PERMITIDOS=TODOS` y publicar.
-- [ ] Ensayar de nuevo la restauración del respaldo, ahora con cobros y pedidos fijos.
+## 4. Número real y Meta (lo más lento: empezar ya)
+Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md](VERIFICACION_META.md).
 
----
+| # | Qué | Quién |
+|---|---|---|
+| 21 | Saber si usan listas de difusión o grupos en el número (la coexistencia desactiva las listas y no sincroniza los grupos) | Dueño |
+| 22 | En brunen.cl: razón social, dirección y política de privacidad | Dueño / Tú |
+| 23 | Verificar la empresa en Meta (12) | Dueño / Tú |
+| 24 | Método de pago en Meta | Dueño |
+| 25 | App de Meta, publicar `/privacidad`, Tech Provider y App Review con dos videos | Tú → Aquí |
+| 26 | Día de la conexión: activar `/conectar`, conectar y apagarlo; confirmar que la coexistencia funciona en Chile | Tú → Aquí |
+| 27 | Piloto de 5 a 10 clientes (necesita el número real: el de prueba admite 5) | Tú |
+| 28 | Abrir a todos: `NUMEROS_PERMITIDOS=TODOS` | Tú → Aquí |
 
-## 2. Lo trabaja el PROYECTO (código y documentos, por pull request)
+## 5. Privacidad y legal (Ley 21.719, desde el 15-oct-2027)
+| # | Qué | Quién |
+|---|---|---|
+| 29 | RUT, correo de contacto y quién responde las solicitudes de los clientes (4) | Dueño |
+| 30 | Aprobar los plazos (pedidos 6 años, fichas 2 sin pedir, comprobantes 1) — el borrado automático de fichas **no está construido** | Dueño |
+| 31 | Quiénes están en el grupo de Telegram (114) y si habrá promociones | Dueño |
+| 32 | Revisión de un abogado del aviso y del [registro de tratamientos](REGISTRO_TRATAMIENTOS.md), incluidas las transferencias fuera de Chile (115) | Dueño |
 
-### 2.1 Antes de abrir a clientes
-- [x] **P12:** medición con los chats (80 %), correcciones y lo que dicen los chats: [LO_QUE_DICEN_LOS_CHATS.md](LO_QUE_DICEN_LOS_CHATS.md) (D137, D125). Faltan tus respuestas (sección 4).
-- [x] Todo hecho: abrir con `TODOS` (D130), avisos que nadie recibe (D131), foto del comprobante (D132), registro de tratamientos y plan B (D134), copia de pedidos fijos y días sin reparto (D136).
+## 6. Seguridad y cuentas
+| # | Qué | Quién |
+|---|---|---|
+| 33 | GitHub Support: borrar las referencias del PR 1 (conservan datos de antes de la limpieza) | Tú |
+| 34 | Verificación en dos pasos en el correo de Brunen, tu correo, Meta y GitHub | Tú / Dueño |
+| 35 | Confirmar que la planilla no está compartida con "cualquiera con el enlace" | Tú |
+| 36 | Pasar `Documentos\Brunen-secretos` a un gestor de claves y borrar los archivos; lo mismo con la clave JSON de Google (13, 14) | Tú |
+| 37 | Pasar a nombre de Brunen Google Cloud, la planilla y la app de Meta (113) | Tú / Dueño |
+| 38 | Bajarte a Administrator en Cloudflare al final (112) y revisar los correos de facturación (25) | Tú |
+| 39 | Dominio propio para el panel (50, 111); te debo la explicación de cómo conectarlo | Dueño / Aquí |
 
-### 2.2 Calidad del código
-- [x] `compatibility_date` 2026-11-01 (92), tipos con `wrangler types` (93), Prettier y ESLint para JavaScript (95): D138.
-- [x] `panel/admin/app.js` separado en 20 módulos con pruebas de pantalla (89): D139.
-- [ ] ESLint para TypeScript, cuando typescript-eslint acepte TypeScript 7.
-
-### 2.3 Ruta, reparto y pantallas (no esperan a nadie)
-- [ ] Avisar al repartidor si la ruta cambia sin volver a publicarse; confirmar antes cuánto cubre D102 (78).
-- [ ] Elegir en conjunto dónde cortar viajes y recargar (79).
-- [ ] Horarios de clientes como condición de la ruta (80).
-- [ ] Tiempo entre paradas por zona y hora (81).
-- [ ] Mapa dentro de la app del repartidor (82).
-- [x] Estado "En curso" en una parada (83). Hecho (D140): automático en la siguiente con la ruta iniciada.
-- [x] Navegación abajo en el teléfono (84), notch y tablas anchas (85). Hecho (D140).
-- [x] Panel de administración instalable en el celular (87). Hecho (D141); falta probarlo en un teléfono real.
-- [ ] Espejo nocturno de pedidos en la planilla (96).
-- [ ] Confirmar el `changes = 0` de D1 (97).
-
-### 2.4 Espera una respuesta
-- [ ] Roles de operadora y despacho en el panel (33, 101): decides si ahora.
-- [ ] Incidencias sin parada en la app del repartidor (73): diste dos (falla del furgón y emergencia del repartidor, 60); falta saber si hay más.
-- [ ] Promociones (75): hay propuesta en la investigación; falta el sí del dueño.
-- [ ] Distancia real de calle (77): después del día de prueba.
-- [ ] IA con contexto (65): solo si la medición lo pide.
-- [ ] Más mensajes reales en `tests/mensajes.json` (62): cada vez que lleguen chats.
-
-### 2.5 Visión de largo plazo
-- [ ] Libro de envases (99) y control de sobrantes del furgón (105).
-- [ ] Gastos desde el celular (100).
-- [ ] Panel de análisis (102) y asistentes de IA (103).
-- [ ] Resumen diario (106), link de seguimiento (107), portal para empresas (108), foto como prueba de entrega (109), dos rutas (110).
-
----
-
-## 3. Lo haces TÚ (Franco)
-
-### Para empezar a probar ([PRUEBAS.md](PRUEBAS.md))
-- [ ] Dar permiso para publicar.
-- [ ] Escribir "hola" al número de prueba desde tu celular.
-- [ ] Que una persona agregue la fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION (42).
-- [ ] Si prueban más personas (máximo 5): agregarlas en Meta y en `NUMEROS_PERMITIDOS`.
-
-### Panel y reparto
-- [ ] Mandar la guía al dueño y recoger sus comentarios (15).
-- [ ] Cuenta de la operadora (17), crear al repartidor (18) e instalar su app (19).
-- [ ] Prueba de ubicación de 10 minutos (20).
-- [ ] Un día de prueba real (22) y dos semanas en paralelo con Optiroute (104).
-- [ ] Revisar la guía con la operadora (23).
-
-### Meta y número (lo más lento)
-- [ ] Verificar la empresa (con el dueño): `VERIFICACION_META.md` (12).
-- [ ] Método de pago en Meta (con el dueño).
-- [ ] En brunen.cl: razón social, dirección y política de privacidad.
-- [ ] App de Meta, App Review con dos videos y día de la conexión: `TECH_PROVIDER.md`.
-
-### Datos y cuentas
-- [ ] **Antes de que escriba un cliente real:** cargar las condiciones de los **dos clientes con precio especial** de 20 L ($3.500 y $3.000), del minimarket con precio propio ($1.311) y de **todos los minimarkets** (precio mayorista), en su ficha del panel o en la hoja CLIENTES, y comprobarlo. Sin eso, el bot les cotiza el precio normal. Los teléfonos no van al repositorio. Si se cambia de planilla (117), volver a revisarlo.
-- [ ] Chats de WhatsApp: los mandaste al Proyecto el 27-11 (D103, D110); este computador no los tiene. Pegar en el Proyecto el mensaje nuevo (P12) y, si te los pide, volver a mandarle el zip (61).
-- [ ] UptimeRobot apuntando a `/salud` (5).
-- [ ] Secreto del panel y clave de Google al gestor de claves (13, 14).
-- [ ] Pasar a nombre de Brunen Google Cloud, la planilla y la app de Meta (113).
-- [ ] Bajarte a Administrator en Cloudflare al final (112) y revisar los correos de facturación (25).
-- [ ] Dominio propio para el panel (50, 111).
-- [ ] Historial del Excel: correr la simulación cuando tengas el archivo (21).
-- [ ] Más chats para medir el bot (61): `npm run medir-bot`.
-
-
-### Seguridad (D124)
-- [ ] Pedir a GitHub Support que borre las referencias del PR 1: conserva commits de antes de la limpieza (D106).
-- [ ] Verificación en dos pasos en el correo de Brunen y en tu correo (entran al panel y a la planilla) y en la cuenta de Meta.
-- [ ] Confirmar que la planilla no está compartida con "cualquiera con el enlace".
-- [ ] Pasar los archivos de la carpeta `Brunen-secretos` a un gestor de claves y borrarlos.
-- [ ] Verificación en dos pasos en GitHub (confirmarlo).
-
-### Se repite cada cierto tiempo
-- [ ] Con coexistencia, abrir la app de WhatsApp Business cada 14 días (121).
-- [ ] Renovar el token de WhatsApp si el vigía avisa (122).
-- [ ] Mirar que `RESPALDO_PEDIDOS` se siga llenando (123).
-- [ ] Feriados 2028 antes del 31-12-2027 (120).
-
----
-
-## 4. Preguntas para el dueño y la operadora (tú decides cuáles pasar)
+## 7. Preguntas por responder
+**Lo que muestran los chats** (detalle en [LO_QUE_DICEN_LOS_CHATS.md](LO_QUE_DICEN_LOS_CHATS.md))
+- C1. ¿La app del repartidor avisa "entregado" al cliente? (cuesta un mensaje por pedido)
+- C2. ¿Hay un tope de pedidos o bidones por día?
+- C3. Si preguntan la hora, ¿decir "en la mañana" o "en la tarde"?
+- C4. "Sin vacíos no se entrega": ¿vale siempre?
+- C5. ¿Brunen vende bidones desechables?
+- C6. "¿Cuánto debo?": ¿el bot dice el saldo o una persona? (recomiendo una persona)
+- C7. ¿Anotar en la ficha a qué hora recibe cada cliente?
 
 **Dueño**
-1. La web lista 18 comunas y el bot usa 12. ¿Cuáles valen?
-2. La web dice envío "de 24 a 48 hrs" y el bot promete el mismo día. ¿Cuál se corrige?
-3. Carga inicial de 10 L: ¿$4.000 o $4.500? ¿Y de 12 y 10 L desde 3 envases?
-4. Precios especiales: ¿valen para 12 y 10 L? ¿La carga mayorista es por envase?
-5. Aviso de privacidad, registro de tratamientos y plazos: ¿aprueba? Dar RUT y correo de contacto.
-6. ¿Aprueba los textos nuevos del bot (cotización, "Entrega en", recordatorio de vacíos)?
-7. En la primera entrega de un cliente no se anota deuda de vacíos. ¿Está bien, también para clientes antiguos sin historial cargado?
-8. Hora de llegada: ¿a quién se le avisa y con cuánto margen?
-9. ¿El teléfono del repartidor es de la empresa o personal?
-10. Optiroute: nombre, plan, costo y qué funciones usan.
-11. Peso máximo del furgón, qué pasa con los sobrantes y si la carga lleva margen.
-
-**Lo que muestran los chats (D137, para ti o el dueño; el detalle en [LO_QUE_DICEN_LOS_CHATS.md](LO_QUE_DICEN_LOS_CHATS.md))**
-1. ¿La app del repartidor avisa "entregado" al cliente? (cuesta un mensaje por pedido)
-2. ¿Hay un tope de pedidos o bidones por día, para que el bot proponga el día siguiente?
-3. Si preguntan la hora, ¿decir "en la mañana" o "en la tarde" según la ruta?
-4. "Sin vacíos no se entrega": ¿vale siempre o solo cuando faltan envases?
-5. ¿Brunen vende bidones desechables? ¿De qué tamaño y a qué precio?
-6. "¿Cuánto debo?": ¿el bot dice el saldo o lo ve siempre una persona? (recomiendo una persona)
-7. ¿Anotar en la ficha desde qué hora hasta qué hora recibe cada cliente, para la ruta? (80)
+- D1. La web lista 18 comunas y el bot usa 12. ¿Cuáles valen?
+- D2. La web dice envío "de 24 a 48 hrs" y el bot promete el mismo día. ¿Cuál se corrige?
+- D3. Carga inicial de 10 L: ¿$4.000 o $4.500? ¿Y la de 12 y 10 L desde 3 envases?
+- D4. ¿Los precios especiales valen para 12 y 10 L? ¿La carga mayorista ($3.250 y $2.000) es por envase?
+- D5. ¿Aprueba los textos nuevos del bot (cotización, "Entrega en", recordatorio de vacíos)?
+- D6. En la primera entrega de un cliente no se anota deuda de vacíos: ¿está bien para clientes antiguos sin historial?
+- D7. Hora de llegada: ¿a quién se le avisa y sirve una ventana de al menos 20 minutos?
+- D8. ¿El teléfono del repartidor es de la empresa o personal?
+- D9. Optiroute: nombre exacto, plan, costo y qué funciones usan.
+- D10. Furgón: peso máximo, qué pasa con los sobrantes, si la carga lleva margen y dónde queda estacionado.
+- D11. ¿Qué significa `Credito` en la hoja y qué se le contesta a un cliente bloqueado?
+- D12. Promociones: ¿cuáles, con qué condiciones y a quién?
 
 **Operadora**
-1. Empresas con plan mensual: cuáles, qué reciben y cada cuánto (56).
-2. Qué significan "plan", "abono", "debe" y `Credito`, y qué controlan las hojas extra del Excel (57).
-3. Qué incidencias pasan en el reparto (60).
-4. Cuánto tiempo le toma hoy el proceso (59).
+- O1. ¿Recibe los avisos por Telegram? ¿Desde qué teléfono?
+- O2. ¿Qué significan "plan", "abono" y "debe", y qué controlan las hojas CONTROL EFECTIVO, CONTROL BIDONES, CUOTAS y DETALLE HOTEL?
+- O3. Además de falla del furgón y emergencia del repartidor, ¿qué incidencias pasan? (60)
+- O4. ¿Cómo arma hoy la lista del día y cuánto tiempo le toma? (59)
 
----
+## 8. Construcción pendiente (no bloquea las pruebas)
+| # | Qué | Depende de | Quién |
+|---|---|---|---|
+| 40 | Aplicar las respuestas de los chats (P13) y los horarios de cada cliente en la ruta (80, P11) | C1 a C7 | Proyecto |
+| 41 | Elegir juntos dónde cortar viajes y recargar (79); tiempo entre paradas por zona y hora (81) | Día de prueba | Proyecto |
+| 42 | Mapa dentro de la app del repartidor (82); distancia real de calle (77) | Día de prueba | Proyecto |
+| 43 | Incidencias sin parada (73) | O3 | Proyecto |
+| 44 | Roles de operadora y despacho en el panel (33, 101) | Tu decisión | Proyecto |
+| 45 | Promociones (75) | D12 | Proyecto |
+| 46 | "¿Cuánto es?" después de pedir: decir el total; "plan mensual" de un cliente nuevo: ¿solo derivar? | Pruebas | Aquí |
+| 47 | Borrado automático de fichas según el plazo aprobado | 30 | Proyecto |
+| 48 | IA con contexto (65), solo si la medición lo pide | Pruebas | Proyecto |
+| 49 | Confirmar el `changes = 0` de D1 (97); ESLint para TypeScript cuando acepte TS 7; subir la `compatibility_date` (hoy 2026-11-01) al 2026-11-17 o después, probándolo aparte (D138) | — | Aquí / Proyecto |
+| 50 | Documentos al día: [GUIA_PANEL.md](GUIA_PANEL.md) (D136, D139 a D141), [CONVERSACIONES.md](CONVERSACIONES.md) y marcar como históricos los antiguos | Nada: se puede ya | Proyecto |
 
-## 5. Qué falta por mejorar (no bloquea las pruebas)
+**Visión de largo plazo (D83):** libro de envases (99), gastos desde el celular (100), panel de análisis (102), asistentes de IA (103), control de sobrantes (105), resumen diario (106), link de seguimiento (107), portal para empresas (108), foto como prueba de entrega (109), dos rutas (110).
 
-**Bot**
-- Casi todo lo aprendido es con frases inventadas y pocos chats: lo que más lo mejorará son los mensajes reales de las pruebas (`npm run medir-bot` con chats exportados).
-- "¿Cuánto es?" justo después de pedir responde con la tabla de precios; podría decir el total del pedido recién hecho.
-- "Mejor que sean 3" lo ve una persona. Cambiar solo un pedido pendiente es posible, pero es decidir que el bot modifique sin una persona.
-- "Plan mensual" de un cliente sin ficha se anota como pedido por confirmar (igual lo revisa una persona). Falta decidir si debe solo derivarse.
+## 9. Vigilar y mantener
+| # | Qué | Quién |
+|---|---|---|
+| 51 | Esta semana: ver en la planilla las copias nocturnas (pagos, rendiciones, pedidos fijos, días sin reparto) y la CPU del bot en la analítica (límite 10 ms) | Aquí |
+| 52 | Con el historial cargado: revisar cuánto leen las pestañas Clientes y Cobros (90) | Aquí |
+| 53 | Ensayar la restauración del respaldo con las hojas nuevas | Aquí |
+| 54 | `npm run comparar-ia` (Workers AI contra Groq) (66) | Tú |
+| 55 | Después de cada publicación, `npm run comprobar` (118); al cambiar PRECIOS, igualar `src/precios.ts` (119) | Aquí |
+| 56 | Con coexistencia, abrir WhatsApp Business cada 14 días (121); renovar el token si el vigía avisa (122); mirar que `RESPALDO_PEDIDOS` se llene (123) | Tú |
+| 57 | Feriados 2028 antes del 31-12-2027 y confirmar el 21-06-2027 (120) | Tú / Aquí |
 
-**Panel**
-- Con el historial cargado, la pestaña Clientes lee unas 15.000 filas por carga y Cobros todos los pagos. Está dentro del plan gratis, pero conviene revisarlo con datos reales.
-- `app.js` es un solo archivo muy largo (2.2).
-- Los avisos urgentes solo se ven en el panel mientras no haya notificaciones ni Telegram.
-
-**Operación**
-- Nadie recibe aviso si el sitio se cae hasta que haya UptimeRobot.
-- La restauración del respaldo no se ha ensayado con las hojas nuevas.
-
----
-
-## 6. Cuándo está al 100%
-
-1. El número real conectado y el bot abierto a todos.
-2. Los avisos urgentes llegan a un teléfono y alguien los atiende.
-3. La operadora y el repartidor usan el panel y la app a diario, sin Optiroute.
-4. Precios, comunas y plazos confirmados, e iguales en el bot y en la web.
-5. Privacidad publicada, cuentas a nombre de Brunen y monitoreo activo.
-
-## Mensaje para pegar en el Proyecto
-
-Está al final de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md), para no tener dos versiones.
+## Para el Proyecto
+El mensaje para copiar está al final de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).

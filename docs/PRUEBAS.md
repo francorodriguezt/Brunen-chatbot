@@ -1,8 +1,8 @@
 # Cómo empezar a probar
 
-Foto al 2026-11-30. Todo lo de aquí usa datos inventados o de prueba. Lo que pide permiso (publicar, aplicar migraciones, cargar secretos, tocar la planilla) lo dice cada paso.
+Foto al 2026-12-01, con todo publicado. Todo lo de aquí usa datos inventados o de prueba. Lo que pide permiso (publicar, aplicar migraciones, cargar secretos, tocar la planilla) lo dice cada paso.
 
-**En una línea:** hoy ya se puede probar sin nada, con `npm run probar-bot`. Para probar por WhatsApp faltan tres cosas: publicar lo nuevo, escribir "hola" desde un número permitido y poner los datos de transferencia.
+**En una línea:** sin nada se prueba con `npm run probar-bot`. Para probar por WhatsApp faltan dos cosas: escribir "hola" desde un número permitido y poner los datos de transferencia.
 
 ---
 
@@ -40,10 +40,9 @@ Luego abre http://localhost:8787. La primera vez pide crear una cuenta: usa un R
 
 | # | Qué falta | Quién | Cómo |
 |---|---|---|---|
-| 1 | **Publicar lo nuevo** (D121 a D123 y D130 a D136) | Claude, con tu permiso | Anota el punto de restauración, aplica las migraciones `0023` y `0024`, publica administración, pública y bot, y corre `npm run comprobar`. Sin publicar, el número de prueba contesta con la versión anterior, que entiende menos. |
-| 2 | **Escribir "hola"** al número de prueba desde tu celular | Cada probador | WhatsApp solo deja contestar con texto libre dentro de las 24 horas desde tu último mensaje. |
-| 3 | **Datos de transferencia** | Una persona | Fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION. Sin ella, "¿cómo pago?" pasa a una persona. |
-| 4 | **Sumar probadores** (opcional, hasta 5 números) | Tú | Dos pasos, abajo. |
+| 1 | **Escribir "hola"** al número de prueba desde tu celular | Cada probador | WhatsApp solo deja contestar con texto libre dentro de las 24 horas desde tu último mensaje. |
+| 2 | **Datos de transferencia** | Una persona | Fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION. Sin ella, "¿cómo pago?" pasa a una persona. |
+| 3 | **Sumar probadores** (opcional, hasta 5 números) | Tú | Dos pasos, abajo. |
 
 **Sumar probadores:**
 
@@ -65,7 +64,7 @@ npx.cmd wrangler secret put NUMEROS_PERMITIDOS
 
 ### Guion por WhatsApp
 
-Las respuestas de la tabla son las de la versión nueva (paso 1). El bot tarda unos 10 segundos: espera por si llegan más mensajes seguidos y contesta una sola vez. Manda un mensaje y espera la respuesta antes del siguiente.
+Las respuestas de la tabla son las de la versión publicada el 2026-12-01. El bot tarda unos 10 segundos: espera por si llegan más mensajes seguidos y contesta una sola vez. Manda un mensaje y espera la respuesta antes del siguiente.
 
 | # | Manda | Deberías recibir | En el panel |
 |---|---|---|---|

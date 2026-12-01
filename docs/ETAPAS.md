@@ -79,7 +79,9 @@ Cada etapa termina con una prueba concreta. No se avanza sin que la anterior fun
 - ✅ Respaldo con IA (Groq, `src/llm.ts`, D24): solo se usa cuando las reglas dicen "desconocido", con tope de 500 llamadas al día y sin enviar teléfono ni nombre. Su respuesta se valida con el mismo contrato que las reglas y, si falla en cualquier punto, queda el resultado de las reglas. Probado con Groq simulado y, el 2026-10-28, con una llamada real desde WhatsApp ("necesito aguita pal finde" respondió "(con IA)").
 - ✅ `BOT_ACTIVO` se puede apagar desde la hoja CONFIGURACION (se lee cada minuto), además de la variable del Worker.
 
-**Avance (2026-11-30):** muchas más formas de escribir (D121 y D123, sin publicar), simulador sin WhatsApp (`npm run probar-bot`) y guía para las pruebas reales: [PRUEBAS.md](PRUEBAS.md).
+**Avance (2026-11-30):** muchas más formas de escribir (D121 y D123), simulador sin WhatsApp (`npm run probar-bot`) y guía para las pruebas reales: [PRUEBAS.md](PRUEBAS.md).
+
+**Publicado (2026-12-01):** todo hasta D141, con las migraciones hasta `0024`. Siguen las pruebas por WhatsApp; la lista de lo que falta: [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md).
 
 **Cómo se dejó funcionando de punta a punta (hecho el 2026-10-28):**
 1. Aplicar la migración `0002_uso_llm.sql` en D1 (`npx wrangler d1 migrations apply brunen-chatbot --remote`).
