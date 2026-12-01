@@ -34,7 +34,7 @@ Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este comp
 | 13 | Crear al repartidor en Equipo e instalar su app (Chrome → pantalla de inicio, ubicación, batería sin restricciones) (18, 19) | Tú |
 | 14 | Prueba de ubicación de 10 minutos y mandar la captura (20) | Tú / repartidor |
 | 15 | Instalar el panel en un teléfono real (Equipo ▸ "El panel en este teléfono") y ver que Access no pida el código cada vez (D141) | Tú |
-| 16 | Mandar la guía al dueño, recoger sus comentarios y revisarla con la operadora (23) | Tú |
+| 16 | Mandar la guía al dueño, recoger sus comentarios y revisarla con la operadora (23); mirar juntos el panel ya publicado (Cobros, Avisos, Equipo) y aplicar lo que comenten | Tú → Aquí |
 | 17 | Un día de reparto real y contar qué falló (22) | Tú / Operadora / repartidor |
 | 18 | Dos semanas en paralelo con Optiroute y decidir cuándo cancelarlo (24, 104) | Dueño / Tú |
 | 19 | Cargar el historial del Excel (cuando tengas el archivo: simulación, totales y una sola carga) (21) | Tú → Aquí |
@@ -47,7 +47,7 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 |---|---|---|
 | 21 | Saber si usan listas de difusión o grupos en el número (la coexistencia desactiva las listas y no sincroniza los grupos) | Dueño |
 | 22 | En brunen.cl: razón social, dirección y política de privacidad | Dueño / Tú |
-| 23 | Verificar la empresa en Meta (12) | Dueño / Tú |
+| 23 | Verificar la empresa en Meta (12). Antes, confirmar en la documentación oficial los datos que hoy vienen de fuentes secundarias (requisitos y plazos) | Dueño / Tú / Aquí |
 | 24 | Método de pago en Meta | Dueño |
 | 25 | App de Meta, publicar `/privacidad`, Tech Provider y App Review con dos videos | Tú → Aquí |
 | 26 | Día de la conexión: activar `/conectar`, conectar y apagarlo; confirmar que la coexistencia funciona en Chile | Tú → Aquí |
@@ -96,6 +96,7 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 - D10. Furgón: peso máximo, qué pasa con los sobrantes, si la carga lleva margen y dónde queda estacionado.
 - D11. ¿Qué significa `Credito` en la hoja y qué se le contesta a un cliente bloqueado?
 - D12. Promociones: ¿cuáles, con qué condiciones y a quién?
+- D13. ¿Cuántos minutos se demora en promedio cada parada? (para las horas de llegada)
 
 **Operadora**
 - O1. ¿Recibe los avisos por Telegram? ¿Desde qué teléfono?
@@ -112,7 +113,8 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 | 43 | Incidencias sin parada (73) | O3 | Proyecto |
 | 44 | Roles de operadora y despacho en el panel (33, 101) | Tu decisión | Proyecto |
 | 45 | Promociones (75) | D12 | Proyecto |
-| 46 | "¿Cuánto es?" después de pedir: decir el total; "plan mensual" de un cliente nuevo: ¿solo derivar? | Pruebas | Aquí |
+| 46 | Bot, según lo que muestren las pruebas: "¿cuánto es?" después de pedir (decir el total); "plan mensual" de un cliente nuevo (¿solo derivar?); "mejor que sean 3" hoy va a una persona; "para la oficina 2 de 20" (lugar antes de la cantidad) no se detecta | Pruebas | Aquí |
+| 46b | Espejo de los pedidos en la hoja PEDIDOS cada noche, para quien prefiera ver Excel en la transición (96); hoy hay copia cada 30 minutos en RESPALDO_PEDIDOS | Tu decisión | Proyecto |
 | 47 | Borrado automático de fichas según el plazo aprobado | 30 | Proyecto |
 | 48 | IA con contexto (65), solo si la medición lo pide | Pruebas | Proyecto |
 | 49 | Confirmar el `changes = 0` de D1 (97); ESLint para TypeScript cuando acepte TS 7; subir la `compatibility_date` (hoy 2026-11-01) al 2026-11-17 o después, probándolo aparte (D138) | — | Aquí / Proyecto |
