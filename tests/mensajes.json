@@ -602,6 +602,18 @@
     {"mensaje": "dale, quedo atenta", "esperado": {"intencion": "cierre"}},
     {"mensaje": "ok quedo atento", "esperado": {"intencion": "cierre"}},
     {"mensaje": "ya, esperaré", "esperado": {"intencion": "cierre"}},
-    {"mensaje": "hay alguien en conserjería hasta las 6", "esperado": {"intencion": "desconocido"}}
+    {"mensaje": "hay alguien en conserjería hasta las 6", "esperado": {"intencion": "desconocido"}},
+    {"mensaje": "Hola, ¿se puede agendar una recarga de 3 bidones para mañana?", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 3}], "fecha_texto": "mañana"}},
+    {"mensaje": "una recarga de 2 bidones de 20 porfa", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}},
+    {"mensaje": "quiero 1 recarga de 20", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 1}]}},
+    {"mensaje": "hola, me puedes llevar 4 a Ñuñoa mañana?", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 4}], "comuna_mencionada": "Ñuñoa", "fecha_texto": "mañana"}},
+    {"mensaje": "me pueden llevar 3 a Macul?", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 3}], "comuna_mencionada": "Macul"}},
+    {"mensaje": "llegan a Macul?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "zona"}},
+    {"mensaje": "listo, 3 y cóbrame los envases", "esperado": {"intencion": "pedido", "items": [{"tipo": "no_especificado", "cantidad": 3}], "pide_envase": true}},
+    {"mensaje": "quiero 2 bidones de 20 y cobrarme los envases", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}], "pide_envase": true}},
+    {"mensaje": "hay que comprar los bidones?", "esperado": {"intencion": "pregunta"}},
+    {"mensaje": "Gracias, les recuerdo que recibimos de 10 a 15:00 hrs.", "esperado": {"intencion": "desconocido"}},
+    {"mensaje": "atienden de 9 a 18?", "esperado": {"intencion": "pregunta", "tipo_pregunta": "horario"}},
+    {"mensaje": "2 de 20, recibimos de 9 a 14", "esperado": {"intencion": "pedido", "items": [{"tipo": "20L", "cantidad": 2}]}}
   ]
 }
