@@ -1,5 +1,7 @@
 # Prompt de contexto completo — Proyecto Brunen (bot de WhatsApp + plataforma de administración y reparto)
 
+> **Documento histórico.** Es una foto del 2026-11-26 y no se mantiene al día. La lista vigente de lo que falta es [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md). Se conserva para saber de dónde salió cada decisión.
+
 > Foto del proyecto al **2026-11-26** (noche, después de publicar D87 a D97). Se pega completo como primer mensaje para una IA (o una persona) que deba continuar, auditar o explicar el proyecto. No contiene teléfonos, correos personales, claves ni datos de clientes, a propósito.
 
 ## Cómo usar este documento (léelo antes que todo)

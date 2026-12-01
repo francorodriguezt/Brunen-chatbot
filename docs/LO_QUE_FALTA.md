@@ -1,5 +1,7 @@
 # Todo lo que falta
 
+> **Documento histórico.** Es una foto del 2026-11-26 y no se mantiene al día. La lista vigente de lo que falta es [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md). Se conserva para saber de dónde salió cada decisión.
+
 Foto al **2026-11-26** (noche). Todo lo construido hasta D97 está publicado. Esta es la lista completa de lo que queda. Sale de:
 - [PREGUNTAS_ABIERTAS.md](PREGUNTAS_ABIERTAS.md), [PENDIENTES.md](PENDIENTES.md) y [PASOS_FRANCO.md](PASOS_FRANCO.md);
 - [MEJORAS.md](MEJORAS.md), [EXPERIENCIAS_MOVILES.md](EXPERIENCIAS_MOVILES.md) y [PROPUESTA_SIGUIENTES_PASOS.md](PROPUESTA_SIGUIENTES_PASOS.md);

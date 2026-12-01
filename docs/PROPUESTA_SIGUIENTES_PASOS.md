@@ -1,5 +1,7 @@
 # Propuesta: los siguientes pasos (para que Franco decida)
 
+> **Documento histórico.** Es una foto del 2026-11-26 y no se mantiene al día. La lista vigente de lo que falta es [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md). Se conserva para saber de dónde salió cada decisión.
+
 2026-11-26. Los dos cambian cómo trabaja el negocio, así que no se construyen sin tu visto bueno. Cada uno trae mi recomendación y las preguntas que cambian lo que se construye.
 
 ---

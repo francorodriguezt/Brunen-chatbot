@@ -8,14 +8,25 @@ Para quien confirma los pedidos y arma el reparto. El panel es una página priva
 3. Repartidor: su RUT y la clave que le dio un administrador.
 4. Deja marcado "Recordar este dispositivo" en tu teléfono o tu computador: no vuelve a pedir la clave mientras lo sigas usando. No lo marques en un equipo que use otra gente.
 5. Cinco intentos con una clave equivocada bloquean el ingreso por 15 minutos (y cada vez por más tiempo). Un administrador lo destraba cambiando la clave en Equipo.
-6. Para tenerla como aplicación en el celular: en el menú del navegador, "Agregar a la pantalla de inicio" o "Instalar aplicación".
+6. Para tenerla como aplicación en el celular, entra a **Equipo ▸ El panel en este teléfono** (más abajo lo explica paso a paso). Queda con su propio ícono, "Panel Brunen", y abre directo en el panel, no en la portada.
 7. Si aparece "Se cerró tu sesión", toca "Volver a entrar".
 8. La primera vez, toca "Activar avisos": así suena y avisa cuando llega un pedido aunque estés en otra pestaña. La página tiene que quedar abierta.
+
+## En el teléfono
+- En el celular las seis pestañas (Hoy, Pedidos, Clientes, Reparto, Cobros y Avisos) están **abajo**, en una barra fija, para alcanzarlas con el pulgar. Arriba quedan la marca, **Equipo** y **Salir**. En el computador las pestañas siguen arriba.
+- La barra de "Elegir los N ▸ Confirmar" y los mensajes del panel aparecen justo encima de las pestañas, sin taparlas. Las ventanas que se abren encima (un pedido nuevo, la ficha de un cliente) tapan todo hasta que las cierras.
+- **Pantallas angostas:** nada debería obligarte a mover la pantalla de lado. Un texto largo sin espacios (un correo, un enlace, una nota pegada) se corta en varias líneas en vez de ensanchar la página. La única excepción, a propósito, es la fila de filtros de Pedidos ("Por confirmar", "Cerrados", "Todos"...), que se desliza de lado con el dedo.
+- En un iPhone, el panel respeta el borde de la pantalla (la "muesca" de arriba y la barra de abajo), también con el teléfono de lado.
 
 ## Hoy
 Es lo primero que se ve. Arriba, en una frase, cómo va el día (entregas, efectivo cobrado, pedidos por confirmar y avisos urgentes). Abajo, una fila por cada cosa que hay que mirar: tócala y te lleva ahí. Lo que está en rojo es urgente. **Equipo** está en el botón de arriba, junto a "Salir".
 
-Mientras quedan entregas, Hoy también dice dónde está el repartidor ("en vivo" con un punto verde y la hora de su última ubicación) y, con la ruta publicada, la siguiente entrega con su hora aproximada y las que vienen después (D92). Si cambiaste la ruta y el repartidor todavía no lo vio en su app, aparece una fila para avisarle por WhatsApp (D94). Al tocarlas te lleva a esa parada en Reparto.
+Mientras quedan entregas, Hoy también dice dónde está el repartidor ("en vivo" con un punto verde y la hora de su última ubicación) y, con la ruta publicada, la siguiente entrega con su hora aproximada y las que vienen después (D92). Esa fila empieza con:
+- **En curso**: el repartidor ya tocó "Iniciar ruta" en su app (y no ha terminado la jornada), así que la primera parada que falta es a la que va ahora. Se marca sola: el repartidor no toca nada más.
+- **Siguiente**: la ruta está publicada pero él todavía no la inicia en su app.
+- **Última entrega**: queda una sola.
+
+Si dice "Sin ubicación del repartidor hoy" con la nota "Ya inició la ruta en su app, sin compartir su ubicación", el reparto va andando, pero su teléfono no está mandando dónde está (no dio permiso o cerró la app): las horas aproximadas no aparecen hasta que la comparta. Si cambiaste la ruta y el repartidor todavía no lo vio en su app, aparece una fila para avisarle por WhatsApp (D94). Al tocarlas te lleva a esa parada en Reparto.
 
 ## Clientes
 - Cada cliente reúne sus teléfonos, sus direcciones y sus pedidos. Las fichas se crean solas con los pedidos que llegan (por teléfono).
@@ -23,13 +34,15 @@ Mientras quedan entregas, Hoy también dice dónde está el repartidor ("en vivo
 - **Ver ficha**: cambiar el nombre, el tipo de cliente, el precio especial por bidón de 20 L, los vacíos que debe, si está bloqueado y las notas (D104). **El bot cotiza con esto:** minimarket paga mayorista y, si tiene precio especial, ese precio; bloqueado, no anota sus pedidos y lo atiende una persona. Si la hoja CLIENTES dice otra cosa, manda la ficha y el pedido queda para revisión; agregar otro teléfono; ver todas sus direcciones (la primera es la vigente) y sus últimos pedidos.
 - **Unir con otro cliente**: si alguien aparece dos veces, escribe un teléfono de la otra ficha y todo pasa a esta. No se puede deshacer.
 - **Borrar sus datos**: solo si el cliente lo pide (su derecho por la ley de datos personales). Se borra todo lo que lo identifica; sus pedidos quedan sin nombre, teléfono ni dirección, para la contabilidad. No se puede si tiene un pedido sin entregar. Al terminar, el panel dice lo que falta hacer a mano en la planilla (y en Telegram, si lo usan). No se puede deshacer.
+- **Pedido fijo** (en la ficha): para un cliente que recibe lo mismo cada cierta cantidad de días (por ejemplo, 10 de 20 L cada 7 días). Elige cuántos, el tamaño, cada cuántos días y la fecha de la próxima entrega, y toca "Guardar pedido fijo". Dos días antes de cada entrega el pedido aparece solo en **Por confirmar**, sin precio: lo revisas y lo confirmas. Al cliente no se le escribe. Desmarca "Activo" para pausarlo. Si la entrega cae en un día sin reparto, pasa al siguiente.
+- **Les toca pedir**: los clientes que, según cada cuántos días suelen pedir, ya deberían haber pedido. El botón **Escribirle** abre su chat de WhatsApp con un recordatorio listo; lo revisas y lo envías tú (el bot no les escribe solo). Abajo dice cuántos clientes frecuentes llevan más de 4 meses sin pedir.
 - **Por comuna y en el mapa**: cuántos clientes hay en cada comuna (toca una para ver sus clientes) y el mapa con un círculo por comuna. Los puntos son los clientes cuyo lugar exacto ya se conoce: aparecen a medida que el repartidor entrega.
 
 ## Días sin reparto
 En **Reparto > Días sin reparto** se marca un día que no se reparte (un feriado que no está en la planilla, un cierre, una falla del furgón) con un motivo corto: el cliente lo lee. Desde ese momento el bot no ofrece ese día y le explica al cliente por qué ("El jueves 19 de noviembre no hay reparto (mantención del furgón); la entrega más cercana es el viernes 20"). Si ese día ya tenía pedidos, el panel avisa cuántos y te lleva a verlos: hay que cambiarlos de día a mano. "Quitar" lo devuelve a la normalidad.
 
 ## Respaldo
-En **Equipo > Respaldo** se ve cuándo se copiaron por última vez a la planilla de Google los pedidos, las fichas, los pagos y las rendiciones (D118), y se pueden descargar todos los pedidos en Excel. Guarda ese archivo en un lugar seguro: tiene datos de clientes. Cómo restaurar: [RESPALDO.md](RESPALDO.md).
+En **Equipo > Respaldo** se ve cuándo se copiaron por última vez a la planilla de Google los pedidos, las fichas de clientes, los pagos, las rendiciones, los **pedidos fijos** y los **días sin reparto** (D118, D136). Los pedidos se copian cada 30 minutos; lo demás, cada noche desde las 3:00. Si una copia sale en rojo con "Último error", avísale a Franco. También se pueden descargar todos los pedidos en Excel. Guarda ese archivo en un lugar seguro: tiene datos de clientes. Cómo restaurar: [RESPALDO.md](RESPALDO.md).
 
 ## Equipo
 - Lista de quienes pueden entrar, con cuántos dispositivos tienen la sesión abierta.
@@ -37,6 +50,19 @@ En **Equipo > Respaldo** se ve cuándo se copiaron por última vez a la planilla
 - **Cambiar clave**: cierra su sesión en todos sus dispositivos. Es lo que hay que hacer si pierde el teléfono.
 - **Desactivar**: deja de poder entrar; se puede volver a activar.
 - De tu propia cuenta puedes cambiar tu clave y cerrar tus otros dispositivos.
+
+### El panel en este teléfono
+Para tener el panel como una aplicación más del celular, con su ícono y sin la barra del navegador (D141):
+- **Android (Chrome):** entra a Equipo y toca **Instalar**. Si el botón no aparece, abre el menú ⋮ de Chrome ▸ "Agregar a la pantalla principal" (o "Instalar aplicación").
+- **iPhone (Safari):** el iPhone no deja que la página lo ofrezca con un botón. Toca Compartir (el cuadro con la flecha) ▸ "Agregar a pantalla de inicio" ▸ "Agregar". Después ábrelo siempre desde ese ícono.
+- **Computador:** el ícono de instalar que aparece en la barra de direcciones del navegador.
+- Abierto desde el ícono, Equipo dice "Ya lo estás usando desde su ícono".
+- Si ya lo habías agregado antes del 1 de diciembre, ese ícono abre la portada con las dos entradas: bórralo y agrégalo de nuevo.
+- La primera vez que lo abras desde el ícono en un iPhone, te pedirá otra vez el correo con su código y tu RUT, porque la aplicación guarda su sesión aparte de Safari.
+- Sin internet no muestra nada guardado: el panel siempre muestra los datos del momento.
+
+### Avisos en este teléfono
+Ver **Avisos** más abajo.
 
 ## Pedidos
 - **Por confirmar**: cada pedido nuevo en una tarjeta corta, con quién es, los bidones, el total, la fecha de entrega que propuso el bot y lo que escribió. El teléfono, el pago, el historial y "Cancelar pedido" están en **Más datos**.
@@ -64,7 +90,8 @@ Para una llamada, un audio o una empresa con plan mensual. Toca "+ Nuevo pedido"
 5. "Dejarlo confirmado" viene marcado: con todos los precios, el pedido queda confirmado de una vez. Si falta algún precio, la casilla lo dice y el pedido queda por confirmar.
 
 ## Reparto
-- **Repartidor en vivo (D80):** con su jornada iniciada, arriba dice "en vivo, hace 2 min" o "última señal hace 40 min", y el mapa de la ruta lo muestra. Con la ruta publicada, cada parada que falta dice "Llegaría 12:05–12:25 aprox." y la que va dice "Siguiente": sirve para responderle al cliente que pregunta. Es una estimación, nunca una promesa.
+- **Repartidor en vivo (D80):** con su jornada iniciada, arriba dice "en vivo, hace 2 min" o "última señal hace 40 min", y el mapa de la ruta lo muestra. Con la ruta publicada, cada parada que falta dice "Llegaría 12:05–12:25 aprox.": sirve para responderle al cliente que pregunta. Es una estimación, nunca una promesa.
+- **En curso / Siguiente (D140):** la primera parada que falta lleva una etiqueta azul. Dice **En curso** si el repartidor ya inició la ruta en su app (es a la que va ahora) y **Siguiente** si todavía no la inicia. Se pone sola, aunque el repartidor no comparta su ubicación; sin la ruta publicada no se marca ninguna.
 - **Versión de la ruta (D94):** con la ruta publicada dice a qué hora se publicó y desde cuándo la tiene el repartidor. Si la cambias a mitad del día, su app le muestra un aviso hasta que toque "Entendido"; mientras no lo haga, aquí sale en rojo para que le avises.
 - Muestra las entregas confirmadas de **Hoy**, de **Mañana** o del día que elijas, ordenadas por comuna y dirección, con lo que hay que cargar en el furgón (por viaje; el límite de 65 cuenta solo los de 20 L, D111), lo que se cobra en cada parada y los vacíos extra.
 - Si dice "Hay pedidos de este día sin confirmar", todavía no están en la lista: toca "Verlos".
@@ -89,7 +116,13 @@ Una pestaña con tres cosas, de arriba abajo (D107):
 ## Avisos
 Lo que el bot no resuelve solo y deja para una persona: reclamos, facturas, comprobantes de pago, audios, mensajes que no entendió y fallas del sistema. Atiende el caso por WhatsApp y toca "Marcar resuelto". Si te equivocaste, toca "Deshacer" en el momento, o "Reabrir" en el aviso ya resuelto (D117). Los de borde rojo son urgentes. **Hoy solo se ven aquí** hasta que actives los avisos en tu teléfono (D115); si nadie del equipo los tiene activados, la pestaña Avisos lo dice (D131). Telegram todavía no está configurado. Para activarlos: en **Equipo ▸ Avisos en este teléfono** toca "Activar en este dispositivo" y luego "Mandar una prueba". En iPhone, primero agrega el panel a la pantalla de inicio y ábrelo desde ese ícono. La notificación solo dice el tipo de aviso; el detalle lo ves aquí.
 
-Un aviso de comprobante trae el botón **Ver comprobante** (D132): muestra la foto, o descarga el PDF, tal como la mandó el cliente. Revisa que el monto y la cuenta calcen antes de marcar el pago. La foto se borra sola al cumplir su plazo (el aviso dice la fecha); después de eso queda solo en el chat del cliente.
+**Ver comprobante (D132).** Cuando un cliente manda una foto o un PDF, el bot le responde que una persona lo revisará y deja un aviso de pago con el botón **Ver comprobante**:
+1. Toca **Ver comprobante**: se abre la foto, o se descarga el PDF, tal como la mandó el cliente.
+2. Revisa que el monto, la fecha y la cuenta de destino calcen. Si no es un comprobante (una foto cualquiera), igual marca el aviso como resuelto.
+3. Si el cliente tiene un solo pedido sin pagar, el aviso ya viene con ese pedido. Si tiene varios, el aviso dice cuáles: marca pagado el que corresponda (botón **Pagos** del pedido).
+4. Toca "Marcar resuelto".
+
+La foto se borra sola a los 60 días (el aviso dice la fecha exacta); después de eso queda solo en el chat del cliente. Si el botón no aparece y el aviso dice "míralo en su chat", la foto no quedó guardada (por ejemplo, mientras Franco no active el espacio para las fotos): búscala en el chat de WhatsApp.
 
 ## Si algo falla
 Si el bot, el panel o la app del repartidor no funcionan, sigue el [Plan B](PLAN_B.md): cómo atender y repartir a mano mientras se arregla.
