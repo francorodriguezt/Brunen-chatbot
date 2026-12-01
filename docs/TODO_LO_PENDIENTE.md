@@ -43,7 +43,7 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 ## 2. Lo trabaja el PROYECTO (código y documentos, por pull request)
 
 ### 2.1 Antes de abrir a clientes
-- [ ] **P12:** volver a medir el bot con los chats, corregir lo que no entienda y listar lo que dicen los chats y aún no está en el proyecto.
+- [x] **P12:** volver a medir el bot con los chats, corregir lo que no entienda y listar lo que dicen los chats y aún no está en el proyecto. Hecho en D137 (falta unir el PR); dudas en LO_QUE_DICEN_LOS_CHATS.md.
 - [x] Todo hecho: abrir con `TODOS` (D130), avisos que nadie recibe (D131), foto del comprobante (D132), registro de tratamientos y plan B (D134), copia de pedidos fijos y días sin reparto (D136).
 
 ### 2.2 Calidad del código

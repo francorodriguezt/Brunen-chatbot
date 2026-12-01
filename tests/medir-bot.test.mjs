@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { interpretar } from '../src/interprete';
+import { preguntaPorLlegada } from '../src/llegada';
 import { agrupar, detectarNegocio, informe, leerChat, medir, ocultar } from '../scripts/medir/nucleo.mjs';
 
 // Chats ficticios, con los dos formatos de exportación de WhatsApp.
@@ -99,6 +100,17 @@ describe('ocultar lo que identifica a alguien (D96)', () => {
 });
 
 describe('medir cuánto entiende el bot (D96)', () => {
+  it('cuenta aparte "¿cuándo llega?", que el bot contesta antes del intérprete (P12)', () => {
+    const grupos = [{ texto: 'hola, ¿ya pasaron?' }, { texto: 'mándame 2 de 20, ¿a qué hora llegan?' }, { texto: 'hola' }];
+    const conLlegada = medir(grupos, interpretar, [], preguntaPorLlegada);
+    expect(conLlegada.porIntencion.get('llegada')).toBe(1);
+    expect(conLlegada.porIntencion.get('pedido')).toBe(1);
+    expect(conLlegada.revisar).toHaveLength(0);
+    expect(informe(conLlegada)).toContain('"llegada"');
+    // Sin la función, como antes.
+    expect(medir(grupos, interpretar).porIntencion.get('llegada')).toBeUndefined();
+  });
+
   it('cuenta por intención y deja los no entendidos ocultos, para revisarlos', () => {
     const negocio = new Set(['Brunen']);
     const grupos = [...agrupar(leerChat(ANDROID), negocio), ...agrupar(leerChat(IOS), negocio), { texto: 'juan perez los aromos 1234', respondeADatos: true }];

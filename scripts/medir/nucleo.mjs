@@ -143,8 +143,12 @@ export function ocultar(texto, nombres = []) {
   return t;
 }
 
-/** Cuántos mensajes de cada intención y los no entendidos, ya ocultos. `interpretar` es el del bot. */
-export function medir(grupos, interpretar, nombres = []) {
+/**
+ * Cuántos mensajes de cada intención y los no entendidos, ya ocultos. `interpretar` es el del bot. `preguntaPorLlegada`
+ * (opcional) es la de `src/llegada.ts`: el bot contesta "¿cuándo llega?" antes del intérprete si el cliente tiene un
+ * pedido vivo (D78), así que se cuenta aparte como "llegada" (P12). Si además pide bidones, sigue siendo un pedido.
+ */
+export function medir(grupos, interpretar, nombres = [], preguntaPorLlegada = null) {
   const porIntencion = new Map();
   const revisar = [];
   let respuestasADatos = 0;
@@ -153,7 +157,8 @@ export function medir(grupos, interpretar, nombres = []) {
       respuestasADatos += 1;
       continue;
     }
-    const { intencion } = interpretar(texto);
+    const interpretado = interpretar(texto).intencion;
+    const intencion = preguntaPorLlegada?.(texto) && interpretado !== 'pedido' ? 'llegada' : interpretado;
     porIntencion.set(intencion, (porIntencion.get(intencion) ?? 0) + 1);
     if (intencion === 'desconocido') revisar.push(ocultar(texto, nombres));
   }
@@ -173,6 +178,9 @@ export function informe({ total, porIntencion, revisar, respuestasADatos = 0 }) 
     `Entendidos por las reglas: ${total - desconocidos} (${porcentaje(total - desconocidos, total)}). En producción, los no entendidos pasan además por la IA de respaldo antes de ir a una persona.`,
     `Respuestas a una pregunta por sus datos (no se miden ni se muestran): ${respuestasADatos}. El bot las entiende por el contexto.`,
     '',
+    ...(porIntencion.has('llegada')
+      ? ['"llegada": preguntan cuándo llega su pedido. El bot les dice en qué está si tienen un pedido vivo; si no, contesta el horario de reparto (D78).', '']
+      : []),
     '| Intención | Mensajes | % |',
     '|---|---|---|',
     ...filas,

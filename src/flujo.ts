@@ -18,7 +18,7 @@ import type { BusquedaCliente } from './clientes';
 import { fusionarConEstado, responderEnContexto } from './contexto';
 import type { EstadoConversacion } from './conversacion';
 import type { PropuestaEntrega } from './entrega';
-import { extraerItems, tieneVerboDePedido, type Intencion, type Interpretacion, type ItemInterpretado } from './interprete';
+import { extraerItems, hablaDeLosVacios, tieneVerboDePedido, type Intencion, type Interpretacion, type ItemInterpretado } from './interprete';
 import { preguntaPorLlegada, sinPreguntaDeLlegada, type EstadoDeMiPedido } from './llegada';
 
 /**
@@ -154,7 +154,14 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     } catch (error) {
       console.error('No se pudo ver el estado del pedido:', error instanceof Error ? error.message : error);
     }
-    if (suPedido) return { decision: { intencion: 'pregunta', respuesta: textos.estadoDeMiPedido(suPedido), memoria: { accion: 'mantener' } }, conIa: false };
+    if (suPedido) {
+      const decision: Decision = { intencion: 'pregunta', respuesta: textos.estadoDeMiPedido(suPedido), memoria: { accion: 'mantener' } };
+      // Pregunta por la llegada y avisa algo de los vacíos (chats reales, P12): eso le sirve al repartidor.
+      if (hablaDeLosVacios(entrada.texto)) {
+        decision.alerta = { tipo: 'envases', telefono: entrada.telefono, resumen: 'Preguntó cuándo llega y habló de los vacíos: revisa si están listos', motivos: [], texto: entrada.texto };
+      }
+      return { decision, conIa: false };
+    }
   }
 
   if (contextual?.tipo === 'cancelar') {

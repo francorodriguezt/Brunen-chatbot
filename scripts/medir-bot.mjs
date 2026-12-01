@@ -36,17 +36,25 @@ function chatsDe(rutas) {
   );
 }
 
-/** El intérprete del bot, tal cual (src/interprete.ts), empaquetado al vuelo con esbuild (viene con wrangler). */
+/**
+ * El intérprete del bot y la pregunta "¿cuándo llega?", tal cual (src/interprete.ts y src/llegada.ts), empaquetados al vuelo
+ * con esbuild (viene con wrangler).
+ */
 async function cargarInterprete() {
+  const src = (archivo) => JSON.stringify(fileURLToPath(new URL(`../src/${archivo}`, import.meta.url)));
   const { outputFiles } = await build({
-    entryPoints: [fileURLToPath(new URL('../src/interprete.ts', import.meta.url))],
+    stdin: {
+      contents: `export { interpretar } from ${src('interprete.ts')}; export { preguntaPorLlegada } from ${src('llegada.ts')};`,
+      resolveDir: fileURLToPath(new URL('../src/', import.meta.url)),
+      loader: 'ts',
+    },
     bundle: true,
     format: 'esm',
     platform: 'neutral',
     write: false,
     logLevel: 'silent',
   });
-  return (await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`)).interpretar;
+  return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 }
 
 const { archivos, negocio: indicado, salida } = argumentos(process.argv.slice(2));
@@ -63,7 +71,8 @@ if (negocio.size === 0) {
 }
 const nombres = [...new Set(chats.flat().map((m) => m.autor))];
 const grupos = chats.flatMap((chat) => agrupar(chat, negocio));
-const medicion = medir(grupos, await cargarInterprete(), nombres);
+const { interpretar, preguntaPorLlegada } = await cargarInterprete();
+const medicion = medir(grupos, interpretar, nombres, preguntaPorLlegada);
 
 mkdirSync(salida, { recursive: true });
 writeFileSync(join(salida, 'informe.md'), informe(medicion));
