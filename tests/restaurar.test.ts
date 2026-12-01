@@ -62,7 +62,7 @@ async function baseConPedidos() {
 const csvDeSheets = (filas: Array<Array<string | number>>) =>
   filas.map((f) => f.map((v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))).join(',')).join('\n');
 
-/** Como lo arma el panel (panel/admin/app.js, celdaDeExcel): punto y coma, BOM y apóstrofo ante lo que parece fórmula. */
+/** Como lo arma el panel (panel/admin/modulos/respaldo.js, celdaDeExcel): punto y coma, BOM y apóstrofo ante lo que parece fórmula. */
 const csvDelPanel = (filas: Array<Array<string | number>>) =>
   `﻿${filas
     .map((f) =>

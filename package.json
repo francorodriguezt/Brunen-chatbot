@@ -30,6 +30,7 @@
     "restaurar-respaldo": "node scripts/restaurar-respaldo.mjs",
     "comprobar": "node scripts/comprobar.mjs",
     "medir-bot": "node scripts/medir-bot.mjs",
+    "pantallas": "node scripts/pantallas.mjs",
     "comparar-ia": "node scripts/comparar-ia.mjs",
     "generar-vapid": "node scripts/generar-vapid.mjs",
     "conectar-numero": "node scripts/conectar-numero.mjs"

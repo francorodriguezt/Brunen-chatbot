@@ -1,0 +1,81 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { fechaLarga, humanizarEstados, sumarDias, telefonoLegible, totalDe } from '../panel/admin/modulos/formatos.js';
+
+// La pantalla de administración separada en módulos (D139). Lo que se ve se comprueba con `npm run pantallas`; aquí, que
+// los módulos calcen entre sí y que los formatos sigan dando lo mismo.
+const CARPETA = new URL('../panel/admin/', import.meta.url);
+const MODULOS = readdirSync(new URL('modulos/', CARPETA)).filter((n) => n.endsWith('.js'));
+const leer = (ruta) => readFileSync(new URL(ruta, CARPETA), 'utf8');
+const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const exportados = (texto) =>
+  new Set([...texto.matchAll(/^export (?:async\s+)?(?:function\*?|const|let|var|class)\s+([\w$]+)/gm)].map((m) => m[1]));
+const importados = (texto) =>
+  [...texto.matchAll(/^import \{([^}]+)\} from '\/admin\/modulos\/([\w-]+\.js)';/gm)].map((m) => ({
+    nombres: m[1]
+      .split(',')
+      .map((n) => n.trim())
+      .filter(Boolean),
+    modulo: m[2],
+  }));
+
+describe('módulos de la administración (D139)', () => {
+  it('cada nombre importado existe en su módulo', () => {
+    for (const archivo of ['app.js', ...MODULOS.map((n) => `modulos/${n}`)]) {
+      for (const { nombres, modulo } of importados(leer(archivo))) {
+        expect(MODULOS, `${archivo} importa ${modulo}`).toContain(modulo);
+        const hay = exportados(leer(`modulos/${modulo}`));
+        for (const nombre of nombres) expect(hay.has(nombre), `${archivo}: ${nombre} de ${modulo}`).toBe(true);
+      }
+    }
+  });
+
+  it('ningún módulo importa la pantalla entera ni cambia una variable de otro', () => {
+    for (const nombre of MODULOS) {
+      const texto = leer(`modulos/${nombre}`);
+      expect(texto, nombre).not.toMatch(/from '\/admin\/app\.js'/);
+      const ajenos = importados(texto).flatMap((i) => i.nombres);
+      for (const ajeno of ajenos)
+        expect(texto, `${nombre} cambia ${ajeno}`).not.toMatch(new RegExp(String.raw`^\s*${escaparRegex(ajeno)}\s*=[^=]`, 'm'));
+    }
+  });
+
+  it('el comun no depende de las secciones: así no hay importaciones en círculo al arrancar', () => {
+    expect(importados(leer('modulos/comun.js'))).toEqual([]);
+    expect(importados(leer('modulos/formatos.js')).map((i) => i.modulo)).toEqual(['comun.js']);
+  });
+
+  it('la pantalla sigue cargando un solo archivo, como módulo', () => {
+    expect(readFileSync(new URL('index.html', CARPETA), 'utf8')).toContain('<script src="/admin/app.js" type="module"></script>');
+  });
+});
+
+describe('formatos del panel', () => {
+  it('fechas', () => {
+    expect(fechaLarga('2026-10-29')).toBe('jueves 29 de octubre');
+    expect(fechaLarga('sin fecha')).toBe('sin fecha');
+    expect(sumarDias('2026-10-31', 1)).toBe('2026-11-01');
+    expect(sumarDias('2026-12-31', 1)).toBe('2027-01-01');
+  });
+
+  it('teléfonos ficticios', () => {
+    expect(telefonoLegible('56911112222')).toBe('+56 9 1111 2222');
+    expect(telefonoLegible('+1 555 0100')).toBe('+15550100');
+    expect(telefonoLegible('')).toBe('');
+  });
+
+  it('total de un pedido: null si falta un precio', () => {
+    expect(
+      totalDe([
+        { precioUnitario: 3300, cantidad: 2 },
+        { precioUnitario: 2400, cantidad: 1 },
+      ]),
+    ).toBe(9000);
+    expect(totalDe([{ precioUnitario: null, cantidad: 2 }])).toBeNull();
+    expect(totalDe([])).toBeNull();
+  });
+
+  it('los estados se leen en palabras', () => {
+    expect(humanizarEstados('Pendiente_Confirmacion → Confirmado')).not.toContain('_');
+  });
+});

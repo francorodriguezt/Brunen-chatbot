@@ -26,7 +26,8 @@ Con un token real y tu número permitido, la respuesta llega de verdad a tu What
 Todo corre en tu computador y no toca la base real (`--local`):
 1. `npm run datos-locales` crea las tablas y carga pedidos y avisos ficticios (`scripts/datos-de-prueba.sql`). Se puede repetir sin duplicar.
 2. `npm run dev:panel -- --var PANEL_DEV_CORREO:tu@correo.test` y abre http://localhost:8787 (si ese puerto lo usa `npm run dev`, agrega `--port 8788`). `PANEL_DEV_CORREO` deja entrar sin Cloudflare Access, pero solo desde localhost: nunca va en `wrangler.panel.toml`.
-3. Para ver cómo llega algo nuevo: `npx.cmd wrangler d1 execute brunen-chatbot --local --command "INSERT INTO avisos (creado_en, tipo, telefono, resumen) VALUES (strftime('%s','now'), 'reclamo', '56955550000', 'Prueba')"`. Con la pantalla abierta, el contador sube, el título de la pestaña cambia y suena un aviso (el navegador deja sonar después de un clic en la página).
+3. **Pruebas de pantalla (D139):** con el panel corriendo (`npm run dev:panel -- --env admin --port 8788 --var PANEL_DEV_CORREO:prueba@correo.test --var PANEL_SECRETO:<64 letras o números, siempre los mismos>`), `npm run pantallas -- antes`, haz tu cambio, `npm run pantallas -- despues` y `npm run pantallas -- --comparar antes despues`. Las capturas quedan en `datos-anonimos/pantallas/`. Necesita Playwright (`npm i --no-save playwright` y `npx playwright install chromium`).
+4. Para ver cómo llega algo nuevo: `npx.cmd wrangler d1 execute brunen-chatbot --local --command "INSERT INTO avisos (creado_en, tipo, telefono, resumen) VALUES (strftime('%s','now'), 'reclamo', '56955550000', 'Prueba')"`. Con la pantalla abierta, el contador sube, el título de la pestaña cambia y suena un aviso (el navegador deja sonar después de un clic en la página).
 
 ## Comandos
 | Comando | Qué hace |
