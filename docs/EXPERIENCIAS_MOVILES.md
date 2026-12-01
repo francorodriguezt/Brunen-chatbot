@@ -31,7 +31,7 @@ La especificación coincide con lo que ya decidimos: un solo backend (los Worker
 |---|---|---|---|---|
 | **Mi jornada:** fecha, conexión, estado de la jornada, inicio, entregas hechas y pendientes | Fecha, paradas, bidones, viajes y cuántas están listas; "Ruta iniciada a las 08:00"; aviso sin conexión | El avance como "8 de 12" bien visible | Chico | No |
 | **Siguiente parada destacada** | Todas las tarjetas se ven iguales, en el orden de la ruta | Una tarjeta "Siguiente" arriba, con Navegar | Chico | No |
-| **Estados** pendiente, en curso, entregada, no se pudo | Pendiente, Entregado, No se pudo, "(por enviar)" y "No se anotó" (D84) | "En curso" (opcional) | Chico | No |
+| **Estados** pendiente, en curso, entregada, no se pudo | Pendiente, Entregado, No se pudo, "(por enviar)" y "No se anotó" (D84) | Hecho (D140): "En curso" en la siguiente, solo, con la ruta iniciada | — | — |
 | **Cliente:** nombre, dirección del pedido, comuna, teléfono, observaciones | Sí | — | — | — |
 | **Pedido:** productos, precio unitario, total, descuentos, estado de pago, saldo | Productos y cantidades; el monto a cobrar si paga en efectivo | Precio y total de todos los pedidos | Chico | **Sí:** hoy el repartidor ve solo lo que cobra (dato mínimo) |
 | **Envases:** llenos a entregar y vacíos a retirar, por formato | "Deja: 3 de 20 L" y "Retirar: N vacíos (M que debía)" | Vacíos por formato | Medio | Va con el libro de envases |
@@ -55,8 +55,8 @@ La especificación coincide con lo que ya decidimos: un solo backend (los Worker
 | **Despacho:** viajes, ubicación con antigüedad, versiones de la ruta y acuse del repartidor | Ruta del día, viajes guardados (D86), ubicación con antigüedad, versiones de la ruta y el acuse del repartidor (D94) | — | — | — |
 | **Inventario y Finanzas** | No existen | La visión, por etapas | Grande | **Sí** |
 | **Alertas:** repartidor sin señal, ruta no iniciada, cobros por conciliar, errores | Avisos, el vigía y Telegram | "Repartidor sin señal hace más de N min" y "ruta no iniciada a las HH:MM" | Chico a medio | **Sí:** los umbrales |
-| **Navegación abajo:** Hoy, Pedidos, Inventario, Finanzas, Más | Pestañas arriba (Hoy, Pedidos, Clientes, Reparto, Avisos) | Barra abajo en el teléfono, solo con las secciones que existen | Medio | No |
-| **iPhone:** controles táctiles, tarjetas, áreas seguras | Botones de 44 px en pantallas táctiles, tarjetas, probado a 375 px | Revisar el borde de la pantalla (notch) y las tablas que quedan | Chico | No |
+| **Navegación abajo:** Hoy, Pedidos, Inventario, Finanzas, Más | Pestañas arriba (Hoy, Pedidos, Clientes, Reparto, Avisos) | Hecho en el panel (D140); la app del repartidor tiene una sola pantalla | — | — |
+| **iPhone:** controles táctiles, tarjetas, áreas seguras | Botones de 44 px en pantallas táctiles, tarjetas, probado a 375 px | Hecho (D140): bordes del iPhone y texto largo que no ensancha la pantalla | — | — |
 
 **Integración técnica, auditoría y costo:**
 - Ya se cumple: un backend, las mismas APIs y la misma base para las dos experiencias.

@@ -3,6 +3,7 @@
 Separados por quién decide o actúa. Franco decide lo que no es de dinero, de número ni de cómo se presenta Brunen; al dueño solo se le consulta lo muy importante, en un documento que Franco le envía ("Chatbot de WhatsApp de Brunen: lo que necesito de ti", en Claude Docs; no vive en este repositorio).
 
 ## Próxima sesión
+ACTUALIZACIÓN 2026-12-01 (D140, P9, **sin publicar**): "En curso" en la parada que sigue cuando el repartidor inició la ruta (app y panel), pestañas abajo en el teléfono, texto largo que ya no ensancha la pantalla y bordes del iPhone. Sin migración: publicar la administración y el panel del repartidor.
 ACTUALIZACIÓN 2026-12-01 (D139, P6b, **sin publicar**): `panel/admin/app.js` separado en 20 módulos, con las mismas 20 pantallas antes y después (`npm run pantallas`). Sin migración: basta publicar la administración.
 ACTUALIZACIÓN 2026-12-01 (D138, P6a, **sin publicar**): fecha de compatibilidad 2026-11-01, entorno comparado con `wrangler types`, Prettier en todo el código y ESLint en el JavaScript (los .ts, cuando typescript-eslint acepte TypeScript 7). Sin migración; al publicar, los dos Workers toman la fecha nueva.
 ACTUALIZACIÓN 2026-11-30 (noche, **sin publicar**): D121 a D123, D130 a D136 y dos arreglos del panel están en `main` (2.057 pruebas). Para empezar a probar: [PRUEBAS.md](PRUEBAS.md). **Para publicar: aplicar antes las migraciones `0023` y `0024` (con permiso, anotando el punto de restauración).** La lista completa: [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md).
