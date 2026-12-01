@@ -33,7 +33,8 @@
     "pantallas": "node scripts/pantallas.mjs",
     "comparar-ia": "node scripts/comparar-ia.mjs",
     "generar-vapid": "node scripts/generar-vapid.mjs",
-    "conectar-numero": "node scripts/conectar-numero.mjs"
+    "conectar-numero": "node scripts/conectar-numero.mjs",
+    "paquete": "node scripts/actualizar-paquete.mjs"
   },
   "engines": {
     "node": ">=22.18"

@@ -63,6 +63,7 @@ Los pedidos por confirmar y el reparto del día, con datos de demostración (tod
 - `npm run probar-bot` conversa con el bot en la terminal con la misma lógica que atiende WhatsApp, sin enviar nada. Qué falta para las pruebas reales: [docs/PRUEBAS.md](docs/PRUEBAS.md).
 - Scripts para validar la configuración y simular un mensaje firmado como Meta, sin depender de Meta.
 - `npm run comprobar` revisa en producción, después de cada publicación, que todo responda como debe (sin cambiar nada).
+- `npm run paquete` arma (y después actualiza) una carpeta con los documentos del proyecto ordenados, para tenerlos a mano o subirlos al Proyecto; la carpeta trae un `Actualizar paquete.bat` para ponerla al día con doble clic.
 - `npm run medir-bot` mide cuánto entiende el bot con chats reales exportados de WhatsApp, en el computador, sin red y con los datos personales ocultos (D96).
 - Cómo avisar de una falla de seguridad: [SECURITY.md](SECURITY.md).
 

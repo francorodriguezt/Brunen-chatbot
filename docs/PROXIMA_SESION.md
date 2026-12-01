@@ -6,6 +6,8 @@ Para volver atrás: punto de restauración `000016f2-00000000-00005134-138795043
 
 El detalle: [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md) (lista completa), [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md) (mensajes para el Proyecto) y [PRUEBAS.md](PRUEBAS.md).
 
+**La carpeta con todos los documentos** está en `Documentos\Brunen-paquete`. Para ponerla al día después de cada avance: doble clic en `Actualizar paquete.bat` (o `npm run paquete`).
+
 ## 1. Primero
 
 1. [ ] Pegar en el Proyecto el **mensaje 1** de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md) (solo documentos).
