@@ -19,7 +19,10 @@ describe('puntos del mapa (fase C, D63)', () => {
   it('guarda un pin puesto a mano y lo devuelve por su dirección', async () => {
     const { puntos } = repo();
     expect(await puntos.guardar('Calle Falsa 123', 'Ñuñoa', { ...CERCA, origen: 'manual' }, AHORA)).toBe('guardado');
-    const mapa = await puntos.deDirecciones([{ direccion: 'calle falsa 123', comuna: 'nunoa' }, { direccion: 'Otra 1', comuna: 'Macul' }]);
+    const mapa = await puntos.deDirecciones([
+      { direccion: 'calle falsa 123', comuna: 'nunoa' },
+      { direccion: 'Otra 1', comuna: 'Macul' },
+    ]);
     expect(mapa.get(claveDePunto('Calle Falsa 123', 'Ñuñoa'))).toMatchObject({ ...CERCA, origen: 'manual' });
     expect(mapa.size).toBe(1);
   });
@@ -48,14 +51,22 @@ describe('puntos del mapa (fase C, D63)', () => {
     const peor = { lat: CERCA.lat + 0.0005, lng: CERCA.lng };
     const mejor = { lat: CERCA.lat - 0.0002, lng: CERCA.lng };
     expect(await puntos.guardar('Calle Falsa 123', 'Ñuñoa', { ...peor, origen: 'repartidor', precisionM: 60 }, AHORA + 1)).toBe('ignorado');
-    expect(await puntos.guardar('Calle Falsa 123', 'Ñuñoa', { ...mejor, origen: 'repartidor', precisionM: 10 }, AHORA + 2)).toBe('guardado');
+    expect(await puntos.guardar('Calle Falsa 123', 'Ñuñoa', { ...mejor, origen: 'repartidor', precisionM: 10 }, AHORA + 2)).toBe(
+      'guardado',
+    );
     const mapa = await puntos.deDirecciones([{ direccion: 'Calle Falsa 123', comuna: 'Ñuñoa' }]);
     expect(mapa.get(claveDePunto('Calle Falsa 123', 'Ñuñoa'))).toMatchObject({ lat: mejor.lat, precisionM: 10 });
   });
 
   it('rechaza coordenadas que no son números o que caen fuera de la Región Metropolitana', async () => {
     const { puntos } = repo();
-    for (const mala of [{ lat: Number.NaN, lng: -70.6 }, { lat: 0, lng: 0 }, { lat: -33.45, lng: 70.6 }, { lat: -45, lng: -70.6 }, { lat: Infinity, lng: -70.6 }]) {
+    for (const mala of [
+      { lat: Number.NaN, lng: -70.6 },
+      { lat: 0, lng: 0 },
+      { lat: -33.45, lng: 70.6 },
+      { lat: -45, lng: -70.6 },
+      { lat: Infinity, lng: -70.6 },
+    ]) {
       expect(await puntos.guardar('Calle Falsa 123', 'Ñuñoa', { ...mala, origen: 'manual' }, AHORA)).toBe('invalido');
     }
     expect(await puntos.guardar('', 'Ñuñoa', { ...CERCA, origen: 'manual' }, AHORA)).toBe('invalido');
@@ -91,7 +102,9 @@ describe('la ubicación que manda el cliente (D77)', () => {
   it('el GPS del repartidor reemplaza la ubicación del cliente (pudo mandarla desde otro lado)', async () => {
     const { puntos } = repo();
     await puntos.guardar('Calle Falsa 123', 'Ñuñoa', { ...LEJOS, origen: 'cliente' }, AHORA);
-    expect(await puntos.guardar('Calle Falsa 123', 'Ñuñoa', { ...CERCA, origen: 'repartidor', precisionM: 70 }, AHORA + 1)).toBe('guardado');
+    expect(await puntos.guardar('Calle Falsa 123', 'Ñuñoa', { ...CERCA, origen: 'repartidor', precisionM: 70 }, AHORA + 1)).toBe(
+      'guardado',
+    );
     const mapa = await puntos.deDirecciones([{ direccion: 'Calle Falsa 123', comuna: 'Ñuñoa' }]);
     expect(mapa.get(claveDePunto('Calle Falsa 123', 'Ñuñoa'))).toMatchObject({ ...CERCA, origen: 'repartidor', precisionM: 70 });
   });

@@ -193,7 +193,9 @@ describe('AlmacenD1: quién escribió y si se terminó de atender', () => {
   it('guarda el teléfono, y el mensaje nace sin atender', async () => {
     const db = crearBaseSqlite();
     await new AlmacenD1(db).registrarSiEsNuevo('wamid.A', 1000, '56911111111');
-    expect(db.sql('SELECT wamid, recibido_en, telefono, atendido_en FROM mensajes_procesados')).toEqual([{ wamid: 'wamid.A', recibido_en: 1000, telefono: '56911111111', atendido_en: null }]);
+    expect(db.sql('SELECT wamid, recibido_en, telefono, atendido_en FROM mensajes_procesados')).toEqual([
+      { wamid: 'wamid.A', recibido_en: 1000, telefono: '56911111111', atendido_en: null },
+    ]);
   });
 
   it('sin teléfono se guarda vacío (así los anotaba la versión anterior)', async () => {
@@ -216,13 +218,21 @@ describe('AlmacenD1: quién escribió y si se terminó de atender', () => {
   });
 
   it('marcarAtendidos sin mensajes no consulta la base', async () => {
-    const rota = { prepare: () => { throw new Error('no debía consultarse'); } } as unknown as BaseDatos;
+    const rota = {
+      prepare: () => {
+        throw new Error('no debía consultarse');
+      },
+    } as unknown as BaseDatos;
     await expect(new AlmacenD1(rota).marcarAtendidos([], 1000)).resolves.toBeUndefined();
   });
 
   it('si marcar falla, solo se registra: la atención al cliente ya terminó', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const caida = async () => { throw new Error('D1 caída'); };
-    await expect(marcarAtendidos({ registrarSiEsNuevo: caida, liberar: caida, marcarAtendidos: caida }, ['wamid.A'])).resolves.toBeUndefined();
+    const caida = async () => {
+      throw new Error('D1 caída');
+    };
+    await expect(
+      marcarAtendidos({ registrarSiEsNuevo: caida, liberar: caida, marcarAtendidos: caida }, ['wamid.A']),
+    ).resolves.toBeUndefined();
   });
 });

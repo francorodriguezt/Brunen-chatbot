@@ -39,7 +39,11 @@ describe('parsearTablaPrecios', () => {
       ['10 Litros', '1', '', '2200'],
     ]);
     expect(problemas).toEqual([]);
-    expect(tabla.map((t) => [t.tipo, t.precio])).toEqual([['20L', 4500], ['12L', 2500], ['10L', 2200]]);
+    expect(tabla.map((t) => [t.tipo, t.precio])).toEqual([
+      ['20L', 4500],
+      ['12L', 2500],
+      ['10L', 2200],
+    ]);
   });
 
   it('un cambio de precio en la hoja se refleja en la cotización', () => {

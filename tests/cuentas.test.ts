@@ -17,12 +17,24 @@ function crear() {
 
 async function conRepartidor() {
   const base = crear();
-  const creado = await base.cuentas.crearUsuario({ rut: RUT_REPARTIDOR, nombre: 'Repartidor Demo', rol: 'repartidor', clave: CLAVE }, 'admin@brunen.test', AHORA);
+  const creado = await base.cuentas.crearUsuario(
+    { rut: RUT_REPARTIDOR, nombre: 'Repartidor Demo', rol: 'repartidor', clave: CLAVE },
+    'admin@brunen.test',
+    AHORA,
+  );
   if (!creado.ok) throw new Error(creado.error);
   return { ...base, repartidor: creado.valor };
 }
 
-const ingreso = (cambios: Record<string, unknown> = {}) => ({ rol: 'repartidor' as const, rut: RUT_REPARTIDOR, clave: CLAVE, recordar: false, origen: '203.0.113.7', dispositivo: 'Android · Chrome', ...cambios });
+const ingreso = (cambios: Record<string, unknown> = {}) => ({
+  rol: 'repartidor' as const,
+  rut: RUT_REPARTIDOR,
+  clave: CLAVE,
+  recordar: false,
+  origen: '203.0.113.7',
+  dispositivo: 'Android · Chrome',
+  ...cambios,
+});
 
 describe('RUT', () => {
   it.each([
@@ -37,9 +49,12 @@ describe('RUT', () => {
     expect(normalizarRut(texto)).toBe(esperado);
   });
 
-  it.each([['11.111.111-2'], ['12.345.678-9'], ['123'], [''], ['abc'], ['11.111.111'], ['111111111111'], ['11.111.111-1; DROP']])('rechaza %s', (texto) => {
-    expect(normalizarRut(texto)).toBeNull();
-  });
+  it.each([['11.111.111-2'], ['12.345.678-9'], ['123'], [''], ['abc'], ['11.111.111'], ['111111111111'], ['11.111.111-1; DROP']])(
+    'rechaza %s',
+    (texto) => {
+      expect(normalizarRut(texto)).toBeNull();
+    },
+  );
 
   it('lo escribe con puntos y guion', () => {
     expect(formatearRut('111111111')).toBe('11.111.111-1');
@@ -90,15 +105,32 @@ describe('crear usuarios', () => {
     [{ rol: 'administrador' }, 'correo_invalido'],
   ])('rechaza %j', async (cambios, error) => {
     const { cuentas } = crear();
-    const r = await cuentas.crearUsuario({ rut: RUT_REPARTIDOR, nombre: 'Demo', rol: 'repartidor', clave: CLAVE, ...cambios } as never, 'x', AHORA);
+    const r = await cuentas.crearUsuario(
+      { rut: RUT_REPARTIDOR, nombre: 'Demo', rol: 'repartidor', clave: CLAVE, ...cambios } as never,
+      'x',
+      AHORA,
+    );
     expect(r).toEqual({ ok: false, error });
   });
 
   it('no deja repetir el RUT ni el correo', async () => {
     const { cuentas } = await conRepartidor();
-    expect(await cuentas.crearUsuario({ rut: '22222222-2', nombre: 'Otro', rol: 'repartidor', clave: '9041' }, 'x', AHORA)).toEqual({ ok: false, error: 'rut_repetido' });
-    await cuentas.crearUsuario({ rut: RUT_ADMIN, nombre: 'Admin', rol: 'administrador', clave: CLAVE, correo: 'Admin@Brunen.test' }, 'x', AHORA);
-    expect(await cuentas.crearUsuario({ rut: '12.345.678-5', nombre: 'Otro', rol: 'administrador', clave: CLAVE, correo: 'admin@brunen.test' }, 'x', AHORA)).toEqual({ ok: false, error: 'correo_repetido' });
+    expect(await cuentas.crearUsuario({ rut: '22222222-2', nombre: 'Otro', rol: 'repartidor', clave: '9041' }, 'x', AHORA)).toEqual({
+      ok: false,
+      error: 'rut_repetido',
+    });
+    await cuentas.crearUsuario(
+      { rut: RUT_ADMIN, nombre: 'Admin', rol: 'administrador', clave: CLAVE, correo: 'Admin@Brunen.test' },
+      'x',
+      AHORA,
+    );
+    expect(
+      await cuentas.crearUsuario(
+        { rut: '12.345.678-5', nombre: 'Otro', rol: 'administrador', clave: CLAVE, correo: 'admin@brunen.test' },
+        'x',
+        AHORA,
+      ),
+    ).toEqual({ ok: false, error: 'correo_repetido' });
   });
 });
 
@@ -145,7 +177,11 @@ describe('entrar', () => {
 
   it('un administrador solo entra con el correo con el que pasó por Access', async () => {
     const { cuentas } = crear();
-    await cuentas.crearUsuario({ rut: RUT_ADMIN, nombre: 'Admin', rol: 'administrador', clave: CLAVE, correo: 'admin@brunen.test' }, 'admin@brunen.test', AHORA);
+    await cuentas.crearUsuario(
+      { rut: RUT_ADMIN, nombre: 'Admin', rol: 'administrador', clave: CLAVE, correo: 'admin@brunen.test' },
+      'admin@brunen.test',
+      AHORA,
+    );
     const base = { rol: 'administrador' as const, rut: RUT_ADMIN, clave: CLAVE, recordar: false, origen: 'x', dispositivo: '' };
     expect((await cuentas.entrar({ ...base, correo: 'otro@brunen.test' }, AHORA)).ok).toBe(false);
     expect((await cuentas.entrar({ ...base }, AHORA)).ok).toBe(false);
@@ -162,7 +198,8 @@ describe('entrar', () => {
 describe('bloqueo por intentos fallidos', () => {
   it(`al intento fallido número ${MAX_INTENTOS} se bloquea 15 minutos, aunque después se escriba la clave correcta`, async () => {
     const { cuentas } = await conRepartidor();
-    for (let i = 1; i < MAX_INTENTOS; i++) expect(await cuentas.entrar(ingreso({ clave: '9041' }), AHORA + i)).toEqual({ ok: false, motivo: 'credenciales' });
+    for (let i = 1; i < MAX_INTENTOS; i++)
+      expect(await cuentas.entrar(ingreso({ clave: '9041' }), AHORA + i)).toEqual({ ok: false, motivo: 'credenciales' });
     const quinto = await cuentas.entrar(ingreso({ clave: '9041' }), AHORA + 10);
     expect(quinto).toMatchObject({ ok: false, motivo: 'bloqueado', hasta: AHORA + 10 + 15 * 60, recien: true, nombre: 'Repartidor Demo' });
     expect(await cuentas.entrar(ingreso(), AHORA + 60)).toMatchObject({ ok: false, motivo: 'bloqueado', recien: false });
@@ -172,7 +209,9 @@ describe('bloqueo por intentos fallidos', () => {
     const { db, cuentas } = await conRepartidor();
     for (let i = 0; i < MAX_INTENTOS; i++) await cuentas.entrar(ingreso({ clave: '9041' }), AHORA);
     expect((await cuentas.entrar(ingreso(), AHORA + 15 * 60 + 1)).ok).toBe(true);
-    expect(db.sql('SELECT intentos_fallidos, bloqueado_hasta, bloqueos FROM usuarios')).toEqual([{ intentos_fallidos: 0, bloqueado_hasta: 0, bloqueos: 0 }]);
+    expect(db.sql('SELECT intentos_fallidos, bloqueado_hasta, bloqueos FROM usuarios')).toEqual([
+      { intentos_fallidos: 0, bloqueado_hasta: 0, bloqueos: 0 },
+    ]);
   });
 
   it('cada bloqueo seguido dura más: 15 minutos, 1 hora, 4 horas… hasta un día', async () => {
@@ -193,7 +232,8 @@ describe('bloqueo por intentos fallidos', () => {
     const { cuentas } = await conRepartidor();
     for (let i = 0; i < MAX_INTENTOS - 1; i++) await cuentas.entrar(ingreso({ clave: '9041' }), AHORA);
     expect((await cuentas.entrar(ingreso(), AHORA)).ok).toBe(true);
-    for (let i = 0; i < MAX_INTENTOS - 1; i++) expect(await cuentas.entrar(ingreso({ clave: '9041' }), AHORA)).toEqual({ ok: false, motivo: 'credenciales' });
+    for (let i = 0; i < MAX_INTENTOS - 1; i++)
+      expect(await cuentas.entrar(ingreso({ clave: '9041' }), AHORA)).toEqual({ ok: false, motivo: 'credenciales' });
   });
 
   it('desde un mismo origen, 20 fallos en una hora cortan los intentos contra cualquier RUT', async () => {
@@ -300,6 +340,14 @@ describe('sesiones', () => {
   it('la lista de usuarios dice cuántos dispositivos tiene cada uno y si está bloqueado', async () => {
     const { cuentas } = await conSesion(true);
     const [usuario] = await cuentas.listar(AHORA + 10);
-    expect(usuario).toMatchObject({ nombre: 'Repartidor Demo', rol: 'repartidor', rut: '222222222', activo: true, bloqueadoHasta: 0, dispositivos: 1, ultimoUso: AHORA });
+    expect(usuario).toMatchObject({
+      nombre: 'Repartidor Demo',
+      rol: 'repartidor',
+      rut: '222222222',
+      activo: true,
+      bloqueadoHasta: 0,
+      dispositivos: 1,
+      ultimoUso: AHORA,
+    });
   });
 });

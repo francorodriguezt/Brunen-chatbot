@@ -37,7 +37,13 @@ const TIPOS_PERMITIDOS: ReadonlySet<string> = new Set(['image/jpeg', 'image/png'
 
 export function diasDeComprobantes(env: Pick<EntornoComprobantes, 'COMPROBANTES_DIAS'>): number {
   const dias = Number(env.COMPROBANTES_DIAS);
-  return env.COMPROBANTES_DIAS !== undefined && env.COMPROBANTES_DIAS.trim() !== '' && Number.isInteger(dias) && dias >= 1 && dias <= DIAS_MAXIMOS ? dias : DIAS_POR_DEFECTO;
+  return env.COMPROBANTES_DIAS !== undefined &&
+    env.COMPROBANTES_DIAS.trim() !== '' &&
+    Number.isInteger(dias) &&
+    dias >= 1 &&
+    dias <= DIAS_MAXIMOS
+    ? dias
+    : DIAS_POR_DEFECTO;
 }
 
 /** El tipo limpio ("image/jpeg; charset=…" → "image/jpeg") si se puede guardar; si no, null. */

@@ -13,7 +13,14 @@ afterEach(() => {
 
 describe('parsearFeriados', () => {
   it('se queda con las fechas válidas y descarta el resto', () => {
-    const filas = [['2026-12-25', 'Navidad'], [' 2026-01-01 ', 'Año Nuevo'], ['2026-13-45', 'imposible'], ['25-12-2026', 'formato malo'], [''], ['2026-12-25', 'repetida']];
+    const filas = [
+      ['2026-12-25', 'Navidad'],
+      [' 2026-01-01 ', 'Año Nuevo'],
+      ['2026-13-45', 'imposible'],
+      ['25-12-2026', 'formato malo'],
+      [''],
+      ['2026-12-25', 'repetida'],
+    ];
     expect([...parsearFeriados(filas)].sort()).toEqual(['2026-01-01', '2026-12-25']);
   });
 
@@ -28,7 +35,12 @@ describe('parsearFeriados', () => {
 
 describe('cargarFeriados', () => {
   it('lee la hoja FERIADOS y guarda el resultado en memoria', async () => {
-    const llamadas = stubGoogle({ FERIADOS: [['2026-12-25', 'Navidad'], ['2027-01-01', 'Año Nuevo']] });
+    const llamadas = stubGoogle({
+      FERIADOS: [
+        ['2026-12-25', 'Navidad'],
+        ['2027-01-01', 'Año Nuevo'],
+      ],
+    });
     const env = await entornoGoogle();
     expect([...(await cargarFeriados(env, 1000))].sort()).toEqual(['2026-12-25', '2027-01-01']);
     await cargarFeriados(env, 2000);

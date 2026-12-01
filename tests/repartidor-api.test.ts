@@ -38,16 +38,38 @@ afterEach(() => vi.useRealTimers());
 async function entorno() {
   const db = crearBaseSqlite();
   const cuentas = new Cuentas(db, SECRETO);
-  await cuentas.crearUsuario({ rut: '22.222.222-2', nombre: 'Repartidor Prueba', rol: 'repartidor', clave: '2580' }, 'prueba', AHORA - 1000);
-  await cuentas.crearUsuario({ rut: '11.111.111-1', nombre: 'Operadora Prueba', rol: 'administrador', clave: '2580', correo: 'operadora@brunen.test' }, 'prueba', AHORA - 1000);
+  await cuentas.crearUsuario(
+    { rut: '22.222.222-2', nombre: 'Repartidor Prueba', rol: 'repartidor', clave: '2580' },
+    'prueba',
+    AHORA - 1000,
+  );
+  await cuentas.crearUsuario(
+    { rut: '11.111.111-1', nombre: 'Operadora Prueba', rol: 'administrador', clave: '2580', correo: 'operadora@brunen.test' },
+    'prueba',
+    AHORA - 1000,
+  );
   const sesion = async (rol: 'repartidor' | 'administrador', rut: string) => {
-    const r = await cuentas.entrar({ rol, rut, clave: '2580', recordar: false, origen: `prueba-${rol}`, dispositivo: 'Prueba', ...(rol === 'administrador' ? { correo: 'operadora@brunen.test' } : {}) }, AHORA - 900);
+    const r = await cuentas.entrar(
+      {
+        rol,
+        rut,
+        clave: '2580',
+        recordar: false,
+        origen: `prueba-${rol}`,
+        dispositivo: 'Prueba',
+        ...(rol === 'administrador' ? { correo: 'operadora@brunen.test' } : {}),
+      },
+      AHORA - 900,
+    );
     if (!r.ok) throw new Error(`no entró ${rol}`);
     return r.token;
   };
   const repositorio = new RepositorioD1(db, () => 1);
   await repositorio.guardarPedido(pedido(), AHORA - 600);
-  await repositorio.guardarPedido(pedido({ idPedido: 'P261113-BBBBB', direccion: 'Calle Otra 9', telefono: '56922222222', nombre: 'Beto Prueba' }), AHORA - 500);
+  await repositorio.guardarPedido(
+    pedido({ idPedido: 'P261113-BBBBB', direccion: 'Calle Otra 9', telefono: '56922222222', nombre: 'Beto Prueba' }),
+    AHORA - 500,
+  );
   await repositorio.guardarPedido(pedido({ idPedido: 'P261113-CCCCC', estado: 'Pendiente_Confirmacion' }), AHORA - 400);
   await repositorio.guardarPedido(pedido({ idPedido: 'P261114-DDDDD', fechaEntrega: '2026-11-14' }), AHORA - 300);
   db.sql("UPDATE pedidos SET forma_pago = 'efectivo' WHERE id = 'P261113-AAAAA'");
@@ -56,10 +78,23 @@ async function entorno() {
   return { db, env, repartidor: await sesion('repartidor', '22.222.222-2'), administrador: await sesion('administrador', '11.111.111-1') };
 }
 
-function pedir(env: EntornoPanel, ruta: string, token: string | null, cuerpo?: unknown, cabeceras: Record<string, string> = { 'content-type': 'application/json', 'x-panel': '1' }) {
+function pedir(
+  env: EntornoPanel,
+  ruta: string,
+  token: string | null,
+  cuerpo?: unknown,
+  cabeceras: Record<string, string> = { 'content-type': 'application/json', 'x-panel': '1' },
+) {
   const headers: Record<string, string> = token ? { cookie: `brunen_sesion=${token}` } : {};
   if (cuerpo !== undefined) Object.assign(headers, cabeceras);
-  return panel.fetch(new Request(`https://panel.example${ruta}`, { method: cuerpo === undefined ? 'GET' : 'POST', headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) }), env);
+  return panel.fetch(
+    new Request(`https://panel.example${ruta}`, {
+      method: cuerpo === undefined ? 'GET' : 'POST',
+      headers,
+      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+    }),
+    env,
+  );
 }
 
 interface Parada {
@@ -72,7 +107,12 @@ interface Parada {
   [clave: string]: unknown;
 }
 
-const ruta = async (env: EntornoPanel, token: string) => (await (await pedir(env, '/api/repartidor/ruta', token)).json()) as { fecha: string; paradas: Parada[]; motivos: Array<{ valor: string }> };
+const ruta = async (env: EntornoPanel, token: string) =>
+  (await (await pedir(env, '/api/repartidor/ruta', token)).json()) as {
+    fecha: string;
+    paradas: Parada[];
+    motivos: Array<{ valor: string }>;
+  };
 
 describe('la ruta del repartidor (fase D, D61)', () => {
   it('solo la ve un repartidor con su sesión', async () => {
@@ -88,7 +128,14 @@ describe('la ruta del repartidor (fase D, D61)', () => {
     expect((datos as unknown as { publicada: boolean }).publicada).toBe(false);
     expect(datos.paradas.map((p) => p.idPedido)).toEqual(['P261113-AAAAA', 'P261113-BBBBB']); // orden por comuna y dirección; sin la pendiente ni la de mañana
     const ana = datos.paradas.find((p) => p.idPedido === 'P261113-AAAAA');
-    expect(ana).toMatchObject({ cobrar: 9900, estado: 'pendiente', notas: 'Timbre 4B', telefono: '56911111111', totalBidones: 3, envasesARetirar: 3 });
+    expect(ana).toMatchObject({
+      cobrar: 9900,
+      estado: 'pendiente',
+      notas: 'Timbre 4B',
+      telefono: '56911111111',
+      totalBidones: 3,
+      envasesARetirar: 3,
+    });
     expect(datos.paradas.find((p) => p.idPedido === 'P261113-BBBBB')?.cobrar).toBeNull();
     // El valor del pedido viaja aparte de lo que se cobra, para que la pantalla los etiquete distinto (D111).
     expect(ana).toMatchObject({ total: 9900, pagado: 0, estadoPago: 'pendiente' });
@@ -100,27 +147,61 @@ describe('la ruta del repartidor (fase D, D61)', () => {
 describe('lo que marca el repartidor', () => {
   it('Entregado: queda en la ruta con los vacíos, y exige la cabecera del panel', async () => {
     const { env, repartidor } = await entorno();
-    expect((await pedir(env, '/api/repartidor/pedidos/P261113-AAAAA/entregado', repartidor, { vacios: 2, cobrado: true }, { 'content-type': 'application/json' })).status).toBe(400);
+    expect(
+      (
+        await pedir(
+          env,
+          '/api/repartidor/pedidos/P261113-AAAAA/entregado',
+          repartidor,
+          { vacios: 2, cobrado: true },
+          { 'content-type': 'application/json' },
+        )
+      ).status,
+    ).toBe(400);
     const r = await pedir(env, '/api/repartidor/pedidos/P261113-AAAAA/entregado', repartidor, { vacios: 2, cobrado: true });
     expect(r.status).toBe(200);
-    expect((await ruta(env, repartidor)).paradas.find((p) => p.idPedido === 'P261113-AAAAA')).toMatchObject({ estado: 'entregado', vaciosRetirados: 2, cobrar: null, cobrado: 9900, montoEfectivo: 9900 });
+    expect((await ruta(env, repartidor)).paradas.find((p) => p.idPedido === 'P261113-AAAAA')).toMatchObject({
+      estado: 'entregado',
+      vaciosRetirados: 2,
+      cobrar: null,
+      cobrado: 9900,
+      montoEfectivo: 9900,
+    });
     // Para corregir, la pantalla sabe que ya cobró y cuánto: no se pierde el cobro al cambiar los vacíos.
-    expect((await ruta(env, repartidor)).paradas.find((p) => p.idPedido === 'P261113-BBBBB')).toMatchObject({ cobrado: null, montoEfectivo: null });
+    expect((await ruta(env, repartidor)).paradas.find((p) => p.idPedido === 'P261113-BBBBB')).toMatchObject({
+      cobrado: null,
+      montoEfectivo: null,
+    });
   });
 
   it('No se pudo: queda marcado con su motivo; un motivo raro o un pedido de otro día no se aceptan', async () => {
     const { env, repartidor } = await entorno();
-    expect((await pedir(env, '/api/repartidor/pedidos/P261113-BBBBB/no-se-pudo', repartidor, { motivo: 'no_estaba', detalle: '' })).status).toBe(200);
-    expect((await ruta(env, repartidor)).paradas.find((p) => p.idPedido === 'P261113-BBBBB')).toMatchObject({ estado: 'no_se_pudo', motivo: 'no_estaba' });
-    expect((await pedir(env, '/api/repartidor/pedidos/P261113-AAAAA/no-se-pudo', repartidor, { motivo: 'xx', detalle: '' })).status).toBe(422);
-    expect((await pedir(env, '/api/repartidor/pedidos/P261114-DDDDD/entregado', repartidor, { vacios: 0, cobrado: false })).status).toBe(409);
-    expect((await pedir(env, '/api/repartidor/pedidos/P261113-CCCCC/entregado', repartidor, { vacios: 0, cobrado: false })).status).toBe(409);
-    expect((await pedir(env, "/api/repartidor/pedidos/P261113-AAAAA'--/entregado", repartidor, { vacios: 0, cobrado: false })).status).toBe(404);
+    expect(
+      (await pedir(env, '/api/repartidor/pedidos/P261113-BBBBB/no-se-pudo', repartidor, { motivo: 'no_estaba', detalle: '' })).status,
+    ).toBe(200);
+    expect((await ruta(env, repartidor)).paradas.find((p) => p.idPedido === 'P261113-BBBBB')).toMatchObject({
+      estado: 'no_se_pudo',
+      motivo: 'no_estaba',
+    });
+    expect((await pedir(env, '/api/repartidor/pedidos/P261113-AAAAA/no-se-pudo', repartidor, { motivo: 'xx', detalle: '' })).status).toBe(
+      422,
+    );
+    expect((await pedir(env, '/api/repartidor/pedidos/P261114-DDDDD/entregado', repartidor, { vacios: 0, cobrado: false })).status).toBe(
+      409,
+    );
+    expect((await pedir(env, '/api/repartidor/pedidos/P261113-CCCCC/entregado', repartidor, { vacios: 0, cobrado: false })).status).toBe(
+      409,
+    );
+    expect((await pedir(env, "/api/repartidor/pedidos/P261113-AAAAA'--/entregado", repartidor, { vacios: 0, cobrado: false })).status).toBe(
+      404,
+    );
   });
 
   it('un administrador no marca entregas por esta puerta', async () => {
     const { env, administrador } = await entorno();
-    expect((await pedir(env, '/api/repartidor/pedidos/P261113-AAAAA/entregado', administrador, { vacios: 0, cobrado: false })).status).toBe(401);
+    expect((await pedir(env, '/api/repartidor/pedidos/P261113-AAAAA/entregado', administrador, { vacios: 0, cobrado: false })).status).toBe(
+      401,
+    );
   });
 });
 
@@ -128,9 +209,18 @@ describe('marcas que llegan tarde, sin señal (D84)', () => {
   async function conPedidosAnteriores() {
     const base = await entorno();
     const repositorio = new RepositorioD1(base.db, () => 1);
-    await repositorio.guardarPedido(pedido({ idPedido: 'P261112-EEEEE', fechaEntrega: '2026-11-12', direccion: 'Calle Ayer 1' }), AHORA - 90_000);
-    await repositorio.guardarPedido(pedido({ idPedido: 'P261110-GGGGG', fechaEntrega: '2026-11-10', direccion: 'Calle Martes 2' }), AHORA - 300_000);
-    await repositorio.guardarPedido(pedido({ idPedido: 'P261109-FFFFF', fechaEntrega: '2026-11-09', direccion: 'Calle Lunes 3' }), AHORA - 400_000);
+    await repositorio.guardarPedido(
+      pedido({ idPedido: 'P261112-EEEEE', fechaEntrega: '2026-11-12', direccion: 'Calle Ayer 1' }),
+      AHORA - 90_000,
+    );
+    await repositorio.guardarPedido(
+      pedido({ idPedido: 'P261110-GGGGG', fechaEntrega: '2026-11-10', direccion: 'Calle Martes 2' }),
+      AHORA - 300_000,
+    );
+    await repositorio.guardarPedido(
+      pedido({ idPedido: 'P261109-FFFFF', fechaEntrega: '2026-11-09', direccion: 'Calle Lunes 3' }),
+      AHORA - 400_000,
+    );
     return base;
   }
   const marcar = (env: EntornoPanel, token: string, id: string, cuerpo: Record<string, unknown>) =>
@@ -140,7 +230,9 @@ describe('marcas que llegan tarde, sin señal (D84)', () => {
     const { db, env, repartidor } = await conPedidosAnteriores();
     const marcadoEn = AHORA - 20 * 3600; // ayer a las 16:00
     expect((await marcar(env, repartidor, 'P261112-EEEEE', { fecha: '2026-11-12', marcadoEn })).status).toBe(200);
-    expect(db.sql("SELECT estado, entregado_en FROM pedidos WHERE id = 'P261112-EEEEE'")).toEqual([{ estado: 'Entregado', entregado_en: marcadoEn }]);
+    expect(db.sql("SELECT estado, entregado_en FROM pedidos WHERE id = 'P261112-EEEEE'")).toEqual([
+      { estado: 'Entregado', entregado_en: marcadoEn },
+    ]);
     expect(db.sql("SELECT detalle FROM historial_pedidos WHERE pedido_id = 'P261112-EEEEE' AND accion = 'entrega'")).toEqual([
       { detalle: 'Retiró 3 vacíos. Lo marcó sin señal el 2026-11-12 a las 16:00.' },
     ]);
@@ -162,11 +254,19 @@ describe('marcas que llegan tarde, sin señal (D84)', () => {
     db.sql("UPDATE pedidos SET fecha_confirmada = '2026-11-13' WHERE id = 'P261109-FFFFF'");
     const vieja = await marcar(env, repartidor, 'P261109-FFFFF', { fecha: '2026-11-09', marcadoEn: AHORA - 4 * 86400 });
     expect(vieja.status).toBe(409);
-    expect(await vieja.json()).toEqual({ error: 'Esa marca es de una ruta de hace más de 3 días: ya no se anota desde la app. Avísale a la oficina.' });
-    const vieja2 = await pedir(env, '/api/repartidor/pedidos/P261109-FFFFF/no-se-pudo', repartidor, { motivo: 'no_estaba', detalle: '', fecha: '2026-11-09' });
+    expect(await vieja.json()).toEqual({
+      error: 'Esa marca es de una ruta de hace más de 3 días: ya no se anota desde la app. Avísale a la oficina.',
+    });
+    const vieja2 = await pedir(env, '/api/repartidor/pedidos/P261109-FFFFF/no-se-pudo', repartidor, {
+      motivo: 'no_estaba',
+      detalle: '',
+      fecha: '2026-11-09',
+    });
     expect(vieja2.status).toBe(409);
     expect((await marcar(env, repartidor, 'P261113-AAAAA', { fecha: '2026-11-14' })).status).toBe(409);
-    expect(db.sql("SELECT estado, entregado_en, no_entregado_en FROM pedidos WHERE id IN ('P261109-FFFFF', 'P261113-AAAAA') ORDER BY id")).toEqual([
+    expect(
+      db.sql("SELECT estado, entregado_en, no_entregado_en FROM pedidos WHERE id IN ('P261109-FFFFF', 'P261113-AAAAA') ORDER BY id"),
+    ).toEqual([
       { estado: 'Confirmado', entregado_en: null, no_entregado_en: null },
       { estado: 'Confirmado', entregado_en: null, no_entregado_en: null },
     ]);
@@ -175,8 +275,19 @@ describe('marcas que llegan tarde, sin señal (D84)', () => {
   it('la hora del teléfono vale solo si la marca llegó con atraso, y nunca una del futuro', async () => {
     const { db, env, repartidor } = await entorno();
     expect((await marcar(env, repartidor, 'P261113-AAAAA', { fecha: HOY, marcadoEn: AHORA - 30 })).status).toBe(200);
-    expect((await pedir(env, '/api/repartidor/pedidos/P261113-BBBBB/no-se-pudo', repartidor, { motivo: 'no_estaba', detalle: '', fecha: HOY, marcadoEn: AHORA + 3600 })).status).toBe(200);
-    expect(db.sql("SELECT id, entregado_en, no_entregado_en FROM pedidos WHERE id IN ('P261113-AAAAA', 'P261113-BBBBB') ORDER BY id")).toEqual([
+    expect(
+      (
+        await pedir(env, '/api/repartidor/pedidos/P261113-BBBBB/no-se-pudo', repartidor, {
+          motivo: 'no_estaba',
+          detalle: '',
+          fecha: HOY,
+          marcadoEn: AHORA + 3600,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      db.sql("SELECT id, entregado_en, no_entregado_en FROM pedidos WHERE id IN ('P261113-AAAAA', 'P261113-BBBBB') ORDER BY id"),
+    ).toEqual([
       { id: 'P261113-AAAAA', entregado_en: AHORA, no_entregado_en: null },
       { id: 'P261113-BBBBB', entregado_en: null, no_entregado_en: AHORA },
     ]);
@@ -196,9 +307,9 @@ describe('marcas que llegan tarde, sin señal (D84)', () => {
   it('repetir la misma marca (se perdió la respuesta) deja el pedido igual', async () => {
     const { db, env, repartidor } = await entorno();
     for (let i = 0; i < 2; i++) expect((await marcar(env, repartidor, 'P261113-AAAAA', { cobrado: true })).status).toBe(200);
-    expect(db.sql("SELECT estado, vacios_retirados, cobrado_en_entrega, estado_pago, entregado_en FROM pedidos WHERE id = 'P261113-AAAAA'")).toEqual([
-      { estado: 'Entregado', vacios_retirados: 3, cobrado_en_entrega: 9900, estado_pago: 'informado', entregado_en: AHORA },
-    ]);
+    expect(
+      db.sql("SELECT estado, vacios_retirados, cobrado_en_entrega, estado_pago, entregado_en FROM pedidos WHERE id = 'P261113-AAAAA'"),
+    ).toEqual([{ estado: 'Entregado', vacios_retirados: 3, cobrado_en_entrega: 9900, estado_pago: 'informado', entregado_en: AHORA }]);
     // Repetir la marca no duplica el cobro (D107).
     expect(db.sql("SELECT COUNT(*) AS n FROM pagos WHERE pedido_id = 'P261113-AAAAA'")).toEqual([{ n: 1 }]);
   });
@@ -227,9 +338,21 @@ describe('los viajes del repartidor son los guardados al publicar (D86)', () => 
     const { db, env, repartidor } = await entorno();
     const repositorio = new RepositorioD1(db, () => 1);
     await repositorio.publicarOrdenDeRuta(HOY, ['P261113-AAAAA', 'P261113-BBBBB']);
-    await repositorio.guardarViajesPublicados(HOY, new Map([['P261113-AAAAA', 1], ['P261113-BBBBB', 2]]));
-    const r = (await (await pedir(env, '/api/repartidor/ruta', repartidor)).json()) as { paradas: Parada[]; cargas: Array<{ numero: number }> };
-    expect(r.paradas.map((p) => [p.idPedido, p.carga])).toEqual([['P261113-AAAAA', 1], ['P261113-BBBBB', 2]]);
+    await repositorio.guardarViajesPublicados(
+      HOY,
+      new Map([
+        ['P261113-AAAAA', 1],
+        ['P261113-BBBBB', 2],
+      ]),
+    );
+    const r = (await (await pedir(env, '/api/repartidor/ruta', repartidor)).json()) as {
+      paradas: Parada[];
+      cargas: Array<{ numero: number }>;
+    };
+    expect(r.paradas.map((p) => [p.idPedido, p.carga])).toEqual([
+      ['P261113-AAAAA', 1],
+      ['P261113-BBBBB', 2],
+    ]);
     expect(r.cargas.map((c) => c.numero)).toEqual([1, 2]);
   });
 });
@@ -265,8 +388,20 @@ describe('el repartidor y el mapa (fase C, D63)', () => {
 
   it('entregar sin GPS, o con un GPS fuera de la región, funciona igual y no guarda nada', async () => {
     const { env, db, repartidor } = await entorno();
-    expect((await pedir(env, '/api/repartidor/pedidos/P261113-AAAAA/entregado', repartidor, { vacios: 0, cobrado: false, lat: 10, lng: 10, precision: 5 })).status).toBe(200);
-    expect((await pedir(env, '/api/repartidor/pedidos/P261113-BBBBB/entregado', repartidor, { vacios: 0, cobrado: false })).status).toBe(200);
+    expect(
+      (
+        await pedir(env, '/api/repartidor/pedidos/P261113-AAAAA/entregado', repartidor, {
+          vacios: 0,
+          cobrado: false,
+          lat: 10,
+          lng: 10,
+          precision: 5,
+        })
+      ).status,
+    ).toBe(200);
+    expect((await pedir(env, '/api/repartidor/pedidos/P261113-BBBBB/entregado', repartidor, { vacios: 0, cobrado: false })).status).toBe(
+      200,
+    );
     expect(db.sql('SELECT COUNT(*) AS n FROM puntos')).toEqual([{ n: 0 }]);
   });
 });
@@ -276,7 +411,10 @@ describe('consentimiento, jornada y posiciones (fase E, D80)', () => {
 
   it('sin consentimiento no se guarda nada; con él y la jornada abierta, sí; al terminarla, ya no', async () => {
     const { env, db, repartidor } = await entorno();
-    expect((await ruta(env, repartidor) as unknown as { ubicacion: unknown }).ubicacion).toEqual({ consentimiento: false, jornada: null });
+    expect(((await ruta(env, repartidor)) as unknown as { ubicacion: unknown }).ubicacion).toEqual({
+      consentimiento: false,
+      jornada: null,
+    });
     expect((await pedir(env, '/api/repartidor/posiciones', repartidor, { posiciones: [posicion(AHORA)] })).status).toBe(409);
 
     const acepto = await pedir(env, '/api/repartidor/ubicacion', repartidor, { acepta: true });
@@ -284,7 +422,10 @@ describe('consentimiento, jornada y posiciones (fase E, D80)', () => {
     expect((await pedir(env, '/api/repartidor/posiciones', repartidor, { posiciones: [posicion(AHORA)] })).status).toBe(409); // sin jornada
 
     const inicio = await pedir(env, '/api/repartidor/jornada', repartidor, { accion: 'iniciar' });
-    expect(((await inicio.json()) as { ubicacion: { jornada: unknown } }).ubicacion.jornada).toEqual({ iniciadaEn: AHORA, terminadaEn: null });
+    expect(((await inicio.json()) as { ubicacion: { jornada: unknown } }).ubicacion.jornada).toEqual({
+      iniciadaEn: AHORA,
+      terminadaEn: null,
+    });
     const guardo = await pedir(env, '/api/repartidor/posiciones', repartidor, { posiciones: [posicion(AHORA)] });
     expect([guardo.status, await guardo.json()]).toEqual([200, { ok: true, guardadas: 1 }]);
 
@@ -305,7 +446,9 @@ describe('consentimiento, jornada y posiciones (fase E, D80)', () => {
   it('pide la sesión del repartidor, la cabecera del panel y datos con forma', async () => {
     const { env, repartidor, administrador } = await entorno();
     expect((await pedir(env, '/api/repartidor/jornada', administrador, { accion: 'iniciar' })).status).toBe(401);
-    expect((await pedir(env, '/api/repartidor/jornada', repartidor, { accion: 'iniciar' }, { 'content-type': 'application/json' })).status).toBe(400);
+    expect(
+      (await pedir(env, '/api/repartidor/jornada', repartidor, { accion: 'iniciar' }, { 'content-type': 'application/json' })).status,
+    ).toBe(400);
     expect((await pedir(env, '/api/repartidor/jornada', repartidor, { accion: 'volar' })).status).toBe(400);
     expect((await pedir(env, '/api/repartidor/ubicacion', repartidor, { acepta: 'si' })).status).toBe(400);
     expect((await pedir(env, '/api/repartidor/posiciones', repartidor, { posiciones: 'aqui' })).status).toBe(400);
@@ -314,7 +457,8 @@ describe('consentimiento, jornada y posiciones (fase E, D80)', () => {
 
 describe('cambios de la ruta publicada (D94)', () => {
   type ConVersion = { publicacion: { version: number; publicadaEn: number; vista: number | null } | null };
-  const leerRuta = async (env: EntornoPanel, token: string) => (await (await pedir(env, '/api/repartidor/ruta', token)).json()) as ConVersion;
+  const leerRuta = async (env: EntornoPanel, token: string) =>
+    (await (await pedir(env, '/api/repartidor/ruta', token)).json()) as ConVersion;
 
   it('sin publicar no hay versión; al publicar, la ruta dice cuál es y cuál confirmó el repartidor', async () => {
     const { db, env, repartidor } = await entorno();
@@ -329,7 +473,9 @@ describe('cambios de la ruta publicada (D94)', () => {
     // Confirmar una versión anterior (una respuesta atrasada) no la hace retroceder.
     expect((await pedir(env, '/api/repartidor/ruta/vista', repartidor, { version: 1 })).status).toBe(200);
     expect((await leerRuta(env, repartidor)).publicacion?.vista).toBe(2);
-    expect(db.sql("SELECT vista_version, vista_en FROM rutas_publicadas WHERE fecha = '2026-11-13'")).toEqual([{ vista_version: 2, vista_en: AHORA }]);
+    expect(db.sql("SELECT vista_version, vista_en FROM rutas_publicadas WHERE fecha = '2026-11-13'")).toEqual([
+      { vista_version: 2, vista_en: AHORA },
+    ]);
   });
 
   it('una versión que no existe, o sin la sesión del repartidor, no se confirma', async () => {
@@ -339,7 +485,9 @@ describe('cambios de la ruta publicada (D94)', () => {
     expect((await pedir(env, '/api/repartidor/ruta/vista', repartidor, { version: 2 })).status).toBe(409);
     expect((await pedir(env, '/api/repartidor/ruta/vista', repartidor, { version: 'una' })).status).toBe(400);
     expect((await pedir(env, '/api/repartidor/ruta/vista', administrador, { version: 1 })).status).toBe(401);
-    expect((await pedir(env, '/api/repartidor/ruta/vista', repartidor, { version: 1 }, { 'content-type': 'application/json' })).status).toBe(400);
+    expect(
+      (await pedir(env, '/api/repartidor/ruta/vista', repartidor, { version: 1 }, { 'content-type': 'application/json' })).status,
+    ).toBe(400);
     expect(db.sql('SELECT vista_version FROM rutas_publicadas')).toEqual([{ vista_version: null }]);
   });
 });

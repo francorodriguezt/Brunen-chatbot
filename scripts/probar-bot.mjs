@@ -44,12 +44,17 @@ const armado = await build({
 const modulos = await import(`data:text/javascript;base64,${Buffer.from(armado.outputFiles[0].text).toString('base64')}`);
 
 // Los feriados de prueba (en el bot real vienen de la hoja FERIADOS).
-const deLasPruebas = readFileSync(new URL('../tests/ayudas.ts', import.meta.url), 'utf8').match(/FERIADOS_2026_2027[\s\S]*?\]\);/)?.[0] ?? '';
+const deLasPruebas =
+  readFileSync(new URL('../tests/ayudas.ts', import.meta.url), 'utf8').match(/FERIADOS_2026_2027[\s\S]*?\]\);/)?.[0] ?? '';
 const feriados = new Set([...deLasPruebas.matchAll(/'(\d{4}-\d{2}-\d{2})'/g)].map((m) => m[1]));
 
 const simulador = crearSimulador(modulos, { feriados, ahora });
 // El flujo registra sus fallas en la consola; aquí solo importa la conversación.
-console.log = ((original) => (...a) => (typeof a[0] === 'string' && a[0].startsWith('Respaldo con IA') ? undefined : original(...a)))(console.log);
+console.log = (
+  (original) =>
+  (...a) =>
+    typeof a[0] === 'string' && a[0].startsWith('Respaldo con IA') ? undefined : original(...a)
+)(console.log);
 
 const mostrar = (lineas) => console.log(lineas.join('\n'));
 async function enviar(texto) {

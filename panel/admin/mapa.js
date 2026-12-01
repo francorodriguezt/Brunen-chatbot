@@ -143,7 +143,11 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
     try {
       const { version } = await api('/api/ruta/publicar', { fecha: estado.fecha, orden: estado.orden });
       // D94: desde la segunda publicación del día, la app del repartidor le avisa del cambio hasta que lo confirme.
-      avisar(version > 1 ? 'Ruta cambiada. Si el repartidor ya tenía la anterior, su app le avisa hasta que lo confirme.' : 'Ruta publicada: el repartidor ya ve las paradas en este orden.');
+      avisar(
+        version > 1
+          ? 'Ruta cambiada. Si el repartidor ya tenía la anterior, su app le avisa hasta que lo confirme.'
+          : 'Ruta publicada: el repartidor ya ve las paradas en este orden.',
+      );
       estado.ocupado = false;
       await cargar();
       alPublicar?.();
@@ -158,7 +162,10 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
   function empezarAUbicar(parada) {
     estado.ubicando = parada;
     avisoUbicar.hidden = false;
-    avisoUbicar.replaceChildren(`Toca el mapa justo donde queda ${lugarDe(parada) || 'esta parada'}. `, boton('Cancelar', 'boton boton-chico', terminarDeUbicar));
+    avisoUbicar.replaceChildren(
+      `Toca el mapa justo donde queda ${lugarDe(parada) || 'esta parada'}. `,
+      boton('Cancelar', 'boton boton-chico', terminarDeUbicar),
+    );
     lienzo.classList.add('ubicando');
     avisoUbicar.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
@@ -174,7 +181,9 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
     terminarDeUbicar();
     try {
       await api('/api/puntos', { direccion: parada.direccion, comuna: parada.comuna, lat: lngLat.lat, lng: lngLat.lng });
-      avisar('Punto guardado: esa dirección queda ubicada para los próximos repartos. Si la ruta cambió mucho, calcula de nuevo la más eficiente.');
+      avisar(
+        'Punto guardado: esa dirección queda ubicada para los próximos repartos. Si la ruta cambió mucho, calcula de nuevo la más eficiente.',
+      );
       // Con cambios a mano sin publicar, se conserva ese orden (si la parada ya estaba en la ruta); si no, se pide de nuevo.
       if (estado.cambiosSinPublicar && estado.orden.includes(parada.idPedido)) await evaluar(estado.orden);
       else await cargar();
@@ -204,11 +213,29 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
     let situacion;
     if (porRecorrer === 0) situacion = h('p', { clase: 'suave' }, 'No quedan paradas por recorrer.');
     else if (estado.desactualizada)
-      situacion = h('p', { clase: 'revision' }, 'Cambió el reparto del día y tienes cambios sin publicar. ', boton('Ver la ruta de nuevo', 'boton boton-chico', () => void cargar()));
+      situacion = h(
+        'p',
+        { clase: 'revision' },
+        'Cambió el reparto del día y tienes cambios sin publicar. ',
+        boton('Ver la ruta de nuevo', 'boton boton-chico', () => void cargar()),
+      );
     else if (esLaPublicada()) situacion = h('p', { clase: 'suave' }, 'Publicada: el repartidor ve las paradas en este orden.');
     else if (estado.cambiosSinPublicar)
-      situacion = h('p', { clase: 'revision' }, datos.publicada ? 'Cambios sin publicar: el repartidor sigue viendo el orden anterior.' : 'Sin publicar: el repartidor ve las paradas ordenadas por comuna.');
-    else situacion = h('p', { clase: 'revision' }, datos.publicada ? 'Hay paradas nuevas desde que se publicó: publica de nuevo para ordenarlas.' : 'Sin publicar: el repartidor ve las paradas ordenadas por comuna.');
+      situacion = h(
+        'p',
+        { clase: 'revision' },
+        datos.publicada
+          ? 'Cambios sin publicar: el repartidor sigue viendo el orden anterior.'
+          : 'Sin publicar: el repartidor ve las paradas ordenadas por comuna.',
+      );
+    else
+      situacion = h(
+        'p',
+        { clase: 'revision' },
+        datos.publicada
+          ? 'Hay paradas nuevas desde que se publicó: publica de nuevo para ordenarlas.'
+          : 'Sin publicar: el repartidor ve las paradas ordenadas por comuna.',
+      );
 
     cabecera.replaceChildren(
       ...[
@@ -220,7 +247,13 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
           porRecorrer > 0 ? cifra(`~${duracion(plan.minutos)}`, 'de reparto') : null,
           plan.cargas.length > 1 ? cifra(String(plan.cargas.length), 'viajes del furgón') : null,
         ),
-        porRecorrer > 0 ? h('p', { clase: 'suave nota-ruta' }, 'Kilómetros y tiempo aproximados (en línea recta, con un margen por las calles): sirven para comparar órdenes, no para prometer horas.') : null,
+        porRecorrer > 0
+          ? h(
+              'p',
+              { clase: 'suave nota-ruta' },
+              'Kilómetros y tiempo aproximados (en línea recta, con un margen por las calles): sirven para comparar órdenes, no para prometer horas.',
+            )
+          : null,
         situacion,
         porRecorrer > 0
           ? h(
@@ -230,7 +263,9 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
               boton('Publicar ruta', esLaPublicada() ? 'boton' : 'boton boton-principal', () => void publicar()),
             )
           : null,
-        estado.sinMapa ? h('p', { clase: 'suave' }, 'No se pudo dibujar el mapa en este equipo: la lista y el orden funcionan igual.') : null,
+        estado.sinMapa
+          ? h('p', { clase: 'suave' }, 'No se pudo dibujar el mapa en este equipo: la lista y el orden funcionan igual.')
+          : null,
       ].filter(Boolean),
     );
 
@@ -251,9 +286,21 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
       ...[
         ...filas,
         porRecorrer > 0 ? h('p', { clase: 'suave fin-ruta' }, 'Al terminar, vuelve a la planta.') : null,
-        sinUbicar.length > 0 ? h('h3', { clase: 'titulo-carga excede' }, sinUbicar.length === 1 ? '1 parada sin ubicar: va al final' : `${sinUbicar.length} paradas sin ubicar: van al final`) : null,
+        sinUbicar.length > 0
+          ? h(
+              'h3',
+              { clase: 'titulo-carga excede' },
+              sinUbicar.length === 1 ? '1 parada sin ubicar: va al final' : `${sinUbicar.length} paradas sin ubicar: van al final`,
+            )
+          : null,
         ...sinUbicar.map((p) => filaDeParada(p, null)),
-        entregadas > 0 ? h('p', { clase: 'suave' }, entregadas === 1 ? '1 parada ya entregada: sale de la ruta.' : `${entregadas} paradas ya entregadas: salen de la ruta.`) : null,
+        entregadas > 0
+          ? h(
+              'p',
+              { clase: 'suave' },
+              entregadas === 1 ? '1 parada ya entregada: sale de la ruta.' : `${entregadas} paradas ya entregadas: salen de la ruta.`,
+            )
+          : null,
       ].filter(Boolean),
     );
 
@@ -270,7 +317,11 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
     if (!parada) return null;
     const indice = numero === null ? -1 : numero - 1;
     const ubicable = !estado.sinMapa && parada.direccion.trim() !== '';
-    const lugar = parada.aproximado ? 'Ubicación aproximada: el centro de la comuna.' : numero === null ? 'Sin ubicación: ubícala en el mapa para sumarla a la ruta.' : null;
+    const lugar = parada.aproximado
+      ? 'Ubicación aproximada: el centro de la comuna.'
+      : numero === null
+        ? 'Sin ubicación: ubícala en el mapa para sumarla a la ruta.'
+        : null;
     return h(
       'article',
       { clase: 'tarjeta parada-ruta', id: `ruta-${parada.idPedido}` },
@@ -286,9 +337,37 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
       h(
         'div',
         { clase: 'acciones' },
-        indice >= 0 ? h('button', { type: 'button', clase: 'boton boton-chico', 'aria-label': `Subir la parada ${numero}`, disabled: indice === 0, onclick: () => mover(indice, -1) }, '↑ Antes') : null,
-        indice >= 0 ? h('button', { type: 'button', clase: 'boton boton-chico', 'aria-label': `Bajar la parada ${numero}`, disabled: indice === estado.orden.length - 1, onclick: () => mover(indice, 1) }, '↓ Después') : null,
-        ubicable ? boton(parada.aproximado || numero === null ? 'Ubicar en el mapa' : 'Corregir punto', 'boton boton-chico', () => empezarAUbicar(parada)) : null,
+        indice >= 0
+          ? h(
+              'button',
+              {
+                type: 'button',
+                clase: 'boton boton-chico',
+                'aria-label': `Subir la parada ${numero}`,
+                disabled: indice === 0,
+                onclick: () => mover(indice, -1),
+              },
+              '↑ Antes',
+            )
+          : null,
+        indice >= 0
+          ? h(
+              'button',
+              {
+                type: 'button',
+                clase: 'boton boton-chico',
+                'aria-label': `Bajar la parada ${numero}`,
+                disabled: indice === estado.orden.length - 1,
+                onclick: () => mover(indice, 1),
+              },
+              '↓ Después',
+            )
+          : null,
+        ubicable
+          ? boton(parada.aproximado || numero === null ? 'Ubicar en el mapa' : 'Corregir punto', 'boton boton-chico', () =>
+              empezarAUbicar(parada),
+            )
+          : null,
       ),
     );
   }
@@ -349,18 +428,30 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
     const { datos } = estado;
     const paradas = porId();
     for (const m of estado.marcadores) m.remove();
-    estado.marcadores = [marcador('P', 'deposito', 'Planta: salida y llegada', datos.planta), marcador('A', 'deposito', 'Actum: recarga', datos.actum)];
+    estado.marcadores = [
+      marcador('P', 'deposito', 'Planta: salida y llegada', datos.planta),
+      marcador('A', 'deposito', 'Actum: recarga', datos.actum),
+    ];
     // Dónde se vio al repartidor por última vez hoy (D80). Con la señal vieja se ve apagado: no es "en vivo".
     const r = datos.repartidor;
     if (r) {
       const minutos = Math.round(r.haceSegundos / 60);
       const viejo = !r.jornadaAbierta || r.haceSegundos > 15 * 60;
-      estado.marcadores.push(marcador('R', `repartidor${viejo ? ' senal-vieja' : ''}`, `${r.nombre || 'Repartidor'}: ${minutos < 1 ? 'recién' : `hace ${minutos} min`}`, r));
+      estado.marcadores.push(
+        marcador(
+          'R',
+          `repartidor${viejo ? ' senal-vieja' : ''}`,
+          `${r.nombre || 'Repartidor'}: ${minutos < 1 ? 'recién' : `hace ${minutos} min`}`,
+          r,
+        ),
+      );
     }
     datos.plan.orden.forEach((id, i) => {
       const p = paradas.get(id);
       if (!p || p.lat === null) return;
-      estado.marcadores.push(marcador(String(i + 1), p.aproximado ? 'aproximado' : '', `${i + 1}. ${lugarDe(p)}${p.aproximado ? ' (aproximado)' : ''}`, p));
+      estado.marcadores.push(
+        marcador(String(i + 1), p.aproximado ? 'aproximado' : '', `${i + 1}. ${lugarDe(p)}${p.aproximado ? ' (aproximado)' : ''}`, p),
+      );
     });
 
     const coordenada = (clave) => {

@@ -53,13 +53,19 @@ const ia = {
 
 const todos = process.argv.includes('--todos');
 const casos = JSON.parse(readFileSync(new URL('../tests/mensajes.json', import.meta.url), 'utf8')).casos;
-const lista = casos.filter((c) => todos || interpretar(c.mensaje).intencion === 'desconocido' || c.esperado.intencion === 'desconocido' || c.mensaje.length > 40);
+const lista = casos.filter(
+  (c) => todos || interpretar(c.mensaje).intencion === 'desconocido' || c.esperado.intencion === 'desconocido' || c.mensaje.length > 40,
+);
 
 function coincide(obtenido, esperado) {
   if (!obtenido) return false;
   if (obtenido.intencion !== esperado.intencion) return false;
   if (!esperado.items) return true;
-  const clave = (items) => items.map((i) => `${i.tipo}:${i.cantidad}`).sort().join(',');
+  const clave = (items) =>
+    items
+      .map((i) => `${i.tipo}:${i.cantidad}`)
+      .sort()
+      .join(',');
   return clave(obtenido.items) === clave(esperado.items);
 }
 
@@ -69,7 +75,13 @@ async function probar(nombre, consulta, caso) {
   try {
     const crudo = await consulta(caso.mensaje);
     const interpretacion = llm.completarConRespuesta(crudo, reglas);
-    return { nombre, ms: Date.now() - inicio, json: true, valido: interpretacion !== null, acierta: coincide(interpretacion, caso.esperado) };
+    return {
+      nombre,
+      ms: Date.now() - inicio,
+      json: true,
+      valido: interpretacion !== null,
+      acierta: coincide(interpretacion, caso.esperado),
+    };
   } catch (error) {
     return { nombre, ms: Date.now() - inicio, json: false, valido: false, acierta: false, error: error.message };
   }
@@ -86,7 +98,9 @@ for (const [nombre, filas] of Object.entries(resultados)) {
   const n = filas.length;
   const cuenta = (f) => filas.filter(f).length;
   const lentitud = Math.round(filas.reduce((s, r) => s + r.ms, 0) / n);
-  console.log(`\n${nombre}: ${cuenta((r) => r.json)}/${n} devolvieron JSON · ${cuenta((r) => r.valido)}/${n} aceptados por el bot · ${cuenta((r) => r.acierta)}/${n} coinciden con lo esperado · ${lentitud} ms en promedio`);
+  console.log(
+    `\n${nombre}: ${cuenta((r) => r.json)}/${n} devolvieron JSON · ${cuenta((r) => r.valido)}/${n} aceptados por el bot · ${cuenta((r) => r.acierta)}/${n} coinciden con lo esperado · ${lentitud} ms en promedio`,
+  );
   const errores = [...new Set(filas.filter((r) => r.error).map((r) => r.error))];
   if (errores.length > 0) console.log(`  errores: ${errores.join(' | ')}`);
 }

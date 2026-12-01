@@ -30,7 +30,13 @@ export async function pedir(ruta, cuerpo) {
     ruta,
     cuerpo === undefined
       ? { headers: comunes, cache: 'no-store', redirect: 'manual' }
-      : { method: 'POST', headers: { ...comunes, 'content-type': 'application/json', 'x-panel': '1' }, body: JSON.stringify(cuerpo), cache: 'no-store', redirect: 'manual' },
+      : {
+          method: 'POST',
+          headers: { ...comunes, 'content-type': 'application/json', 'x-panel': '1' },
+          body: JSON.stringify(cuerpo),
+          cache: 'no-store',
+          redirect: 'manual',
+        },
   );
   let datos = null;
   try {
@@ -43,7 +49,10 @@ export async function pedir(ruta, cuerpo) {
 
 /** "123456785" → "12.345.678-5", mientras la persona escribe. */
 export function darFormatoAlRut(texto) {
-  const limpio = String(texto).toUpperCase().replace(/[^0-9K]/g, '').slice(0, 9);
+  const limpio = String(texto)
+    .toUpperCase()
+    .replace(/[^0-9K]/g, '')
+    .slice(0, 9);
   if (limpio.length < 2) return limpio;
   return `${limpio.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}-${limpio.slice(-1)}`;
 }
@@ -53,10 +62,34 @@ export function darFormatoAlRut(texto) {
  * @param {{ contenedor: HTMLElement, titulo: string, descripcion?: string, rutaEntrar: string, primerIngreso?: boolean, alEntrar: (usuario: {nombre: string, rol: string}) => void }} opciones
  */
 export function mostrarIngreso({ contenedor, titulo, descripcion = '', rutaEntrar, primerIngreso = false, alEntrar }) {
-  const campoNombre = primerIngreso ? crear('input', { type: 'text', name: 'nombre', autocomplete: 'name', maxlength: 60, required: true }) : null;
-  const campoRut = crear('input', { type: 'text', name: 'rut', inputmode: 'text', autocomplete: 'username', autocapitalize: 'characters', spellcheck: 'false', placeholder: '12.345.678-9', maxlength: 12, required: true });
-  const atributosDeClave = { type: 'password', inputmode: 'numeric', pattern: '[0-9]{4}', maxlength: 4, placeholder: '••••', required: true, clase: 'clave' };
-  const campoClave = crear('input', { ...atributosDeClave, name: 'clave', autocomplete: primerIngreso ? 'new-password' : 'current-password' });
+  const campoNombre = primerIngreso
+    ? crear('input', { type: 'text', name: 'nombre', autocomplete: 'name', maxlength: 60, required: true })
+    : null;
+  const campoRut = crear('input', {
+    type: 'text',
+    name: 'rut',
+    inputmode: 'text',
+    autocomplete: 'username',
+    autocapitalize: 'characters',
+    spellcheck: 'false',
+    placeholder: '12.345.678-9',
+    maxlength: 12,
+    required: true,
+  });
+  const atributosDeClave = {
+    type: 'password',
+    inputmode: 'numeric',
+    pattern: '[0-9]{4}',
+    maxlength: 4,
+    placeholder: '••••',
+    required: true,
+    clase: 'clave',
+  };
+  const campoClave = crear('input', {
+    ...atributosDeClave,
+    name: 'clave',
+    autocomplete: primerIngreso ? 'new-password' : 'current-password',
+  });
   const campoRepetir = primerIngreso ? crear('input', { ...atributosDeClave, name: 'repetir', autocomplete: 'new-password' }) : null;
   const casilla = crear('input', { type: 'checkbox', name: 'recordar', checked: true });
   const falla = crear('p', { clase: 'error-formulario', role: 'alert', hidden: true });
@@ -104,7 +137,12 @@ export function mostrarIngreso({ contenedor, titulo, descripcion = '', rutaEntra
 
     enviar.disabled = true;
     try {
-      const { estado, datos, redirigida } = await pedir(rutaEntrar, { rut, clave, recordar: casilla.checked, ...(campoNombre && { nombre: campoNombre.value.trim() }) });
+      const { estado, datos, redirigida } = await pedir(rutaEntrar, {
+        rut,
+        clave,
+        recordar: casilla.checked,
+        ...(campoNombre && { nombre: campoNombre.value.trim() }),
+      });
       if (redirigida) return location.reload(); // venció el paso previo por correo: al recargar se vuelve a pedir
       if (estado === 200 && datos?.usuario) return alEntrar(datos.usuario);
       campoClave.value = '';

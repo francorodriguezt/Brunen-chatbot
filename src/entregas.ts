@@ -75,15 +75,33 @@ export class RepositorioEntregas {
   }
 
   private async cambios(sql: string, ...valores: unknown[]): Promise<number> {
-    return (await this.db.prepare(sql).bind(...valores).run()).meta?.changes ?? 0;
+    return (
+      (
+        await this.db
+          .prepare(sql)
+          .bind(...valores)
+          .run()
+      ).meta?.changes ?? 0
+    );
   }
 
   private async historial(id: string, o: Opciones, accion: string, detalle: string): Promise<void> {
-    await this.cambios('INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES (?1, ?2, ?3, ?4, ?5)', id, o.ahora, o.quien, accion, detalle);
+    await this.cambios(
+      'INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES (?1, ?2, ?3, ?4, ?5)',
+      id,
+      o.ahora,
+      o.quien,
+      accion,
+      detalle,
+    );
   }
 
   /** El pedido, si es de ese día y está en uno de los estados aceptados. */
-  private async pedidoDelDia(id: string, fecha: string, estados: ReadonlySet<EstadoDePedido>): Promise<{ pedido: PedidoGuardado } | { error: ErrorDeEntrega }> {
+  private async pedidoDelDia(
+    id: string,
+    fecha: string,
+    estados: ReadonlySet<EstadoDePedido>,
+  ): Promise<{ pedido: PedidoGuardado } | { error: ErrorDeEntrega }> {
     const pedido = await this.repositorio.obtenerPedido(id);
     if (!pedido) return { error: 'no_existe' };
     if ((pedido.fechaConfirmada ?? pedido.fechaEntrega) !== fecha) return { error: 'no_es_de_hoy' };
@@ -143,7 +161,8 @@ export class RepositorioEntregas {
    */
   private async vaciosQueQuedanDebiendo(pedido: PedidoGuardado, vacios: number): Promise<number | null> {
     try {
-      const [fila] = ((await this.db.prepare('SELECT cliente_id, vacios_a_deuda FROM pedidos WHERE id = ?1').bind(pedido.id).run()).results ?? []) as Array<Record<string, unknown>>;
+      const [fila] = ((await this.db.prepare('SELECT cliente_id, vacios_a_deuda FROM pedidos WHERE id = ?1').bind(pedido.id).run())
+        .results ?? []) as Array<Record<string, unknown>>;
       const clienteId = typeof fila?.cliente_id === 'number' ? fila.cliente_id : await this.clientes.clienteDeTelefono(pedido.telefono);
       if (clienteId === null) return null;
       const yaAplicado = Number(fila?.vacios_a_deuda) || 0;
@@ -172,15 +191,30 @@ export class RepositorioEntregas {
     if (!('pedido' in encontrado)) return { ok: false, error: encontrado.error };
     const { pedido } = encontrado;
 
-    await this.cambios('UPDATE pedidos SET no_entregado_en = ?4, no_entregado_motivo = ?3, actualizado_en = ?2 WHERE id = ?1', id, o.ahora, motivo, o.hecho ?? o.ahora);
+    await this.cambios(
+      'UPDATE pedidos SET no_entregado_en = ?4, no_entregado_motivo = ?3, actualizado_en = ?2 WHERE id = ?1',
+      id,
+      o.ahora,
+      motivo,
+      o.hecho ?? o.ahora,
+    );
     const texto = `${MOTIVOS_NO_ENTREGA[motivo]}${detalle ? ` (${detalle})` : ''}`;
     const atraso = textoDeAtraso(o);
     await this.historial(id, o, 'no_entregado', atraso ? `${texto}.${atraso}` : texto);
     const resumen = `No se pudo entregar: ${texto}. Reagenda el pedido o llama al cliente.`;
     const origen = `no-entregado:${id}:${o.fecha}`;
-    const nuevo = await this.repositorio.guardarAviso({ tipo: 'escalamiento', telefono: pedido.telefono, nombre: pedido.nombre, resumen, motivos: [], idPedido: id }, origen, o.ahora);
+    const nuevo = await this.repositorio.guardarAviso(
+      { tipo: 'escalamiento', telefono: pedido.telefono, nombre: pedido.nombre, resumen, motivos: [], idPedido: id },
+      origen,
+      o.ahora,
+    );
     // Si corrigió el motivo el mismo día, el aviso que ya existe dice el motivo nuevo (y se reabre si alguien lo cerró).
-    if (!nuevo) await this.cambios("UPDATE avisos SET resumen = ?2, estado = 'abierto', resuelto_por = NULL, resuelto_en = NULL WHERE origen = ?1", origen, resumen);
+    if (!nuevo)
+      await this.cambios(
+        "UPDATE avisos SET resumen = ?2, estado = 'abierto', resuelto_por = NULL, resuelto_en = NULL WHERE origen = ?1",
+        origen,
+        resumen,
+      );
     return { ok: true };
   }
 
@@ -206,7 +240,10 @@ export class RepositorioEntregas {
             vaciosRetirados: numeroONulo(f.vacios_retirados),
             cobrado: numeroONulo(f.cobrado_en_entrega),
             entregadoEn: numeroONulo(f.entregado_en),
-            noEntregado: noEn !== null && typeof f.no_entregado_motivo === 'string' && f.no_entregado_motivo ? { motivo: f.no_entregado_motivo, en: noEn } : null,
+            noEntregado:
+              noEn !== null && typeof f.no_entregado_motivo === 'string' && f.no_entregado_motivo
+                ? { motivo: f.no_entregado_motivo, en: noEn }
+                : null,
           },
         ];
       }),

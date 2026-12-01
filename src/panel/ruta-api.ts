@@ -28,7 +28,8 @@ export interface ContextoRuta {
   ahoraSegundos: number;
 }
 
-const esFecha = (valor: unknown): valor is string => typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor) && !Number.isNaN(Date.parse(`${valor}T00:00:00Z`));
+const esFecha = (valor: unknown): valor is string =>
+  typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor) && !Number.isNaN(Date.parse(`${valor}T00:00:00Z`));
 
 interface ParadaConUbicacion {
   idPedido: string;
@@ -119,7 +120,12 @@ export async function manejarRuta(request: Request, url: URL, ctx: ContextoRuta)
     if (publicado && publicado.length === datos.paraRuta.length) {
       try {
         // El mapa dibuja los mismos viajes que ve el repartidor (D86).
-        plan = evaluarOrden(datos.paraRuta, publicado, CAPACIDAD_POR_VIAJE, new Map(datos.reparto.paradas.map((p) => [p.idPedido, p.carga])));
+        plan = evaluarOrden(
+          datos.paraRuta,
+          publicado,
+          CAPACIDAD_POR_VIAJE,
+          new Map(datos.reparto.paradas.map((p) => [p.idPedido, p.carga])),
+        );
       } catch {
         plan = null; // el orden publicado ya no calza con las paradas: se calcula de nuevo
       }
@@ -129,7 +135,15 @@ export async function manejarRuta(request: Request, url: URL, ctx: ContextoRuta)
     if (ctx.seguimiento && fecha === fechaHoraLocal(new Date(ctx.ahoraSegundos * 1000)).fecha) {
       try {
         const r = await ctx.seguimiento.ultimaDeHoy(fecha);
-        if (r) repartidor = { nombre: r.nombre, lat: r.lat, lng: r.lng, en: r.en, haceSegundos: Math.max(0, ctx.ahoraSegundos - r.en), jornadaAbierta: r.jornadaAbierta };
+        if (r)
+          repartidor = {
+            nombre: r.nombre,
+            lat: r.lat,
+            lng: r.lng,
+            en: r.en,
+            haceSegundos: Math.max(0, ctx.ahoraSegundos - r.en),
+            jornadaAbierta: r.jornadaAbierta,
+          };
       } catch (falla) {
         console.error('No se pudo leer la última posición del repartidor:', falla instanceof Error ? falla.message : falla);
       }
@@ -146,12 +160,20 @@ export async function manejarRuta(request: Request, url: URL, ctx: ContextoRuta)
 
   if (ruta === '/api/puntos') {
     const { direccion, comuna, lat, lng } = cuerpo;
-    if (typeof direccion !== 'string' || typeof comuna !== 'string' || typeof lat !== 'number' || typeof lng !== 'number') return error(400, 'Solicitud no válida.');
+    if (typeof direccion !== 'string' || typeof comuna !== 'string' || typeof lat !== 'number' || typeof lng !== 'number')
+      return error(400, 'Solicitud no válida.');
     const resultado = await ctx.puntos.guardar(direccion, comuna, { lat, lng, origen: 'manual' }, ctx.ahoraSegundos);
-    return resultado === 'guardado' ? json({ ok: true }) : error(422, 'Ese punto no está en la Región Metropolitana o la dirección está vacía.');
+    return resultado === 'guardado'
+      ? json({ ok: true })
+      : error(422, 'Ese punto no está en la Región Metropolitana o la dirección está vacía.');
   }
 
-  if ((ruta === '/api/ruta/evaluar' || ruta === '/api/ruta/publicar') && esFecha(cuerpo.fecha) && Array.isArray(cuerpo.orden) && cuerpo.orden.every((id) => typeof id === 'string')) {
+  if (
+    (ruta === '/api/ruta/evaluar' || ruta === '/api/ruta/publicar') &&
+    esFecha(cuerpo.fecha) &&
+    Array.isArray(cuerpo.orden) &&
+    cuerpo.orden.every((id) => typeof id === 'string')
+  ) {
     const fecha = cuerpo.fecha;
     const datos = await cargarDelDia(ctx, fecha);
     let plan: PlanDeRuta;
@@ -163,7 +185,8 @@ export async function manejarRuta(request: Request, url: URL, ctx: ContextoRuta)
     if (ruta === '/api/ruta/evaluar') return json(respuesta(fecha, datos, plan));
     // Primero las ya entregadas, después la ruta, y al final las que no se pudieron ubicar.
     const ids = [...datos.entregadas, ...plan.orden, ...datos.sinUbicar];
-    if (ids.length > MAXIMO_DE_PARADAS_PUBLICADAS) return error(422, `La ruta tiene más de ${MAXIMO_DE_PARADAS_PUBLICADAS} paradas: el repartidor las verá por comuna.`);
+    if (ids.length > MAXIMO_DE_PARADAS_PUBLICADAS)
+      return error(422, `La ruta tiene más de ${MAXIMO_DE_PARADAS_PUBLICADAS} paradas: el repartidor las verá por comuna.`);
     await ctx.repositorio.publicarOrdenDeRuta(fecha, ids);
     // Se guardan los viajes tal como los verá el repartidor ahora (D86). Si falla (sin la migración 0016), la ruta queda
     // publicada igual y los viajes se arman por capacidad, como antes.

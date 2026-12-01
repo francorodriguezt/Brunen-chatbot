@@ -51,7 +51,8 @@ export function comprobaciones(d) {
     {
       que: 'Pública: /admin manda a la administración (302)',
       url: `${d.panel}/admin`,
-      revisar: (r) => (r.status === 302 && destino(r).startsWith(d.admin)) || `respondió ${r.status}${destino(r) ? ' hacia otra dirección' : ''}`,
+      revisar: (r) =>
+        (r.status === 302 && destino(r).startsWith(d.admin)) || `respondió ${r.status}${destino(r) ? ' hacia otra dirección' : ''}`,
     },
     { que: 'Pública: no entrega datos de la administración (404)', url: `${d.panel}/admin/api/pedidos`, revisar: estado(404) },
     { que: 'Pública: la ruta del repartidor pide su sesión (401)', url: `${d.panel}/api/repartidor/ruta`, revisar: estado(401) },

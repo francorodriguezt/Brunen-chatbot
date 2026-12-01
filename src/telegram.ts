@@ -128,7 +128,11 @@ export async function enviarAlerta(config: ConfigTelegram | null, alerta: Alerta
  * Manda una foto o un archivo al grupo (D68): el comprobante de transferencia que envió un cliente, para que la operadora
  * o el dueño revisen que sea real. Nunca lanza errores. El pie va en HTML: quien lo arma escapa lo que venga del cliente.
  */
-export async function enviarArchivo(config: ConfigTelegram | null, archivo: { datos: ArrayBuffer; mime: string; nombre: string }, pie: string): Promise<boolean> {
+export async function enviarArchivo(
+  config: ConfigTelegram | null,
+  archivo: { datos: ArrayBuffer; mime: string; nombre: string },
+  pie: string,
+): Promise<boolean> {
   if (!config) return false;
   const esFoto = /^image\/(jpeg|png|webp)$/.test(archivo.mime);
   const formulario = new FormData();

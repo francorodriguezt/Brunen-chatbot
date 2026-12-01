@@ -52,7 +52,9 @@ function aCliente(fila: Record<string, string>, telefono: string): Cliente {
   // bot cotizaría con tramos sin que nadie lo note, así que se anota para que una persona revise el pedido.
   const precioEspecial20L = aEnteroCLP(fila.precio_especial_20l);
   if (precioEspecial20L !== null && tipo !== 'especial') {
-    avisos.push(`Tiene Precio_Especial_20L (${precioEspecial20L}) pero su tipo es "${tipo}": ese precio no se aplica; confirmar cuál corresponde.`);
+    avisos.push(
+      `Tiene Precio_Especial_20L (${precioEspecial20L}) pero su tipo es "${tipo}": ese precio no se aplica; confirmar cuál corresponde.`,
+    );
   }
 
   return {
@@ -128,7 +130,8 @@ function fichaTieneCondiciones(ficha: FichaParaBot): boolean {
   return ficha.tipoCliente === 'minimarket' || ficha.tipoCliente === 'empresa' || ficha.precioEspecial20L !== null || ficha.bloqueado;
 }
 
-const SIN_HOJA = 'No se pudo leer la hoja CLIENTES: revisar si tiene precio especial, si es mayorista o empresa, o si está bloqueado, antes de confirmar.';
+const SIN_HOJA =
+  'No se pudo leer la hoja CLIENTES: revisar si tiene precio especial, si es mayorista o empresa, o si está bloqueado, antes de confirmar.';
 
 function describir(tipo: TipoCliente, precio: number | null): string {
   if (tipo === 'especial') return precio === null ? '"especial" sin precio' : `precio especial de $${precio.toLocaleString('es-CL')}`;
@@ -150,7 +153,9 @@ export function combinarConFicha(hoja: BusquedaCliente, ficha: FichaParaBot | nu
   if (!ficha) return hoja;
   if (!fichaTieneCondiciones(ficha)) {
     if (hoja.estado === 'encontrado') {
-      return ficha.vaciosPendientes > 0 ? { estado: 'encontrado', cliente: { ...hoja.cliente, envasesPendientes: ficha.vaciosPendientes } } : hoja;
+      return ficha.vaciosPendientes > 0
+        ? { estado: 'encontrado', cliente: { ...hoja.cliente, envasesPendientes: ficha.vaciosPendientes } }
+        : hoja;
     }
     // Sin fila en la hoja, una ficha "hogar" con dirección sigue sirviendo (precio normal); una vacía no dice nada.
     if (ficha.tipoCliente !== 'hogar') return hoja;
@@ -220,6 +225,7 @@ export async function buscarClienteConFicha(
     : Promise.resolve(null);
   const combinado = combinarConFicha(await buscarCliente(env, telefono), await ficha);
   // Una ficha armada sin la hoja lleva el teléfono del mensaje.
-  if (combinado.estado === 'encontrado' && combinado.cliente.telefono === '') return { estado: 'encontrado', cliente: { ...combinado.cliente, telefono: normalizado } };
+  if (combinado.estado === 'encontrado' && combinado.cliente.telefono === '')
+    return { estado: 'encontrado', cliente: { ...combinado.cliente, telefono: normalizado } };
   return combinado;
 }

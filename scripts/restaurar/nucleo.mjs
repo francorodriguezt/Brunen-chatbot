@@ -114,7 +114,8 @@ export function pedidosVigentes(filas) {
     }
     if (!ID.test(pedido.id)) return void descartadas.push({ fila: i + 2, motivo: 'número de pedido no válido' });
     if (!ESTADOS.has(pedido.estado)) return void descartadas.push({ fila: i + 2, motivo: 'estado no válido' });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(pedido.fecha_entrega)) return void descartadas.push({ fila: i + 2, motivo: 'fecha de entrega no válida' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(pedido.fecha_entrega))
+      return void descartadas.push({ fila: i + 2, motivo: 'fecha de entrega no válida' });
     try {
       if (!Array.isArray(JSON.parse(pedido.lineas))) throw new Error();
     } catch {
@@ -225,7 +226,8 @@ function filasDeCopia(filas, columnas, motivoDe) {
       else if (tipo === 'textoONulo') registro[destino] = v === '' ? null : v;
       else {
         const n = v === '' ? null : Number(v);
-        if ((n !== null && !Number.isInteger(n)) || (n === null && tipo === 'entero')) return void descartadas.push({ fila: i + 2, motivo: `${columna} no es un número entero` });
+        if ((n !== null && !Number.isInteger(n)) || (n === null && tipo === 'entero'))
+          return void descartadas.push({ fila: i + 2, motivo: `${columna} no es un número entero` });
         registro[destino] = n;
       }
     }
@@ -236,13 +238,27 @@ function filasDeCopia(filas, columnas, motivoDe) {
   return { filas: buenas, descartadas };
 }
 
-export const clientesDelRespaldo = (filas) => filasDeCopia(filas, COLUMNAS_CLIENTES, (c) => (c.id > 0 ? null : 'número de cliente no válido'));
-export const pagosDelRespaldo = (filas) => filasDeCopia(filas, COLUMNAS_PAGOS, (p) => (!ID.test(p.pedido_id) ? 'número de pedido no válido' : p.monto <= 0 ? 'monto no válido' : !FECHA.test(p.fecha) ? 'fecha no válida' : null));
+export const clientesDelRespaldo = (filas) =>
+  filasDeCopia(filas, COLUMNAS_CLIENTES, (c) => (c.id > 0 ? null : 'número de cliente no válido'));
+export const pagosDelRespaldo = (filas) =>
+  filasDeCopia(filas, COLUMNAS_PAGOS, (p) =>
+    !ID.test(p.pedido_id)
+      ? 'número de pedido no válido'
+      : p.monto <= 0
+        ? 'monto no válido'
+        : !FECHA.test(p.fecha)
+          ? 'fecha no válida'
+          : null,
+  );
 /** Las líneas de un pedido fijo: un JSON con al menos una línea de un tamaño conocido y una cantidad entera. */
 function lineasValidas(json) {
   try {
     const lineas = JSON.parse(json);
-    return Array.isArray(lineas) && lineas.length > 0 && lineas.every((l) => ['20L', '12L', '10L'].includes(l?.tipo) && Number.isInteger(l?.cantidad) && l.cantidad > 0);
+    return (
+      Array.isArray(lineas) &&
+      lineas.length > 0 &&
+      lineas.every((l) => ['20L', '12L', '10L'].includes(l?.tipo) && Number.isInteger(l?.cantidad) && l.cantidad > 0)
+    );
   } catch {
     return false;
   }
@@ -250,10 +266,20 @@ function lineasValidas(json) {
 
 export const pedidosFijosDelRespaldo = (filas) =>
   filasDeCopia(filas, COLUMNAS_PEDIDOS_FIJOS, (f) =>
-    f.id <= 0 || f.cliente_id <= 0 ? 'número no válido' : !FECHA.test(f.proxima_fecha) ? 'fecha no válida' : f.cada_dias < 1 ? 'cada cuántos días no válido' : !lineasValidas(f.lineas) ? 'bidones no válidos' : null,
+    f.id <= 0 || f.cliente_id <= 0
+      ? 'número no válido'
+      : !FECHA.test(f.proxima_fecha)
+        ? 'fecha no válida'
+        : f.cada_dias < 1
+          ? 'cada cuántos días no válido'
+          : !lineasValidas(f.lineas)
+            ? 'bidones no válidos'
+            : null,
   );
-export const diasSinRepartoDelRespaldo = (filas) => filasDeCopia(filas, COLUMNAS_DIAS_SIN_REPARTO, (d) => (FECHA.test(d.fecha) ? null : 'fecha no válida'));
-export const rendicionesDelRespaldo = (filas) => filasDeCopia(filas, COLUMNAS_RENDICIONES, (r) => (FECHA.test(r.fecha) ? null : 'fecha no válida'));
+export const diasSinRepartoDelRespaldo = (filas) =>
+  filasDeCopia(filas, COLUMNAS_DIAS_SIN_REPARTO, (d) => (FECHA.test(d.fecha) ? null : 'fecha no válida'));
+export const rendicionesDelRespaldo = (filas) =>
+  filasDeCopia(filas, COLUMNAS_RENDICIONES, (r) => (FECHA.test(r.fecha) ? null : 'fecha no válida'));
 
 const lista = (valores) => valores.map(literal).join(', ');
 
@@ -264,7 +290,16 @@ const lista = (valores) => valores.map(literal).join(', ');
 export function sentenciasDeClientes(fichas) {
   return fichas.flatMap((f) => {
     const telefonos = f.telefonos.split(' ').filter((t) => /^\d{8,15}$/.test(t));
-    const campos = ['nombre', 'tipo_cliente', 'notas', 'precio_especial_20l', 'vacios_pendientes', 'bloqueado', 'credito', 'actualizado_en'];
+    const campos = [
+      'nombre',
+      'tipo_cliente',
+      'notas',
+      'precio_especial_20l',
+      'vacios_pendientes',
+      'bloqueado',
+      'credito',
+      'actualizado_en',
+    ];
     const esEsta = `EXISTS (SELECT 1 FROM clientes WHERE id = ${f.id} AND nombre = ${literal(f.nombre)} AND actualizado_en = ${f.actualizado_en})`;
     const sentencias = [
       `INSERT INTO clientes (id, creado_en, ${campos.join(', ')}) SELECT ${lista([f.id, f.actualizado_en, ...campos.map((c) => f[c])])}` +
@@ -272,7 +307,8 @@ export function sentenciasDeClientes(fichas) {
         ` ON CONFLICT(id) DO UPDATE SET ${campos.map((c) => `${c} = excluded.${c}`).join(', ')}` +
         ` WHERE excluded.actualizado_en > clientes.actualizado_en AND EXISTS (SELECT 1 FROM telefonos_cliente t WHERE t.cliente_id = clientes.id AND t.telefono IN (${lista(telefonos)}));`,
       ...telefonos.map(
-        (t) => `INSERT INTO telefonos_cliente (telefono, cliente_id, agregado_en) SELECT ${lista([t, f.id, f.actualizado_en])} WHERE ${esEsta} ON CONFLICT(telefono) DO NOTHING;`,
+        (t) =>
+          `INSERT INTO telefonos_cliente (telefono, cliente_id, agregado_en) SELECT ${lista([t, f.id, f.actualizado_en])} WHERE ${esEsta} ON CONFLICT(telefono) DO NOTHING;`,
       ),
     ];
     if (f.direccion) {
@@ -304,7 +340,10 @@ export function sentenciasDePagos(pagos) {
 
 export function sentenciasDeRendiciones(rendiciones) {
   const columnas = COLUMNAS_RENDICIONES.map(([, destino]) => destino);
-  const actualizar = columnas.filter((c) => c !== 'fecha').map((c) => `${c} = excluded.${c}`).join(', ');
+  const actualizar = columnas
+    .filter((c) => c !== 'fecha')
+    .map((c) => `${c} = excluded.${c}`)
+    .join(', ');
   return rendiciones.map(
     (r) =>
       `INSERT INTO rendiciones (${columnas.join(', ')}) VALUES (${lista(columnas.map((c) => r[c]))})` +
@@ -319,7 +358,10 @@ export function sentenciasDeRendiciones(rendiciones) {
  */
 export function sentenciasDePedidosFijos(fijos) {
   const columnas = COLUMNAS_PEDIDOS_FIJOS.map(([, destino]) => destino);
-  const actualizar = columnas.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`).join(', ');
+  const actualizar = columnas
+    .filter((c) => c !== 'id')
+    .map((c) => `${c} = excluded.${c}`)
+    .join(', ');
   return fijos.map(
     (f) =>
       `INSERT INTO pedidos_fijos (${columnas.join(', ')}) SELECT ${lista(columnas.map((c) => f[c]))}` +
@@ -331,13 +373,19 @@ export function sentenciasDePedidosFijos(fijos) {
 /** El SQL de los días sin reparto. Un día que ya está en la base queda como está. */
 export function sentenciasDeDiasSinReparto(dias) {
   const columnas = COLUMNAS_DIAS_SIN_REPARTO.map(([, destino]) => destino);
-  return dias.map((d) => `INSERT INTO dias_sin_reparto (${columnas.join(', ')}) VALUES (${lista(columnas.map((c) => d[c]))}) ON CONFLICT(fecha) DO NOTHING;`);
+  return dias.map(
+    (d) =>
+      `INSERT INTO dias_sin_reparto (${columnas.join(', ')}) VALUES (${lista(columnas.map((c) => d[c]))}) ON CONFLICT(fecha) DO NOTHING;`,
+  );
 }
 
 /** El SQL que vuelve a poner los pedidos en la base. Un pedido más nuevo en la base no se pisa. */
 export function sqlDeRestauracion(pedidos) {
   const columnas = COLUMNAS.map(([, destino]) => destino);
-  const actualizar = columnas.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`).join(', ');
+  const actualizar = columnas
+    .filter((c) => c !== 'id')
+    .map((c) => `${c} = excluded.${c}`)
+    .join(', ');
   return pedidos
     .map(
       (p) =>

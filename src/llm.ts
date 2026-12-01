@@ -39,7 +39,17 @@ export const MODELO_CLOUDFLARE = '@cf/openai/gpt-oss-20b';
 export const LLAMADAS_CLOUDFLARE_POR_DIA = 250;
 
 const INTENCIONES: ReadonlySet<string> = new Set<Intencion>([
-  'pedido', 'repetir_pedido', 'pregunta', 'reclamo', 'factura', 'proveedor', 'pago', 'envases', 'cambio', 'saludo', 'cierre',
+  'pedido',
+  'repetir_pedido',
+  'pregunta',
+  'reclamo',
+  'factura',
+  'proveedor',
+  'pago',
+  'envases',
+  'cambio',
+  'saludo',
+  'cierre',
 ]);
 const TIPOS_PREGUNTA: ReadonlySet<string> = new Set<TipoPregunta>(['precio', 'zona', 'horario', 'pago', 'minimo', 'envases']);
 const ESCALAN: ReadonlySet<string> = new Set<Intencion>(['reclamo', 'factura', 'proveedor', 'cambio']);
@@ -184,7 +194,10 @@ export async function consultarCloudflare(texto: string, ia: IA): Promise<unknow
     max_tokens: 600,
     response_format: { type: 'json_schema', json_schema: ESQUEMA },
     messages: [
-      { role: 'system', content: `${INSTRUCCIONES}\nResponde solo con un objeto JSON con las claves intencion, items, envases_a_retirar y tipo_pregunta.` },
+      {
+        role: 'system',
+        content: `${INSTRUCCIONES}\nResponde solo con un objeto JSON con las claves intencion, items, envases_a_retirar y tipo_pregunta.`,
+      },
       { role: 'user', content: texto },
     ],
   });
@@ -245,10 +258,17 @@ function vale(texto: string): boolean {
  * Pregunta a un proveedor. `undefined` = no pudo responder (sin cupo, caída, 429): se prueba con el siguiente. `null` = respondió
  * pero lo que dijo no sirve ("desconocido"): ya no se gasta otra consulta. Nunca lanza errores.
  */
-async function preguntar(proveedor: 'groq' | 'cloudflare', texto: string, reglas: Interpretacion, env: EntornoLlm, ahoraSegundos: number): Promise<Interpretacion | null | undefined> {
+async function preguntar(
+  proveedor: 'groq' | 'cloudflare',
+  texto: string,
+  reglas: Interpretacion,
+  env: EntornoLlm,
+  ahoraSegundos: number,
+): Promise<Interpretacion | null | undefined> {
   try {
     if (env.DB && !(await reservarLlamada(env.DB, ahoraSegundos, proveedor))) return undefined;
-    const crudo = proveedor === 'groq' ? await consultarGroq(texto, env.GROQ_API_KEY as string) : await consultarCloudflare(texto, env.AI as IA);
+    const crudo =
+      proveedor === 'groq' ? await consultarGroq(texto, env.GROQ_API_KEY as string) : await consultarCloudflare(texto, env.AI as IA);
     return completarConRespuesta(crudo, reglas);
   } catch (error) {
     console.error(`Respaldo con IA (${proveedor}) no disponible:`, error instanceof Error ? error.message : error);

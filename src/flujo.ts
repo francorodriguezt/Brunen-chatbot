@@ -133,7 +133,14 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     const idPedido = estado.id_pedido as string; // `validarEstado` lo exige con estas esperas
     let decision: Decision;
     if (contextual.tipo === 'datos') {
-      decision = decidirDatos({ idPedido, datos: contextual.datos, texto: entrada.texto, telefono: entrada.telefono, ahora: entrada.ahora, servicio: await p.servicio() });
+      decision = decidirDatos({
+        idPedido,
+        datos: contextual.datos,
+        texto: entrada.texto,
+        telefono: entrada.telefono,
+        ahora: entrada.ahora,
+        servicio: await p.servicio(),
+      });
     } else if (contextual.tipo === 'edificio') {
       decision = decidirEdificio({ idPedido, edificio: contextual.edificio });
     } else {
@@ -154,7 +161,11 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     } catch (error) {
       console.error('No se pudo ver el estado del pedido:', error instanceof Error ? error.message : error);
     }
-    if (suPedido) return { decision: { intencion: 'pregunta', respuesta: textos.estadoDeMiPedido(suPedido), memoria: { accion: 'mantener' } }, conIa: false };
+    if (suPedido)
+      return {
+        decision: { intencion: 'pregunta', respuesta: textos.estadoDeMiPedido(suPedido), memoria: { accion: 'mantener' } },
+        conIa: false,
+      };
   }
 
   if (contextual?.tipo === 'cancelar') {
@@ -183,7 +194,8 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   ]);
 
   // Un cliente sin ficha (o con la hoja CLIENTES caída, D57) que ya pidió no vuelve a recibir la pregunta de datos (D40): se busca solo cuando va a anotar un pedido.
-  const pedidoAnterior = cliente.estado !== 'encontrado' && INTENCIONES_CON_ENTREGA.has(intencion) ? await pedidoAnteriorDe(p, entrada.telefono) : undefined;
+  const pedidoAnterior =
+    cliente.estado !== 'encontrado' && INTENCIONES_CON_ENTREGA.has(intencion) ? await pedidoAnteriorDe(p, entrada.telefono) : undefined;
 
   // 3. Decidir.
   const decision = decidir({
@@ -199,7 +211,9 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     entrega: entrega ?? { fecha: '', mismoDia: false, feriadosAlDia: true },
     servicio,
     ...(pedidoAnterior ? { pedidoAnterior } : {}),
-    ...(estado?.espera === 'datos' && estado.id_pedido ? { pendienteDeDatos: { idPedido: estado.id_pedido, intentos: estado.intentos ?? 0 } } : {}),
+    ...(estado?.espera === 'datos' && estado.id_pedido
+      ? { pendienteDeDatos: { idPedido: estado.id_pedido, intentos: estado.intentos ?? 0 } }
+      : {}),
   });
 
   // 4. Recordar lo que corresponda.
@@ -220,7 +234,13 @@ export async function atenderTexto(entrada: EntradaFlujo, puertos: Puertos): Pro
         intencion: 'desconocido',
         respuesta: textos.recibidoEscalar(),
         memoria: { accion: 'mantener' },
-        alerta: { tipo: 'error', telefono: entrada.telefono, resumen: `Falló el flujo de pedido: ${detalle}`, motivos: [], texto: entrada.texto },
+        alerta: {
+          tipo: 'error',
+          telefono: entrada.telefono,
+          resumen: `Falló el flujo de pedido: ${detalle}`,
+          motivos: [],
+          texto: entrada.texto,
+        },
       },
     };
   }

@@ -62,7 +62,10 @@ describe('registrarEstados', () => {
 
 describe('token vencido', () => {
   it('reconoce el error 190 de Meta y el HTTP 401', async () => {
-    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ error: { code: 190, message: 'Session has expired' } }), { status: 401 }));
+    vi.stubGlobal(
+      'fetch',
+      async () => new Response(JSON.stringify({ error: { code: 190, message: 'Session has expired' } }), { status: 401 }),
+    );
     const fallo = await enviarTexto(CONFIG, '56900000001', 'hola').catch((e: unknown) => e);
     expect(fallo).toBeInstanceOf(ErrorWhatsApp);
     expect((fallo as ErrorWhatsApp).codigoMeta).toBe(190);
@@ -88,7 +91,17 @@ describe('token vencido', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const payload = {
       object: 'whatsapp_business_account',
-      entry: [{ id: 'WABA', changes: [{ field: 'messages', value: { messages: [{ id: 'wamid.X', from: '56900000001', timestamp: '1793000000', type: 'text', text: { body: 'hola' } }] } }] }],
+      entry: [
+        {
+          id: 'WABA',
+          changes: [
+            {
+              field: 'messages',
+              value: { messages: [{ id: 'wamid.X', from: '56900000001', timestamp: '1793000000', type: 'text', text: { body: 'hola' } }] },
+            },
+          ],
+        },
+      ],
     };
     const cuerpo = JSON.stringify(payload);
     const firma = await firmarHmacSha256(cuerpo, ENV.WHATSAPP_APP_SECRET);

@@ -11,7 +11,11 @@ describe('interpretar: casos de tests/mensajes.json', () => {
 
 describe('interpretar: forma exacta del resultado', () => {
   it('un pedido que además pregunta algo guarda la pregunta (D95)', () => {
-    expect(interpretar('mandame 2 de 20, a que hora llegan?')).toEqual({ intencion: 'pedido', items: [{ tipo: '20L', cantidad: 2 }], tipo_pregunta: 'horario' });
+    expect(interpretar('mandame 2 de 20, a que hora llegan?')).toEqual({
+      intencion: 'pedido',
+      items: [{ tipo: '20L', cantidad: 2 }],
+      tipo_pregunta: 'horario',
+    });
     // "Entrega el viernes" en un pedido no es una pregunta por el horario.
     expect(interpretar('quiero 2 de 20 con entrega el viernes').tipo_pregunta).toBeUndefined();
   });
@@ -107,12 +111,9 @@ describe('interpretar: repetir pedido solo con frases específicas', () => {
     expect(interpretar(mensaje).intencion).not.toBe('repetir_pedido');
   });
 
-  it.each(['repite el pedido', 'lo de la semana pasada', 'lo mismo de siempre', 'como siempre'])(
-    '%s sí es repetir_pedido',
-    (mensaje) => {
-      expect(interpretar(mensaje).intencion).toBe('repetir_pedido');
-    },
-  );
+  it.each(['repite el pedido', 'lo de la semana pasada', 'lo mismo de siempre', 'como siempre'])('%s sí es repetir_pedido', (mensaje) => {
+    expect(interpretar(mensaje).intencion).toBe('repetir_pedido');
+  });
 });
 
 describe('interpretar: mensajes con trampa (D121)', () => {
@@ -146,7 +147,12 @@ describe('interpretar: casos de la revisión del PR 1 (D105)', () => {
   });
 
   it('preguntar cómo o a dónde transferir no es avisar que pagó', () => {
-    for (const texto of ['A qué cuenta le transfiero?', 'Cómo les transfiero?', 'Le transfiero o pago en efectivo?', 'a donde transfiero']) {
+    for (const texto of [
+      'A qué cuenta le transfiero?',
+      'Cómo les transfiero?',
+      'Le transfiero o pago en efectivo?',
+      'a donde transfiero',
+    ]) {
       expect(interpretar(texto), texto).toMatchObject({ intencion: 'pregunta', tipo_pregunta: 'pago' });
     }
     expect(interpretar('Ya le transfiero').intencion).toBe('pago');

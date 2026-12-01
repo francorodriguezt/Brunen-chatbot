@@ -27,15 +27,39 @@ function cargar() {
 describe('sw.js de los avisos', () => {
   it('muestra la notificación con el título, el texto y la etiqueta que llegan', async () => {
     const { escuchas, mostradas, evento } = cargar();
-    const e = evento({ data: { json: () => ({ titulo: 'Brunen: reclamo de un cliente', cuerpo: 'Ábrelo en el panel.', etiqueta: 'brunen-reclamo', url: '/admin/' }) } });
+    const e = evento({
+      data: {
+        json: () => ({
+          titulo: 'Brunen: reclamo de un cliente',
+          cuerpo: 'Ábrelo en el panel.',
+          etiqueta: 'brunen-reclamo',
+          url: '/admin/',
+        }),
+      },
+    });
     escuchas.push(e);
     await Promise.all(e.pendientes);
-    expect(mostradas).toEqual([expect.objectContaining({ titulo: 'Brunen: reclamo de un cliente', body: 'Ábrelo en el panel.', tag: 'brunen-reclamo', renotify: true, data: { url: '/admin/' } })]);
+    expect(mostradas).toEqual([
+      expect.objectContaining({
+        titulo: 'Brunen: reclamo de un cliente',
+        body: 'Ábrelo en el panel.',
+        tag: 'brunen-reclamo',
+        renotify: true,
+        data: { url: '/admin/' },
+      }),
+    ]);
   });
 
   it('si el contenido no se puede leer, igual muestra un aviso (iOS lo exige)', async () => {
     const { escuchas, mostradas, evento } = cargar();
-    for (const data of [null, { json: () => { throw new Error('no es json'); } }]) {
+    for (const data of [
+      null,
+      {
+        json: () => {
+          throw new Error('no es json');
+        },
+      },
+    ]) {
       const e = evento({ data });
       escuchas.push(e);
       await Promise.all(e.pendientes);

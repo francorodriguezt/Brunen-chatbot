@@ -21,11 +21,35 @@ const PAGINA_DE_RESPALDO = 300;
 import { MOTIVOS_NO_ENTREGA, type RepositorioEntregas } from '../entregas';
 import { COMUNAS_ATENDIDAS } from '../comunas';
 import { calcularFechaEntrega, fechaHoraLocal } from '../despacho';
-import { armarReparto, cambiosDesdeLaPublicacion, csvDeReparto, mensajeDeParada, nombrarCambios, textoDeReparto, tsvDeReparto } from '../reparto';
-import { ESTADOS_DE_PEDIDO, OPCIONES_DE_PEDIDO, type CambiosDePedido, type DatosDePago, type EstadoDePedido, type ErrorDeRepositorio, type LineaEditable, type PedidoManual, type RepositorioD1 } from '../repositorio';
+import {
+  armarReparto,
+  cambiosDesdeLaPublicacion,
+  csvDeReparto,
+  mensajeDeParada,
+  nombrarCambios,
+  textoDeReparto,
+  tsvDeReparto,
+} from '../reparto';
+import {
+  ESTADOS_DE_PEDIDO,
+  OPCIONES_DE_PEDIDO,
+  type CambiosDePedido,
+  type DatosDePago,
+  type EstadoDePedido,
+  type ErrorDeRepositorio,
+  type LineaEditable,
+  type PedidoManual,
+  type RepositorioD1,
+} from '../repositorio';
 import type { RepositorioClientes } from '../fichas';
 import type { RepositorioCobros } from '../cobros';
-import { cargarDiasSinReparto, fechaValida as fechaValidaSinReparto, limpiarMotivo, motivoSinReparto, type RepositorioDiasSinReparto } from '../diasSinReparto';
+import {
+  cargarDiasSinReparto,
+  fechaValida as fechaValidaSinReparto,
+  limpiarMotivo,
+  motivoSinReparto,
+  type RepositorioDiasSinReparto,
+} from '../diasSinReparto';
 import { leerPedidoPegado } from '../pegado';
 import { POSICION_EN_VIVO_S, estimarElDia, type RepositorioSeguimiento } from '../seguimiento';
 import { TABLA_PRECIOS } from '../precios';
@@ -124,7 +148,13 @@ function versionVista(cuerpo: Record<string, unknown>): number | undefined | nul
  * teléfono no se entiende; las reglas del negocio (cantidades, fecha real) las revisa el repositorio.
  */
 function aPedidoManual(cuerpo: Record<string, unknown>): PedidoManual | 'telefono' | null {
-  const textos: Record<'telefono' | 'nombre' | 'comuna' | 'direccion' | 'notasRepartidor', string> = { telefono: '', nombre: '', comuna: '', direccion: '', notasRepartidor: '' };
+  const textos: Record<'telefono' | 'nombre' | 'comuna' | 'direccion' | 'notasRepartidor', string> = {
+    telefono: '',
+    nombre: '',
+    comuna: '',
+    direccion: '',
+    notasRepartidor: '',
+  };
   for (const campo of Object.keys(textos) as Array<keyof typeof textos>) {
     if (cuerpo[campo] === undefined) continue;
     if (!esTexto(cuerpo[campo])) return null;
@@ -142,7 +172,15 @@ function aPedidoManual(cuerpo: Record<string, unknown>): PedidoManual | 'telefon
   }
   const pago = aDatosDePago(cuerpo);
   if (!pago) return null;
-  return { ...textos, ...pago, telefono, fecha: cuerpo.fecha, lineas: cuerpo.lineas as LineaEditable[], envasesARetirar: envases, confirmar };
+  return {
+    ...textos,
+    ...pago,
+    telefono,
+    fecha: cuerpo.fecha,
+    lineas: cuerpo.lineas as LineaEditable[],
+    envasesARetirar: envases,
+    confirmar,
+  };
 }
 
 /** Los datos de pago y documento que vengan en el cuerpo. Su valor lo valida el repositorio; aquí solo el tipo. */
@@ -199,7 +237,14 @@ async function seguimientoDelDia(ctx: ContextoApi, fecha: string) {
     const r = e.repartidor;
     return {
       repartidor: r
-        ? { nombre: r.nombre, lat: r.lat, lng: r.lng, precisionM: r.precisionM, en: r.en, enVivo: r.jornadaAbierta && ctx.ahoraSegundos - r.en <= POSICION_EN_VIVO_S }
+        ? {
+            nombre: r.nombre,
+            lat: r.lat,
+            lng: r.lng,
+            precisionM: r.precisionM,
+            en: r.en,
+            enVivo: r.jornadaAbierta && ctx.ahoraSegundos - r.en <= POSICION_EN_VIVO_S,
+          }
         : null,
       siguiente: e.siguiente,
       horas: Object.fromEntries([...e.llegadas].map(([id, v]) => [id, { desde: v.desde, hasta: v.hasta }])),
@@ -230,7 +275,13 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
       const sugerida = calcularFechaEntrega(new Date(ahoraSegundos * 1000), { feriados: cerrados });
       // `precios`: la lista por tramos para sugerir el precio de un pedido (D71). La persona lo acepta o lo cambia.
       // `diasSinReparto`: para avisar al elegir uno de esos días al anotar o cambiar un pedido (D101).
-      return json({ comunas: COMUNAS_ATENDIDAS, fechaSugerida: sugerida.fecha, precios: TABLA_PRECIOS, diasSinReparto: Object.fromEntries(proximos), ...OPCIONES_DE_PEDIDO });
+      return json({
+        comunas: COMUNAS_ATENDIDAS,
+        fechaSugerida: sugerida.fecha,
+        precios: TABLA_PRECIOS,
+        diasSinReparto: Object.fromEntries(proximos),
+        ...OPCIONES_DE_PEDIDO,
+      });
     }
 
     // Respaldo (D66): todos los pedidos por páginas, para que la pantalla arme el Excel (así ninguna solicitud se pasa
@@ -262,7 +313,12 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
       if (deudores) estadisticas.vacios = deudores;
       // Mensajes de WhatsApp que envió el bot este mes, contra los 1.000 gratis (D113).
       const mensajes = ctx.baseDeMensajes
-        ? { mes: mesDe(ahoraSegundos), enviados: await mensajesDelMes(ctx.baseDeMensajes, ahoraSegundos), gratis: MENSAJES_GRATIS_AL_MES, aviso: MENSAJES_PARA_AVISAR }
+        ? {
+            mes: mesDe(ahoraSegundos),
+            enviados: await mensajesDelMes(ctx.baseDeMensajes, ahoraSegundos),
+            gratis: MENSAJES_GRATIS_AL_MES,
+            aviso: MENSAJES_PARA_AVISAR,
+          }
         : undefined;
       return json({ ...estadisticas, ...(mensajes && { mensajes }) });
     }
@@ -284,7 +340,19 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
         // Si ese día se marcó sin reparto (D74), el panel lo dice arriba de la lista: los pedidos que tenga hay que moverlos.
         const sinReparto = await motivoSinReparto(ctx.dias?.db, fecha);
         const seguimiento = await seguimientoDelDia(ctx, fecha);
-        return json({ reparto, texto: textoDeReparto(reparto), tsv: tsvDeReparto(reparto), entregas: Object.fromEntries(delDia), motivos: MOTIVOS_NO_ENTREGA, caja, mensajes, sinReparto, seguimiento, publicacion: await repositorio.publicacionDe(fecha), cambiosSinPublicar });
+        return json({
+          reparto,
+          texto: textoDeReparto(reparto),
+          tsv: tsvDeReparto(reparto),
+          entregas: Object.fromEntries(delDia),
+          motivos: MOTIVOS_NO_ENTREGA,
+          caja,
+          mensajes,
+          sinReparto,
+          seguimiento,
+          publicacion: await repositorio.publicacionDe(fecha),
+          cambiosSinPublicar,
+        });
       }
       return new Response(csvDeReparto(reparto), {
         status: 200,
@@ -309,7 +377,10 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
         const telefono = esTexto(cuerpo.telefono) ? normalizarTelefono(cuerpo.telefono) : null;
         // También cuántos vacíos debe de antes (D108): el pedido nuevo los retira en esta entrega.
         const ficha = telefono && ctx.clientes ? await ctx.clientes.paraBot(telefono) : null;
-        return json({ datos: telefono ? await repositorio.datosDelUltimoPedido(telefono) : null, vaciosPendientes: ficha?.vaciosPendientes ?? 0 });
+        return json({
+          datos: telefono ? await repositorio.datosDelUltimoPedido(telefono) : null,
+          vaciosPendientes: ficha?.vaciosPendientes ?? 0,
+        });
       }
       if (!esTexto(cuerpo.texto) || cuerpo.texto.trim().length < 2) return error(400, 'Escribe al menos 2 letras o números para buscar.');
       return json({ pedidos: await repositorio.buscarPedidos(cuerpo.texto) });
@@ -332,7 +403,8 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
       const cuerpo = await leerCuerpo(request);
       const manual = cuerpo ? aPedidoManual(cuerpo) : null;
       if (!manual) return error(400, 'Solicitud no válida.');
-      if (manual === 'telefono') return error(422, 'Revisa el teléfono: escríbelo con sus 9 dígitos (por ejemplo 9 1234 5678) o déjalo vacío.');
+      if (manual === 'telefono')
+        return error(422, 'Revisa el teléfono: escríbelo con sus 9 dígitos (por ejemplo 9 1234 5678) o déjalo vacío.');
       const creado = await repositorio.crearPedido(manual, correo, ahoraSegundos, fechaHoraLocal(new Date(ahoraSegundos * 1000)).fecha);
       if (!creado.ok) return respuestaDeRepositorio(creado, 'pedido');
       return json({ pedido: creado.valor }, 201);
@@ -356,7 +428,9 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
       const id = pedido[1] as string;
       if (pedido[2] === undefined && metodo === 'GET') {
         const encontrado = await repositorio.obtenerPedido(id);
-        return encontrado ? json({ pedido: encontrado, historial: await repositorio.historialDe(id) }) : error(404, MENSAJES_DE_ERROR.no_existe.mensaje);
+        return encontrado
+          ? json({ pedido: encontrado, historial: await repositorio.historialDe(id) })
+          : error(404, MENSAJES_DE_ERROR.no_existe.mensaje);
       }
       if (metodo === 'POST' && (pedido[2] === 'estado' || pedido[2] === 'editar')) {
         const rechazo = esperadoComoEscritura(request, url);
@@ -372,7 +446,11 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
           if (cuerpo.fechaConfirmada !== undefined && !esTexto(cuerpo.fechaConfirmada)) return error(400, 'Fecha no válida.');
           const motivo = esTexto(cuerpo.motivo) ? cuerpo.motivo.slice(0, 300) : undefined;
           return respuestaDeRepositorio(
-            await repositorio.cambiarEstado(id, nuevo as EstadoDePedido, correo, ahoraSegundos, { fechaConfirmada: cuerpo.fechaConfirmada as string | undefined, motivo, versionVista: version }),
+            await repositorio.cambiarEstado(id, nuevo as EstadoDePedido, correo, ahoraSegundos, {
+              fechaConfirmada: cuerpo.fechaConfirmada as string | undefined,
+              motivo,
+              versionVista: version,
+            }),
             'pedido',
           );
         }

@@ -34,7 +34,12 @@ async function claveVapid() {
   const par = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair;
   const jwk = await crypto.subtle.exportKey('jwk', par.privateKey);
   const publica = new Uint8Array((await crypto.subtle.exportKey('raw', par.publicKey)) as ArrayBuffer);
-  return { clavePublica: aBase64Url(publica), clavePrivada: jwk.d as string, sujeto: 'mailto:avisos@ejemplo.test', verificar: par.publicKey };
+  return {
+    clavePublica: aBase64Url(publica),
+    clavePrivada: jwk.d as string,
+    sujeto: 'mailto:avisos@ejemplo.test',
+    verificar: par.publicKey,
+  };
 }
 
 describe('cifrarAviso (RFC 8291)', () => {
@@ -71,12 +76,34 @@ describe('cifrarAviso (RFC 8291)', () => {
     const servidor = await crypto.subtle.importKey('raw', publicaServidor, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
     const compartido = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: servidor }, telefono.privada, 256));
     const hkdf = async (salt: Uint8Array<ArrayBuffer>, ikm: Uint8Array<ArrayBuffer>, info: string, bytes: number) =>
-      new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode(info) }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), bytes * 8));
-    const infoClave = new Uint8Array([...new TextEncoder().encode('WebPush: info\0'), ...deBase64Url(telefono.suscripcion.p256dh), ...publicaServidor]);
-    const ikm = new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: deBase64Url(telefono.suscripcion.auth), info: infoClave }, await crypto.subtle.importKey('raw', compartido, 'HKDF', false, ['deriveBits']), 256));
+      new Uint8Array(
+        await crypto.subtle.deriveBits(
+          { name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode(info) },
+          await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']),
+          bytes * 8,
+        ),
+      );
+    const infoClave = new Uint8Array([
+      ...new TextEncoder().encode('WebPush: info\0'),
+      ...deBase64Url(telefono.suscripcion.p256dh),
+      ...publicaServidor,
+    ]);
+    const ikm = new Uint8Array(
+      await crypto.subtle.deriveBits(
+        { name: 'HKDF', hash: 'SHA-256', salt: deBase64Url(telefono.suscripcion.auth), info: infoClave },
+        await crypto.subtle.importKey('raw', compartido, 'HKDF', false, ['deriveBits']),
+        256,
+      ),
+    );
     const cek = await hkdf(sal, ikm, 'Content-Encoding: aes128gcm\0', 16);
     const nonce = await hkdf(sal, ikm, 'Content-Encoding: nonce\0', 12);
-    const claro = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']), cifrado));
+    const claro = new Uint8Array(
+      await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: nonce },
+        await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']),
+        cifrado,
+      ),
+    );
 
     expect(claro.at(-1)).toBe(2); // delimitador de último registro
     expect(new TextDecoder().decode(claro.slice(0, -1))).toBe(texto);
@@ -98,8 +125,17 @@ describe('firmarVapid', () => {
     expect(clave).toBe(vapid.clavePublica);
     const [h, c, f] = (jwt as string).split('.') as [string, string, string];
     expect(JSON.parse(new TextDecoder().decode(deBase64Url(h)))).toEqual({ typ: 'JWT', alg: 'ES256' });
-    expect(JSON.parse(new TextDecoder().decode(deBase64Url(c)))).toEqual({ aud: 'https://web.push.apple.com', exp: AHORA + 12 * 3600, sub: 'mailto:avisos@ejemplo.test' });
-    const valida = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, vapid.verificar, deBase64Url(f), new TextEncoder().encode(`${h}.${c}`));
+    expect(JSON.parse(new TextDecoder().decode(deBase64Url(c)))).toEqual({
+      aud: 'https://web.push.apple.com',
+      exp: AHORA + 12 * 3600,
+      sub: 'mailto:avisos@ejemplo.test',
+    });
+    const valida = await crypto.subtle.verify(
+      { name: 'ECDSA', hash: 'SHA-256' },
+      vapid.verificar,
+      deBase64Url(f),
+      new TextEncoder().encode(`${h}.${c}`),
+    );
     expect(valida).toBe(true);
   });
 });
@@ -110,7 +146,17 @@ describe('validaciones', () => {
     expect(endpointValido('https://fcm.googleapis.com/fcm/send/abc')).toBe(true);
     expect(endpointValido('https://updates.push.services.mozilla.com/wpush/v2/abc')).toBe(true);
     expect(endpointValido('https://par01.notify.windows.com/w/?token=abc')).toBe(true);
-    for (const malo of ['http://web.push.apple.com/x', 'https://ejemplo.test/x', 'https://web.push.apple.com.malo.test/x', 'https://web.push.apple.com:8443/x', 'https://usuario@web.push.apple.com/x', 'https://127.0.0.1/x', 'no es una dirección', 42, null]) {
+    for (const malo of [
+      'http://web.push.apple.com/x',
+      'https://ejemplo.test/x',
+      'https://web.push.apple.com.malo.test/x',
+      'https://web.push.apple.com:8443/x',
+      'https://usuario@web.push.apple.com/x',
+      'https://127.0.0.1/x',
+      'no es una dirección',
+      42,
+      null,
+    ]) {
       expect(endpointValido(malo)).toBe(false);
     }
   });
@@ -149,7 +195,13 @@ describe('enviarPush', () => {
     const vapid = await claveVapid();
     const telefono = await claveDeTelefono();
     const f = stubServicio(201);
-    const aviso = avisoDeAlerta({ tipo: 'reclamo', telefono: '56911111111', nombre: 'Ana Prueba', resumen: 'Se quejó de algo', motivos: [] });
+    const aviso = avisoDeAlerta({
+      tipo: 'reclamo',
+      telefono: '56911111111',
+      nombre: 'Ana Prueba',
+      resumen: 'Se quejó de algo',
+      motivos: [],
+    });
     expect(await enviarPush(vapid, telefono.suscripcion, aviso, AHORA)).toBe('ok');
 
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
@@ -177,7 +229,12 @@ describe('enviarPush', () => {
     expect(await enviarPush(vapid, suscripcion, aviso, AHORA)).toBe('baja');
     stubServicio(500);
     expect(await enviarPush(vapid, suscripcion, aviso, AHORA)).toBe('falla');
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('red caída: https://web.push.apple.com/secreto'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('red caída: https://web.push.apple.com/secreto');
+      }),
+    );
     expect(await enviarPush(vapid, suscripcion, aviso, AHORA)).toBe('falla');
     // El log no cita el mensaje del error: podría traer la dirección del teléfono.
     expect(JSON.stringify((console.error as ReturnType<typeof vi.fn>).mock.calls)).not.toContain('secreto');
@@ -194,7 +251,9 @@ describe('RepositorioPush y envío a todos', () => {
     const s = (n: number) => ({ endpoint: `https://web.push.apple.com/${n}`, p256dh: 'p', auth: 'a' });
     for (let n = 1; n <= MAXIMO_POR_CORREO + 2; n++) await repo.guardar(s(n), 'ana@ejemplo.test', AHORA + n);
     await repo.guardar(s(100), 'luis@ejemplo.test', AHORA);
-    expect((await repo.todas('ana@ejemplo.test')).map((x) => x.endpoint)).toEqual([3, 4, 5, 6, 7].map((n) => `https://web.push.apple.com/${n}`));
+    expect((await repo.todas('ana@ejemplo.test')).map((x) => x.endpoint)).toEqual(
+      [3, 4, 5, 6, 7].map((n) => `https://web.push.apple.com/${n}`),
+    );
     expect(await repo.todas('luis@ejemplo.test')).toHaveLength(1);
     expect(await repo.todas()).toHaveLength(6);
     await repo.guardar({ ...s(7), p256dh: 'nueva' }, 'ana@ejemplo.test', AHORA + 50);
@@ -219,7 +278,10 @@ describe('RepositorioPush y envío a todos', () => {
     const repo = new RepositorioPush(db);
     await repo.guardar({ ...a.suscripcion, endpoint: 'https://web.push.apple.com/vivo' }, 'ana@ejemplo.test', AHORA);
     await repo.guardar({ ...b.suscripcion, endpoint: 'https://web.push.apple.com/muerto' }, 'luis@ejemplo.test', AHORA);
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(null, { status: url.endsWith('/muerto') ? 410 : 201 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => new Response(null, { status: url.endsWith('/muerto') ? 410 : 201 })),
+    );
     const aviso = avisoDeAlerta({ tipo: 'error', telefono: '', resumen: 'x', motivos: [] });
     expect(await enviarAvisoPush(db, vapid, aviso, AHORA)).toBe(1);
     expect((await repo.todas()).map((x) => x.endpoint)).toEqual(['https://web.push.apple.com/vivo']);
@@ -232,7 +294,10 @@ describe('RepositorioPush y envío a todos', () => {
     const vapid = await claveVapid();
     const { suscripcion } = await claveDeTelefono();
     await new RepositorioPush(db).guardar(suscripcion, 'ana@ejemplo.test', AHORA);
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 503 })),
+    );
     const aviso = avisoDeAlerta({ tipo: 'error', telefono: '', resumen: 'x', motivos: [] });
     for (let i = 0; i < 9; i++) await enviarAvisoPush(db, vapid, aviso, AHORA);
     expect(await new RepositorioPush(db).todas()).toHaveLength(1);
@@ -243,7 +308,14 @@ describe('RepositorioPush y envío a todos', () => {
 
 describe('avisarPorPush y el texto del aviso', () => {
   it('el texto es genérico: no lleva nombre, teléfono ni el resumen del aviso', () => {
-    const alerta = { tipo: 'reclamo' as const, telefono: '56911111111', nombre: 'Ana Prueba', resumen: 'Calle Falsa 123 no llegó', motivos: [], texto: 'no me llegó' };
+    const alerta = {
+      tipo: 'reclamo' as const,
+      telefono: '56911111111',
+      nombre: 'Ana Prueba',
+      resumen: 'Calle Falsa 123 no llegó',
+      motivos: [],
+      texto: 'no me llegó',
+    };
     const texto = JSON.stringify(avisoDeAlerta(alerta));
     for (const dato of ['Ana', '56911111111', 'Calle Falsa', 'llegó']) expect(texto).not.toContain(dato);
     expect(avisoDeAlerta(alerta).titulo).toContain('reclamo');
@@ -262,7 +334,10 @@ describe('avisarPorPush y el texto del aviso', () => {
     const v = await claveVapid();
     const { suscripcion } = await claveDeTelefono();
     await new RepositorioPush(db).guardar(suscripcion, 'ana@ejemplo.test', AHORA);
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 201 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 201 })),
+    );
     const env = { DB: db, VAPID_PUBLIC_KEY: v.clavePublica, VAPID_PRIVATE_KEY: v.clavePrivada, VAPID_SUBJECT: v.sujeto };
     expect(await avisarPorPush(env, { tipo: 'reclamo', telefono: '5691', resumen: 'x', motivos: [] }, AHORA)).toBe(1);
   });

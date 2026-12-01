@@ -1,13 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Alerta } from '../src/alertas';
-import {
-  configTelegram,
-  enviarAlerta,
-  escaparHtml,
-  esUrgente,
-  formatearAlerta,
-  telefonoLegible,
-} from '../src/telegram';
+import { configTelegram, enviarAlerta, escaparHtml, esUrgente, formatearAlerta, telefonoLegible } from '../src/telegram';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -30,7 +23,8 @@ function stubTelegram(estado = 200) {
   vi.stubGlobal('fetch', llamadas);
   return llamadas;
 }
-const cuerpoDe = (llamadas: ReturnType<typeof stubTelegram>, i = 0) => JSON.parse((llamadas.mock.calls[i]?.[1] as RequestInit).body as string);
+const cuerpoDe = (llamadas: ReturnType<typeof stubTelegram>, i = 0) =>
+  JSON.parse((llamadas.mock.calls[i]?.[1] as RequestInit).body as string);
 
 describe('configTelegram', () => {
   it('solo hay configuración si están el token y el chat', () => {
@@ -43,12 +37,18 @@ describe('configTelegram', () => {
 describe('formatearAlerta', () => {
   it('un pedido lleva el cliente y el contacto de WhatsApp, sin botones (D133)', () => {
     expect(formatearAlerta(PEDIDO)).toEqual({
-      texto: '<b>🟢 Pedido nuevo</b> · <code>P261028-3K7Q9</code>\nAna Prueba · <a href="https://wa.me/56911111111">+56 9 1111 1111</a>\n2 bidones de 20 L · Ñuñoa',
+      texto:
+        '<b>🟢 Pedido nuevo</b> · <code>P261028-3K7Q9</code>\nAna Prueba · <a href="https://wa.me/56911111111">+56 9 1111 1111</a>\n2 bidones de 20 L · Ñuñoa',
     });
   });
 
   it('los motivos de revisión y lo que escribió el cliente salen en el aviso', () => {
-    const { texto } = formatearAlerta({ ...PEDIDO, tipo: 'pedido_revision', motivos: ['Cantidad inusual', 'Fecha por confirmar'], texto: 'quiero 25 de 20' });
+    const { texto } = formatearAlerta({
+      ...PEDIDO,
+      tipo: 'pedido_revision',
+      motivos: ['Cantidad inusual', 'Fecha por confirmar'],
+      texto: 'quiero 25 de 20',
+    });
     expect(texto).toContain('<b>🟡 Pedido para revisar</b>');
     expect(texto).toContain('⚠ Cantidad inusual\n⚠ Fecha por confirmar');
     expect(texto.endsWith('<i>“quiero 25 de 20”</i>')).toBe(true);
@@ -122,9 +122,12 @@ describe('enviarAlerta', () => {
 
   it('si falla la red o se agota el tiempo, no lanza errores', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.stubGlobal('fetch', vi.fn(async () => {
-      throw new DOMException('timeout', 'TimeoutError');
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new DOMException('timeout', 'TimeoutError');
+      }),
+    );
     expect(await enviarAlerta(CONFIG, PEDIDO)).toBe(false);
     expect(JSON.stringify(error.mock.calls)).not.toContain('TOKEN-DE-PRUEBA');
   });
@@ -140,7 +143,18 @@ describe('avisos del sistema y avisos urgentes', () => {
   it('solo los reclamos y las fallas del sistema son urgentes', () => {
     const urgentes = (['reclamo', 'error'] as const).map((tipo) => esUrgente({ ...PEDIDO, tipo }));
     expect(urgentes).toEqual([true, true]);
-    for (const tipo of ['pedido', 'pedido_revision', 'cliente_nuevo', 'fuera_de_zona', 'factura', 'proveedor', 'pago', 'envases', 'no_entendido', 'escalamiento'] as const) {
+    for (const tipo of [
+      'pedido',
+      'pedido_revision',
+      'cliente_nuevo',
+      'fuera_de_zona',
+      'factura',
+      'proveedor',
+      'pago',
+      'envases',
+      'no_entendido',
+      'escalamiento',
+    ] as const) {
       expect(esUrgente({ ...PEDIDO, tipo })).toBe(false);
     }
   });

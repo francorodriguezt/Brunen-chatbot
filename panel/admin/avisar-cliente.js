@@ -9,7 +9,10 @@
 
 /** "Ana Pérez" -> "Ana". Sin nombre, se saluda sin nombre. */
 function primerNombre(nombre) {
-  const primero = String(nombre ?? '').trim().split(/\s+/)[0] ?? '';
+  const primero =
+    String(nombre ?? '')
+      .trim()
+      .split(/\s+/)[0] ?? '';
   return primero ? ` ${primero}` : '';
 }
 

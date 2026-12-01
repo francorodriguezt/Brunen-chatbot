@@ -63,10 +63,7 @@ export interface EntradaMotor {
   pedidoAnterior?: DatosPrevios;
 }
 
-export type AccionMemoria =
-  | { accion: 'guardar'; estado: EstadoConversacion }
-  | { accion: 'borrar' }
-  | { accion: 'mantener' };
+export type AccionMemoria = { accion: 'guardar'; estado: EstadoConversacion } | { accion: 'borrar' } | { accion: 'mantener' };
 
 export interface Decision {
   /** Para la columna Intencion de la hoja de mensajes. */
@@ -88,7 +85,8 @@ export interface Decision {
 const SIN_ESPERA_HUMANA: ReadonlySet<TipoAlerta> = new Set<TipoAlerta>(['pedido', 'envases', 'fuera_de_zona']);
 
 /** Frases de quien avisa que se mudó ("me cambié", "la nueva es…", "ahora vivo en…"). */
-const CAMBIO_DE_DIRECCION = /me cambi[eé]|cambi[eé] de (casa|direcci[oó]n|depto|departamento)|(?:cambiar (?:(?:la|mi|de) )?|cambio de )direcci[oó]n|nueva direcci[oó]n|direcci[oó]n nueva|la nueva es|ahora vivo|ahora estoy en|me mud[eé]|nos mudamos|nos cambiamos/i;
+const CAMBIO_DE_DIRECCION =
+  /me cambi[eé]|cambi[eé] de (casa|direcci[oó]n|depto|departamento)|(?:cambiar (?:(?:la|mi|de) )?|cambio de )direcci[oó]n|nueva direcci[oó]n|direcci[oó]n nueva|la nueva es|ahora vivo|ahora estoy en|me mud[eé]|nos mudamos|nos cambiamos/i;
 
 const MANTENER: AccionMemoria = { accion: 'mantener' };
 const BORRAR: AccionMemoria = { accion: 'borrar' };
@@ -109,7 +107,13 @@ function alerta(e: EntradaMotor, tipo: TipoAlerta, resumen: string, extra: Parti
   return { tipo, telefono: e.telefono, ...(nombre && { nombre }), resumen, motivos: [], texto: e.texto, ...extra };
 }
 
-function escalar(e: EntradaMotor, tipo: TipoAlerta, resumen: string, respuesta: string = textos.recibidoEscalar(), memoria: AccionMemoria = MANTENER): Decision {
+function escalar(
+  e: EntradaMotor,
+  tipo: TipoAlerta,
+  resumen: string,
+  respuesta: string = textos.recibidoEscalar(),
+  memoria: AccionMemoria = MANTENER,
+): Decision {
   return { intencion: e.interpretacion.intencion, respuesta, memoria, alerta: alerta(e, tipo, resumen) };
 }
 
@@ -123,7 +127,11 @@ function cotizarPregunta(e: EntradaMotor, items: readonly ItemCompleto[]): Cotiz
   if (cliente && cliente.avisos.length > 0) return null;
   if (items.some((item) => item.cantidad > POLITICAS.cantidadInusual)) return null;
   try {
-    const cotizacion = cotizarPedido([...items], { tipo: cliente?.tipo ?? 'normal', precioEspecial20L: cliente?.precioEspecial20L ?? null }, e.precios.tabla);
+    const cotizacion = cotizarPedido(
+      [...items],
+      { tipo: cliente?.tipo ?? 'normal', precioEspecial20L: cliente?.precioEspecial20L ?? null },
+      e.precios.tabla,
+    );
     return cotizacion.requiereRevision || cotizacion.lineas.some((l) => l.subtotal === null) ? null : cotizacion;
   } catch (error) {
     if (error instanceof ErrorPrecio) return null;
@@ -144,12 +152,21 @@ function responderPregunta(e: EntradaMotor): Decision {
       ? {
           intencion: 'pregunta',
           respuesta: yaOfrece ? respuesta : `${respuesta}\n${textos.ofrecerAnotar(completos)}`,
-          memoria: { accion: 'guardar', estado: { espera: 'cotizacion', items: completos, ...(fecha && { fecha_texto: fecha }), ...(comuna && { comuna_mencionada: comuna }) } },
+          memoria: {
+            accion: 'guardar',
+            estado: {
+              espera: 'cotizacion',
+              items: completos,
+              ...(fecha && { fecha_texto: fecha }),
+              ...(comuna && { comuna_mencionada: comuna }),
+            },
+          },
         }
       : { intencion: 'pregunta', respuesta, memoria: MANTENER };
   if (tipo === 'precio') {
     // Con la hoja de precios dañada no se le dice un valor que podría no ser el vigente.
-    if (e.precios.origen !== 'hoja') return escalar(e, 'error', `Preguntó por precios y la hoja PRECIOS no es confiable: ${e.precios.problemas[0] ?? 'sin detalle'}`);
+    if (e.precios.origen !== 'hoja')
+      return escalar(e, 'error', `Preguntó por precios y la hoja PRECIOS no es confiable: ${e.precios.problemas[0] ?? 'sin detalle'}`);
     const cotizacion = completos ? cotizarPregunta(e, completos) : null;
     if (cotizacion) return informar(textos.cotizacion(cotizacion.lineas, cotizacion.total, e.cliente.estado === 'nuevo'), true);
     // "¿Cuánto sale el de 12?": solo los tamaños que nombró.
@@ -158,7 +175,10 @@ function responderPregunta(e: EntradaMotor): Decision {
     return informar(textos.precios(suyos.length > 0 ? suyos : e.precios.tabla));
   }
   // A una comuna donde no llegamos no se le ofrece anotar nada.
-  if (tipo === 'zona') return comuna && !esComunaAtendida(comuna) ? { intencion: 'pregunta', respuesta: textos.zona(comuna), memoria: MANTENER } : informar(textos.zona(comuna));
+  if (tipo === 'zona')
+    return comuna && !esComunaAtendida(comuna)
+      ? { intencion: 'pregunta', respuesta: textos.zona(comuna), memoria: MANTENER }
+      : informar(textos.zona(comuna));
   if (tipo === 'horario') return informar(textos.horarios());
   // Sin mínimo de pedido (respuesta 43).
   if (tipo === 'minimo') return informar(textos.sinMinimo());
@@ -169,7 +189,9 @@ function responderPregunta(e: EntradaMotor): Decision {
     const datos = e.servicio.datosDeTransferencia ?? '';
     // "¿Cuánto debo?" no es "¿cómo pago?": el monto lo dice una persona, no los datos de la cuenta.
     if (PREGUNTA_POR_SALDO.test(normalizar(e.texto))) return escalar(e, 'pago', 'Pregunta cuánto debe o cuánto le cobraron');
-    return datos ? informar(textos.comoPagar(datos)) : escalar(e, 'pago', 'Pregunta cómo pagar o por los datos de transferencia: la hoja CONFIGURACION no tiene DATOS_TRANSFERENCIA');
+    return datos
+      ? informar(textos.comoPagar(datos))
+      : escalar(e, 'pago', 'Pregunta cómo pagar o por los datos de transferencia: la hoja CONFIGURACION no tiene DATOS_TRANSFERENCIA');
   }
   return escalar(e, 'no_entendido', 'Hizo una pregunta que el bot no supo clasificar');
 }
@@ -183,7 +205,10 @@ function preguntar(e: EntradaMotor, items: ItemInterpretado[], falta: AccionSuge
   return {
     intencion: e.interpretacion.intencion,
     respuesta,
-    memoria: { accion: 'guardar', estado: { espera, items, ...(fecha && { fecha_texto: fecha }), ...(comuna && { comuna_mencionada: comuna }) } },
+    memoria: {
+      accion: 'guardar',
+      estado: { espera, items, ...(fecha && { fecha_texto: fecha }), ...(comuna && { comuna_mencionada: comuna }) },
+    },
   };
 }
 
@@ -204,13 +229,23 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   let items = itemsPedidos;
   let falta = accionDePedido(items);
   // "Hola, quiero pedir" sin detalle de un cliente que ya pidió (D69): se le ofrece lo de siempre; un "sí" lo anota.
-  const usual = (e.ultimoPedido ?? []).flatMap((i) => (i.tipo !== 'no_especificado' && i.cantidad !== null ? [{ tipo: i.tipo, cantidad: i.cantidad }] : []));
+  const usual = (e.ultimoPedido ?? []).flatMap((i) =>
+    i.tipo !== 'no_especificado' && i.cantidad !== null ? [{ tipo: i.tipo, cantidad: i.cantidad }] : [],
+  );
   if (falta === 'preguntar_pedido' && !repite && usual.length > 0) {
     const { fecha_texto: fecha, comuna_mencionada: comuna } = e.interpretacion;
     return {
       intencion: e.interpretacion.intencion,
       respuesta: textos.ofrecerLoDeSiempre(usual),
-      memoria: { accion: 'guardar', estado: { espera: 'lo_de_siempre', items: usual, ...(fecha && { fecha_texto: fecha }), ...(comuna && { comuna_mencionada: comuna }) } },
+      memoria: {
+        accion: 'guardar',
+        estado: {
+          espera: 'lo_de_siempre',
+          items: usual,
+          ...(fecha && { fecha_texto: fecha }),
+          ...(comuna && { comuna_mencionada: comuna }),
+        },
+      },
     };
   }
   // "5 para Las Condes" sin tamaño (D103): si siempre pide del mismo tamaño, se anota de ese en vez de gastar un mensaje
@@ -243,7 +278,11 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
 
   let cotizacion: Cotizacion | null = null;
   try {
-    cotizacion = cotizarPedido(completos, { tipo: cliente?.tipo ?? 'normal', precioEspecial20L: cliente?.precioEspecial20L ?? null }, e.precios.tabla);
+    cotizacion = cotizarPedido(
+      completos,
+      { tipo: cliente?.tipo ?? 'normal', precioEspecial20L: cliente?.precioEspecial20L ?? null },
+      e.precios.tabla,
+    );
   } catch (error) {
     if (!(error instanceof ErrorPrecio)) throw error;
     precioSeguro = false;
@@ -270,7 +309,10 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     precioSeguro = false;
     motivos.push(`No dijo el tamaño: se anotó de ${tamanoSupuesto.replace('L', ' L')}, como su último pedido. Confírmalo.`);
   }
-  if (sinHoja) motivos.push('No se pudo leer la hoja CLIENTES: revisar si tiene precio especial, si es mayorista o empresa, o si está bloqueado, antes de confirmar.');
+  if (sinHoja)
+    motivos.push(
+      'No se pudo leer la hoja CLIENTES: revisar si tiene precio especial, si es mayorista o empresa, o si está bloqueado, antes de confirmar.',
+    );
   if (previo) motivos.push(`Sin ficha en CLIENTES (se conoce por su pedido ${previo.idPedido}): confirmar el precio y el tipo de cliente.`);
   const grandes = completos.filter((item) => item.cantidad > POLITICAS.cantidadInusual);
   if (grandes.length > 0) {
@@ -284,10 +326,13 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   const detectada = conocido ? detectarComuna(conocido.comuna) : null;
   let fueraDeZona = false;
   if (conocido) {
-    if (!detectada) motivos.push(`${cliente ? 'La ficha del cliente' : 'El pedido anterior'} no tiene una comuna reconocible: confirmar la dirección.`);
+    if (!detectada)
+      motivos.push(`${cliente ? 'La ficha del cliente' : 'El pedido anterior'} no tiene una comuna reconocible: confirmar la dirección.`);
     else if (!detectada.atendida) fueraDeZona = true;
     else if (mencionada && mencionada !== detectada.nombre) {
-      motivos.push(`Pidió entrega en ${mencionada}, distinta de la comuna de ${cliente ? 'su ficha' : 'su pedido anterior'} (${detectada.nombre}): confirmar la dirección.`);
+      motivos.push(
+        `Pidió entrega en ${mencionada}, distinta de la comuna de ${cliente ? 'su ficha' : 'su pedido anterior'} (${detectada.nombre}): confirmar la dirección.`,
+      );
     }
   } else if (mencionada) {
     fueraDeZona = !esComunaAtendida(mencionada);
@@ -324,7 +369,11 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     notas.push(`Cliente sin ficha en CLIENTES, conocido por su pedido ${previo.idPedido}: se usaron sus datos.`);
   } else if (!cliente) {
     // Fuera de zona no se le pide nada: la nota no debe decir que sí.
-    notas.push(fueraDeZona ? 'Cliente nuevo, sin ficha.' : 'Cliente nuevo, sin ficha: el bot le pidió el nombre y la dirección; ofrecer la carga inicial si no tiene envases.');
+    notas.push(
+      fueraDeZona
+        ? 'Cliente nuevo, sin ficha.'
+        : 'Cliente nuevo, sin ficha: el bot le pidió el nombre y la dirección; ofrecer la carga inicial si no tiene envases.',
+    );
   }
 
   const lineas: LineaPedido[] = cotizacion
@@ -341,7 +390,9 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     estado: fueraDeZona ? 'Fuera_de_zona' : 'Pendiente_Confirmacion',
     comuna,
     direccion: cliente?.direccion ?? previo?.direccion ?? '',
-    notasRepartidor: cliente ? [cliente.notas, cliente.avisoHora ? 'Avisar hora aproximada de entrega' : ''].filter(Boolean).join('. ') : (previo?.notasRepartidor ?? ''),
+    notasRepartidor: cliente
+      ? [cliente.notas, cliente.avisoHora ? 'Avisar hora aproximada de entrega' : ''].filter(Boolean).join('. ')
+      : (previo?.notasRepartidor ?? ''),
     envasesARetirar: cliente?.envasesPendientes ?? 0,
     observaciones: [...notas, ...motivos].join(' | '),
     ...(e.interpretacion.forma_pago && { formaPago: e.interpretacion.forma_pago }),
@@ -360,7 +411,16 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     // El pedido ya queda anotado; lo que conteste el cliente lo completa (D37).
     memoria = { accion: 'guardar', estado: { espera: 'datos', items: [], id_pedido: idPedido, intentos: 0 } };
   } else {
-    respuesta = textos.pedidoAnotado({ lineas, total: precioSeguro && cotizacion ? cotizacion.total : null, entrega: e.entrega, fechaSegura, direccion: pedido.direccion, comuna: pedido.comuna, extra, vaciosPendientes: e.interpretacion.pide_envase ? null : pedido.envasesARetirar });
+    respuesta = textos.pedidoAnotado({
+      lineas,
+      total: precioSeguro && cotizacion ? cotizacion.total : null,
+      entrega: e.entrega,
+      fechaSegura,
+      direccion: pedido.direccion,
+      comuna: pedido.comuna,
+      extra,
+      vaciosPendientes: e.interpretacion.pide_envase ? null : pedido.envasesARetirar,
+    });
   }
 
   return {
@@ -389,14 +449,23 @@ function decidirBase(e: EntradaMotor): Decision {
     case 'proveedor':
       return escalar(e, 'proveedor', 'Mensaje de cobranza o de un proveedor');
     case 'pago':
-      return { intencion: 'pago', respuesta: textos.pagoRecibido(), memoria: MANTENER, alerta: alerta(e, 'pago', 'Avisa que pagó o transfirió') };
+      return {
+        intencion: 'pago',
+        respuesta: textos.pagoRecibido(),
+        memoria: MANTENER,
+        alerta: alerta(e, 'pago', 'Avisa que pagó o transfirió'),
+      };
     case 'envases': {
       const cantidad = i.envases_a_retirar;
       return {
         intencion: 'envases',
         respuesta: textos.envasesAnotados(cantidad),
         memoria: MANTENER,
-        alerta: alerta(e, 'envases', cantidad ? `Tiene ${cantidad} envase(s) vacío(s) para retirar` : 'Avisa que tiene envases vacíos para retirar'),
+        alerta: alerta(
+          e,
+          'envases',
+          cantidad ? `Tiene ${cantidad} envase(s) vacío(s) para retirar` : 'Avisa que tiene envases vacíos para retirar',
+        ),
       };
     }
     case 'cambio':
@@ -413,7 +482,8 @@ function decidirBase(e: EntradaMotor): Decision {
     case 'desconocido':
       if (e.pendienteDeDatos) return repreguntarDatos(e, e.pendienteDeDatos);
       // La respuesta del pedido invita a escribir la dirección nueva (D55): ese mensaje va a una persona, dicho claro.
-      if (CAMBIO_DE_DIRECCION.test(e.texto)) return escalar(e, 'no_entendido', 'Avisa que cambió de dirección: corrígela en su último pedido y en su ficha de cliente');
+      if (CAMBIO_DE_DIRECCION.test(e.texto))
+        return escalar(e, 'no_entendido', 'Avisa que cambió de dirección: corrígela en su último pedido y en su ficha de cliente');
       if (i.forma_pago) return escalar(e, 'pago', `Dice que pagará con ${i.forma_pago}: anótalo en su pedido`);
       return escalar(e, 'no_entendido', 'El bot no entendió el mensaje');
   }
@@ -476,26 +546,52 @@ export function decidirDatos(e: EntradaDatos): Decision {
     ...(datos.nombre && { nombre: datos.nombre }),
     ...(datos.direccion && { direccion: datos.direccion }),
     ...(comuna && { comuna: comuna.nombre }),
-    observacion: [`Datos que escribió el cliente: «${escrito}»`, faltaEdificio ? 'Es departamento y no dijo el edificio: se le preguntó.' : ''].filter(Boolean).join('. '),
+    observacion: [
+      `Datos que escribió el cliente: «${escrito}»`,
+      faltaEdificio ? 'Es departamento y no dijo el edificio: se le preguntó.' : '',
+    ]
+      .filter(Boolean)
+      .join('. '),
     ...(fueraDeZona && { estado: 'Fuera_de_zona' as const }),
   };
-  const aviso = (tipo: TipoAlerta, resumen: string): Alerta => ({ tipo, telefono: e.telefono, resumen, motivos: [], texto: e.texto, idPedido: e.idPedido });
+  const aviso = (tipo: TipoAlerta, resumen: string): Alerta => ({
+    tipo,
+    telefono: e.telefono,
+    resumen,
+    motivos: [],
+    texto: e.texto,
+    idPedido: e.idPedido,
+  });
 
   if (comuna && fueraDeZona) {
     const alertaFuera = aviso('fuera_de_zona', `Dio su dirección en ${comuna.nombre}, que está fuera de zona`);
-    return adornar({ intencion: 'datos_cliente', respuesta: textos.fueraDeZona(comuna.nombre), memoria: BORRAR, completarPedido, alerta: alertaFuera }, e);
+    return adornar(
+      { intencion: 'datos_cliente', respuesta: textos.fueraDeZona(comuna.nombre), memoria: BORRAR, completarPedido, alerta: alertaFuera },
+      e,
+    );
   }
   const alertaDatos = aviso('cliente_nuevo', `Dio su nombre y su dirección${comuna ? ` · ${comuna.nombre}` : ''}`);
   if (faltaEdificio) {
     const memoria: AccionMemoria = { accion: 'guardar', estado: { espera: 'edificio', items: [], id_pedido: e.idPedido } };
-    return adornar({ intencion: 'datos_cliente', respuesta: textos.datosRecibidosPedirEdificio(), memoria, completarPedido, alerta: alertaDatos }, e);
+    return adornar(
+      { intencion: 'datos_cliente', respuesta: textos.datosRecibidosPedirEdificio(), memoria, completarPedido, alerta: alertaDatos },
+      e,
+    );
   }
-  return adornar({ intencion: 'datos_cliente', respuesta: textos.datosRecibidos(), memoria: BORRAR, completarPedido, alerta: alertaDatos }, e);
+  return adornar(
+    { intencion: 'datos_cliente', respuesta: textos.datosRecibidos(), memoria: BORRAR, completarPedido, alerta: alertaDatos },
+    e,
+  );
 }
 
 /** El cliente contestó el nombre de su edificio: se anota para el repartidor, sin volver a responderle (D37). */
 export function decidirEdificio(e: { idPedido: string; edificio: string }): Decision {
-  return { intencion: 'edificio', respuesta: null, memoria: BORRAR, completarPedido: { idPedido: e.idPedido, notasRepartidor: `Edificio: ${e.edificio}` } };
+  return {
+    intencion: 'edificio',
+    respuesta: null,
+    memoria: BORRAR,
+    completarPedido: { idPedido: e.idPedido, notasRepartidor: `Edificio: ${e.edificio}` },
+  };
 }
 
 /**
@@ -504,5 +600,10 @@ export function decidirEdificio(e: { idPedido: string; edificio: string }): Deci
  */
 export function decidirSinEdificio(e: { idPedido: string; texto: string }): Decision {
   const escrito = e.texto.replace(/\s+/g, ' ').trim().slice(0, 300);
-  return { intencion: 'edificio', respuesta: null, memoria: BORRAR, completarPedido: { idPedido: e.idPedido, observacion: `Sobre el edificio dijo: «${escrito}»` } };
+  return {
+    intencion: 'edificio',
+    respuesta: null,
+    memoria: BORRAR,
+    completarPedido: { idPedido: e.idPedido, observacion: `Sobre el edificio dijo: «${escrito}»` },
+  };
 }

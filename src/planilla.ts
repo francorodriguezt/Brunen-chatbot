@@ -51,10 +51,7 @@ class PlanillaSheets implements Planilla {
     const cuando = textoFechaHora(ahora);
     const mensajes = registros.map((r) => [cuando, r.wamid, r.telefonoEnmascarado, r.tipo, r.resultado, r.intencion ?? '']);
     const errores = registros.filter((r) => r.error).map((r) => [cuando, 'webhook', r.wamid, (r.error ?? '').slice(0, 300)]);
-    await Promise.all([
-      this.cliente.agregarFilas('MENSAJES_PROCESADOS', mensajes),
-      this.cliente.agregarFilas('ERRORES', errores),
-    ]);
+    await Promise.all([this.cliente.agregarFilas('MENSAJES_PROCESADOS', mensajes), this.cliente.agregarFilas('ERRORES', errores)]);
   }
 }
 
@@ -63,7 +60,9 @@ export function planillaDe(env: EntornoPlanilla): Planilla | null {
   try {
     const cuenta = JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON) as Partial<CuentaServicio>;
     if (!cuenta.client_email || !cuenta.private_key) throw new Error('faltan client_email o private_key');
-    return new PlanillaSheets(new ClienteSheets({ client_email: cuenta.client_email, private_key: cuenta.private_key }, env.GOOGLE_SHEET_ID));
+    return new PlanillaSheets(
+      new ClienteSheets({ client_email: cuenta.client_email, private_key: cuenta.private_key }, env.GOOGLE_SHEET_ID),
+    );
   } catch (error) {
     console.error('GOOGLE_SERVICE_ACCOUNT_JSON inválida; no se registrará en la planilla:', error instanceof Error ? error.message : error);
     return null;

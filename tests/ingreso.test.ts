@@ -36,7 +36,11 @@ afterEach(() => {
 async function entorno(cambios: Partial<EntornoPanel> = {}) {
   const db = crearBaseSqlite();
   const cuentas = new Cuentas(db, SECRETO);
-  const repartidor = await cuentas.crearUsuario({ rut: RUT_REPARTIDOR, nombre: 'Repartidor Demo', rol: 'repartidor', clave: CLAVE }, 'prueba', AHORA - 100);
+  const repartidor = await cuentas.crearUsuario(
+    { rut: RUT_REPARTIDOR, nombre: 'Repartidor Demo', rol: 'repartidor', clave: CLAVE },
+    'prueba',
+    AHORA - 100,
+  );
   if (!repartidor.ok) throw new Error(repartidor.error);
   const archivos: string[] = [];
   const env: EntornoPanel = {
@@ -44,7 +48,9 @@ async function entorno(cambios: Partial<EntornoPanel> = {}) {
     ACCESS_AUD: AUD,
     DB: db,
     PANEL_SECRETO: SECRETO,
-    ASSETS: { fetch: async (solicitud) => (archivos.push(new URL(solicitud.url).pathname), new Response('<html>archivo</html>', { status: 200 })) },
+    ASSETS: {
+      fetch: async (solicitud) => (archivos.push(new URL(solicitud.url).pathname), new Response('<html>archivo</html>', { status: 200 })),
+    },
     ...cambios,
   };
   return { env, db, cuentas, archivos, repartidor: repartidor.valor, repositorio: new RepositorioD1(db) };
@@ -69,7 +75,14 @@ function pedir(env: EntornoPanel, ruta: string, opciones: Opciones = {}, base = 
     'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36',
     ...opciones.cabeceras,
   };
-  return panel.fetch(new Request(`${base}${ruta}`, { method: escribe ? 'POST' : 'GET', headers: cabeceras, body: escribe ? JSON.stringify(opciones.cuerpo) : undefined }), env);
+  return panel.fetch(
+    new Request(`${base}${ruta}`, {
+      method: escribe ? 'POST' : 'GET',
+      headers: cabeceras,
+      body: escribe ? JSON.stringify(opciones.cuerpo) : undefined,
+    }),
+    env,
+  );
 }
 
 /** "brunen_sesion=…" lista para mandarla de vuelta, a partir del Set-Cookie de una respuesta. */
@@ -83,30 +96,49 @@ const entrarComoRepartidor = (env: EntornoPanel, cambios: Record<string, unknown
 /** Deja a una administradora con su RUT y clave creados y devuelve su token de Access y su cookie. */
 async function conAdministradora(env: EntornoPanel, correo = CORREO, rut = RUT_ADMIN) {
   const token = await acceso.token({ email: correo });
-  const r = await pedir(env, '/admin/api/sesion/primer-ingreso', { token, cuerpo: { nombre: 'Operadora Demo', rut, clave: CLAVE, recordar: true } });
+  const r = await pedir(env, '/admin/api/sesion/primer-ingreso', {
+    token,
+    cuerpo: { nombre: 'Operadora Demo', rut, clave: CLAVE, recordar: true },
+  });
   if (r.status !== 200) throw new Error(`primer ingreso: ${r.status} ${await r.text()}`);
   return { token, cookie: cookieDe(r) };
 }
 
 describe('lo público: la portada y los archivos de la aplicación', () => {
-  it.each([['/'], ['/portada.js'], ['/ingreso.js'], ['/estilos.css'], ['/manifest.webmanifest'], ['/sw.js'], ['/repartidor/'], ['/repartidor/app.js'], ['/repartidor/cola.js'], ['/repartidor/cambios.js'], ['/iconos/icono-192.png']])(
-    '%s se sirve sin sesión',
-    async (ruta) => {
-      const { env, archivos } = await entorno();
-      expect((await pedir(env, ruta)).status).toBe(200);
-      expect(archivos).toEqual([ruta]);
-    },
-  );
+  it.each([
+    ['/'],
+    ['/portada.js'],
+    ['/ingreso.js'],
+    ['/estilos.css'],
+    ['/manifest.webmanifest'],
+    ['/sw.js'],
+    ['/repartidor/'],
+    ['/repartidor/app.js'],
+    ['/repartidor/cola.js'],
+    ['/repartidor/cambios.js'],
+    ['/iconos/icono-192.png'],
+  ])('%s se sirve sin sesión', async (ruta) => {
+    const { env, archivos } = await entorno();
+    expect((await pedir(env, ruta)).status).toBe(200);
+    expect(archivos).toEqual([ruta]);
+  });
 
-  it.each([['/app.js'], ['/admin.html'], ['/cualquier/cosa'], ['/%61dmin/app.js'], ['/Admin/app.js'], ['//admin/app.js'], ['/iconos/../admin/app.js'], ['/iconos/x.svg'], ['/.dev.vars']])(
-    '%s no existe para quien no pasó por Access: nunca llega a los archivos',
-    async (ruta) => {
-      const { env, archivos } = await entorno();
-      const r = await pedir(env, ruta);
-      expect([401, 404]).toContain(r.status);
-      expect(archivos).toEqual([]);
-    },
-  );
+  it.each([
+    ['/app.js'],
+    ['/admin.html'],
+    ['/cualquier/cosa'],
+    ['/%61dmin/app.js'],
+    ['/Admin/app.js'],
+    ['//admin/app.js'],
+    ['/iconos/../admin/app.js'],
+    ['/iconos/x.svg'],
+    ['/.dev.vars'],
+  ])('%s no existe para quien no pasó por Access: nunca llega a los archivos', async (ruta) => {
+    const { env, archivos } = await entorno();
+    const r = await pedir(env, ruta);
+    expect([401, 404]).toContain(r.status);
+    expect(archivos).toEqual([]);
+  });
 
   it('los archivos de administración no se sirven sin la sesión de Access', async () => {
     const { env, archivos } = await entorno();
@@ -158,9 +190,13 @@ describe('entrar como repartidor', () => {
   it('con la cookie, /api/sesion dice quién es; sin ella, nadie', async () => {
     const { env } = await entorno();
     const cookie = cookieDe(await entrarComoRepartidor(env));
-    expect(await (await pedir(env, '/api/sesion', { cookie })).json()).toEqual({ usuario: { nombre: 'Repartidor Demo', rol: 'repartidor' } });
+    expect(await (await pedir(env, '/api/sesion', { cookie })).json()).toEqual({
+      usuario: { nombre: 'Repartidor Demo', rol: 'repartidor' },
+    });
     expect(await (await pedir(env, '/api/sesion')).json()).toEqual({ usuario: null });
-    expect(await (await pedir(env, '/api/sesion', { cookie: 'brunen_sesion=inventadainventadainventadainventada' })).json()).toEqual({ usuario: null });
+    expect(await (await pedir(env, '/api/sesion', { cookie: 'brunen_sesion=inventadainventadainventadainventada' })).json()).toEqual({
+      usuario: null,
+    });
   });
 
   it('un dispositivo recordado recibe la cookie renovada cuando lleva un día sin renovarse', async () => {
@@ -168,7 +204,9 @@ describe('entrar como repartidor', () => {
     const cookie = cookieDe(await entrarComoRepartidor(env));
     expect((await pedir(env, '/api/sesion', { cookie })).headers.get('set-cookie')).toBeNull();
     vi.setSystemTime((AHORA + 2 * 86400) * 1000);
-    expect((await pedir(env, '/api/sesion', { cookie })).headers.get('set-cookie')).toContain(`${cookie}; Path=/; HttpOnly; SameSite=Strict; Secure; Max-Age=2592000`);
+    expect((await pedir(env, '/api/sesion', { cookie })).headers.get('set-cookie')).toContain(
+      `${cookie}; Path=/; HttpOnly; SameSite=Strict; Secure; Max-Age=2592000`,
+    );
   });
 
   it('salir borra la sesión y la cookie', async () => {
@@ -202,7 +240,10 @@ describe('entrar como repartidor', () => {
 
   it('un formulario de otra página no puede iniciar sesión por la persona', async () => {
     const { env } = await entorno();
-    const sinMarca = await pedir(env, '/api/sesion/entrar', { cuerpo: { rut: RUT_REPARTIDOR, clave: CLAVE }, cabeceras: { 'x-panel': '' } });
+    const sinMarca = await pedir(env, '/api/sesion/entrar', {
+      cuerpo: { rut: RUT_REPARTIDOR, clave: CLAVE },
+      cabeceras: { 'x-panel': '' },
+    });
     const otroSitio = await entrarComoRepartidor(env, {}, { cabeceras: { origin: 'https://malo.example' } });
     expect([sinMarca.status, otroSitio.status]).toEqual([400, 403]);
   });
@@ -215,7 +256,12 @@ describe('entrar como repartidor', () => {
 
   it('en localhost (sin HTTPS) la cookie no lleva Secure', async () => {
     const { env } = await entorno();
-    const r = await pedir(env, '/api/sesion/entrar', { cuerpo: { rut: RUT_REPARTIDOR, clave: CLAVE, recordar: false } }, 'http://localhost:8788');
+    const r = await pedir(
+      env,
+      '/api/sesion/entrar',
+      { cuerpo: { rut: RUT_REPARTIDOR, clave: CLAVE, recordar: false } },
+      'http://localhost:8788',
+    );
     expect(r.status).toBe(200);
     expect(r.headers.get('set-cookie')).not.toContain('Secure');
   });
@@ -249,7 +295,11 @@ describe('entrar como administrador', () => {
     const token = await acceso.token();
     expect(await (await pedir(env, '/admin/api/sesion', { token })).json()).toEqual({ correo: CORREO, usuario: null, primerIngreso: true });
     const { cookie } = await conAdministradora(env);
-    expect(await (await pedir(env, '/admin/api/sesion', { token, cookie })).json()).toEqual({ correo: CORREO, usuario: { nombre: 'Operadora Demo', rol: 'administrador' }, primerIngreso: false });
+    expect(await (await pedir(env, '/admin/api/sesion', { token, cookie })).json()).toEqual({
+      correo: CORREO,
+      usuario: { nombre: 'Operadora Demo', rol: 'administrador' },
+      primerIngreso: false,
+    });
     expect((await pedir(env, '/admin/api/estado', { token, cookie })).status).toBe(200);
   });
 
@@ -278,7 +328,11 @@ describe('entrar como administrador', () => {
     expect((await pedir(env, '/admin/api/sesion/entrar', { token: otroToken, cuerpo: { rut: RUT_ADMIN, clave: CLAVE } })).status).toBe(401);
     // Ni su cookie: la sesión vale solo junto al correo de su dueña.
     expect((await pedir(env, '/admin/api/pedidos', { token: otroToken, cookie: primera.cookie })).status).toBe(401);
-    expect(await (await pedir(env, '/admin/api/sesion', { token: otroToken, cookie: primera.cookie })).json()).toEqual({ correo: 'dueno@brunen.test', usuario: null, primerIngreso: true });
+    expect(await (await pedir(env, '/admin/api/sesion', { token: otroToken, cookie: primera.cookie })).json()).toEqual({
+      correo: 'dueno@brunen.test',
+      usuario: null,
+      primerIngreso: true,
+    });
   });
 
   it('la sesión de un repartidor no abre la administración, ni con un Access válido', async () => {
@@ -312,7 +366,15 @@ describe('equipo: un administrador gestiona a los repartidores', () => {
     const { usuarios } = JSON.parse(texto) as { usuarios: Array<Record<string, unknown>> };
     expect(usuarios).toEqual([
       expect.objectContaining({ nombre: 'Operadora Demo', rol: 'administrador', rut: '11.111.111-1', soyYo: true, dispositivos: 1 }),
-      expect.objectContaining({ nombre: 'Repartidor Demo', rol: 'repartidor', rut: '22.222.222-2', soyYo: false, dispositivos: 1, activo: true, bloqueadoHasta: 0 }),
+      expect.objectContaining({
+        nombre: 'Repartidor Demo',
+        rol: 'repartidor',
+        rut: '22.222.222-2',
+        soyYo: false,
+        dispositivos: 1,
+        activo: true,
+        bloqueadoHasta: 0,
+      }),
     ]);
     expect(texto).not.toMatch(/clave|hash|sal"/);
   });
@@ -356,9 +418,15 @@ describe('equipo: un administrador gestiona a los repartidores', () => {
   it('desactivar a un repartidor borra su ubicación y sus jornadas (D84)', async () => {
     const { como, db, repartidor } = await listo();
     db.sql('INSERT INTO jornadas (id, usuario_id, fecha, iniciada_en) VALUES (1, ?, ?, ?)', repartidor.id, '2026-11-13', AHORA - 600);
-    db.sql('INSERT INTO posiciones (usuario_id, jornada_id, en, lat, lng, precision_m) VALUES (?, 1, ?, -33.45, -70.6, 10)', repartidor.id, AHORA - 60);
+    db.sql(
+      'INSERT INTO posiciones (usuario_id, jornada_id, en, lat, lng, precision_m) VALUES (?, 1, ?, -33.45, -70.6, 10)',
+      repartidor.id,
+      AHORA - 60,
+    );
     expect((await como(`/usuarios/${repartidor.id}/estado`, { activo: false })).status).toBe(200);
-    expect(db.sql('SELECT (SELECT COUNT(*) FROM posiciones) AS posiciones, (SELECT COUNT(*) FROM jornadas) AS jornadas')).toEqual([{ posiciones: 0, jornadas: 0 }]);
+    expect(db.sql('SELECT (SELECT COUNT(*) FROM posiciones) AS posiciones, (SELECT COUNT(*) FROM jornadas) AS jornadas')).toEqual([
+      { posiciones: 0, jornadas: 0 },
+    ]);
   });
 
   it('cerrar las sesiones de un repartidor lo obliga a entrar de nuevo', async () => {
@@ -371,7 +439,9 @@ describe('equipo: un administrador gestiona a los repartidores', () => {
   it('de su propia cuenta puede cambiar la clave (y vuelve a entrar) y cerrar sus otros dispositivos, pero no desactivarse', async () => {
     const { como, env, admin, db } = await listo();
     const [yo] = db.sql('SELECT id FROM usuarios WHERE rol = ?', 'administrador') as Array<{ id: number }>;
-    const otro = cookieDe(await pedir(env, '/admin/api/sesion/entrar', { token: admin.token, cuerpo: { rut: RUT_ADMIN, clave: CLAVE, recordar: true } }));
+    const otro = cookieDe(
+      await pedir(env, '/admin/api/sesion/entrar', { token: admin.token, cuerpo: { rut: RUT_ADMIN, clave: CLAVE, recordar: true } }),
+    );
 
     expect((await como(`/usuarios/${yo?.id}/estado`, { activo: false })).status).toBe(403);
     expect(await (await como(`/usuarios/${yo?.id}/sesiones/cerrar`, {})).json()).toEqual({ ok: true, cerradas: 1 });
@@ -401,7 +471,11 @@ describe('equipo: un administrador gestiona a los repartidores', () => {
 
   it('las escrituras exigen la marca del panel', async () => {
     const { env, admin, repartidor } = await listo();
-    const r = await pedir(env, `/admin/api/usuarios/${repartidor.id}/estado`, { ...admin, cuerpo: { activo: false }, cabeceras: { 'x-panel': '' } });
+    const r = await pedir(env, `/admin/api/usuarios/${repartidor.id}/estado`, {
+      ...admin,
+      cuerpo: { activo: false },
+      cabeceras: { 'x-panel': '' },
+    });
     expect(r.status).toBe(400);
   });
 });
@@ -409,7 +483,10 @@ describe('equipo: un administrador gestiona a los repartidores', () => {
 describe('nombre del dispositivo', () => {
   it.each([
     ['Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36', 'Android · Chrome'],
-    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1', 'iPhone · Safari'],
+    [
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1',
+      'iPhone · Safari',
+    ],
     ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36 Edg/130.0', 'Windows · Edge'],
     ['', 'Dispositivo desconocido'],
     [null, 'Dispositivo desconocido'],

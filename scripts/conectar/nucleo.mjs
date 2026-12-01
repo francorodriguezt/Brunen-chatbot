@@ -36,7 +36,8 @@ export function validarEntradas({ version, appId, appSecret, code, waba, telefon
   if (!appSecret || appSecret.length < 8) throw new ErrorDeConexion('Falta el secreto de la app (META_APP_SECRET).');
   if (!code || code.length < 10 || /\s/.test(code)) throw new ErrorDeConexion('Falta el código de Meta (--code) o está incompleto.');
   if (!ID.test(waba ?? '')) throw new ErrorDeConexion('Falta la cuenta de WhatsApp (--waba) o no son solo dígitos.');
-  if (telefono !== undefined && !ID.test(telefono)) throw new ErrorDeConexion('El identificador del número (--telefono) no son solo dígitos.');
+  if (telefono !== undefined && !ID.test(telefono))
+    throw new ErrorDeConexion('El identificador del número (--telefono) no son solo dígitos.');
 }
 
 async function llamar(fetchFn, url, opciones, secretos, paso) {
@@ -44,7 +45,9 @@ async function llamar(fetchFn, url, opciones, secretos, paso) {
   try {
     respuesta = await fetchFn(url, opciones);
   } catch (falla) {
-    throw new ErrorDeConexion(`${paso}: no se pudo llegar a Meta (${taparSecretos(falla instanceof Error ? falla.message : falla, secretos)}).`);
+    throw new ErrorDeConexion(
+      `${paso}: no se pudo llegar a Meta (${taparSecretos(falla instanceof Error ? falla.message : falla, secretos)}).`,
+    );
   }
   let cuerpo = null;
   try {
@@ -53,7 +56,9 @@ async function llamar(fetchFn, url, opciones, secretos, paso) {
     // Respuesta sin JSON: se informa solo el estado.
   }
   if (!respuesta.ok || cuerpo?.error) {
-    const detalle = cuerpo?.error ? `${cuerpo.error.message ?? 'sin detalle'} (código ${cuerpo.error.code ?? '?'})` : `estado ${respuesta.status}`;
+    const detalle = cuerpo?.error
+      ? `${cuerpo.error.message ?? 'sin detalle'} (código ${cuerpo.error.code ?? '?'})`
+      : `estado ${respuesta.status}`;
     throw new ErrorDeConexion(`${paso}: Meta respondió ${taparSecretos(detalle, secretos)}.`);
   }
   return cuerpo;
@@ -77,7 +82,10 @@ async function buscarNumero(fetchFn, url, autorizacion, secretos) {
  * debe devolver true: si no, no se hace nada que no se pueda repetir. `avisar` recibe los textos de avance. El token no se
  * devuelve ni se muestra.
  */
-export async function conectarNumero(entradas, { fetch: fetchFn, guardar, avisar = () => {}, esperar = (ms) => new Promise((listo) => setTimeout(listo, ms)) }) {
+export async function conectarNumero(
+  entradas,
+  { fetch: fetchFn, guardar, avisar = () => {}, esperar = (ms) => new Promise((listo) => setTimeout(listo, ms)) },
+) {
   validarEntradas(entradas);
   const { version, appId, appSecret, code, waba } = entradas;
   const secretos = [appSecret, code];
@@ -85,7 +93,13 @@ export async function conectarNumero(entradas, { fetch: fetchFn, guardar, avisar
   // 1. El código de un solo uso se cambia por el token del cliente. Va en el servidor, nunca en el navegador.
   avisar('1/6 Canjeando el código por el token…');
   const parametros = new URLSearchParams({ client_id: appId, client_secret: appSecret, code });
-  const canje = await llamar(fetchFn, `${BASE}/${version}/oauth/access_token?${parametros}`, { method: 'GET' }, secretos, 'Canje del código');
+  const canje = await llamar(
+    fetchFn,
+    `${BASE}/${version}/oauth/access_token?${parametros}`,
+    { method: 'GET' },
+    secretos,
+    'Canje del código',
+  );
   const token = canje?.access_token;
   if (typeof token !== 'string' || token.length < 20) throw new ErrorDeConexion('Canje del código: Meta no devolvió un token.');
   secretos.push(token);
@@ -94,29 +108,53 @@ export async function conectarNumero(entradas, { fetch: fetchFn, guardar, avisar
   // 2. Qué número es, y que sirva para la API y para la app a la vez. Solo se lee.
   avisar('2/6 Revisando el número…');
   const telefono = entradas.telefono ?? (await buscarNumero(fetchFn, `${BASE}/${version}/${waba}/phone_numbers`, autorizacion, secretos));
-  const numero = await llamar(fetchFn, `${BASE}/${version}/${telefono}?fields=is_on_biz_app,platform_type`, { method: 'GET', headers: autorizacion }, secretos, 'Revisión del número');
+  const numero = await llamar(
+    fetchFn,
+    `${BASE}/${version}/${telefono}?fields=is_on_biz_app,platform_type`,
+    { method: 'GET', headers: autorizacion },
+    secretos,
+    'Revisión del número',
+  );
   const advertencias = [];
   if (numero.is_on_biz_app === false) {
-    throw new ErrorDeConexion('El número no figura como conectado a la app WhatsApp Business (is_on_biz_app = false). No se guarda ni se sincroniza nada: revisa que elegiste conectar la app que ya usan, no un número nuevo.');
+    throw new ErrorDeConexion(
+      'El número no figura como conectado a la app WhatsApp Business (is_on_biz_app = false). No se guarda ni se sincroniza nada: revisa que elegiste conectar la app que ya usan, no un número nuevo.',
+    );
   }
   if (numero.is_on_biz_app === undefined) advertencias.push('Meta no informó is_on_biz_app; se sigue igual.');
-  if (numero.platform_type && numero.platform_type !== 'CLOUD_API') advertencias.push(`platform_type es ${numero.platform_type} y se esperaba CLOUD_API.`);
+  if (numero.platform_type && numero.platform_type !== 'CLOUD_API')
+    advertencias.push(`platform_type es ${numero.platform_type} y se esperaba CLOUD_API.`);
 
   // 3. Guardar antes de seguir.
   avisar('3/6 Guardando el token…');
   if ((await guardar({ token, telefono })) !== true) {
-    throw new ErrorDeConexion('No se pudo guardar el token. No se suscribió ni se sincronizó nada: arregla wrangler y vuelve a conectar con Meta.');
+    throw new ErrorDeConexion(
+      'No se pudo guardar el token. No se suscribió ni se sincronizó nada: arregla wrangler y vuelve a conectar con Meta.',
+    );
   }
 
   // 4. La app recibe los avisos (webhooks) de esa cuenta. No se registra el número: ya está registrado (coexistencia).
   avisar('4/6 Suscribiendo la app a la cuenta de WhatsApp…');
-  await llamar(fetchFn, `${BASE}/${version}/${waba}/subscribed_apps`, { method: 'POST', headers: autorizacion }, secretos, 'Suscripción de la app');
+  await llamar(
+    fetchFn,
+    `${BASE}/${version}/${waba}/subscribed_apps`,
+    { method: 'POST', headers: autorizacion },
+    secretos,
+    'Suscripción de la app',
+  );
 
   // 5 y 6. Sincronizaciones. Si no se piden, Meta desconecta el número a las 24 horas; una falla se reintenta.
   const sincronizaciones = {};
-  for (const [indice, tipo] of [['5/6', 'smb_app_state_sync'], ['6/6', 'history']]) {
+  for (const [indice, tipo] of [
+    ['5/6', 'smb_app_state_sync'],
+    ['6/6', 'history'],
+  ]) {
     avisar(`${indice} Pidiendo la sincronización "${tipo}"…`);
-    const pedido = { method: 'POST', headers: { ...autorizacion, 'content-type': 'application/json' }, body: JSON.stringify({ messaging_product: 'whatsapp', sync_type: tipo }) };
+    const pedido = {
+      method: 'POST',
+      headers: { ...autorizacion, 'content-type': 'application/json' },
+      body: JSON.stringify({ messaging_product: 'whatsapp', sync_type: tipo }),
+    };
     for (let intento = 1; ; intento++) {
       try {
         const r = await llamar(fetchFn, `${BASE}/${version}/${telefono}/smb_app_data`, pedido, secretos, `Sincronización ${tipo}`);
@@ -124,7 +162,9 @@ export async function conectarNumero(entradas, { fetch: fetchFn, guardar, avisar
         break;
       } catch (falla) {
         if (intento === INTENTOS_DE_SINCRONIZACION) {
-          throw new ErrorDeConexion(`${falla.message} El token ya quedó guardado, pero falta sincronizar y Meta da 24 horas: mira docs/TECH_PROVIDER.md.`);
+          throw new ErrorDeConexion(
+            `${falla.message} El token ya quedó guardado, pero falta sincronizar y Meta da 24 horas: mira docs/TECH_PROVIDER.md.`,
+          );
         }
         await esperar(2000);
       }

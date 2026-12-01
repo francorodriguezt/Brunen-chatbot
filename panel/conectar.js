@@ -19,7 +19,8 @@ const ORIGENES = new Set(['https://www.facebook.com', 'https://web.facebook.com'
 
 const ESTADOS = {
   FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING: '',
-  FINISH: 'Meta terminó el registro como número nuevo, no como número que ya usa la app. Brunen necesita la otra opción: vuelve a empezar y elige conectar la app WhatsApp Business existente.',
+  FINISH:
+    'Meta terminó el registro como número nuevo, no como número que ya usa la app. Brunen necesita la otra opción: vuelve a empezar y elige conectar la app WhatsApp Business existente.',
   CANCEL: 'Se cerró la ventana antes de terminar. Puedes volver a intentarlo.',
   ERROR: 'Meta informó un error. Puedes volver a intentarlo.',
 };

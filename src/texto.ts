@@ -7,16 +7,49 @@
  */
 
 const PALABRAS_NUMERO: Readonly<Record<string, number>> = {
-  un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9,
-  diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17,
-  dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintiuna: 21,
-  veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27,
-  veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50,
+  un: 1,
+  uno: 1,
+  una: 1,
+  dos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+  seis: 6,
+  siete: 7,
+  ocho: 8,
+  nueve: 9,
+  diez: 10,
+  once: 11,
+  doce: 12,
+  trece: 13,
+  catorce: 14,
+  quince: 15,
+  dieciseis: 16,
+  diecisiete: 17,
+  dieciocho: 18,
+  diecinueve: 19,
+  veinte: 20,
+  veintiun: 21,
+  veintiuno: 21,
+  veintiuna: 21,
+  veintidos: 22,
+  veintitres: 23,
+  veinticuatro: 24,
+  veinticinco: 25,
+  veintiseis: 26,
+  veintisiete: 27,
+  veintiocho: 28,
+  veintinueve: 29,
+  treinta: 30,
+  cuarenta: 40,
+  cincuenta: 50,
 };
 
 // Las palabras largas primero, para que "veintiuno" no se confunda con un prefijo más corto.
 const PATRON_PALABRAS = new RegExp(
-  String.raw`\b(${Object.keys(PALABRAS_NUMERO).sort((a, b) => b.length - a.length).join('|')})\b`,
+  String.raw`\b(${Object.keys(PALABRAS_NUMERO)
+    .sort((a, b) => b.length - a.length)
+    .join('|')})\b`,
   'g',
 );
 
@@ -35,13 +68,15 @@ export function normalizar(texto: string): string {
 
 /** Pasa a cifras los números escritos con letras. Recibe texto ya normalizado. */
 export function numerosACifras(textoNormalizado: string): string {
-  return textoNormalizado
-    // "un par de 12" -> "2 de 12"; "un par de bidones" -> "2 bidones"; "un par" a secas -> "2". Se marca primero
-    // para que "un" no se convierta en "1" antes de tiempo.
-    .replace(/\bun par(?: de)?\b/g, 'xpardex')
-    .replace(PATRON_PALABRAS, (palabra) => String(PALABRAS_NUMERO[palabra] ?? palabra))
-    .replace(/xpardex (?=\d)/g, '2 de ')
-    .replace(/xpardex/g, '2');
+  return (
+    textoNormalizado
+      // "un par de 12" -> "2 de 12"; "un par de bidones" -> "2 bidones"; "un par" a secas -> "2". Se marca primero
+      // para que "un" no se convierta en "1" antes de tiempo.
+      .replace(/\bun par(?: de)?\b/g, 'xpardex')
+      .replace(PATRON_PALABRAS, (palabra) => String(PALABRAS_NUMERO[palabra] ?? palabra))
+      .replace(/xpardex (?=\d)/g, '2 de ')
+      .replace(/xpardex/g, '2')
+  );
 }
 
 /** Normaliza y pasa los números a cifras: la forma sobre la que trabajan las reglas. */

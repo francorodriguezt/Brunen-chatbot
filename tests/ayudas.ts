@@ -72,7 +72,8 @@ export async function copiarTodo(db: BaseDatos, destino: HojasDeRespaldo, ahora:
 export function crearBaseSqlite(antesDe?: string): BaseDatos & { sql(sentencia: string, ...valores: unknown[]): unknown[] } {
   const db = new DatabaseSync(':memory:');
   const carpeta = fileURLToPath(new URL('../migrations/', import.meta.url));
-  for (const archivo of readdirSync(carpeta).sort()) if (antesDe === undefined || archivo < antesDe) db.exec(readFileSync(carpeta + archivo, 'utf8'));
+  for (const archivo of readdirSync(carpeta).sort())
+    if (antesDe === undefined || archivo < antesDe) db.exec(readFileSync(carpeta + archivo, 'utf8'));
   // Como D1: un SELECT, o una escritura con RETURNING, devuelve sus filas en `results`.
   const esConsulta = (sql: string) => /^\s*(select|with)\b/i.test(sql) || /\breturning\b/i.test(sql);
   return {
@@ -93,10 +94,38 @@ export function crearBaseSqlite(antesDe?: string): BaseDatos & { sql(sentencia: 
 // Feriados nacionales de Chile 2026 y 2027, como quedaron cargados en la hoja FERIADOS
 // (calendario público; ver D25). Es solo dato de prueba: el código los lee de la hoja.
 export const FERIADOS_2026_2027: Set<string> = new Set([
-  '2026-01-01', '2026-04-03', '2026-04-04', '2026-05-01', '2026-05-21', '2026-06-21', '2026-06-29', '2026-07-16',
-  '2026-08-15', '2026-09-18', '2026-09-19', '2026-10-12', '2026-10-31', '2026-11-01', '2026-12-08', '2026-12-25',
-  '2027-01-01', '2027-03-26', '2027-03-27', '2027-05-01', '2027-05-21', '2027-06-21', '2027-06-28', '2027-07-16',
-  '2027-08-15', '2027-09-17', '2027-09-18', '2027-09-19', '2027-10-11', '2027-10-31', '2027-11-01', '2027-12-08',
+  '2026-01-01',
+  '2026-04-03',
+  '2026-04-04',
+  '2026-05-01',
+  '2026-05-21',
+  '2026-06-21',
+  '2026-06-29',
+  '2026-07-16',
+  '2026-08-15',
+  '2026-09-18',
+  '2026-09-19',
+  '2026-10-12',
+  '2026-10-31',
+  '2026-11-01',
+  '2026-12-08',
+  '2026-12-25',
+  '2027-01-01',
+  '2027-03-26',
+  '2027-03-27',
+  '2027-05-01',
+  '2027-05-21',
+  '2027-06-21',
+  '2027-06-28',
+  '2027-07-16',
+  '2027-08-15',
+  '2027-09-17',
+  '2027-09-18',
+  '2027-09-19',
+  '2027-10-11',
+  '2027-10-31',
+  '2027-11-01',
+  '2027-12-08',
   '2027-12-25',
 ]);
 
@@ -130,7 +159,9 @@ export function stubMundo(
       const estado = opciones.whatsapp ?? 200;
       // Una consulta (GET), como la que revisa si el token sigue sirviendo, no es un envío.
       if ((init?.method ?? 'GET') === 'GET') {
-        return new Response(estado === 200 ? '{"id":"000000000000000"}' : JSON.stringify({ error: { code: estado === 401 ? 190 : 1 } }), { status: estado });
+        return new Response(estado === 200 ? '{"id":"000000000000000"}' : JSON.stringify({ error: { code: estado === 401 ? 190 : 1 } }), {
+          status: estado,
+        });
       }
       if (estado === 200) {
         const dato = JSON.parse(cuerpo) as { to: string; text: { body: string } };
@@ -144,7 +175,20 @@ export function stubMundo(
       return new Response('{"ok":true}', { status: opciones.telegram ?? 200 });
     }
     if (url.startsWith('https://api.groq.com')) {
-      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(opciones.groq ?? { intencion: 'desconocido', items: [], envases_a_retirar: null, tipo_pregunta: null }) } }] }), { status: 200 });
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify(
+                  opciones.groq ?? { intencion: 'desconocido', items: [], envases_a_retirar: null, tipo_pregunta: null },
+                ),
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
     }
     if (url.startsWith('https://oauth2.googleapis.com')) {
       return new Response(JSON.stringify({ access_token: 'tk', expires_in: 3600 }), { status: 200 });

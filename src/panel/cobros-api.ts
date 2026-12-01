@@ -29,7 +29,8 @@ const MENSAJES: Record<ErrorDeCobro, [number, string]> = {
 };
 
 const errorDeCobro = (codigo: ErrorDeCobro): Response => error(...MENSAJES[codigo]);
-const esFecha = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
+const esFecha = (v: unknown): v is string =>
+  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 
 export async function manejarCobros(request: Request, url: URL, ctx: ContextoCobros): Promise<Response | null> {
   const ruta = url.pathname;
@@ -63,7 +64,11 @@ export async function manejarCobros(request: Request, url: URL, ctx: ContextoCob
       if (rechazo) return rechazo;
       const cuerpo = await leerCuerpo(request);
       if (!cuerpo) return error(400, 'Solicitud no válida.');
-      const r = await cobros.registrar(id, { monto: cuerpo.monto, forma: cuerpo.forma, verificado: cuerpo.verificado, nota: cuerpo.nota }, { quien: correo, ahora: ahoraSegundos, origen: 'panel' });
+      const r = await cobros.registrar(
+        id,
+        { monto: cuerpo.monto, forma: cuerpo.forma, verificado: cuerpo.verificado, nota: cuerpo.nota },
+        { quien: correo, ahora: ahoraSegundos, origen: 'panel' },
+      );
       return r.ok ? json({ ok: true, id: r.valor }, 201) : errorDeCobro(r.error);
     }
     return null;
@@ -84,7 +89,12 @@ export async function manejarCobros(request: Request, url: URL, ctx: ContextoCob
     if (!cuerpo || !esFecha(cuerpo.fecha)) return error(400, 'Solicitud no válida.');
     // Solo se rinden días que ya empezaron: un día futuro no tiene efectivo.
     if (cuerpo.fecha > hoy) return error(422, 'Ese día todavía no llega.');
-    const r = await cobros.guardarRendicion(cuerpo.fecha, { bencina: cuerpo.bencina, entregado: cuerpo.entregado, nota: cuerpo.nota }, correo, ahoraSegundos);
+    const r = await cobros.guardarRendicion(
+      cuerpo.fecha,
+      { bencina: cuerpo.bencina, entregado: cuerpo.entregado, nota: cuerpo.nota },
+      correo,
+      ahoraSegundos,
+    );
     return r.ok ? json({ ok: true, rendicion: r.valor }) : errorDeCobro(r.error);
   }
 

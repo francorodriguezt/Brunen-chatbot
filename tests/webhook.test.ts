@@ -124,7 +124,10 @@ describe('recepción de mensajes (POST)', () => {
   });
 
   it('un error de Meta no rompe la respuesta 200 al webhook', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"x"}', { status: 500 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{"error":"x"}', { status: 500 })),
+    );
     const errores = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { ctx, terminar } = contexto();
 
@@ -138,7 +141,10 @@ describe('recepción de mensajes (POST)', () => {
   it('un aviso firmado con una forma inesperada igual recibe 200 (Meta no lo reintenta en bucle)', async () => {
     const errores = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { ctx, terminar } = contexto();
-    const raro = { object: 'whatsapp_business_account', entry: [null, { changes: [{ field: 'messages', value: { messages: { id: 'x' } } }] }] };
+    const raro = {
+      object: 'whatsapp_business_account',
+      entry: [null, { changes: [{ field: 'messages', value: { messages: { id: 'x' } } }] }],
+    };
     const res = await worker.fetch(await postFirmado(raro), ENV, ctx);
     expect(res.status).toBe(200);
     await terminar();
@@ -184,11 +190,14 @@ describe('reintento del envío (D57)', () => {
 
   it('si la conexión se corta antes de llegar a Meta, también reintenta una vez', async () => {
     let llamadas = 0;
-    vi.stubGlobal('fetch', vi.fn(async () => {
-      llamadas += 1;
-      if (llamadas === 1) throw new TypeError('Network connection lost');
-      return new Response('{}', { status: 200 });
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        llamadas += 1;
+        if (llamadas === 1) throw new TypeError('Network connection lost');
+        return new Response('{}', { status: 200 });
+      }),
+    );
     await enviarTexto(config, '56900000001', 'hola', { esperarMs: 0 });
     expect(llamadas).toBe(2);
   });
@@ -199,14 +208,19 @@ describe('reintento del envío (D57)', () => {
     await expect(enviarTexto(config, '56900000001', 'hola', { esperarMs: 0 })).rejects.toThrow(ErrorWhatsApp);
     expect(fetch401).toHaveBeenCalledTimes(1);
 
-    const fetchLento = vi.fn(async () => { throw new DOMException('The operation timed out.', 'TimeoutError'); });
+    const fetchLento = vi.fn(async () => {
+      throw new DOMException('The operation timed out.', 'TimeoutError');
+    });
     vi.stubGlobal('fetch', fetchLento);
     await expect(enviarTexto(config, '56900000001', 'hola', { esperarMs: 0 })).rejects.toThrow();
     expect(fetchLento).toHaveBeenCalledTimes(1);
   });
 
   it('si el reintento también falla, el error llega a quien llamó (que avisa a una persona)', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 500 })),
+    );
     await expect(enviarTexto(config, '56900000001', 'hola', { esperarMs: 0 })).rejects.toThrow(ErrorWhatsApp);
   });
 });

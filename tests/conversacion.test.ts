@@ -7,7 +7,12 @@ afterEach(() => vi.restoreAllMocks());
 
 const AHORA = 1793000000;
 const TEL = '56900000001';
-const A_MEDIAS: EstadoConversacion = { espera: 'tipo', items: [{ tipo: 'no_especificado', cantidad: 4 }], fecha_texto: 'viernes', comuna_mencionada: 'Ñuñoa' };
+const A_MEDIAS: EstadoConversacion = {
+  espera: 'tipo',
+  items: [{ tipo: 'no_especificado', cantidad: 4 }],
+  fecha_texto: 'viernes',
+  comuna_mencionada: 'Ñuñoa',
+};
 
 describe('validarEstado', () => {
   it('acepta un estado válido', () => {
@@ -78,7 +83,10 @@ describe('MemoriaConversaciones: conversación a medias', () => {
 
   it('un contenido dañado en la base no se usa', async () => {
     const db = crearBaseSqlite();
-    await db.prepare('INSERT INTO conversaciones (telefono, estado, actualizado_en) VALUES (?1, ?2, ?3)').bind(TEL, '{no es json', AHORA).run();
+    await db
+      .prepare('INSERT INTO conversaciones (telefono, estado, actualizado_en) VALUES (?1, ?2, ?3)')
+      .bind(TEL, '{no es json', AHORA)
+      .run();
     expect(await new MemoriaConversaciones(db).obtener(TEL, AHORA)).toBeNull();
     await db.prepare('UPDATE conversaciones SET estado = ?1').bind('{"espera":"inventada","items":[]}').run();
     expect(await new MemoriaConversaciones(db).obtener(TEL, AHORA)).toBeNull();
@@ -86,7 +94,10 @@ describe('MemoriaConversaciones: conversación a medias', () => {
 });
 
 describe('MemoriaConversaciones: último pedido', () => {
-  const PEDIDO = [{ tipo: '20L' as const, cantidad: 2 }, { tipo: '12L' as const, cantidad: 1 }];
+  const PEDIDO = [
+    { tipo: '20L' as const, cantidad: 2 },
+    { tipo: '12L' as const, cantidad: 1 },
+  ];
 
   it('guarda y recupera el último pedido', async () => {
     const memoria = new MemoriaConversaciones(crearBaseSqlite());

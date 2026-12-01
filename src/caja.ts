@@ -41,7 +41,11 @@ export interface CierreDelDia {
 
 const VACIO: Record<TipoBidon, number> = { '10L': 0, '12L': 0, '20L': 0 };
 
-export function cierreDelDia(reparto: RepartoDelDia, pedidos: readonly PedidoGuardado[], entregas: ReadonlyMap<string, EstadoDeEntrega>): CierreDelDia {
+export function cierreDelDia(
+  reparto: RepartoDelDia,
+  pedidos: readonly PedidoGuardado[],
+  entregas: ReadonlyMap<string, EstadoDeEntrega>,
+): CierreDelDia {
   const pedidoDe = new Map(pedidos.map((p) => [p.id, p]));
   const cierre: CierreDelDia = {
     paradas: reparto.paradas.length,
@@ -71,7 +75,8 @@ export function cierreDelDia(reparto: RepartoDelDia, pedidos: readonly PedidoGua
     if (pedidoDe.get(parada.idPedido)?.formaPago !== 'efectivo') continue;
     if (parada.total === null) cierre.efectivo.sinPrecio++;
     else cierre.efectivo.esperado += parada.total;
-    if (entregada && !entrega?.cobrado && !['pagado', 'informado'].includes(pedidoDe.get(parada.idPedido)?.estadoPago ?? '')) cierre.efectivo.entregadosSinCobrar++;
+    if (entregada && !entrega?.cobrado && !['pagado', 'informado'].includes(pedidoDe.get(parada.idPedido)?.estadoPago ?? ''))
+      cierre.efectivo.entregadosSinCobrar++;
   }
   return cierre;
 }

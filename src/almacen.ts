@@ -50,7 +50,9 @@ export class AlmacenD1 implements AlmacenMensajes {
     for (let i = 0; i < ids.length; i += MAXIMO_POR_CONSULTA) {
       const grupo = ids.slice(i, i + MAXIMO_POR_CONSULTA);
       await this.db
-        .prepare(`UPDATE mensajes_procesados SET atendido_en = ?1 WHERE atendido_en IS NULL AND wamid IN (${grupo.map((_, n) => `?${n + 2}`).join(', ')})`)
+        .prepare(
+          `UPDATE mensajes_procesados SET atendido_en = ?1 WHERE atendido_en IS NULL AND wamid IN (${grupo.map((_, n) => `?${n + 2}`).join(', ')})`,
+        )
         .bind(ahoraSegundos, ...grupo)
         .run();
     }
@@ -107,7 +109,11 @@ export async function esMensajeNuevo(
 }
 
 /** Si no se puede marcar, lo peor que pasa es un aviso de más del vigía: solo se registra. */
-export async function marcarAtendidos(almacen: AlmacenMensajes, ids: readonly string[], ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<void> {
+export async function marcarAtendidos(
+  almacen: AlmacenMensajes,
+  ids: readonly string[],
+  ahoraSegundos: number = Math.floor(Date.now() / 1000),
+): Promise<void> {
   try {
     await almacen.marcarAtendidos?.(ids, ahoraSegundos);
   } catch (error) {
@@ -124,10 +130,7 @@ export async function liberarMensaje(almacen: AlmacenMensajes, id: string): Prom
   }
 }
 
-export async function limpiarAlmacen(
-  almacen: AlmacenMensajes,
-  ahoraSegundos: number = Math.floor(Date.now() / 1000),
-): Promise<void> {
+export async function limpiarAlmacen(almacen: AlmacenMensajes, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<void> {
   try {
     await almacen.limpiar?.(ahoraSegundos);
   } catch (error) {

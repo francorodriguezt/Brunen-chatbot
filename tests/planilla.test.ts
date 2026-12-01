@@ -35,14 +35,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-interface Anexo { hoja: string; filas: string[][] }
+interface Anexo {
+  hoja: string;
+  filas: string[][];
+}
 
 /** Meta y Google de mentira. `meta` decide la respuesta a WhatsApp; `google` la de Sheets. */
 function stubs(meta: () => Response, google: () => Response = () => new Response('{}', { status: 200 })) {
   const anexos: Anexo[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.startsWith('https://graph.facebook.com')) return meta();
-    if (url.startsWith('https://oauth2.googleapis.com')) return new Response(JSON.stringify({ access_token: 'tk', expires_in: 3600 }), { status: 200 });
+    if (url.startsWith('https://oauth2.googleapis.com'))
+      return new Response(JSON.stringify({ access_token: 'tk', expires_in: 3600 }), { status: 200 });
     const hoja = decodeURIComponent(/values\/([^!]+)!/.exec(url)?.[1] ?? '');
     anexos.push({ hoja, filas: (JSON.parse(String(init?.body)) as { values: string[][] }).values });
     return google();
@@ -52,7 +56,10 @@ function stubs(meta: () => Response, google: () => Response = () => new Response
 
 async function enviar(de: string, id: string, entorno: Env = env) {
   const mensaje = { id, from: de, timestamp: '1793000000', type: 'text', text: { body: 'texto privado del cliente' } };
-  const cuerpo = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'W', changes: [{ field: 'messages', value: { messages: [mensaje] } }] }] });
+  const cuerpo = JSON.stringify({
+    object: 'whatsapp_business_account',
+    entry: [{ id: 'W', changes: [{ field: 'messages', value: { messages: [mensaje] } }] }],
+  });
   const firma = await firmarHmacSha256(cuerpo, entorno.WHATSAPP_APP_SECRET);
   const pendientes: Promise<unknown>[] = [];
   const ctx: Contexto = { waitUntil: (p) => pendientes.push(p) };

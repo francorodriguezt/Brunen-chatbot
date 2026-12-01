@@ -134,15 +134,33 @@ export class RepositorioCobros {
   constructor(private readonly db: BaseDatos) {}
 
   private async filas(sql: string, ...valores: unknown[]): Promise<Array<Record<string, unknown>>> {
-    return ((await this.db.prepare(sql).bind(...valores).run()).results ?? []) as Array<Record<string, unknown>>;
+    return ((
+      await this.db
+        .prepare(sql)
+        .bind(...valores)
+        .run()
+    ).results ?? []) as Array<Record<string, unknown>>;
   }
 
   private async cambios(sql: string, ...valores: unknown[]): Promise<number> {
-    return (await this.db.prepare(sql).bind(...valores).run()).meta?.changes ?? 0;
+    return (
+      (
+        await this.db
+          .prepare(sql)
+          .bind(...valores)
+          .run()
+      ).meta?.changes ?? 0
+    );
   }
 
   private async historial(pedidoId: string, en: number, quien: string, detalle: string): Promise<void> {
-    await this.cambios("INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES (?1, ?2, ?3, 'pago', ?4)", pedidoId, en, quien, detalle);
+    await this.cambios(
+      "INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) VALUES (?1, ?2, ?3, 'pago', ?4)",
+      pedidoId,
+      en,
+      quien,
+      detalle,
+    );
   }
 
   /**
@@ -163,7 +181,10 @@ export class RepositorioCobros {
     const verificado = numero(suma?.verificado);
     if (numero(suma?.n) === 0) {
       // Sin ningún pago anotado: un "abonado" o "informado" que quedó sin sus pagos vuelve a pendiente; "pagado" lo puso una persona.
-      await this.cambios("UPDATE pedidos SET monto_pagado = 0, monto_verificado = 0, estado_pago = CASE WHEN estado_pago IN ('abonado', 'informado') THEN 'pendiente' ELSE estado_pago END WHERE id = ?1", pedidoId);
+      await this.cambios(
+        "UPDATE pedidos SET monto_pagado = 0, monto_verificado = 0, estado_pago = CASE WHEN estado_pago IN ('abonado', 'informado') THEN 'pendiente' ELSE estado_pago END WHERE id = ?1",
+        pedidoId,
+      );
       return;
     }
     const total = typeof pedido.total === 'number' ? pedido.total : null;
@@ -186,11 +207,21 @@ export class RepositorioCobros {
     o: { quien: string; ahora: number; origen: OrigenDePago; fecha?: string },
   ): Promise<ResultadoDeCobro<number>> {
     const monto = montoValido(datos.monto);
-    const forma = typeof datos.forma === 'string' && (FORMAS_DE_PAGO as readonly string[]).includes(datos.forma) ? (datos.forma as FormaDeUnPago) : null;
+    const forma =
+      typeof datos.forma === 'string' && (FORMAS_DE_PAGO as readonly string[]).includes(datos.forma)
+        ? (datos.forma as FormaDeUnPago)
+        : null;
     const nota = datos.nota === undefined ? '' : typeof datos.nota === 'string' ? datos.nota.trim().replace(/\s+/g, ' ') : null;
     const verificado = datos.verificado === undefined ? false : datos.verificado;
     const fecha = o.fecha ?? fechaHoraLocal(new Date(o.ahora * 1000)).fecha;
-    if (monto === null || forma === null || nota === null || nota.length > MAXIMO_NOTA || typeof verificado !== 'boolean' || !ES_FECHA.test(fecha)) {
+    if (
+      monto === null ||
+      forma === null ||
+      nota === null ||
+      nota.length > MAXIMO_NOTA ||
+      typeof verificado !== 'boolean' ||
+      !ES_FECHA.test(fecha)
+    ) {
       return { ok: false, error: 'datos_invalidos' };
     }
     const [pedido] = await this.filas("SELECT id FROM pedidos WHERE id = ?1 AND estado != 'Cancelado'", pedidoId);
@@ -211,7 +242,12 @@ export class RepositorioCobros {
       verificado ? o.ahora : null,
     );
     await this.recalcular(pedidoId);
-    await this.historial(pedidoId, o.ahora, o.quien, `Pago de ${pesos(monto)} (${forma}), ${verificado ? 'verificado' : 'por verificar'}.${nota ? ` Nota: ${nota}` : ''}`);
+    await this.historial(
+      pedidoId,
+      o.ahora,
+      o.quien,
+      `Pago de ${pesos(monto)} (${forma}), ${verificado ? 'verificado' : 'por verificar'}.${nota ? ` Nota: ${nota}` : ''}`,
+    );
     return { ok: true, valor: numero(nuevo?.id) };
   }
 
@@ -222,10 +258,17 @@ export class RepositorioCobros {
    */
   async cobroDeEntrega(pedidoId: string, cobro: boolean, o: { quien: string; ahora: number; fecha: string }): Promise<number | null> {
     // Quita su cobro anterior de ese día (solo si nadie lo verificó todavía): la corrección lo vuelve a anotar.
-    await this.cambios("DELETE FROM pagos WHERE pedido_id = ?1 AND origen = 'repartidor' AND fecha = ?2 AND estado = 'informado'", pedidoId, o.fecha);
+    await this.cambios(
+      "DELETE FROM pagos WHERE pedido_id = ?1 AND origen = 'repartidor' AND fecha = ?2 AND estado = 'informado'",
+      pedidoId,
+      o.fecha,
+    );
     if (cobro) {
       const [pedido] = await this.filas('SELECT total FROM pedidos WHERE id = ?1', pedidoId);
-      const [suma] = await this.filas("SELECT COALESCE(SUM(monto), 0) AS pagado FROM pagos WHERE pedido_id = ?1 AND estado != 'rechazado'", pedidoId);
+      const [suma] = await this.filas(
+        "SELECT COALESCE(SUM(monto), 0) AS pagado FROM pagos WHERE pedido_id = ?1 AND estado != 'rechazado'",
+        pedidoId,
+      );
       const total = typeof pedido?.total === 'number' ? pedido.total : null;
       const falta = total === null ? 0 : total - numero(suma?.pagado);
       if (falta > 0) {
@@ -241,7 +284,11 @@ export class RepositorioCobros {
       }
     }
     await this.recalcular(pedidoId);
-    const [propio] = await this.filas("SELECT COALESCE(SUM(monto), 0) AS monto FROM pagos WHERE pedido_id = ?1 AND origen = 'repartidor' AND fecha = ?2 AND estado != 'rechazado'", pedidoId, o.fecha);
+    const [propio] = await this.filas(
+      "SELECT COALESCE(SUM(monto), 0) AS monto FROM pagos WHERE pedido_id = ?1 AND origen = 'repartidor' AND fecha = ?2 AND estado != 'rechazado'",
+      pedidoId,
+      o.fecha,
+    );
     return numero(propio?.monto) > 0 ? numero(propio?.monto) : null;
   }
 
@@ -250,13 +297,24 @@ export class RepositorioCobros {
    *  - "pagado": se anota un pago verificado por lo que falta, para que las sumas y el estado cuadren;
    *  - "pendiente": los pagos anotados dejan de contar (quedan rechazados, con su historia).
    */
-  async alinearConEstadoManual(pedidoId: string, estado: 'pendiente' | 'pagado', formaDelPedido: string, quien: string, ahora: number): Promise<void> {
+  async alinearConEstadoManual(
+    pedidoId: string,
+    estado: 'pendiente' | 'pagado',
+    formaDelPedido: string,
+    quien: string,
+    ahora: number,
+  ): Promise<void> {
     if (estado === 'pagado') {
       const [pedido] = await this.filas('SELECT total, monto_pagado FROM pedidos WHERE id = ?1', pedidoId);
       const total = typeof pedido?.total === 'number' ? pedido.total : null;
       const falta = total === null ? 0 : total - numero(pedido?.monto_pagado);
       const forma = (FORMAS_DE_PAGO as readonly string[]).includes(formaDelPedido) ? formaDelPedido : 'otro';
-      if (falta > 0) await this.registrar(pedidoId, { monto: falta, forma, verificado: true, nota: 'Marcado como pagado en el editor' }, { quien, ahora, origen: 'panel' });
+      if (falta > 0)
+        await this.registrar(
+          pedidoId,
+          { monto: falta, forma, verificado: true, nota: 'Marcado como pagado en el editor' },
+          { quien, ahora, origen: 'panel' },
+        );
       else await this.cambios("UPDATE pedidos SET estado_pago = 'pagado' WHERE id = ?1", pedidoId);
       return;
     }
@@ -266,7 +324,13 @@ export class RepositorioCobros {
       quien,
       ahora,
     );
-    if (n > 0) await this.historial(pedidoId, ahora, quien, `Marcado como pendiente: ${n === 1 ? 'el pago anotado dejó' : `los ${n} pagos anotados dejaron`} de contar.`);
+    if (n > 0)
+      await this.historial(
+        pedidoId,
+        ahora,
+        quien,
+        `Marcado como pendiente: ${n === 1 ? 'el pago anotado dejó' : `los ${n} pagos anotados dejaron`} de contar.`,
+      );
     await this.recalcular(pedidoId);
     await this.cambios("UPDATE pedidos SET estado_pago = 'pendiente' WHERE id = ?1", pedidoId);
   }
@@ -289,7 +353,12 @@ export class RepositorioCobros {
     if (cambiados === 0) return { ok: false, error: 'ya_decidido' };
     const p = aPago(pago);
     await this.recalcular(p.pedidoId);
-    await this.historial(p.pedidoId, ahora, quien, `Pago de ${pesos(p.monto)} (${p.forma}) ${decision === 'verificado' ? 'verificado' : 'rechazado: no llegó'}.`);
+    await this.historial(
+      p.pedidoId,
+      ahora,
+      quien,
+      `Pago de ${pesos(p.monto)} (${p.forma}) ${decision === 'verificado' ? 'verificado' : 'rechazado: no llegó'}.`,
+    );
     return { ok: true, valor: true };
   }
 
@@ -304,7 +373,12 @@ export class RepositorioCobros {
        ORDER BY g.informado_en, g.id LIMIT ?1`,
       Math.max(1, Math.min(Math.trunc(limite), 100)),
     );
-    return filas.map((f) => ({ ...aPago(f), nombre: texto(f.nombre), telefono: texto(f.telefono), totalPedido: typeof f.total_pedido === 'number' ? f.total_pedido : null }));
+    return filas.map((f) => ({
+      ...aPago(f),
+      nombre: texto(f.nombre),
+      telefono: texto(f.telefono),
+      totalPedido: typeof f.total_pedido === 'number' ? f.total_pedido : null,
+    }));
   }
 
   /** El efectivo de un día (lo cobrado al entregar y lo anotado en efectivo en el panel) y su rendición. */
@@ -338,7 +412,12 @@ export class RepositorioCobros {
    * Guarda la rendición del día y verifica el efectivo de ese día. Se puede volver a guardar (por ejemplo, si llegó un
    * cobro atrasado): la rendición se reemplaza y lo nuevo también queda verificado.
    */
-  async guardarRendicion(fecha: string, datos: { bencina?: unknown; entregado: unknown; nota?: unknown }, quien: string, ahora: number): Promise<ResultadoDeCobro<Rendicion>> {
+  async guardarRendicion(
+    fecha: string,
+    datos: { bencina?: unknown; entregado: unknown; nota?: unknown },
+    quien: string,
+    ahora: number,
+  ): Promise<ResultadoDeCobro<Rendicion>> {
     const entero = (v: unknown): number | null => {
       if (v === undefined || v === '' || v === null) return 0;
       const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.replace(/[$.\s]/g, '')) : NaN;
@@ -347,7 +426,8 @@ export class RepositorioCobros {
     const bencina = entero(datos.bencina);
     const entregado = datos.entregado === undefined || datos.entregado === '' ? null : entero(datos.entregado);
     const nota = datos.nota === undefined ? '' : typeof datos.nota === 'string' ? datos.nota.trim().replace(/\s+/g, ' ') : null;
-    if (!ES_FECHA.test(fecha) || bencina === null || entregado === null || nota === null || nota.length > MAXIMO_NOTA) return { ok: false, error: 'datos_invalidos' };
+    if (!ES_FECHA.test(fecha) || bencina === null || entregado === null || nota === null || nota.length > MAXIMO_NOTA)
+      return { ok: false, error: 'datos_invalidos' };
 
     const antes = await this.rendicionDe(fecha);
     await this.cambios(
@@ -362,7 +442,10 @@ export class RepositorioCobros {
       quien,
       ahora,
     );
-    const pedidos = await this.filas("SELECT DISTINCT pedido_id FROM pagos WHERE fecha = ?1 AND forma = 'efectivo' AND estado = 'informado'", fecha);
+    const pedidos = await this.filas(
+      "SELECT DISTINCT pedido_id FROM pagos WHERE fecha = ?1 AND forma = 'efectivo' AND estado = 'informado'",
+      fecha,
+    );
     await this.cambios(
       "UPDATE pagos SET estado = 'verificado', verificado_por = ?2, verificado_en = ?3 WHERE fecha = ?1 AND forma = 'efectivo' AND estado = 'informado'",
       fecha,

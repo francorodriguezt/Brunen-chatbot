@@ -20,11 +20,15 @@ describe('pedido rápido: leer un mensaje pegado desde WhatsApp (D64)', () => {
   });
 
   it('con el contacto guardado toma el nombre; junta varios mensajes seguidos', async () => {
-    const pegado = '[10:30, 28/10/2026] Ana Prueba: hola\n[10:31, 28/10/2026] Ana Prueba: necesito 2 de 20 y 1 de 12\n[10:31, 28/10/2026] Ana Prueba: a Ñuñoa';
+    const pegado =
+      '[10:30, 28/10/2026] Ana Prueba: hola\n[10:31, 28/10/2026] Ana Prueba: necesito 2 de 20 y 1 de 12\n[10:31, 28/10/2026] Ana Prueba: a Ñuñoa';
     const p = await leerPedidoPegado(pegado, MIERCOLES_10);
     expect(p.nombre).toBe('Ana Prueba');
     expect(p.telefono).toBeNull();
-    expect(p.lineas).toEqual([{ tipo: '20L', cantidad: 2 }, { tipo: '12L', cantidad: 1 }]);
+    expect(p.lineas).toEqual([
+      { tipo: '20L', cantidad: 2 },
+      { tipo: '12L', cantidad: 1 },
+    ]);
     expect(p.comuna).toBe('Ñuñoa');
     expect(p.avisos).toContain('No encontré el teléfono: escríbelo para reconocer al cliente.');
   });

@@ -22,7 +22,10 @@ beforeAll(async () => {
     ['sign', 'verify'],
   );
   clavePublica = par.publicKey;
-  cuenta = { client_email: 'bot@proyecto.iam.gserviceaccount.com', private_key: aPem(await crypto.subtle.exportKey('pkcs8', par.privateKey)) };
+  cuenta = {
+    client_email: 'bot@proyecto.iam.gserviceaccount.com',
+    private_key: aPem(await crypto.subtle.exportKey('pkcs8', par.privateKey)),
+  };
 });
 
 afterEach(() => {
@@ -42,7 +45,12 @@ describe('firmarJwt', () => {
       iat: 1_800_000_000,
       exp: 1_800_003_600,
     });
-    const valida = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', clavePublica, desdeBase64Url(firma), new TextEncoder().encode(`${cabecera}.${carga}`));
+    const valida = await crypto.subtle.verify(
+      'RSASSA-PKCS1-v1_5',
+      clavePublica,
+      desdeBase64Url(firma),
+      new TextEncoder().encode(`${cabecera}.${carga}`),
+    );
     expect(valida).toBe(true);
   });
 
@@ -105,11 +113,23 @@ describe('ClienteSheets', () => {
   });
 
   it('respaldo (D66): lista las hojas, crea una, escribe un rango tal cual y limpia lo que sobra', async () => {
-    const llamadas = stubGoogle(() => new Response(JSON.stringify({ sheets: [{ properties: { title: 'CLIENTES' } }, { properties: { title: 'RESPALDO_PEDIDOS' } }] }), { status: 200 }));
+    const llamadas = stubGoogle(
+      () =>
+        new Response(JSON.stringify({ sheets: [{ properties: { title: 'CLIENTES' } }, { properties: { title: 'RESPALDO_PEDIDOS' } }] }), {
+          status: 200,
+        }),
+    );
     const cliente = new ClienteSheets(cuenta, 'PLANILLA1');
     expect(await cliente.titulosDeHojas(1000)).toEqual(['CLIENTES', 'RESPALDO_PEDIDOS']);
     await cliente.crearHoja('RESPALDO_CLIENTES', 1000);
-    await cliente.escribirRango('RESPALDO_CLIENTES!A1', [['Cliente_Id', 'Nombre'], [1, '=no es fórmula']], 1000);
+    await cliente.escribirRango(
+      'RESPALDO_CLIENTES!A1',
+      [
+        ['Cliente_Id', 'Nombre'],
+        [1, '=no es fórmula'],
+      ],
+      1000,
+    );
     await cliente.limpiarRango('RESPALDO_CLIENTES!A3:Z', 1000);
     const [titulos, crear, escribir, limpiar] = llamadas.filter((l) => !l.url.startsWith('https://oauth2'));
     expect(titulos?.url).toContain('/spreadsheets/PLANILLA1?fields=sheets.properties.title');
@@ -132,9 +152,15 @@ describe('ClienteSheets', () => {
 
   it('respaldo (D120): prepara una hoja con espacio: la crea, la agranda o la deja como está', async () => {
     const hoja = (sheetId: number, title: string, rowCount: number) => ({ properties: { sheetId, title, gridProperties: { rowCount } } });
-    const llamadas = stubGoogle(() => new Response(JSON.stringify({ sheets: [hoja(7, 'RESPALDO_CLIENTES', 1000), hoja(8, 'RESPALDO_PAGOS', 20_000)] }), { status: 200 }));
+    const llamadas = stubGoogle(
+      () =>
+        new Response(JSON.stringify({ sheets: [hoja(7, 'RESPALDO_CLIENTES', 1000), hoja(8, 'RESPALDO_PAGOS', 20_000)] }), { status: 200 }),
+    );
     const cliente = new ClienteSheets(cuenta, 'PLANILLA1');
-    const cambios = () => llamadas.filter((l) => l.url.includes(':batchUpdate')).map((l) => (JSON.parse(String(l.init?.body)) as { requests: unknown[] }).requests[0]);
+    const cambios = () =>
+      llamadas
+        .filter((l) => l.url.includes(':batchUpdate'))
+        .map((l) => (JSON.parse(String(l.init?.body)) as { requests: unknown[] }).requests[0]);
 
     await cliente.prepararHoja('RESPALDO_PAGOS', 20_000, 1000);
     expect(cambios()).toEqual([]);

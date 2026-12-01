@@ -34,7 +34,10 @@ async function dia() {
   await repositorio.guardarPedido(pedido('P261113-AAAAA', 4, { formaPago: 'efectivo' }), AHORA); // $11.000 en efectivo
   await repositorio.guardarPedido(pedido('P261113-BBBBB', 2, { formaPago: 'efectivo' }), AHORA); // $5.500 en efectivo
   await repositorio.guardarPedido(pedido('P261113-CCCCC', 6, { formaPago: 'transferencia' }), AHORA);
-  await repositorio.guardarPedido(pedido('P261113-DDDDD', 1, { formaPago: 'efectivo', lineas: [{ tipo: '12L', cantidad: 1, precioUnitario: null, subtotal: null }] }), AHORA);
+  await repositorio.guardarPedido(
+    pedido('P261113-DDDDD', 1, { formaPago: 'efectivo', lineas: [{ tipo: '12L', cantidad: 1, precioUnitario: null, subtotal: null }] }),
+    AHORA,
+  );
   const opciones = { fecha: FECHA, quien: 'Repartidor: Prueba', ahora: AHORA };
   return {
     entregar: (id: string, vacios: number, cobrado: boolean) => entregas.entregar(id, { vacios, cobrado }, opciones),

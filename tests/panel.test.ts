@@ -38,11 +38,16 @@ const conCabecera = (token?: string, url = 'https://panel.example/api/estado') =
 
 describe('autenticar: el token de Cloudflare Access', () => {
   it('acepta un token válido y devuelve el correo', async () => {
-    expect(await autenticar(conCabecera(await acceso.token()), ENTORNO_ACCESS, AHORA)).toEqual({ ok: true, correo: 'operadora@brunen.test' });
+    expect(await autenticar(conCabecera(await acceso.token()), ENTORNO_ACCESS, AHORA)).toEqual({
+      ok: true,
+      correo: 'operadora@brunen.test',
+    });
   });
 
   it('también lo acepta desde la cookie CF_Authorization', async () => {
-    const solicitud = new Request('https://panel.example/', { headers: { cookie: `otra=1; CF_Authorization=${await acceso.token()}; y=2` } });
+    const solicitud = new Request('https://panel.example/', {
+      headers: { cookie: `otra=1; CF_Authorization=${await acceso.token()}; y=2` },
+    });
     expect((await autenticar(solicitud, ENTORNO_ACCESS, AHORA)).ok).toBe(true);
   });
 
@@ -71,29 +76,46 @@ describe('autenticar: el token de Cloudflare Access', () => {
   });
 
   it('un token vencido: 401', async () => {
-    expect(await autenticar(conCabecera(await acceso.token({ exp: AHORA - 3600 })), ENTORNO_ACCESS, AHORA)).toMatchObject({ ok: false, estado: 401 });
+    expect(await autenticar(conCabecera(await acceso.token({ exp: AHORA - 3600 })), ENTORNO_ACCESS, AHORA)).toMatchObject({
+      ok: false,
+      estado: 401,
+    });
   });
 
   it('un token que todavía no rige: 401', async () => {
-    expect(await autenticar(conCabecera(await acceso.token({ nbf: AHORA + 3600 })), ENTORNO_ACCESS, AHORA)).toMatchObject({ ok: false, estado: 401 });
+    expect(await autenticar(conCabecera(await acceso.token({ nbf: AHORA + 3600 })), ENTORNO_ACCESS, AHORA)).toMatchObject({
+      ok: false,
+      estado: 401,
+    });
   });
 
   it('un token de otra aplicación de Access: 401', async () => {
-    expect(await autenticar(conCabecera(await acceso.token({ aud: ['otra-aplicacion'] })), ENTORNO_ACCESS, AHORA)).toMatchObject({ ok: false, estado: 401 });
+    expect(await autenticar(conCabecera(await acceso.token({ aud: ['otra-aplicacion'] })), ENTORNO_ACCESS, AHORA)).toMatchObject({
+      ok: false,
+      estado: 401,
+    });
   });
 
   it('un token emitido por otro equipo: 401', async () => {
-    expect(await autenticar(conCabecera(await acceso.token({ iss: 'https://otro.cloudflareaccess.com' })), ENTORNO_ACCESS, AHORA)).toMatchObject({ ok: false, estado: 401 });
+    expect(
+      await autenticar(conCabecera(await acceso.token({ iss: 'https://otro.cloudflareaccess.com' })), ENTORNO_ACCESS, AHORA),
+    ).toMatchObject({ ok: false, estado: 401 });
   });
 
   it('un token que declara otro algoritmo (el truco clásico para falsificarlos): 401', async () => {
     for (const alg of ['none', 'HS256']) {
-      expect(await autenticar(conCabecera(await acceso.token({}, { alg })), ENTORNO_ACCESS, AHORA)).toMatchObject({ ok: false, estado: 401 });
+      expect(await autenticar(conCabecera(await acceso.token({}, { alg })), ENTORNO_ACCESS, AHORA)).toMatchObject({
+        ok: false,
+        estado: 401,
+      });
     }
   });
 
   it('un token sin correo: 401', async () => {
-    expect(await autenticar(conCabecera(await acceso.token({ email: undefined })), ENTORNO_ACCESS, AHORA)).toMatchObject({ ok: false, estado: 401 });
+    expect(await autenticar(conCabecera(await acceso.token({ email: undefined })), ENTORNO_ACCESS, AHORA)).toMatchObject({
+      ok: false,
+      estado: 401,
+    });
   });
 
   it('el audience puede venir como texto y no solo como lista', async () => {
@@ -127,7 +149,10 @@ describe('autenticar: el token de Cloudflare Access', () => {
   it('las claves desconocidas no hacen pedir las claves a Access a cada solicitud: como máximo una vez cada 30 s', async () => {
     await autenticar(conCabecera(await acceso.token()), ENTORNO_ACCESS, AHORA);
     for (const kid of ['a', 'b', 'c', 'd']) {
-      expect(await autenticar(conCabecera(await acceso.token({}, { kid })), ENTORNO_ACCESS, AHORA + 1)).toMatchObject({ ok: false, estado: 401 });
+      expect(await autenticar(conCabecera(await acceso.token({}, { kid })), ENTORNO_ACCESS, AHORA + 1)).toMatchObject({
+        ok: false,
+        estado: 401,
+      });
     }
     expect(acceso.pedidosDeClaves()).toBe(1);
     await autenticar(conCabecera(await acceso.token({}, { kid: 'e' })), ENTORNO_ACCESS, AHORA + 40);
@@ -141,7 +166,12 @@ describe('autenticar: el token de Cloudflare Access', () => {
 
   it('falla cerrado: sin ACCESS_TEAM_DOMAIN o ACCESS_AUD el panel no está configurado (503)', async () => {
     const token = await acceso.token();
-    for (const env of [{}, { ACCESS_TEAM_DOMAIN: DOMINIO }, { ACCESS_AUD: AUD }, { ACCESS_TEAM_DOMAIN: 'no es un dominio', ACCESS_AUD: AUD }]) {
+    for (const env of [
+      {},
+      { ACCESS_TEAM_DOMAIN: DOMINIO },
+      { ACCESS_AUD: AUD },
+      { ACCESS_TEAM_DOMAIN: 'no es un dominio', ACCESS_AUD: AUD },
+    ]) {
       expect(await autenticar(conCabecera(token), env, AHORA)).toMatchObject({ ok: false, estado: 503 });
     }
   });
@@ -150,11 +180,22 @@ describe('autenticar: el token de Cloudflare Access', () => {
     it('si hay lista, solo entran esos correos (sin importar mayúsculas)', async () => {
       const env = { ...ENTORNO_ACCESS, PANEL_CORREOS: 'Operadora@Brunen.test, dueno@brunen.test' };
       expect((await autenticar(conCabecera(await acceso.token()), env, AHORA)).ok).toBe(true);
-      expect(await autenticar(conCabecera(await acceso.token({ email: 'otra@persona.test' })), env, AHORA)).toMatchObject({ ok: false, estado: 403 });
+      expect(await autenticar(conCabecera(await acceso.token({ email: 'otra@persona.test' })), env, AHORA)).toMatchObject({
+        ok: false,
+        estado: 403,
+      });
     });
 
     it('si la lista está vacía, manda la política de Access', async () => {
-      expect((await autenticar(conCabecera(await acceso.token({ email: 'cualquiera@x.test' })), { ...ENTORNO_ACCESS, PANEL_CORREOS: ' ' }, AHORA)).ok).toBe(true);
+      expect(
+        (
+          await autenticar(
+            conCabecera(await acceso.token({ email: 'cualquiera@x.test' })),
+            { ...ENTORNO_ACCESS, PANEL_CORREOS: ' ' },
+            AHORA,
+          )
+        ).ok,
+      ).toBe(true);
     });
   });
 
@@ -201,32 +242,71 @@ async function entornoPanel(cambios: Partial<EntornoPanel> = {}) {
   const db = crearBaseSqlite();
   // Desde D51 la administración pide, además de Access, la sesión de un administrador con su RUT y su clave.
   const cuentas = new Cuentas(db, SECRETO);
-  await cuentas.crearUsuario({ rut: '11.111.111-1', nombre: 'Operadora Demo', rol: 'administrador', clave: '2580', correo: 'operadora@brunen.test' }, 'prueba', AHORA - 1000);
-  const ingreso = await cuentas.entrar({ rol: 'administrador', rut: '11.111.111-1', clave: '2580', recordar: false, origen: 'prueba', dispositivo: 'Prueba', correo: 'operadora@brunen.test' }, AHORA - 900);
+  await cuentas.crearUsuario(
+    { rut: '11.111.111-1', nombre: 'Operadora Demo', rol: 'administrador', clave: '2580', correo: 'operadora@brunen.test' },
+    'prueba',
+    AHORA - 1000,
+  );
+  const ingreso = await cuentas.entrar(
+    {
+      rol: 'administrador',
+      rut: '11.111.111-1',
+      clave: '2580',
+      recordar: false,
+      origen: 'prueba',
+      dispositivo: 'Prueba',
+      correo: 'operadora@brunen.test',
+    },
+    AHORA - 900,
+  );
   if (!ingreso.ok) throw new Error('la administradora de prueba no pudo entrar');
   sesionDePrueba = ingreso.token;
   const repositorio = new RepositorioD1(db, () => 1);
   await repositorio.guardarPedido(pedido(), AHORA - 600);
-  await repositorio.guardarPedido(pedido({ idPedido: 'P261028-BBBBB', lineas: [{ tipo: '12L', cantidad: 2, precioUnitario: null, subtotal: null }], nombre: '' }), AHORA - 300);
-  await repositorio.guardarAviso({ tipo: 'reclamo', telefono: '56911111111', nombre: 'Ana Prueba', resumen: 'Reclamo', motivos: [], texto: 'venía roto' }, 'wamid.1', AHORA - 100);
+  await repositorio.guardarPedido(
+    pedido({ idPedido: 'P261028-BBBBB', lineas: [{ tipo: '12L', cantidad: 2, precioUnitario: null, subtotal: null }], nombre: '' }),
+    AHORA - 300,
+  );
+  await repositorio.guardarAviso(
+    { tipo: 'reclamo', telefono: '56911111111', nombre: 'Ana Prueba', resumen: 'Reclamo', motivos: [], texto: 'venía roto' },
+    'wamid.1',
+    AHORA - 100,
+  );
   const archivos: string[] = [];
   const env: EntornoPanel = {
     ...ENTORNO_ACCESS,
     DB: db,
     PANEL_SECRETO: SECRETO,
-    ASSETS: { fetch: async (solicitud) => (archivos.push(new URL(solicitud.url).pathname), new Response('<html>panel</html>', { status: 200 })) },
+    ASSETS: {
+      fetch: async (solicitud) => (archivos.push(new URL(solicitud.url).pathname), new Response('<html>panel</html>', { status: 200 })),
+    },
     ...cambios,
   };
   return { env, db, repositorio, archivos };
 }
 
-async function pedir(env: EntornoPanel, ruta: string, opciones: { metodo?: string; cuerpo?: unknown; cabeceras?: Record<string, string>; token?: string | null } = {}) {
+async function pedir(
+  env: EntornoPanel,
+  ruta: string,
+  opciones: { metodo?: string; cuerpo?: unknown; cabeceras?: Record<string, string>; token?: string | null } = {},
+) {
   const token = opciones.token === undefined ? await acceso.token() : opciones.token;
-  const cabeceras: Record<string, string> = { ...(token ? { 'cf-access-jwt-assertion': token } : {}), cookie: cookieDePrueba(), ...opciones.cabeceras };
+  const cabeceras: Record<string, string> = {
+    ...(token ? { 'cf-access-jwt-assertion': token } : {}),
+    cookie: cookieDePrueba(),
+    ...opciones.cabeceras,
+  };
   const escribe = opciones.metodo === 'POST';
   if (escribe) Object.assign(cabeceras, { 'content-type': 'application/json', 'x-panel': '1', ...opciones.cabeceras });
   // La administración vive bajo /admin: `/api/pedidos` es `/admin/api/pedidos`, y la pantalla es `/admin/`.
-  return panel.fetch(new Request(`https://panel.example/admin${ruta}`, { method: opciones.metodo ?? 'GET', headers: cabeceras, body: escribe ? JSON.stringify(opciones.cuerpo ?? {}) : undefined }), env);
+  return panel.fetch(
+    new Request(`https://panel.example/admin${ruta}`, {
+      method: opciones.metodo ?? 'GET',
+      headers: cabeceras,
+      body: escribe ? JSON.stringify(opciones.cuerpo ?? {}) : undefined,
+    }),
+    env,
+  );
 }
 
 describe('el Worker del panel', () => {
@@ -344,7 +424,8 @@ describe('la API: lectura', () => {
   it('los pedidos se piden por grupo: por confirmar es lo que se muestra al abrir', async () => {
     const { env, repositorio } = await entornoPanel();
     await repositorio.cambiarEstado('P261028-AAAAA', 'Confirmado', 'x@y.test', AHORA);
-    const ids = async (ruta: string) => ((await (await pedir(env, ruta)).json()) as { pedidos: Array<{ id: string }> }).pedidos.map((p) => p.id);
+    const ids = async (ruta: string) =>
+      ((await (await pedir(env, ruta)).json()) as { pedidos: Array<{ id: string }> }).pedidos.map((p) => p.id);
     expect(await ids('/api/pedidos')).toEqual(['P261028-BBBBB']);
     expect(await ids('/api/pedidos?grupo=confirmados')).toEqual(['P261028-AAAAA']);
     expect(await ids('/api/pedidos?grupo=cerrados')).toEqual([]);
@@ -356,9 +437,16 @@ describe('la API: lectura', () => {
     await repositorio.cambiarEstado('P261028-AAAAA', 'Cancelado', 'x@y.test', AHORA);
     await repositorio.cambiarEstado('P261028-BBBBB', 'Cancelado', 'x@y.test', AHORA);
     // Como si el primero se hubiera cerrado hace 31 días y el segundo hace 29.
-    await db.prepare("UPDATE pedidos SET actualizado_en = ?1 WHERE id = 'P261028-AAAAA'").bind(AHORA - 31 * 86400).run();
-    await db.prepare("UPDATE pedidos SET actualizado_en = ?1 WHERE id = 'P261028-BBBBB'").bind(AHORA - 29 * 86400).run();
-    const leer = async (ruta: string) => (await (await pedir(env, ruta)).json()) as { pedidos: Array<{ id: string; fechaEntrega: string }>; diasRecientes?: number };
+    await db
+      .prepare("UPDATE pedidos SET actualizado_en = ?1 WHERE id = 'P261028-AAAAA'")
+      .bind(AHORA - 31 * 86400)
+      .run();
+    await db
+      .prepare("UPDATE pedidos SET actualizado_en = ?1 WHERE id = 'P261028-BBBBB'")
+      .bind(AHORA - 29 * 86400)
+      .run();
+    const leer = async (ruta: string) =>
+      (await (await pedir(env, ruta)).json()) as { pedidos: Array<{ id: string; fechaEntrega: string }>; diasRecientes?: number };
     const cerrados = await leer('/api/pedidos?grupo=cerrados');
     expect(cerrados.pedidos.map((p) => p.id)).toEqual(['P261028-BBBBB']);
     expect(cerrados.diasRecientes).toBe(30);
@@ -383,7 +471,10 @@ describe('la API: lectura', () => {
 
   it('un pedido trae su historial', async () => {
     const { env } = await entornoPanel();
-    const datos = (await (await pedir(env, '/api/pedidos/P261028-AAAAA')).json()) as { pedido: { id: string }; historial: Array<{ accion: string }> };
+    const datos = (await (await pedir(env, '/api/pedidos/P261028-AAAAA')).json()) as {
+      pedido: { id: string };
+      historial: Array<{ accion: string }>;
+    };
     expect(datos.pedido.id).toBe('P261028-AAAAA');
     expect(datos.historial[0]?.accion).toBe('creado');
   });
@@ -434,7 +525,10 @@ describe('la API: cambios', () => {
     const { env, repositorio } = await entornoPanel();
     const r = await pedir(env, '/api/pedidos/P261028-AAAAA/estado', { metodo: 'POST', cuerpo: { estado: 'Confirmado' } });
     expect(r.status).toBe(200);
-    expect(((await r.json()) as { pedido: { estado: string; confirmadoPor: string } }).pedido).toMatchObject({ estado: 'Confirmado', confirmadoPor: 'operadora@brunen.test' });
+    expect(((await r.json()) as { pedido: { estado: string; confirmadoPor: string } }).pedido).toMatchObject({
+      estado: 'Confirmado',
+      confirmadoPor: 'operadora@brunen.test',
+    });
     expect((await repositorio.historialDe('P261028-AAAAA')).at(-1)?.quien).toBe('operadora@brunen.test');
   });
 
@@ -453,13 +547,19 @@ describe('la API: cambios', () => {
       cuerpo: { lineas: [{ tipo: '12L', cantidad: 2, precioUnitario: 2400 }], fechaConfirmada: '2026-10-30', nombre: 'ignorado' },
     });
     expect(editado.status).toBe(200);
-    expect(((await editado.json()) as { pedido: { total: number; fechaConfirmada: string } }).pedido).toMatchObject({ total: 4800, fechaConfirmada: '2026-10-30' });
+    expect(((await editado.json()) as { pedido: { total: number; fechaConfirmada: string } }).pedido).toMatchObject({
+      total: 4800,
+      fechaConfirmada: '2026-10-30',
+    });
     expect((await pedir(env, '/api/pedidos/P261028-BBBBB/estado', { metodo: 'POST', cuerpo: { estado: 'Confirmado' } })).status).toBe(200);
   });
 
   it('cancelar guarda el motivo en el historial', async () => {
     const { env, repositorio } = await entornoPanel();
-    await pedir(env, '/api/pedidos/P261028-AAAAA/estado', { metodo: 'POST', cuerpo: { estado: 'Cancelado', motivo: 'El cliente ya no lo quiere' } });
+    await pedir(env, '/api/pedidos/P261028-AAAAA/estado', {
+      metodo: 'POST',
+      cuerpo: { estado: 'Cancelado', motivo: 'El cliente ya no lo quiere' },
+    });
     expect((await repositorio.historialDe('P261028-AAAAA')).at(-1)?.detalle).toBe('El cliente ya no lo quiere');
   });
 
@@ -490,7 +590,10 @@ describe('la API: cambios', () => {
 
   it('editar con cantidades inválidas: 422', async () => {
     const { env } = await entornoPanel();
-    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/editar', { metodo: 'POST', cuerpo: { lineas: [{ tipo: '20L', cantidad: -1, precioUnitario: 3300 }] } });
+    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/editar', {
+      metodo: 'POST',
+      cuerpo: { lineas: [{ tipo: '20L', cantidad: -1, precioUnitario: 3300 }] },
+    });
     expect(r.status).toBe(422);
   });
 
@@ -505,7 +608,8 @@ describe('la API: cambios', () => {
 describe('la API: reabrir un aviso y contar clientes', () => {
   it('un aviso resuelto se puede reabrir y vuelve a la bandeja; reabrir uno abierto: 409', async () => {
     const { env } = await entornoPanel();
-    const abiertos = async () => ((await (await pedir(env, '/api/avisos')).json()) as { avisos: Array<{ id: number }> }).avisos.map((a) => a.id);
+    const abiertos = async () =>
+      ((await (await pedir(env, '/api/avisos')).json()) as { avisos: Array<{ id: number }> }).avisos.map((a) => a.id);
     const [id] = await abiertos();
     expect((await pedir(env, `/api/avisos/${id}/reabrir`, { metodo: 'POST' })).status).toBe(409);
     await pedir(env, `/api/avisos/${id}/resolver`, { metodo: 'POST' });
@@ -527,35 +631,77 @@ describe('la API: protección de las escrituras', () => {
     const { env, repositorio } = await entornoPanel();
     const token = await acceso.token();
     const base = { method: 'POST', body: '{"estado":"Cancelado"}' };
-    const sinMarca = await panel.fetch(new Request('https://panel.example/admin/api/pedidos/P261028-AAAAA/estado', { ...base, headers: { 'cf-access-jwt-assertion': token, cookie: cookieDePrueba(), 'content-type': 'application/json' } }), env);
-    const sinJson = await panel.fetch(new Request('https://panel.example/admin/api/pedidos/P261028-AAAAA/estado', { ...base, headers: { 'cf-access-jwt-assertion': token, cookie: cookieDePrueba(), 'x-panel': '1', 'content-type': 'application/x-www-form-urlencoded' } }), env);
+    const sinMarca = await panel.fetch(
+      new Request('https://panel.example/admin/api/pedidos/P261028-AAAAA/estado', {
+        ...base,
+        headers: { 'cf-access-jwt-assertion': token, cookie: cookieDePrueba(), 'content-type': 'application/json' },
+      }),
+      env,
+    );
+    const sinJson = await panel.fetch(
+      new Request('https://panel.example/admin/api/pedidos/P261028-AAAAA/estado', {
+        ...base,
+        headers: {
+          'cf-access-jwt-assertion': token,
+          cookie: cookieDePrueba(),
+          'x-panel': '1',
+          'content-type': 'application/x-www-form-urlencoded',
+        },
+      }),
+      env,
+    );
     expect([sinMarca.status, sinJson.status]).toEqual([400, 400]);
     expect((await repositorio.obtenerPedido('P261028-AAAAA'))?.estado).toBe('Pendiente_Confirmacion');
   });
 
   it('una solicitud que viene de otro sitio (Origin distinto) se rechaza', async () => {
     const { env } = await entornoPanel();
-    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/estado', { metodo: 'POST', cuerpo: { estado: 'Cancelado' }, cabeceras: { origin: 'https://malo.example' } });
+    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/estado', {
+      metodo: 'POST',
+      cuerpo: { estado: 'Cancelado' },
+      cabeceras: { origin: 'https://malo.example' },
+    });
     expect(r.status).toBe(403);
   });
 
   it('el mismo sitio sí puede', async () => {
     const { env } = await entornoPanel();
-    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/estado', { metodo: 'POST', cuerpo: { estado: 'Cancelado' }, cabeceras: { origin: 'https://panel.example' } });
+    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/estado', {
+      metodo: 'POST',
+      cuerpo: { estado: 'Cancelado' },
+      cabeceras: { origin: 'https://panel.example' },
+    });
     expect(r.status).toBe(200);
   });
 
   it('un cuerpo enorme o que no es JSON se rechaza', async () => {
     const { env } = await entornoPanel();
-    expect((await pedir(env, '/api/pedidos/P261028-AAAAA/editar', { metodo: 'POST', cuerpo: { notasRepartidor: 'x'.repeat(30_000) } })).status).toBe(400);
+    expect(
+      (await pedir(env, '/api/pedidos/P261028-AAAAA/editar', { metodo: 'POST', cuerpo: { notasRepartidor: 'x'.repeat(30_000) } })).status,
+    ).toBe(400);
     const token = await acceso.token();
-    const roto = await panel.fetch(new Request('https://panel.example/admin/api/pedidos/P261028-AAAAA/editar', { method: 'POST', headers: { 'cf-access-jwt-assertion': token, cookie: cookieDePrueba(), 'content-type': 'application/json', 'x-panel': '1' }, body: '{no es json' }), env);
+    const roto = await panel.fetch(
+      new Request('https://panel.example/admin/api/pedidos/P261028-AAAAA/editar', {
+        method: 'POST',
+        headers: { 'cf-access-jwt-assertion': token, cookie: cookieDePrueba(), 'content-type': 'application/json', 'x-panel': '1' },
+        body: '{no es json',
+      }),
+      env,
+    );
     expect(roto.status).toBe(400);
   });
 
   it('un fallo de la base no devuelve el detalle', async () => {
     const { env } = await entornoPanel({
-      DB: { prepare: () => ({ bind: () => ({ run: async () => { throw new Error('SQLITE_ERROR: no such table: secretos'); } }) }) },
+      DB: {
+        prepare: () => ({
+          bind: () => ({
+            run: async () => {
+              throw new Error('SQLITE_ERROR: no such table: secretos');
+            },
+          }),
+        }),
+      },
     });
     const r = await pedir(env, '/api/pedidos');
     expect(r.status).toBe(500);
@@ -569,7 +715,11 @@ describe('la API: reparto del día', () => {
     await repositorio.cambiarEstado('P261028-AAAAA', 'Confirmado', 'x@y.test', AHORA);
     const r = await pedir(env, '/api/reparto?fecha=2026-10-29');
     expect(r.status).toBe(200);
-    const datos = (await r.json()) as { reparto: { paradas: Array<{ idPedido: string }> } & Record<string, unknown>; texto: string; tsv: string };
+    const datos = (await r.json()) as {
+      reparto: { paradas: Array<{ idPedido: string }> } & Record<string, unknown>;
+      texto: string;
+      tsv: string;
+    };
     expect(datos.reparto).toMatchObject({ fecha: '2026-10-29', totalBidones: 2, carga: { '20L': 2, '12L': 0, '10L': 0 }, sinConfirmar: 1 });
     expect(datos.reparto.paradas.map((p) => p.idPedido)).toEqual(['P261028-AAAAA']);
     expect(datos.texto).toContain('Reparto del jueves 29 de octubre');
@@ -581,7 +731,12 @@ describe('la API: reparto del día', () => {
     await repositorio.cambiarEstado('P261028-AAAAA', 'Confirmado', 'x@y.test', AHORA);
     db.sql("UPDATE pedidos SET no_entregado_en = 1793282400, no_entregado_motivo = 'cerrado' WHERE id = 'P261028-AAAAA'");
     const datos = (await (await pedir(env, '/api/reparto?fecha=2026-10-29')).json()) as { entregas: Record<string, unknown> };
-    expect(datos.entregas['P261028-AAAAA']).toEqual({ vaciosRetirados: null, cobrado: null, entregadoEn: null, noEntregado: { motivo: 'cerrado', en: 1793282400 } });
+    expect(datos.entregas['P261028-AAAAA']).toEqual({
+      vaciosRetirados: null,
+      cobrado: null,
+      entregadoEn: null,
+      noEntregado: { motivo: 'cerrado', en: 1793282400 },
+    });
   });
 
   it('un día sin entregas responde vacío, no un error', async () => {
@@ -590,7 +745,13 @@ describe('la API: reparto del día', () => {
     expect(datos.reparto.paradas).toEqual([]);
   });
 
-  it.each(['/api/reparto', '/api/reparto?fecha=mañana', '/api/reparto?fecha=2026-13-45', '/api/reparto.csv', '/api/reparto.csv?fecha=29-10-2026'])('sin fecha o con una fecha mal escrita (%s): 400', async (ruta) => {
+  it.each([
+    '/api/reparto',
+    '/api/reparto?fecha=mañana',
+    '/api/reparto?fecha=2026-13-45',
+    '/api/reparto.csv',
+    '/api/reparto.csv?fecha=29-10-2026',
+  ])('sin fecha o con una fecha mal escrita (%s): 400', async (ruta) => {
     const { env } = await entornoPanel();
     expect((await pedir(env, ruta)).status).toBe(400);
   });
@@ -633,13 +794,23 @@ describe('la API: anotar un pedido a mano', () => {
     const r = await pedir(env, '/api/pedidos', { metodo: 'POST', cuerpo: NUEVO });
     expect(r.status).toBe(201);
     const { pedido } = (await r.json()) as Creado;
-    expect(pedido).toMatchObject({ telefono: '56922222222', nombre: 'Luz Demo', estado: 'Confirmado', confirmadoPor: 'operadora@brunen.test', total: 6600, fechaConfirmada: '2026-10-30', envasesARetirar: 1 });
+    expect(pedido).toMatchObject({
+      telefono: '56922222222',
+      nombre: 'Luz Demo',
+      estado: 'Confirmado',
+      confirmadoPor: 'operadora@brunen.test',
+      total: 6600,
+      fechaConfirmada: '2026-10-30',
+      envasesARetirar: 1,
+    });
     expect(pedido.id).toMatch(/^P261026-[0-9A-Z]{5}$/); // AHORA es el lunes 26 de octubre en Santiago
   });
 
   it('sin "confirmar" queda por confirmar y aparece en la bandeja', async () => {
     const { env } = await entornoPanel();
-    const { pedido } = (await (await pedir(env, '/api/pedidos', { metodo: 'POST', cuerpo: { ...NUEVO, confirmar: false } })).json()) as Creado;
+    const { pedido } = (await (
+      await pedir(env, '/api/pedidos', { metodo: 'POST', cuerpo: { ...NUEVO, confirmar: false } })
+    ).json()) as Creado;
     expect(pedido.estado).toBe('Pendiente_Confirmacion');
     const bandeja = (await (await pedir(env, '/api/pedidos')).json()) as { pedidos: Array<{ id: string }> };
     expect(bandeja.pedidos.map((p) => p.id)).toContain(pedido.id);
@@ -647,9 +818,18 @@ describe('la API: anotar un pedido a mano', () => {
 
   it('lo mínimo: basta con los bidones y la fecha', async () => {
     const { env } = await entornoPanel();
-    const r = await pedir(env, '/api/pedidos', { metodo: 'POST', cuerpo: { fecha: '2026-10-30', lineas: [{ tipo: '12L', cantidad: 1, precioUnitario: null }] } });
+    const r = await pedir(env, '/api/pedidos', {
+      metodo: 'POST',
+      cuerpo: { fecha: '2026-10-30', lineas: [{ tipo: '12L', cantidad: 1, precioUnitario: null }] },
+    });
     expect(r.status).toBe(201);
-    expect(((await r.json()) as Creado).pedido).toMatchObject({ telefono: '', nombre: '', estado: 'Pendiente_Confirmacion', total: null, envasesARetirar: 0 });
+    expect(((await r.json()) as Creado).pedido).toMatchObject({
+      telefono: '',
+      nombre: '',
+      estado: 'Pendiente_Confirmacion',
+      total: null,
+      envasesARetirar: 0,
+    });
   });
 
   it('un teléfono que no se entiende: 422 con una explicación', async () => {
@@ -686,7 +866,9 @@ describe('la API: anotar un pedido a mano', () => {
   it('tiene las mismas protecciones que las demás escrituras', async () => {
     const { env } = await entornoPanel();
     expect((await pedir(env, '/api/pedidos', { metodo: 'POST', cuerpo: NUEVO, cabeceras: { 'x-panel': '0' } })).status).toBe(400);
-    expect((await pedir(env, '/api/pedidos', { metodo: 'POST', cuerpo: NUEVO, cabeceras: { origin: 'https://otro.example' } })).status).toBe(403);
+    expect(
+      (await pedir(env, '/api/pedidos', { metodo: 'POST', cuerpo: NUEVO, cabeceras: { origin: 'https://otro.example' } })).status,
+    ).toBe(403);
     expect((await pedir(env, '/api/pedidos', { metodo: 'POST', cuerpo: NUEVO, token: null })).status).toBe(401);
   });
 });
@@ -697,7 +879,8 @@ describe('la API: buscar pedidos', () => {
   it('trae los que calzan por nombre o teléfono, estén en el estado que estén', async () => {
     const { env, repositorio } = await entornoPanel();
     await repositorio.cambiarEstado('P261028-AAAAA', 'Cancelado', 'x@y.test', AHORA);
-    const ids = async (texto: string) => ((await (await buscar(env, texto)).json()) as { pedidos: Array<{ id: string }> }).pedidos.map((p) => p.id);
+    const ids = async (texto: string) =>
+      ((await (await buscar(env, texto)).json()) as { pedidos: Array<{ id: string }> }).pedidos.map((p) => p.id);
     expect(await ids('ana pru')).toEqual(['P261028-AAAAA']);
     expect((await ids('1111 1111')).sort()).toEqual(['P261028-AAAAA', 'P261028-BBBBB']);
     expect(await ids('nadie con este nombre')).toEqual([]);
@@ -731,7 +914,11 @@ describe('la API: opciones para anotar un pedido', () => {
     const { repositorio } = await entornoPanel();
     const sugerida = async (instante: string) => {
       const ahoraSegundos = Date.parse(instante) / 1000;
-      const r = await manejarApi(new Request('https://panel.example/api/opciones'), new URL('https://panel.example/api/opciones'), { repositorio, correo: 'x@y.test', ahoraSegundos });
+      const r = await manejarApi(new Request('https://panel.example/api/opciones'), new URL('https://panel.example/api/opciones'), {
+        repositorio,
+        correo: 'x@y.test',
+        ahoraSegundos,
+      });
       return ((await r.json()) as { fechaSugerida: string }).fechaSugerida;
     };
     expect(await sugerida('2026-10-26T15:00:00Z')).toBe('2026-10-27'); // lunes 12:00 en Santiago
@@ -746,7 +933,10 @@ describe('la API: reconocer al cliente por su teléfono', () => {
     const { env } = await entornoPanel();
     const r = await anterior(env, '+56 9 1111 1111');
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ datos: { idPedido: 'P261028-BBBBB', nombre: '', direccion: 'Calle Falsa 123', comuna: 'Ñuñoa', notasRepartidor: '', tipoCliente: '' }, vaciosPendientes: 0 });
+    expect(await r.json()).toEqual({
+      datos: { idPedido: 'P261028-BBBBB', nombre: '', direccion: 'Calle Falsa 123', comuna: 'Ñuñoa', notasRepartidor: '', tipoCliente: '' },
+      vaciosPendientes: 0,
+    });
   });
 
   it('si ese teléfono no tiene pedidos, o no se entiende, no hay datos', async () => {
@@ -812,7 +1002,10 @@ describe('la API: pedido rápido con el mensaje pegado (D64)', () => {
   it('lee el mensaje con el intérprete del bot y no guarda nada', async () => {
     const { env, repositorio } = await entornoPanel();
     const antes = (await repositorio.listarPedidos()).length;
-    const r = await pedir(env, '/api/pedidos/interpretar', { metodo: 'POST', cuerpo: { texto: '[10:32, 28/10/2026] +56 9 1111 2222: 3 de 20, pago en efectivo' } });
+    const r = await pedir(env, '/api/pedidos/interpretar', {
+      metodo: 'POST',
+      cuerpo: { texto: '[10:32, 28/10/2026] +56 9 1111 2222: 3 de 20, pago en efectivo' },
+    });
     expect(r.status).toBe(200);
     expect(await r.json()).toMatchObject({ telefono: '56911112222', lineas: [{ tipo: '20L', cantidad: 3 }], formaPago: 'efectivo' });
     expect((await repositorio.listarPedidos()).length).toBe(antes);
@@ -821,21 +1014,29 @@ describe('la API: pedido rápido con el mensaje pegado (D64)', () => {
   it('sin texto, o sin la cabecera del panel, se rechaza', async () => {
     const { env } = await entornoPanel();
     expect((await pedir(env, '/api/pedidos/interpretar', { metodo: 'POST', cuerpo: { texto: '  ' } })).status).toBe(400);
-    expect((await pedir(env, '/api/pedidos/interpretar', { metodo: 'POST', cuerpo: { texto: '2 de 20' }, cabeceras: { 'x-panel': '' } })).status).not.toBe(200);
+    expect(
+      (await pedir(env, '/api/pedidos/interpretar', { metodo: 'POST', cuerpo: { texto: '2 de 20' }, cabeceras: { 'x-panel': '' } })).status,
+    ).not.toBe(200);
   });
 });
 
 describe('la API: la versión del pedido que la pantalla estaba mostrando', () => {
   it('con la versión al día, confirma', async () => {
     const { env } = await entornoPanel();
-    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/estado', { metodo: 'POST', cuerpo: { estado: 'Confirmado', actualizadoEn: AHORA - 600 } });
+    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/estado', {
+      metodo: 'POST',
+      cuerpo: { estado: 'Confirmado', actualizadoEn: AHORA - 600 },
+    });
     expect(r.status).toBe(200);
   });
 
   it('si otra persona lo cambió mientras tanto: 409 con explicación, y el pedido no cambia', async () => {
     const { env, repositorio } = await entornoPanel();
     await repositorio.editarPedido('P261028-AAAAA', { direccion: 'Otra Calle 9' }, 'dueno@brunen.test', AHORA - 10);
-    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/estado', { metodo: 'POST', cuerpo: { estado: 'Confirmado', actualizadoEn: AHORA - 600 } });
+    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/estado', {
+      metodo: 'POST',
+      cuerpo: { estado: 'Confirmado', actualizadoEn: AHORA - 600 },
+    });
     expect(r.status).toBe(409);
     expect(((await r.json()) as { error: string }).error).toContain('Otra persona');
     expect((await repositorio.obtenerPedido('P261028-AAAAA'))?.estado).toBe('Pendiente_Confirmacion');
@@ -844,7 +1045,10 @@ describe('la API: la versión del pedido que la pantalla estaba mostrando', () =
   it('lo mismo al editar', async () => {
     const { env, repositorio } = await entornoPanel();
     await repositorio.editarPedido('P261028-AAAAA', { direccion: 'Otra Calle 9' }, 'dueno@brunen.test', AHORA - 10);
-    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/editar', { metodo: 'POST', cuerpo: { comuna: 'Macul', actualizadoEn: AHORA - 600 } });
+    const r = await pedir(env, '/api/pedidos/P261028-AAAAA/editar', {
+      metodo: 'POST',
+      cuerpo: { comuna: 'Macul', actualizadoEn: AHORA - 600 },
+    });
     expect(r.status).toBe(409);
     expect((await repositorio.obtenerPedido('P261028-AAAAA'))?.comuna).toBe('Ñuñoa');
   });
@@ -859,7 +1063,10 @@ describe('la API: la versión del pedido que la pantalla estaba mostrando', () =
 describe('la API: días sin reparto (D74)', () => {
   it('marcar un día dice cuántos pedidos tenía, el motivo queda limpio y el reparto de ese día lo muestra', async () => {
     const { env } = await entornoPanel();
-    const r = await pedir(env, '/api/dias-sin-reparto', { metodo: 'POST', cuerpo: { fecha: '2026-10-29', motivo: '  Mantención\n del furgón ' } });
+    const r = await pedir(env, '/api/dias-sin-reparto', {
+      metodo: 'POST',
+      cuerpo: { fecha: '2026-10-29', motivo: '  Mantención\n del furgón ' },
+    });
     expect([r.status, await r.json()]).toEqual([200, { ok: true, pedidos: 2 }]);
     const lista = (await (await pedir(env, '/api/dias-sin-reparto')).json()) as { dias: Array<{ fecha: string; motivo: string }> };
     expect(lista.dias).toMatchObject([{ fecha: '2026-10-29', motivo: 'Mantención del furgón' }]);
@@ -896,7 +1103,11 @@ describe('la API: días sin reparto (D74)', () => {
   it('marcar o quitar exige la cabecera del panel (como toda escritura)', async () => {
     const { env } = await entornoPanel();
     const r = await panel.fetch(
-      new Request('https://panel.example/admin/api/dias-sin-reparto', { method: 'POST', headers: { 'cf-access-jwt-assertion': await acceso.token(), cookie: cookieDePrueba(), 'content-type': 'application/json' }, body: JSON.stringify({ fecha: '2026-11-03' }) }),
+      new Request('https://panel.example/admin/api/dias-sin-reparto', {
+        method: 'POST',
+        headers: { 'cf-access-jwt-assertion': await acceso.token(), cookie: cookieDePrueba(), 'content-type': 'application/json' },
+        body: JSON.stringify({ fecha: '2026-11-03' }),
+      }),
       env,
     );
     expect(r.status).toBe(400); // sin X-Panel: el mismo rechazo de toda escritura
@@ -914,7 +1125,9 @@ describe('la API: envases por retirar al editar', () => {
 
   it('si no son un número: 400', async () => {
     const { env } = await entornoPanel();
-    expect((await pedir(env, '/api/pedidos/P261028-AAAAA/editar', { metodo: 'POST', cuerpo: { envasesARetirar: 'tres' } })).status).toBe(400);
+    expect((await pedir(env, '/api/pedidos/P261028-AAAAA/editar', { metodo: 'POST', cuerpo: { envasesARetirar: 'tres' } })).status).toBe(
+      400,
+    );
   });
 });
 
@@ -937,7 +1150,13 @@ describe('la API: pago, documento y tipo de cliente (D52)', () => {
       cuerpo: { formaPago: 'efectivo', estadoPago: 'pagado', documento: 'factura', numeroDocumento: ' 1234 ', tipoCliente: 'minimarket' },
     });
     expect(r.status).toBe(200);
-    expect(await repositorio.obtenerPedido('P261028-AAAAA')).toMatchObject({ formaPago: 'efectivo', estadoPago: 'pagado', documento: 'factura', numeroDocumento: '1234', tipoCliente: 'minimarket' });
+    expect(await repositorio.obtenerPedido('P261028-AAAAA')).toMatchObject({
+      formaPago: 'efectivo',
+      estadoPago: 'pagado',
+      documento: 'factura',
+      numeroDocumento: '1234',
+      tipoCliente: 'minimarket',
+    });
     const [, editado] = await repositorio.historialDe('P261028-AAAAA');
     expect(editado?.detalle).toContain('forma de pago: efectivo');
     expect(editado?.detalle).toContain('tipo de cliente: minimarket');
@@ -959,7 +1178,14 @@ describe('la API: pago, documento y tipo de cliente (D52)', () => {
     const { env, repositorio } = await entornoPanel();
     await repositorio.cambiarEstado('P261028-AAAAA', 'Confirmado', 'x', AHORA);
     await repositorio.cambiarEstado('P261028-AAAAA', 'Entregado', 'x', AHORA + 1);
-    expect((await pedir(env, '/api/pedidos/P261028-AAAAA/editar', { metodo: 'POST', cuerpo: { estadoPago: 'pagado', documento: 'boleta', numeroDocumento: '88' } })).status).toBe(200);
+    expect(
+      (
+        await pedir(env, '/api/pedidos/P261028-AAAAA/editar', {
+          metodo: 'POST',
+          cuerpo: { estadoPago: 'pagado', documento: 'boleta', numeroDocumento: '88' },
+        })
+      ).status,
+    ).toBe(200);
     expect((await pedir(env, '/api/pedidos/P261028-AAAAA/editar', { metodo: 'POST', cuerpo: { tipoCliente: 'hogar' } })).status).toBe(409);
     expect((await pedir(env, '/api/pedidos/P261028-AAAAA/editar', { metodo: 'POST', cuerpo: { comuna: 'Macul' } })).status).toBe(409);
   });
@@ -968,12 +1194,28 @@ describe('la API: pago, documento y tipo de cliente (D52)', () => {
     const { env } = await entornoPanel();
     const r = await pedir(env, '/api/pedidos', {
       metodo: 'POST',
-      cuerpo: { telefono: '', nombre: 'Minimarket Demo', comuna: 'Macul', direccion: 'Calle 1', fecha: '2026-10-30', lineas: [{ tipo: '20L', cantidad: 10, precioUnitario: 1250 }], formaPago: 'transferencia', tipoCliente: 'minimarket' },
+      cuerpo: {
+        telefono: '',
+        nombre: 'Minimarket Demo',
+        comuna: 'Macul',
+        direccion: 'Calle 1',
+        fecha: '2026-10-30',
+        lineas: [{ tipo: '20L', cantidad: 10, precioUnitario: 1250 }],
+        formaPago: 'transferencia',
+        tipoCliente: 'minimarket',
+      },
     });
     expect(r.status).toBe(201);
     const { pedido } = (await r.json()) as { pedido: Record<string, unknown> };
     expect(pedido).toMatchObject({ formaPago: 'transferencia', estadoPago: 'pendiente', tipoCliente: 'minimarket' });
-    expect((await pedir(env, '/api/pedidos', { metodo: 'POST', cuerpo: { telefono: '', fecha: '2026-10-30', lineas: [{ tipo: '20L', cantidad: 1, precioUnitario: 4500 }], formaPago: 'cheque' } })).status).toBe(422);
+    expect(
+      (
+        await pedir(env, '/api/pedidos', {
+          metodo: 'POST',
+          cuerpo: { telefono: '', fecha: '2026-10-30', lineas: [{ tipo: '20L', cantidad: 1, precioUnitario: 4500 }], formaPago: 'cheque' },
+        })
+      ).status,
+    ).toBe(422);
   });
 });
 
@@ -989,7 +1231,11 @@ describe('la API: clientes (D53)', () => {
     const { env, db } = await entornoPanel();
     await pedir(env, '/api/clientes'); // asocia los pedidos y crea la ficha con su dirección
     await new RepositorioPuntos(db).guardar('Calle Falsa 123', 'Ñuñoa', { lat: -33.4569, lng: -70.5978, origen: 'manual' }, AHORA);
-    const datos = (await (await pedir(env, '/api/clientes/mapa')).json()) as { total: number; comunas: Array<Record<string, unknown>>; puntos: Array<Record<string, unknown>> };
+    const datos = (await (await pedir(env, '/api/clientes/mapa')).json()) as {
+      total: number;
+      comunas: Array<Record<string, unknown>>;
+      puntos: Array<Record<string, unknown>>;
+    };
     expect(datos.total).toBe(1);
     expect(datos.comunas).toMatchObject([{ comuna: 'Ñuñoa', clientes: 1 }]);
     expect(datos.comunas[0]?.centro).not.toBeNull();
@@ -1013,15 +1259,24 @@ describe('la API: clientes (D53)', () => {
     expect(((await (await pedir(env, `/api/clientes/${id}`)).json()) as { fijo: unknown }).fijo).toBeNull();
     const fijo = { tipo: '20L', cantidad: 10, cadaDias: 7, proximaFecha: '2026-11-16', activo: true, notas: '' };
     expect((await pedir(env, `/api/clientes/${id}/fijo`, { metodo: 'POST', cuerpo: fijo })).status).toBe(200);
-    expect(((await (await pedir(env, `/api/clientes/${id}`)).json()) as { fijo: Record<string, unknown> }).fijo).toMatchObject({ cadaDias: 7, proximaFecha: '2026-11-16', activo: true });
+    expect(((await (await pedir(env, `/api/clientes/${id}`)).json()) as { fijo: Record<string, unknown> }).fijo).toMatchObject({
+      cadaDias: 7,
+      proximaFecha: '2026-11-16',
+      activo: true,
+    });
     expect((await pedir(env, `/api/clientes/${id}/fijo`, { metodo: 'POST', cuerpo: { ...fijo, cantidad: 0 } })).status).toBe(422);
   });
 
   it('busca por POST y muestra la ficha con sus pedidos', async () => {
     const { env } = await entornoPanel();
-    const { clientes } = (await (await pedir(env, '/api/clientes/buscar', { metodo: 'POST', cuerpo: { texto: '1111' } })).json()) as { clientes: Array<{ id: number }> };
+    const { clientes } = (await (await pedir(env, '/api/clientes/buscar', { metodo: 'POST', cuerpo: { texto: '1111' } })).json()) as {
+      clientes: Array<{ id: number }>;
+    };
     expect(clientes).toHaveLength(1);
-    const ficha = (await (await pedir(env, `/api/clientes/${clientes[0]?.id}`)).json()) as { cliente: Record<string, unknown>; pedidos: unknown[] };
+    const ficha = (await (await pedir(env, `/api/clientes/${clientes[0]?.id}`)).json()) as {
+      cliente: Record<string, unknown>;
+      pedidos: unknown[];
+    };
     expect(ficha.cliente).toMatchObject({ nombre: 'Ana Prueba' });
     expect(ficha.pedidos).toHaveLength(2);
     expect((await pedir(env, '/api/clientes/999')).status).toBe(404);
@@ -1032,7 +1287,9 @@ describe('la API: clientes (D53)', () => {
     await repositorio.guardarPedido(pedido({ idPedido: 'P261028-CCCCC', telefono: '56922222222', nombre: 'Ana Oficina' }), AHORA - 50);
     const { clientes } = (await (await pedir(env, '/api/clientes')).json()) as { clientes: Array<{ id: number; nombre: string }> };
     const ana = clientes.find((c) => c.nombre === 'Ana Prueba')?.id;
-    expect((await pedir(env, `/api/clientes/${ana}/editar`, { metodo: 'POST', cuerpo: { tipoCliente: 'empresa', notas: 'Recepción' } })).status).toBe(200);
+    expect(
+      (await pedir(env, `/api/clientes/${ana}/editar`, { metodo: 'POST', cuerpo: { tipoCliente: 'empresa', notas: 'Recepción' } })).status,
+    ).toBe(200);
     expect((await pedir(env, `/api/clientes/${ana}/editar`, { metodo: 'POST', cuerpo: { tipoCliente: 'hotel' } })).status).toBe(422);
     expect((await pedir(env, `/api/clientes/${ana}/telefonos`, { metodo: 'POST', cuerpo: { telefono: '9 3333 3333' } })).status).toBe(200);
     const deOtro = await pedir(env, `/api/clientes/${ana}/telefonos`, { metodo: 'POST', cuerpo: { telefono: '+56 9 2222 2222' } });
@@ -1059,7 +1316,9 @@ describe('la API: clientes (D53)', () => {
     expect(cuerpo.pedidos).toBe(2);
     expect(cuerpo.aMano).toHaveLength(3);
     expect((await pedir(env, `/api/clientes/${ana}`)).status).toBe(404);
-    expect(db.sql("SELECT DISTINCT quien FROM historial_pedidos WHERE accion = 'datos borrados'")).toEqual([{ quien: 'operadora@brunen.test' }]);
+    expect(db.sql("SELECT DISTINCT quien FROM historial_pedidos WHERE accion = 'datos borrados'")).toEqual([
+      { quien: 'operadora@brunen.test' },
+    ]);
   });
 
   it('al borrar los datos de un cliente se borran también las fotos de sus comprobantes (D132)', async () => {
@@ -1068,8 +1327,16 @@ describe('la API: clientes (D53)', () => {
     const foto = { datos: new Uint8Array([1]).buffer, mime: 'image/jpeg' };
     const hasta = (await guardarComprobante({ COMPROBANTES: kv }, 'wamid.FOTO', foto, AHORA)) ?? 0;
     await guardarComprobante({ COMPROBANTES: kv }, 'wamid.AJENA', foto, AHORA);
-    await repositorio.guardarAviso({ tipo: 'pago', telefono: '56911111111', resumen: 'comprobante', motivos: [], comprobanteHasta: hasta }, 'wamid.FOTO', AHORA);
-    await repositorio.guardarAviso({ tipo: 'pago', telefono: '56999999999', resumen: 'comprobante', motivos: [], comprobanteHasta: hasta }, 'wamid.AJENA', AHORA);
+    await repositorio.guardarAviso(
+      { tipo: 'pago', telefono: '56911111111', resumen: 'comprobante', motivos: [], comprobanteHasta: hasta },
+      'wamid.FOTO',
+      AHORA,
+    );
+    await repositorio.guardarAviso(
+      { tipo: 'pago', telefono: '56999999999', resumen: 'comprobante', motivos: [], comprobanteHasta: hasta },
+      'wamid.AJENA',
+      AHORA,
+    );
     db.sql("UPDATE pedidos SET estado = 'Entregado'");
     const { clientes } = (await (await pedir(env, '/api/clientes')).json()) as { clientes: Array<{ id: number; nombre: string }> };
     const ana = clientes.find((c) => c.nombre === 'Ana Prueba')?.id;
@@ -1084,15 +1351,22 @@ describe('la API: clientes (D53)', () => {
     const { env } = await entornoPanel();
     const { clientes } = (await (await pedir(env, '/api/clientes')).json()) as { clientes: Array<{ id: number }> };
     await pedir(env, '/api/pedidos/P261028-AAAAA/editar', { metodo: 'POST', cuerpo: { direccion: 'Av. Nueva 45', comuna: 'Providencia' } });
-    const { cliente } = (await (await pedir(env, `/api/clientes/${clientes[0]?.id}`)).json()) as { cliente: { direccion: { direccion: string }; direcciones: unknown[] } };
+    const { cliente } = (await (await pedir(env, `/api/clientes/${clientes[0]?.id}`)).json()) as {
+      cliente: { direccion: { direccion: string }; direcciones: unknown[] };
+    };
     expect(cliente.direccion.direccion).toBe('Av. Nueva 45');
     expect(cliente.direcciones).toHaveLength(2);
   });
 
   it('las escrituras exigen la marca del panel, y sin sesión de administrador no hay datos', async () => {
     const { env } = await entornoPanel();
-    expect((await pedir(env, '/api/clientes/1/editar', { metodo: 'POST', cuerpo: { notas: 'x' }, cabeceras: { 'x-panel': '' } })).status).toBe(400);
-    const sinSesion = await panel.fetch(new Request('https://panel.example/admin/api/clientes', { headers: { 'cf-access-jwt-assertion': await acceso.token() } }), env);
+    expect(
+      (await pedir(env, '/api/clientes/1/editar', { metodo: 'POST', cuerpo: { notas: 'x' }, cabeceras: { 'x-panel': '' } })).status,
+    ).toBe(400);
+    const sinSesion = await panel.fetch(
+      new Request('https://panel.example/admin/api/clientes', { headers: { 'cf-access-jwt-assertion': await acceso.token() } }),
+      env,
+    );
     expect(sinSesion.status).toBe(401);
   });
 });
@@ -1101,7 +1375,9 @@ describe('correcciones de la revisión: el panel', () => {
   it('si asociar pedidos falla, la lista de clientes se muestra igual', async () => {
     const { env } = await entornoPanel();
     const { RepositorioClientes } = await import('../src/fichas');
-    const espia = vi.spyOn(RepositorioClientes.prototype, 'vincularPendientes').mockRejectedValue(new Error('Too many API requests by single worker invocation'));
+    const espia = vi
+      .spyOn(RepositorioClientes.prototype, 'vincularPendientes')
+      .mockRejectedValue(new Error('Too many API requests by single worker invocation'));
     const r = await pedir(env, '/api/clientes');
     expect(r.status).toBe(200);
     espia.mockRestore();
@@ -1140,13 +1416,22 @@ describe('la API: avisos en el teléfono (D115)', () => {
       p256dh: aBase64Url(new Uint8Array((await crypto.subtle.exportKey('raw', telefono.publicKey)) as ArrayBuffer)),
       auth: aBase64Url(crypto.getRandomValues(new Uint8Array(16))),
     };
-    const { env, db } = await entornoPanel({ VAPID_PUBLIC_KEY: aBase64Url(publica), VAPID_PRIVATE_KEY: jwk.d as string, VAPID_SUBJECT: 'mailto:avisos@brunen.test' });
+    const { env, db } = await entornoPanel({
+      VAPID_PUBLIC_KEY: aBase64Url(publica),
+      VAPID_PRIVATE_KEY: jwk.d as string,
+      VAPID_SUBJECT: 'mailto:avisos@brunen.test',
+    });
     return { env, db, claves };
   }
 
   it('sin las claves del servidor dice que no está disponible y no deja suscribir', async () => {
     const { env } = await entornoPanel();
-    expect(await (await pedir(env, '/api/push')).json()).toEqual({ disponible: false, clavePublica: null, dispositivos: 0, equipoConAvisos: 0 });
+    expect(await (await pedir(env, '/api/push')).json()).toEqual({
+      disponible: false,
+      clavePublica: null,
+      dispositivos: 0,
+      equipoConAvisos: 0,
+    });
     const r = await pedir(env, '/api/push/suscribir', { metodo: 'POST', cuerpo: { endpoint: ENDPOINT, keys: { p256dh: 'x', auth: 'y' } } });
     expect(r.status).toBe(503);
   });
@@ -1157,7 +1442,10 @@ describe('la API: avisos en el teléfono (D115)', () => {
     expect(info).toMatchObject({ disponible: true, dispositivos: 0 });
     expect(info.clavePublica).toBe(env.VAPID_PUBLIC_KEY);
 
-    const alta = await pedir(env, '/api/push/suscribir', { metodo: 'POST', cuerpo: { endpoint: ENDPOINT, expirationTime: null, keys: claves } });
+    const alta = await pedir(env, '/api/push/suscribir', {
+      metodo: 'POST',
+      cuerpo: { endpoint: ENDPOINT, expirationTime: null, keys: claves },
+    });
     expect(alta.status).toBe(201);
     expect(db.sql('SELECT endpoint, correo FROM suscripciones_push')).toEqual([{ endpoint: ENDPOINT, correo: 'operadora@brunen.test' }]);
     expect(await (await pedir(env, '/api/push')).json()).toMatchObject({ dispositivos: 1, equipoConAvisos: 1 });
@@ -1183,12 +1471,17 @@ describe('la API: avisos en el teléfono (D115)', () => {
   it('exige la sesión de Access y marca de escritura, como el resto de la API', async () => {
     const { env, claves } = await entornoConPush();
     expect((await pedir(env, '/api/push', { token: null })).status).toBe(401);
-    const sinMarca = await pedir(env, '/api/push/suscribir', { metodo: 'POST', cuerpo: { endpoint: ENDPOINT, keys: claves }, cabeceras: { 'x-panel': '0' } });
+    const sinMarca = await pedir(env, '/api/push/suscribir', {
+      metodo: 'POST',
+      cuerpo: { endpoint: ENDPOINT, keys: claves },
+      cabeceras: { 'x-panel': '0' },
+    });
     expect(sinMarca.status).toBe(400);
   });
 
   it('equipoConAvisos cuenta los teléfonos de todas las cuentas, y es 0 sin las claves del servidor (D131)', async () => {
-    const otro = "INSERT INTO suscripciones_push (endpoint, p256dh, auth, correo, creado_en) VALUES ('https://web.push.apple.com/otro', 'p', 'a', 'otra@brunen.test', 1)";
+    const otro =
+      "INSERT INTO suscripciones_push (endpoint, p256dh, auth, correo, creado_en) VALUES ('https://web.push.apple.com/otro', 'p', 'a', 'otra@brunen.test', 1)";
     const conClaves = await entornoConPush();
     conClaves.db.sql(otro);
     expect(await (await pedir(conClaves.env, '/api/push')).json()).toMatchObject({ dispositivos: 0, equipoConAvisos: 1 });
@@ -1200,7 +1493,9 @@ describe('la API: avisos en el teléfono (D115)', () => {
   it('la prueba avisa solo a los dispositivos de quien la pide', async () => {
     const { env, db, claves } = await entornoConPush();
     await pedir(env, '/api/push/suscribir', { metodo: 'POST', cuerpo: { endpoint: ENDPOINT, keys: claves } });
-    db.sql("INSERT INTO suscripciones_push (endpoint, p256dh, auth, correo, creado_en) VALUES ('https://web.push.apple.com/otro', 'p', 'a', 'otra@brunen.test', 1)");
+    db.sql(
+      "INSERT INTO suscripciones_push (endpoint, p256dh, auth, correo, creado_en) VALUES ('https://web.push.apple.com/otro', 'p', 'a', 'otra@brunen.test', 1)",
+    );
     const f = vi.fn(async () => new Response(null, { status: 201 }));
     vi.stubGlobal('fetch', f);
     const r = await pedir(env, '/api/push/prueba', { metodo: 'POST' });
@@ -1221,15 +1516,27 @@ describe('la foto del comprobante en el panel (D132)', () => {
   async function conFoto(cambios: Partial<EntornoPanel> = {}) {
     const kv = kvFalso();
     const base = await entornoPanel({ COMPROBANTES: kv, ...cambios });
-    const hasta = (await guardarComprobante({ COMPROBANTES: kv }, 'wamid.FOTO', { datos: new Uint8Array([0xff, 0xd8]).buffer, mime: 'image/jpeg' }, AHORA)) ?? 0;
-    await base.repositorio.guardarAviso({ tipo: 'pago', telefono: '56911111111', resumen: 'Envió una imagen', motivos: [], comprobanteHasta: hasta }, 'wamid.FOTO', AHORA);
+    const hasta =
+      (await guardarComprobante(
+        { COMPROBANTES: kv },
+        'wamid.FOTO',
+        { datos: new Uint8Array([0xff, 0xd8]).buffer, mime: 'image/jpeg' },
+        AHORA,
+      )) ?? 0;
+    await base.repositorio.guardarAviso(
+      { tipo: 'pago', telefono: '56911111111', resumen: 'Envió una imagen', motivos: [], comprobanteHasta: hasta },
+      'wamid.FOTO',
+      AHORA,
+    );
     const [fila] = base.db.sql("SELECT id FROM avisos WHERE origen = 'wamid.FOTO'") as Array<{ id: number }>;
     return { ...base, kv, hasta, id: fila?.id ?? 0 };
   }
 
   it('la lista de avisos dice hasta cuándo está la foto', async () => {
     const { env, hasta } = await conFoto();
-    const { avisos } = (await (await pedir(env, '/api/avisos')).json()) as { avisos: Array<{ tipo: string; comprobanteHasta: number | null }> };
+    const { avisos } = (await (await pedir(env, '/api/avisos')).json()) as {
+      avisos: Array<{ tipo: string; comprobanteHasta: number | null }>;
+    };
     expect(avisos.find((a) => a.tipo === 'pago')?.comprobanteHasta).toBe(hasta);
     expect(avisos.find((a) => a.tipo === 'reclamo')?.comprobanteHasta).toBeNull();
   });
@@ -1249,7 +1556,9 @@ describe('la foto del comprobante en el panel (D132)', () => {
     const { env, id } = await conFoto();
     expect((await pedir(env, `/api/avisos/${id}/comprobante`, { token: null, cabeceras: { 'x-panel': '1' } })).status).toBe(401);
     const sinSesion = await panel.fetch(
-      new Request(`https://panel.example/admin/api/avisos/${id}/comprobante`, { headers: { 'cf-access-jwt-assertion': await acceso.token(), 'x-panel': '1' } }),
+      new Request(`https://panel.example/admin/api/avisos/${id}/comprobante`, {
+        headers: { 'cf-access-jwt-assertion': await acceso.token(), 'x-panel': '1' },
+      }),
       env,
     );
     expect(sinSesion.status).toBe(401);

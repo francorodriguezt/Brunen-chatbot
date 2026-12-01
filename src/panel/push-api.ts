@@ -30,7 +30,12 @@ export async function manejarPush(request: Request, url: URL, ctx: ContextoPush)
     // equipoConAvisos: cuántos teléfonos (de cualquier cuenta) reciben hoy los urgentes. Sin las claves del servidor es 0
     // aunque haya suscripciones guardadas: nadie recibe nada. Solo un número, sin correos ni direcciones (D131).
     const equipoConAvisos = config ? (await repositorio.todas()).length : 0;
-    return json({ disponible: config !== null, clavePublica: config?.clavePublica ?? null, dispositivos: (await repositorio.todas(ctx.correo)).length, equipoConAvisos });
+    return json({
+      disponible: config !== null,
+      clavePublica: config?.clavePublica ?? null,
+      dispositivos: (await repositorio.todas(ctx.correo)).length,
+      equipoConAvisos,
+    });
   }
   if (request.method !== 'POST') return null;
   const rechazo = esperadoComoEscritura(request, url);
@@ -40,8 +45,13 @@ export async function manejarPush(request: Request, url: URL, ctx: ContextoPush)
     if (!config) return error(503, 'Los avisos al teléfono todavía no están configurados en el servidor.');
     const cuerpo = await leerCuerpo(request);
     const claves = cuerpo?.keys as Record<string, unknown> | undefined;
-    if (!cuerpo || !endpointValido(cuerpo.endpoint) || !claves || !clavesValidas(claves.p256dh, claves.auth)) return error(422, 'Ese dispositivo no se puede suscribir.');
-    await repositorio.guardar({ endpoint: cuerpo.endpoint, p256dh: claves.p256dh as string, auth: claves.auth as string }, ctx.correo, ctx.ahoraSegundos);
+    if (!cuerpo || !endpointValido(cuerpo.endpoint) || !claves || !clavesValidas(claves.p256dh, claves.auth))
+      return error(422, 'Ese dispositivo no se puede suscribir.');
+    await repositorio.guardar(
+      { endpoint: cuerpo.endpoint, p256dh: claves.p256dh as string, auth: claves.auth as string },
+      ctx.correo,
+      ctx.ahoraSegundos,
+    );
     return json({ ok: true, dispositivos: (await repositorio.todas(ctx.correo)).length }, 201);
   }
 
@@ -57,7 +67,12 @@ export async function manejarPush(request: Request, url: URL, ctx: ContextoPush)
     const enviados = await enviarAvisoPush(
       ctx.db,
       config,
-      { titulo: 'Brunen: prueba de avisos', cuerpo: 'Si ves esto, los avisos urgentes van a llegar a este teléfono.', etiqueta: 'brunen-prueba', url: '/admin/' },
+      {
+        titulo: 'Brunen: prueba de avisos',
+        cuerpo: 'Si ves esto, los avisos urgentes van a llegar a este teléfono.',
+        etiqueta: 'brunen-prueba',
+        url: '/admin/',
+      },
       ctx.ahoraSegundos,
       ctx.correo,
     );

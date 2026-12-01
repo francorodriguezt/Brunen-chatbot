@@ -129,8 +129,14 @@ describe('limpiarPendientes', () => {
   it('borra los mensajes que llevan más de una hora sin procesar', async () => {
     const db = crearBaseSqlite();
     const ahora = 1793000000;
-    for (const [wamid, hace] of [['viejo', 7200], ['reciente', 60]] as const) {
-      await db.prepare('INSERT INTO mensajes_pendientes (wamid, telefono, texto, recibido_en) VALUES (?1, ?2, ?3, ?4)').bind(wamid, '569', 'x', ahora - hace).run();
+    for (const [wamid, hace] of [
+      ['viejo', 7200],
+      ['reciente', 60],
+    ] as const) {
+      await db
+        .prepare('INSERT INTO mensajes_pendientes (wamid, telefono, texto, recibido_en) VALUES (?1, ?2, ?3, ?4)')
+        .bind(wamid, '569', 'x', ahora - hace)
+        .run();
     }
     await limpiarPendientes(db, ahora);
     expect(db.sql('SELECT wamid FROM mensajes_pendientes')).toEqual([{ wamid: 'reciente' }]);
@@ -142,7 +148,9 @@ describe('mensajes huérfanos', () => {
     const db = crearBaseSqlite();
     await anotarMensaje(db, msg('w.viejo', 'quiero 5 de 20'), 1000); // su proceso se interrumpió: nunca se reclamó
     const propio = await anotarMensaje(db, msg('w.nuevo', 'hola, tienen de 12 litros?'), 1600); // diez minutos después
-    expect(await reclamarGrupo(db, msg('w.nuevo', 'hola, tienen de 12 litros?'), propio as number, 1607)).toEqual(['hola, tienen de 12 litros?']);
+    expect(await reclamarGrupo(db, msg('w.nuevo', 'hola, tienen de 12 litros?'), propio as number, 1607)).toEqual([
+      'hola, tienen de 12 litros?',
+    ]);
     expect(db.sql('SELECT * FROM mensajes_pendientes')).toEqual([]); // el huérfano también se borra
   });
 

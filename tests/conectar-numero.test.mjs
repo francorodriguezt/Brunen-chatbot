@@ -1,22 +1,44 @@
 import { describe, expect, it } from 'vitest';
 import { conectarNumero, ErrorDeConexion, taparSecretos, validarEntradas } from '../scripts/conectar/nucleo.mjs';
 
-const ENTRADAS = { version: 'v27.0', appId: '1234567890', appSecret: 'secreto-de-la-app-123', code: 'CODIGO-DE-UN-SOLO-USO', waba: '555000111', telefono: '777000222' };
+const ENTRADAS = {
+  version: 'v27.0',
+  appId: '1234567890',
+  appSecret: 'secreto-de-la-app-123',
+  code: 'CODIGO-DE-UN-SOLO-USO',
+  waba: '555000111',
+  telefono: '777000222',
+};
 const SIN_TELEFONO = { ...ENTRADAS, telefono: undefined };
 const TOKEN = 'EAAtokendelclientedeprueba0123456789';
 
 /** Meta falsa: guarda las llamadas y responde según la ruta; `fallar` hace que una ruta devuelva un error de Meta. */
-function metaFalsa({ fallar = {}, numero = { is_on_biz_app: true, platform_type: 'CLOUD_API', id: '777000222' }, numeros = [{ id: '777000222' }] } = {}) {
+function metaFalsa({
+  fallar = {},
+  numero = { is_on_biz_app: true, platform_type: 'CLOUD_API', id: '777000222' },
+  numeros = [{ id: '777000222' }],
+} = {}) {
   const llamadas = [];
   const fetchFalso = async (url, opciones = {}) => {
     const u = new URL(url);
     const metodo = opciones.method ?? 'GET';
-    llamadas.push({ metodo, ruta: u.pathname, consulta: u.search, cabeceras: opciones.headers ?? {}, cuerpo: opciones.body ? JSON.parse(opciones.body) : null });
-    const clave = u.pathname.split('/').slice(2).join('/').replace(/\d{5,}/, '#');
+    llamadas.push({
+      metodo,
+      ruta: u.pathname,
+      consulta: u.search,
+      cabeceras: opciones.headers ?? {},
+      cuerpo: opciones.body ? JSON.parse(opciones.body) : null,
+    });
+    const clave = u.pathname
+      .split('/')
+      .slice(2)
+      .join('/')
+      .replace(/\d{5,}/, '#');
     if (fallar[clave]) return new Response(JSON.stringify({ error: fallar[clave] }), { status: 400 });
     if (u.pathname.endsWith('/oauth/access_token')) return Response.json({ access_token: TOKEN, token_type: 'bearer' });
     if (u.pathname.endsWith('/subscribed_apps')) return Response.json({ success: true });
-    if (u.pathname.endsWith('/smb_app_data')) return Response.json({ messaging_product: 'whatsapp', request_id: `req-${JSON.parse(opciones.body).sync_type}` });
+    if (u.pathname.endsWith('/smb_app_data'))
+      return Response.json({ messaging_product: 'whatsapp', request_id: `req-${JSON.parse(opciones.body).sync_type}` });
     if (u.pathname.endsWith('/phone_numbers')) return Response.json({ data: numeros });
     return Response.json(numero);
   };
@@ -92,7 +114,8 @@ describe('conectar el número', () => {
   it('reintenta una sincronización que falla antes de rendirse', async () => {
     const meta = metaFalsa();
     let fallas = 2;
-    const fetchFalso = (url, opciones) => (String(url).endsWith('/smb_app_data') && fallas-- > 0 ? Promise.reject(new Error('red')) : meta.fetchFalso(url, opciones));
+    const fetchFalso = (url, opciones) =>
+      String(url).endsWith('/smb_app_data') && fallas-- > 0 ? Promise.reject(new Error('red')) : meta.fetchFalso(url, opciones);
     const r = await conectar({ fetchFalso });
     expect(r.sincronizaciones.history).toBe('req-history');
   });
@@ -107,7 +130,11 @@ describe('conectar el número', () => {
     const meta = metaFalsa();
     await conectar(meta);
     const canje = new URLSearchParams(meta.llamadas[0].consulta);
-    expect([canje.get('client_id'), canje.get('client_secret'), canje.get('code')]).toEqual(['1234567890', 'secreto-de-la-app-123', 'CODIGO-DE-UN-SOLO-USO']);
+    expect([canje.get('client_id'), canje.get('client_secret'), canje.get('code')]).toEqual([
+      '1234567890',
+      'secreto-de-la-app-123',
+      'CODIGO-DE-UN-SOLO-USO',
+    ]);
     for (const l of meta.llamadas.slice(1)) {
       expect(l.cabeceras.authorization).toBe(`Bearer ${TOKEN}`);
       expect(l.consulta).not.toContain('secreto');
@@ -115,7 +142,9 @@ describe('conectar el número', () => {
   });
 
   it('un error de Meta se informa sin dejar pasar el secreto, el código ni el token', async () => {
-    const meta = metaFalsa({ fallar: { 'oauth/access_token': { message: 'Código CODIGO-DE-UN-SOLO-USO vencido con secreto-de-la-app-123', code: 100 } } });
+    const meta = metaFalsa({
+      fallar: { 'oauth/access_token': { message: 'Código CODIGO-DE-UN-SOLO-USO vencido con secreto-de-la-app-123', code: 100 } },
+    });
     const falla = await conectar(meta).catch((e) => e);
     expect(falla).toBeInstanceOf(ErrorDeConexion);
     expect(falla.message).toContain('código 100');

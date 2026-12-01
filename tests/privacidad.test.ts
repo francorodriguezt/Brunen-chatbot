@@ -26,7 +26,8 @@ function entorno(cambios: Partial<EntornoPanel> = {}, redirige = false): Entorno
     ...cambios,
   };
 }
-const pedir = (env: EntornoPanel, ruta = '/privacidad', metodo = 'GET') => panel.fetch(new Request(`https://publico.example${ruta}`, { method: metodo }), env);
+const pedir = (env: EntornoPanel, ruta = '/privacidad', metodo = 'GET') =>
+  panel.fetch(new Request(`https://publico.example${ruta}`, { method: metodo }), env);
 
 describe('datos del aviso de privacidad', () => {
   it('escribe la fecha para leerla y rechaza las que no existen', () => {
@@ -47,7 +48,11 @@ describe('datos del aviso de privacidad', () => {
   });
 
   it('escapa lo que se inserta en la página', () => {
-    const html = pintarPrivacidad('<a href="mailto:{{CORREO}}">{{RUT}}</a> {{FECHA}}', { rut: '<b>1</b>', correo: 'a"b@c.cl', fecha: 'hoy & mañana' });
+    const html = pintarPrivacidad('<a href="mailto:{{CORREO}}">{{RUT}}</a> {{FECHA}}', {
+      rut: '<b>1</b>',
+      correo: 'a"b@c.cl',
+      fecha: 'hoy & mañana',
+    });
     expect(html).toBe('<a href="mailto:a&quot;b@c.cl">&lt;b&gt;1&lt;/b&gt;</a> hoy &amp; mañana');
   });
 });

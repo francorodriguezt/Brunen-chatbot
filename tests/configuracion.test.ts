@@ -21,7 +21,13 @@ describe('parsearBotActivo', () => {
   });
 
   it('ignora las otras variables y busca la fila correcta', () => {
-    expect(parsearBotActivo([['ESTADO_SERVICIO', 'normal'], ['BOT_ACTIVO', 'NO'], ['MENSAJE_EXCEPCION', '']])).toBe(false);
+    expect(
+      parsearBotActivo([
+        ['ESTADO_SERVICIO', 'normal'],
+        ['BOT_ACTIVO', 'NO'],
+        ['MENSAJE_EXCEPCION', ''],
+      ]),
+    ).toBe(false);
   });
 
   it('sin fila o con un valor que no es SI ni NO, no decide (null)', () => {
@@ -91,8 +97,10 @@ describe('el bot respeta BOT_ACTIVO de la planilla', () => {
   function stubTodo(valorBot: string) {
     const enviados: string[] = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-      if (url.startsWith('https://oauth2.googleapis.com')) return new Response(JSON.stringify({ access_token: 'tk', expires_in: 3600 }), { status: 200 });
-      if (url.includes('sheets.googleapis.com')) return new Response(JSON.stringify({ values: [['BOT_ACTIVO', valorBot]] }), { status: 200 });
+      if (url.startsWith('https://oauth2.googleapis.com'))
+        return new Response(JSON.stringify({ access_token: 'tk', expires_in: 3600 }), { status: 200 });
+      if (url.includes('sheets.googleapis.com'))
+        return new Response(JSON.stringify({ values: [['BOT_ACTIVO', valorBot]] }), { status: 200 });
       enviados.push(String(init.body));
       return new Response('{}', { status: 200 });
     });
@@ -117,7 +125,12 @@ describe('el bot respeta BOT_ACTIVO de la planilla', () => {
   it('la variable BOT_ACTIVO=NO del Worker apaga el bot aunque la planilla diga SI, sin leer la planilla', async () => {
     const enviados = stubTodo('SI');
     vi.spyOn(console, 'log').mockImplementation(() => {});
-    const r = await procesarMensaje(mensaje, { ...ENV, BOT_ACTIVO: 'NO', GOOGLE_SERVICE_ACCOUNT_JSON: await crearClaveJson(), GOOGLE_SHEET_ID: 'PLANILLA1' });
+    const r = await procesarMensaje(mensaje, {
+      ...ENV,
+      BOT_ACTIVO: 'NO',
+      GOOGLE_SERVICE_ACCOUNT_JSON: await crearClaveJson(),
+      GOOGLE_SHEET_ID: 'PLANILLA1',
+    });
     expect(r.resultado).toBe('ignorado_bot_apagado');
     expect(enviados).toHaveLength(0);
   });
@@ -130,7 +143,11 @@ describe('parsearConfiguracion', () => {
       ['ESTADO_SERVICIO', 'reducido'],
       ['MENSAJE_EXCEPCION', '  Hoy hay retrasos.  '],
     ]);
-    expect(r).toEqual({ botActivo: true, servicio: { reducido: true, mensajeExcepcion: 'Hoy hay retrasos.' }, reparto: { sinSenalMinutos: 20, rutaNoIniciada: { hora: 10, minuto: 30 } } });
+    expect(r).toEqual({
+      botActivo: true,
+      servicio: { reducido: true, mensajeExcepcion: 'Hoy hay retrasos.' },
+      reparto: { sinSenalMinutos: 20, rutaNoIniciada: { hora: 10, minuto: 30 } },
+    });
   });
 
   it('el servicio es normal salvo que diga reducido (sin importar mayúsculas)', () => {
@@ -155,7 +172,13 @@ describe('DATOS_TRANSFERENCIA (D109)', () => {
 
 describe('leerServicio', () => {
   it('lee el servicio de la misma hoja que el interruptor, con una sola lectura', async () => {
-    const llamadas = stubGoogle({ CONFIGURACION: [['BOT_ACTIVO', 'SI'], ['ESTADO_SERVICIO', 'reducido'], ['MENSAJE_EXCEPCION', 'Retrasos hoy']] });
+    const llamadas = stubGoogle({
+      CONFIGURACION: [
+        ['BOT_ACTIVO', 'SI'],
+        ['ESTADO_SERVICIO', 'reducido'],
+        ['MENSAJE_EXCEPCION', 'Retrasos hoy'],
+      ],
+    });
     const env = await entornoGoogle();
     expect(await leerServicio(env, 1000)).toEqual({ reducido: true, mensajeExcepcion: 'Retrasos hoy' });
     expect(await leerBotActivo(env, 1010)).toBe(true);

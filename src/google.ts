@@ -106,7 +106,11 @@ export class ClienteSheets {
   }
 
   /** Agrega filas al final de una hoja, sin tocar las existentes. */
-  async agregarFilas(hoja: string, filas: ReadonlyArray<ReadonlyArray<string | number>>, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<void> {
+  async agregarFilas(
+    hoja: string,
+    filas: ReadonlyArray<ReadonlyArray<string | number>>,
+    ahoraSegundos: number = Math.floor(Date.now() / 1000),
+  ): Promise<void> {
     if (filas.length === 0) return;
     const url = `https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}/values/${encodeURIComponent(hoja)}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
     const respuesta = await fetch(url, {
@@ -136,7 +140,11 @@ export class ClienteSheets {
 
   /** Los nombres de las hojas (pestañas) de la planilla. */
   async titulosDeHojas(ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<string[]> {
-    const respuesta = await this.pedir(`https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}?fields=sheets.properties.title`, { method: 'GET' }, ahoraSegundos);
+    const respuesta = await this.pedir(
+      `https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}?fields=sheets.properties.title`,
+      { method: 'GET' },
+      ahoraSegundos,
+    );
     const datos = (await respuesta.json()) as { sheets?: Array<{ properties?: { title?: string } }> };
     return (datos.sheets ?? []).map((hoja) => hoja.properties?.title ?? '').filter(Boolean);
   }
@@ -159,20 +167,29 @@ export class ClienteSheets {
       { method: 'GET' },
       ahoraSegundos,
     );
-    const datos = (await respuesta.json()) as { sheets?: Array<{ properties?: { sheetId?: number; title?: string; gridProperties?: { rowCount?: number } } }> };
+    const datos = (await respuesta.json()) as {
+      sheets?: Array<{ properties?: { sheetId?: number; title?: string; gridProperties?: { rowCount?: number } } }>;
+    };
     const hoja = (datos.sheets ?? []).find((h) => h.properties?.title === titulo)?.properties;
     if (!hoja) return this.crearHoja(titulo, ahoraSegundos, filas);
     if ((hoja.gridProperties?.rowCount ?? 0) >= filas) return;
     const properties = { sheetId: hoja.sheetId, gridProperties: { rowCount: filas } };
     await this.pedir(
       `https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}:batchUpdate`,
-      { method: 'POST', body: JSON.stringify({ requests: [{ updateSheetProperties: { properties, fields: 'gridProperties.rowCount' } }] }) },
+      {
+        method: 'POST',
+        body: JSON.stringify({ requests: [{ updateSheetProperties: { properties, fields: 'gridProperties.rowCount' } }] }),
+      },
       ahoraSegundos,
     );
   }
 
   /** Escribe filas desde la celda indicada (por ejemplo "HOJA!A1"), reemplazando lo que hubiera en esas celdas. */
-  async escribirRango(rango: string, filas: ReadonlyArray<ReadonlyArray<string | number>>, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<void> {
+  async escribirRango(
+    rango: string,
+    filas: ReadonlyArray<ReadonlyArray<string | number>>,
+    ahoraSegundos: number = Math.floor(Date.now() / 1000),
+  ): Promise<void> {
     await this.pedir(
       `https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}/values/${encodeURIComponent(rango)}?valueInputOption=RAW`,
       { method: 'PUT', body: JSON.stringify({ values: filas }) },
@@ -182,7 +199,11 @@ export class ClienteSheets {
 
   /** Borra los valores de un rango (no la hoja ni su formato). */
   async limpiarRango(rango: string, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<void> {
-    await this.pedir(`https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}/values/${encodeURIComponent(rango)}:clear`, { method: 'POST', body: '{}' }, ahoraSegundos);
+    await this.pedir(
+      `https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}/values/${encodeURIComponent(rango)}:clear`,
+      { method: 'POST', body: '{}' },
+      ahoraSegundos,
+    );
   }
 
   /** Lee las filas de un rango (por ejemplo "FERIADOS!A2:B"). Las celdas vacías del final se omiten. */

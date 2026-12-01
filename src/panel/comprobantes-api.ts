@@ -19,7 +19,12 @@ export interface ContextoComprobantes {
   ahoraSegundos: number;
 }
 
-const EXTENSION: Readonly<Record<string, string>> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
+const EXTENSION: Readonly<Record<string, string>> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'application/pdf': 'pdf',
+};
 
 /** Devuelve null si la ruta no es la de una foto. */
 export async function manejarComprobantes(request: Request, url: URL, ctx: ContextoComprobantes): Promise<Response | null> {

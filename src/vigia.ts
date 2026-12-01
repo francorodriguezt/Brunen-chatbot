@@ -31,7 +31,18 @@ import { TABLA_PRECIOS, type TramoPrecio } from './precios';
 import { cargarTablaPrecios } from './preciosHoja';
 import { RepositorioD1 } from './repositorio';
 import { RepositorioSeguimiento } from './seguimiento';
-import { HOJA_CLIENTES, HOJA_DIAS_SIN_REPARTO, HOJA_PAGOS, HOJA_PEDIDOS_FIJOS, HOJA_RENDICIONES, copiarTanda, copiasAtrasadas, hojasDeRespaldo, respaldarPedidos, respaldoAtrasado } from './respaldo';
+import {
+  HOJA_CLIENTES,
+  HOJA_DIAS_SIN_REPARTO,
+  HOJA_PAGOS,
+  HOJA_PEDIDOS_FIJOS,
+  HOJA_RENDICIONES,
+  copiarTanda,
+  copiasAtrasadas,
+  hojasDeRespaldo,
+  respaldarPedidos,
+  respaldoAtrasado,
+} from './respaldo';
 import { revisarToken } from './whatsapp';
 
 /** Atender un mensaje tarda, como mucho, la espera del agrupador más los 30 s que da Cloudflare: pasado esto, ya no va a terminar. */
@@ -87,16 +98,36 @@ export async function vigilar(env: EntornoAtencion, ahora: Date = new Date()): P
       const primero = mensajes[0] as MensajeSinAtender;
       const local = fechaHoraLocal(new Date(primero.recibidoEn * 1000));
       const hora = `${dosDigitos(local.hora)}:${dosDigitos(local.minuto)}`;
-      const cuales = mensajes.length === 1 ? `un mensaje de este cliente (recibido a las ${hora})` : `${mensajes.length} mensajes de este cliente (el primero, recibido a las ${hora})`;
-      const alerta: Alerta = { tipo: 'error', telefono, resumen: `El bot no terminó de atender ${cuales}. Revisa su chat y respóndele si hace falta.`, motivos: [] };
+      const cuales =
+        mensajes.length === 1
+          ? `un mensaje de este cliente (recibido a las ${hora})`
+          : `${mensajes.length} mensajes de este cliente (el primero, recibido a las ${hora})`;
+      const alerta: Alerta = {
+        tipo: 'error',
+        telefono,
+        resumen: `El bot no terminó de atender ${cuales}. Revisa su chat y respóndele si hace falta.`,
+        motivos: [],
+      };
       if (await repositorio.guardarAviso(alerta, `sin-atender:${primero.wamid}`, ahoraSegundos)) nuevos.push(alerta);
     }
-    await new AlmacenD1(db).marcarAtendidos(colgados.map((mensaje) => mensaje.wamid), ahoraSegundos);
+    await new AlmacenD1(db).marcarAtendidos(
+      colgados.map((mensaje) => mensaje.wamid),
+      ahoraSegundos,
+    );
 
     for (const alerta of nuevos.slice(0, MAXIMO_POR_TELEGRAM)) await avisarUrgente(env, alerta, ahora);
     const resto = nuevos.length - MAXIMO_POR_TELEGRAM;
     if (resto > 0) {
-      await avisarUrgente(env, { tipo: 'error', telefono: '', resumen: `El bot tampoco terminó de atender a ${resto} clientes más: están en los avisos del panel.`, motivos: [] }, ahora);
+      await avisarUrgente(
+        env,
+        {
+          tipo: 'error',
+          telefono: '',
+          resumen: `El bot tampoco terminó de atender a ${resto} clientes más: están en los avisos del panel.`,
+          motivos: [],
+        },
+        ahora,
+      );
     }
     return nuevos.length;
   } catch (error) {
@@ -159,7 +190,11 @@ export function preciosDistintos(hoja: readonly TramoPrecio[], lista: readonly T
  * alarma: solo se avisa cuando el token ya no sirve o cuando la planilla no se puede leer.
  */
 export async function revisionDiaria(env: EntornoAtencion, ahora: Date = new Date()): Promise<void> {
-  const token = await revisarToken({ token: env.WHATSAPP_TOKEN, phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID, graphApiVersion: env.GRAPH_API_VERSION });
+  const token = await revisarToken({
+    token: env.WHATSAPP_TOKEN,
+    phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID,
+    graphApiVersion: env.GRAPH_API_VERSION,
+  });
   if (token === 'token') await avisarFalla(env, 'token-whatsapp', FALLA_DEL_TOKEN, ahora);
 
   const hayPlanilla = Boolean(env.GOOGLE_SERVICE_ACCOUNT_JSON && env.GOOGLE_SHEET_ID);
@@ -209,8 +244,16 @@ export async function revisionDiaria(env: EntornoAtencion, ahora: Date = new Dat
       const precios = await cargarTablaPrecios(env, Math.floor(ahora.getTime() / 1000));
       if (precios.origen === 'hoja' && preciosDistintos(precios.tabla)) {
         // Mientras siga abierto el aviso de ayer, no se repite cada mañana en el panel ni en Telegram.
-        const yaAvisado = env.DB ? (await new RepositorioD1(env.DB).listarAvisos('abierto')).some((a) => a.resumen.startsWith(AVISO_DE_PRECIOS)) : false;
-        if (!yaAvisado) await avisarFalla(env, 'precios-panel', `${AVISO_DE_PRECIOS} a la lista del panel: el precio que sugiere el panel quedó desactualizado (el bot usa la hoja). Avisa a Franco para igualarlos.`, ahora);
+        const yaAvisado = env.DB
+          ? (await new RepositorioD1(env.DB).listarAvisos('abierto')).some((a) => a.resumen.startsWith(AVISO_DE_PRECIOS))
+          : false;
+        if (!yaAvisado)
+          await avisarFalla(
+            env,
+            'precios-panel',
+            `${AVISO_DE_PRECIOS} a la lista del panel: el precio que sugiere el panel quedó desactualizado (el bot usa la hoja). Avisa a Franco para igualarlos.`,
+            ahora,
+          );
       }
     } catch (falla) {
       console.error('No se pudo comparar la hoja PRECIOS:', falla instanceof Error ? falla.message : falla);
@@ -271,7 +314,10 @@ export async function tareaProgramada(env: EntornoAtencion, ahora: Date): Promis
       }
       // Pedidos fijos (D59): se crean unos días antes de la entrega, pendientes de confirmar.
       try {
-        const creados = await new RepositorioFijos(env.DB).crearLosQueTocan(fechaHoraLocal(ahora).fecha, Math.floor(ahora.getTime() / 1000));
+        const creados = await new RepositorioFijos(env.DB).crearLosQueTocan(
+          fechaHoraLocal(ahora).fecha,
+          Math.floor(ahora.getTime() / 1000),
+        );
         if (creados > 0) console.log(`Se crearon ${creados} pedido(s) fijo(s) para confirmar.`);
       } catch (falla) {
         console.error('No se pudieron crear los pedidos fijos:', falla instanceof Error ? falla.message : falla);

@@ -35,11 +35,19 @@ const HOJAS = {
   ],
   PRECIOS: [
     ['Tipo', 'Desde', 'Hasta', 'Precio'],
-    ['20L', '1', '1', '4500'], ['20L', '2', '3', '3300'], ['20L', '4', '', '2750'],
-    ['12L', '1', '1', '2500'], ['12L', '2', '', '2400'], ['10L', '1', '', '2200'],
+    ['20L', '1', '1', '4500'],
+    ['20L', '2', '3', '3300'],
+    ['20L', '4', '', '2750'],
+    ['12L', '1', '1', '2500'],
+    ['12L', '2', '', '2400'],
+    ['10L', '1', '', '2200'],
   ],
   FERIADOS: [...FERIADOS_2026_2027].map((fecha) => [fecha, 'Feriado']),
-  CONFIGURACION: [['BOT_ACTIVO', 'SI'], ['ESTADO_SERVICIO', 'normal'], ['MENSAJE_EXCEPCION', '']],
+  CONFIGURACION: [
+    ['BOT_ACTIVO', 'SI'],
+    ['ESTADO_SERVICIO', 'normal'],
+    ['MENSAJE_EXCEPCION', ''],
+  ],
 };
 
 async function entorno(cambios: Partial<Env> = {}): Promise<Env & { DB: ReturnType<typeof crearBaseSqlite> }> {
@@ -59,7 +67,13 @@ async function entorno(cambios: Partial<Env> = {}): Promise<Env & { DB: ReturnTy
 }
 
 let contador = 0;
-const texto = (cuerpo: string, de = CLIENTE) => ({ id: `wamid.A${++contador}`, from: de, timestamp: '1793000000', type: 'text', text: { body: cuerpo } });
+const texto = (cuerpo: string, de = CLIENTE) => ({
+  id: `wamid.A${++contador}`,
+  from: de,
+  timestamp: '1793000000',
+  type: 'text',
+  text: { body: cuerpo },
+});
 
 function payload(...mensajes: Array<Record<string, unknown>>) {
   return {
@@ -75,7 +89,11 @@ async function enviarAviso(env: Env, ...mensajes: Array<Record<string, unknown>>
   const pendientes: Promise<unknown>[] = [];
   const ctx: Contexto = { waitUntil: (p) => pendientes.push(p) };
   const respuesta = await worker.fetch(
-    new Request('https://bot.example/webhook', { method: 'POST', headers: { 'content-type': 'application/json', 'x-hub-signature-256': `sha256=${firma}` }, body: cuerpo }),
+    new Request('https://bot.example/webhook', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-hub-signature-256': `sha256=${firma}` },
+      body: cuerpo,
+    }),
     env,
     ctx,
   );
@@ -84,8 +102,10 @@ async function enviarAviso(env: Env, ...mensajes: Array<Record<string, unknown>>
 }
 
 type Fila = Record<string, unknown>;
-const pedidosEn = (env: { DB: ReturnType<typeof crearBaseSqlite> }) => env.DB.sql('SELECT id, telefono, nombre, estado, total FROM pedidos') as Fila[];
-const avisosEn = (env: { DB: ReturnType<typeof crearBaseSqlite> }) => env.DB.sql('SELECT tipo, telefono, estado FROM avisos ORDER BY id') as Fila[];
+const pedidosEn = (env: { DB: ReturnType<typeof crearBaseSqlite> }) =>
+  env.DB.sql('SELECT id, telefono, nombre, estado, total FROM pedidos') as Fila[];
+const avisosEn = (env: { DB: ReturnType<typeof crearBaseSqlite> }) =>
+  env.DB.sql('SELECT tipo, telefono, estado FROM avisos ORDER BY id') as Fila[];
 
 describe('el flujo de pedido conectado al Worker', () => {
   it('un pedido de un cliente conocido: una respuesta, un pedido y un aviso en D1, y nada por Telegram', async () => {
@@ -97,7 +117,9 @@ describe('el flujo de pedido conectado al Worker', () => {
     expect(mundo.enviados[0]?.texto).toBe(
       'Anotamos tu pedido:\n- 2 bidones de 20 L: $6.600\nEntrega estimada: viernes 30 de octubre.\nEntrega en: Calle Falsa 123, Ñuñoa. Si cambiaste de dirección, escríbenos la nueva.\nDeja tus bidones vacíos listos para retirarlos al entregar (en conserjería si no vas a estar).\nSi algo cambia, te avisamos por aquí.',
     );
-    expect(pedidosEn(env)).toEqual([expect.objectContaining({ telefono: CLIENTE, nombre: 'Ana Prueba', estado: 'Pendiente_Confirmacion', total: 6600 })]);
+    expect(pedidosEn(env)).toEqual([
+      expect.objectContaining({ telefono: CLIENTE, nombre: 'Ana Prueba', estado: 'Pendiente_Confirmacion', total: 6600 }),
+    ]);
     expect(avisosEn(env)).toEqual([{ tipo: 'pedido', telefono: CLIENTE, estado: 'abierto' }]);
     expect(mundo.telegram).toEqual([]); // un pedido normal no es urgente
   });
@@ -143,7 +165,11 @@ describe('el flujo de pedido conectado al Worker', () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const par = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair;
     const telefono = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair;
-    const base64url = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const base64url = (b: ArrayBuffer | Uint8Array) =>
+      btoa(String.fromCharCode(...new Uint8Array(b)))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
     const env = await entorno({
       VAPID_PUBLIC_KEY: base64url((await crypto.subtle.exportKey('raw', par.publicKey)) as ArrayBuffer),
       VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey('jwk', par.privateKey)).d as string,
@@ -178,13 +204,31 @@ describe('el flujo de pedido conectado al Worker', () => {
   it('si Meta desconecta el número de la API, deja un aviso urgente una sola vez, aunque reintente (D116)', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
-    const aviso = { object: 'whatsapp_business_account', entry: [{ id: '1', time: 1794582000, changes: [{ field: 'account_update', value: { event: 'PARTNER_REMOVED', disconnection_info: { reason: 'BUSINESS_DOWNGRADE', initiated_by: 'USER' } } }] }] };
+    const aviso = {
+      object: 'whatsapp_business_account',
+      entry: [
+        {
+          id: '1',
+          time: 1794582000,
+          changes: [
+            {
+              field: 'account_update',
+              value: { event: 'PARTNER_REMOVED', disconnection_info: { reason: 'BUSINESS_DOWNGRADE', initiated_by: 'USER' } },
+            },
+          ],
+        },
+      ],
+    };
     const cuerpo = JSON.stringify(aviso);
     const firma = await firmarHmacSha256(cuerpo, SECRETO);
     for (let i = 0; i < 2; i++) {
       const pendientes: Promise<unknown>[] = [];
       const r = await worker.fetch(
-        new Request('https://bot.example/webhook', { method: 'POST', headers: { 'content-type': 'application/json', 'x-hub-signature-256': `sha256=${firma}` }, body: cuerpo }),
+        new Request('https://bot.example/webhook', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-hub-signature-256': `sha256=${firma}` },
+          body: cuerpo,
+        }),
         env,
         { waitUntil: (p) => pendientes.push(p) },
       );
@@ -215,7 +259,12 @@ describe('el flujo de pedido conectado al Worker', () => {
   });
 
   it('un pedido que pide revisión queda como aviso para revisar y no promete el precio', async () => {
-    const mundo = stubMundo({ hojas: { ...HOJAS, CLIENTES: [HOJAS.CLIENTES[0] as string[], [CLIENTE, 'Empresa Demo', 'Av. Inventada 456', 'Las Condes', 'empresa']] } });
+    const mundo = stubMundo({
+      hojas: {
+        ...HOJAS,
+        CLIENTES: [HOJAS.CLIENTES[0] as string[], [CLIENTE, 'Empresa Demo', 'Av. Inventada 456', 'Las Condes', 'empresa']],
+      },
+    });
     const env = await entorno();
     await enviarAviso(env, texto('quiero 5 de 20'));
     expect(mundo.enviados[0]?.texto).not.toContain('$');
@@ -383,15 +432,27 @@ describe('lo que no es texto', () => {
     const repositorio = new RepositorioD1(env.DB);
     const ahora = Math.floor(HORA.getTime() / 1000);
     const pedido = (idPedido: string, fechaEntrega: string) => ({
-      idPedido, telefono: CLIENTE, nombre: 'Ana Prueba', lineas: [{ tipo: '20L' as const, cantidad: 2, precioUnitario: 3300, subtotal: 6600 }],
-      fechaEntrega, estado: 'Pendiente_Confirmacion' as const, comuna: 'Ñuñoa', direccion: 'Calle Uno 1', notasRepartidor: '', envasesARetirar: 0, observaciones: '',
+      idPedido,
+      telefono: CLIENTE,
+      nombre: 'Ana Prueba',
+      lineas: [{ tipo: '20L' as const, cantidad: 2, precioUnitario: 3300, subtotal: 6600 }],
+      fechaEntrega,
+      estado: 'Pendiente_Confirmacion' as const,
+      comuna: 'Ñuñoa',
+      direccion: 'Calle Uno 1',
+      notasRepartidor: '',
+      envasesARetirar: 0,
+      observaciones: '',
     });
     await repositorio.guardarPedido(pedido('P261020-PAGAD', '2026-10-20'), ahora - 8 * 86400);
     await repositorio.guardarPedido(pedido('P261022-VIEJO', '2026-10-22'), ahora - 6 * 86400);
     await repositorio.guardarPedido(pedido('P261027-NUEVO', '2026-10-27'), ahora - 86400);
     env.DB.sql("UPDATE pedidos SET estado_pago = 'pagado' WHERE id = 'P261020-PAGAD'");
     await enviarAviso(env, { id: 'wamid.IM2', from: CLIENTE, timestamp: '1793000000', type: 'image' });
-    const [aviso] = env.DB.sql("SELECT id_pedido, motivos FROM avisos WHERE tipo = 'pago'") as Array<{ id_pedido: string; motivos: string }>;
+    const [aviso] = env.DB.sql("SELECT id_pedido, motivos FROM avisos WHERE tipo = 'pago'") as Array<{
+      id_pedido: string;
+      motivos: string;
+    }>;
     expect(aviso?.id_pedido).toBe('P261022-VIEJO');
     expect(aviso?.motivos).toContain('También tiene sin pagar: P261027-NUEVO');
   });
@@ -402,13 +463,20 @@ describe('lo que no es texto', () => {
       const mundo = stubMundo({ hojas: HOJAS });
       const base = globalThis.fetch;
       vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/MEDIA1')) return new Response(JSON.stringify({ url: 'https://lookaside.example/foto', mime_type: mime, file_size: 3 }));
+        if (url.endsWith('/MEDIA1'))
+          return new Response(JSON.stringify({ url: 'https://lookaside.example/foto', mime_type: mime, file_size: 3 }));
         if (url.startsWith('https://lookaside.example')) return new Response(new Uint8Array([1, 2, 3]));
         return base(url, init);
       });
       return mundo;
     }
-    const foto = (id: string) => ({ id, from: CLIENTE, timestamp: '1793000000', type: 'image', image: { id: 'MEDIA1', mime_type: 'image/jpeg' } });
+    const foto = (id: string) => ({
+      id,
+      from: CLIENTE,
+      timestamp: '1793000000',
+      type: 'image',
+      image: { id: 'MEDIA1', mime_type: 'image/jpeg' },
+    });
 
     it('con KV se guarda con su plazo y el aviso dice cómo verla; el cliente recibe la misma respuesta', async () => {
       const mundo = conFoto();
@@ -417,7 +485,10 @@ describe('lo que no es texto', () => {
       await enviarAviso(env, foto('wamid.FOTO1'));
       expect(mundo.enviados[0]?.texto).toBe('Recibimos tu imagen. Una persona del equipo la revisará.');
       expect(kv.valores.get('comprobante:wamid.FOTO1')).toMatchObject({ mime: 'image/jpeg', ttl: 60 * 86_400 });
-      const [aviso] = env.DB.sql("SELECT resumen, comprobante_hasta FROM avisos WHERE tipo = 'pago'") as Array<{ resumen: string; comprobante_hasta: number }>;
+      const [aviso] = env.DB.sql("SELECT resumen, comprobante_hasta FROM avisos WHERE tipo = 'pago'") as Array<{
+        resumen: string;
+        comprobante_hasta: number;
+      }>;
       expect(aviso?.resumen).toContain('Ver comprobante');
       expect(aviso?.comprobante_hasta).toBe(Math.floor(HORA.getTime() / 1000) + 60 * 86_400);
       expect(mundo.telegram).toEqual([]);
@@ -469,7 +540,11 @@ describe('lo que no es texto', () => {
   it('una reacción o un sticker no se responden ni generan aviso', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();
-    await enviarAviso(env, { id: 'wamid.RE1', from: CLIENTE, timestamp: '1793000000', type: 'reaction' }, { id: 'wamid.ST1', from: CLIENTE, timestamp: '1793000000', type: 'sticker' });
+    await enviarAviso(
+      env,
+      { id: 'wamid.RE1', from: CLIENTE, timestamp: '1793000000', type: 'reaction' },
+      { id: 'wamid.ST1', from: CLIENTE, timestamp: '1793000000', type: 'sticker' },
+    );
     expect(mundo.enviados).toEqual([]);
     expect(avisosEn(env)).toEqual([]);
   });
@@ -478,10 +553,28 @@ describe('lo que no es texto', () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();
     await new RepositorioD1(env.DB).guardarPedido(
-      { idPedido: 'P261027-UBICA', telefono: CLIENTE, nombre: 'Ana Prueba', lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: 3300, subtotal: 6600 }], fechaEntrega: '2026-10-28', estado: 'Pendiente_Confirmacion', comuna: 'Ñuñoa', direccion: 'Calle Falsa 123', notasRepartidor: '', envasesARetirar: 0, observaciones: '' },
+      {
+        idPedido: 'P261027-UBICA',
+        telefono: CLIENTE,
+        nombre: 'Ana Prueba',
+        lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: 3300, subtotal: 6600 }],
+        fechaEntrega: '2026-10-28',
+        estado: 'Pendiente_Confirmacion',
+        comuna: 'Ñuñoa',
+        direccion: 'Calle Falsa 123',
+        notasRepartidor: '',
+        envasesARetirar: 0,
+        observaciones: '',
+      },
       1793000000 - 3600,
     );
-    await enviarAviso(env, { id: 'wamid.LO2', from: CLIENTE, timestamp: '1793000000', type: 'location', location: { latitude: -33.4569, longitude: -70.5978 } });
+    await enviarAviso(env, {
+      id: 'wamid.LO2',
+      from: CLIENTE,
+      timestamp: '1793000000',
+      type: 'location',
+      location: { latitude: -33.4569, longitude: -70.5978 },
+    });
     expect(mundo.enviados[0]?.texto).toBe('¡Gracias! Guardamos tu ubicación para que el repartidor llegue directo.');
     expect(env.DB.sql('SELECT lat, lng, origen FROM puntos')).toEqual([{ lat: -33.4569, lng: -70.5978, origen: 'cliente' }]);
     expect(avisosEn(env)).toEqual([]);
@@ -490,7 +583,13 @@ describe('lo que no es texto', () => {
   it('una ubicación sin dirección conocida se agradece y la ve una persona, con el enlace al mapa (D77)', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();
-    await enviarAviso(env, { id: 'wamid.LO3', from: CLIENTE, timestamp: '1793000000', type: 'location', location: { latitude: -33.4569, longitude: -70.5978 } });
+    await enviarAviso(env, {
+      id: 'wamid.LO3',
+      from: CLIENTE,
+      timestamp: '1793000000',
+      type: 'location',
+      location: { latitude: -33.4569, longitude: -70.5978 },
+    });
     expect(mundo.enviados[0]?.texto).toBe('¡Gracias! Guardamos tu ubicación para que el repartidor llegue directo.');
     expect(env.DB.sql('SELECT texto FROM avisos')).toEqual([{ texto: 'https://www.google.com/maps?q=-33.4569,-70.5978' }]);
   });
@@ -545,7 +644,12 @@ describe('cuando algo falla por dentro', () => {
     expect(fallas).toHaveLength(1);
     // Además del aviso general del token, queda uno con el teléfono del cliente (uno por hora, no uno por mensaje):
     // cuando el token se arregle, una persona sabe a quién hay que escribirle.
-    expect(avisosEn(env).filter((a) => a.tipo === 'error').map((a) => a.telefono).sort()).toEqual(['', CLIENTE]);
+    expect(
+      avisosEn(env)
+        .filter((a) => a.tipo === 'error')
+        .map((a) => a.telefono)
+        .sort(),
+    ).toEqual(['', CLIENTE]);
   });
 
   it('con el token vencido, el aviso del cliente queda aunque su mensaje no generara un pedido', async () => {
@@ -553,7 +657,9 @@ describe('cuando algo falla por dentro', () => {
     stubMundo({ hojas: HOJAS, whatsapp: 401 });
     const env = await entorno();
     await enviarAviso(env, texto('hola, cuánto cuesta el de 20?'));
-    const delCliente = env.DB.sql("SELECT resumen FROM avisos WHERE tipo = 'error' AND telefono = ?1", CLIENTE) as Array<{ resumen: string }>;
+    const delCliente = env.DB.sql("SELECT resumen FROM avisos WHERE tipo = 'error' AND telefono = ?1", CLIENTE) as Array<{
+      resumen: string;
+    }>;
     expect(delCliente).toHaveLength(1);
     expect(delCliente[0]?.resumen).toContain('no pudo responderle');
   });
@@ -562,7 +668,10 @@ describe('cuando algo falla por dentro', () => {
     stubMundo({ hojas: HOJAS });
     const env = await entorno();
     await enviarAviso(env, texto('quiero 2 de 20'));
-    const filas = env.DB.sql('SELECT telefono, atendido_en FROM mensajes_procesados') as Array<{ telefono: string; atendido_en: number | null }>;
+    const filas = env.DB.sql('SELECT telefono, atendido_en FROM mensajes_procesados') as Array<{
+      telefono: string;
+      atendido_en: number | null;
+    }>;
     expect(filas).toHaveLength(1);
     expect(filas[0]?.telefono).toBe(CLIENTE);
     expect(filas[0]?.atendido_en).toBe(Math.floor(HORA.getTime() / 1000));
@@ -606,10 +715,22 @@ describe('limpieza al terminar un lote', () => {
     const db = crearBaseSqlite();
     const ahora = Math.floor(HORA.getTime() / 1000);
     const dia = 24 * 3600;
-    await db.prepare('INSERT INTO conversaciones (telefono, estado, actualizado_en) VALUES (?1, ?2, ?3)').bind('56911111111', '{}', ahora - 13 * 3600).run();
-    await db.prepare('INSERT INTO conversaciones (telefono, estado, actualizado_en) VALUES (?1, ?2, ?3)').bind('56922222222', '{}', ahora - 3600).run();
-    await db.prepare('INSERT INTO ultimos_pedidos (telefono, items, actualizado_en) VALUES (?1, ?2, ?3)').bind('56911111111', '[]', ahora - 181 * dia).run();
-    await db.prepare('INSERT INTO ultimos_pedidos (telefono, items, actualizado_en) VALUES (?1, ?2, ?3)').bind('56922222222', '[]', ahora - 10 * dia).run();
+    await db
+      .prepare('INSERT INTO conversaciones (telefono, estado, actualizado_en) VALUES (?1, ?2, ?3)')
+      .bind('56911111111', '{}', ahora - 13 * 3600)
+      .run();
+    await db
+      .prepare('INSERT INTO conversaciones (telefono, estado, actualizado_en) VALUES (?1, ?2, ?3)')
+      .bind('56922222222', '{}', ahora - 3600)
+      .run();
+    await db
+      .prepare('INSERT INTO ultimos_pedidos (telefono, items, actualizado_en) VALUES (?1, ?2, ?3)')
+      .bind('56911111111', '[]', ahora - 181 * dia)
+      .run();
+    await db
+      .prepare('INSERT INTO ultimos_pedidos (telefono, items, actualizado_en) VALUES (?1, ?2, ?3)')
+      .bind('56922222222', '[]', ahora - 10 * dia)
+      .run();
     await limpiezasDelLote({ DB: db }, () => 0);
     expect(db.sql('SELECT telefono FROM conversaciones')).toEqual([{ telefono: '56922222222' }]);
     expect(db.sql('SELECT telefono FROM ultimos_pedidos')).toEqual([{ telefono: '56922222222' }]);

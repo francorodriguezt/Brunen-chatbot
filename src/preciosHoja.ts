@@ -41,7 +41,9 @@ function revisarTramos(tabla: readonly TramoPrecio[]): string[] {
     let siguiente = 1;
     tramos.forEach((tramo, i) => {
       if (tramo.desde !== siguiente) {
-        problemas.push(`${tipo}: el tramo que empieza en ${tramo.desde} debería empezar en ${siguiente} (hay un hueco o un tramo que se pisa).`);
+        problemas.push(
+          `${tipo}: el tramo que empieza en ${tramo.desde} debería empezar en ${siguiente} (hay un hueco o un tramo que se pisa).`,
+        );
       }
       if (tramo.hasta === null && i < tramos.length - 1) problemas.push(`${tipo}: un tramo "o más" no puede estar antes de otros.`);
       siguiente = (tramo.hasta ?? tramo.desde) + 1;
@@ -82,11 +84,14 @@ export async function cargarTablaPrecios(env: EntornoHojas, ahoraSegundos?: numb
       parsear: parsearTablaPrecios,
       duracionSegundos: DURACION_SEGUNDOS,
       esVacio: (l) => l.tabla.length === 0 || l.problemas.length > 0,
-      avisoVacio: () => 'La hoja PRECIOS está vacía o tiene errores: se usan los precios del documento de conocimiento y los pedidos van a revisión.',
+      avisoVacio: () =>
+        'La hoja PRECIOS está vacía o tiene errores: se usan los precios del documento de conocimiento y los pedidos van a revisión.',
     },
     ahoraSegundos,
   );
   if (leida && leida.tabla.length > 0 && leida.problemas.length === 0) return { tabla: leida.tabla, origen: 'hoja', problemas: [] };
-  const problemas = leida?.problemas.length ? leida.problemas : [leida ? 'La hoja PRECIOS está vacía.' : 'No se pudo leer la hoja PRECIOS.'];
+  const problemas = leida?.problemas.length
+    ? leida.problemas
+    : [leida ? 'La hoja PRECIOS está vacía.' : 'No se pudo leer la hoja PRECIOS.'];
   return { tabla: TABLA_PRECIOS, origen: 'respaldo', problemas };
 }

@@ -22,7 +22,9 @@ const PROVIDENCIA = { lat: -33.4314, lng: -70.6093 };
 
 function base() {
   const db = crearBaseSqlite();
-  db.sql("INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (7, '222222222', 'Repartidor Prueba', 'repartidor', 's', 'h', 1, 1)");
+  db.sql(
+    "INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (7, '222222222', 'Repartidor Prueba', 'repartidor', 's', 'h', 1, 1)",
+  );
   return { db, s: new RepositorioSeguimiento(db, () => 1) };
 }
 
@@ -43,7 +45,12 @@ describe('lo que manda el teléfono (D80)', () => {
     );
     expect(r).toEqual([posicion(AHORA - 30)]);
     expect(validarPosiciones('no es una lista', AHORA)).toBeNull();
-    expect(validarPosiciones(Array.from({ length: 31 }, () => posicion(AHORA)), AHORA)).toBeNull();
+    expect(
+      validarPosiciones(
+        Array.from({ length: 31 }, () => posicion(AHORA)),
+        AHORA,
+      ),
+    ).toBeNull();
   });
 });
 
@@ -95,7 +102,9 @@ describe('consentimiento y jornada (D80)', () => {
 
   it('con dos repartidores, la posición es la del que tiene la jornada abierta (D84)', async () => {
     const { db, s } = base();
-    db.sql("INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (8, '333333333', 'Repartidor Emergencia', 'repartidor', 's', 'h', 1, 1)");
+    db.sql(
+      "INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (8, '333333333', 'Repartidor Emergencia', 'repartidor', 's', 'h', 1, 1)",
+    );
     for (const id of [7, 8]) {
       await s.decidir(id, true, AHORA - 1000);
       await s.iniciar(id, HOY, AHORA - 900);
@@ -109,7 +118,9 @@ describe('consentimiento y jornada (D80)', () => {
 
   it('al desactivar a un repartidor se borran sus posiciones y sus jornadas, no las de otro; el consentimiento queda (D84)', async () => {
     const { db, s } = base();
-    db.sql("INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (8, '333333333', 'Repartidor Emergencia', 'repartidor', 's', 'h', 1, 1)");
+    db.sql(
+      "INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (8, '333333333', 'Repartidor Emergencia', 'repartidor', 's', 'h', 1, 1)",
+    );
     for (const id of [7, 8]) {
       await s.decidir(id, true, AHORA - 1000);
       await s.iniciar(id, HOY, AHORA - 900);
@@ -135,7 +146,12 @@ describe('consentimiento y jornada (D80)', () => {
 describe('hora de llegada por eventos (D80)', () => {
   it('suma el viaje y el tiempo en cada parada, en orden, y corta donde falta un punto', () => {
     const llegadas = calcularLlegadas(
-      [{ id: 'A', punto: MACUL }, { id: 'B', punto: PROVIDENCIA }, { id: 'C', punto: null }, { id: 'D', punto: NUNOA }],
+      [
+        { id: 'A', punto: MACUL },
+        { id: 'B', punto: PROVIDENCIA },
+        { id: 'C', punto: null },
+        { id: 'D', punto: NUNOA },
+      ],
       { en: AHORA, punto: NUNOA },
       AHORA,
       5,
@@ -211,7 +227,11 @@ describe('estimar el día (D80)', () => {
   it('con la ruta publicada y una entrega reciente, estima las que faltan y dice cuál sigue', async () => {
     const { db, r } = await dia();
     await r.publicarOrdenDeRuta(HOY, ['P261118-AAAAA', 'P261118-BBBBB', 'P261118-CCCCC']);
-    await new RepositorioEntregas(db).entregar('P261118-AAAAA', { vacios: 2, cobrado: false }, { fecha: HOY, quien: 'prueba', ahora: AHORA - 600 });
+    await new RepositorioEntregas(db).entregar(
+      'P261118-AAAAA',
+      { vacios: 2, cobrado: false },
+      { fecha: HOY, quien: 'prueba', ahora: AHORA - 600 },
+    );
     const e = await estimarElDia(db, HOY, AHORA);
     expect(e.siguiente).toBe('P261118-BBBBB');
     expect([...e.llegadas.keys()]).toEqual(['P261118-BBBBB', 'P261118-CCCCC']);
@@ -222,7 +242,11 @@ describe('estimar el día (D80)', () => {
   it('con la última entrega de hace más de 90 minutos y sin posición, no estima', async () => {
     const { db, r } = await dia();
     await r.publicarOrdenDeRuta(HOY, ['P261118-AAAAA', 'P261118-BBBBB', 'P261118-CCCCC']);
-    await new RepositorioEntregas(db).entregar('P261118-AAAAA', { vacios: 2, cobrado: false }, { fecha: HOY, quien: 'prueba', ahora: AHORA - 100 * 60 });
+    await new RepositorioEntregas(db).entregar(
+      'P261118-AAAAA',
+      { vacios: 2, cobrado: false },
+      { fecha: HOY, quien: 'prueba', ahora: AHORA - 100 * 60 },
+    );
     expect((await estimarElDia(db, HOY, AHORA)).llegadas.size).toBe(0);
   });
 

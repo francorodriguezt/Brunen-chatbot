@@ -41,7 +41,8 @@ function pedirEnSecreto(pregunta) {
   });
 }
 
-const guardarSecreto = (nombre, valor) => ejecutarWrangler(['secret', 'put', nombre], { input: valor, stdio: ['pipe', 'inherit', 'inherit'] }) === 0;
+const guardarSecreto = (nombre, valor) =>
+  ejecutarWrangler(['secret', 'put', nombre], { input: valor, stdio: ['pipe', 'inherit', 'inherit'] }) === 0;
 
 function guardar({ token, telefono }) {
   if (tiene('mostrar-token')) {
@@ -56,11 +57,15 @@ function guardar({ token, telefono }) {
 
 async function principal() {
   if (!tiene('guardar') && !tiene('mostrar-token')) {
-    throw new ErrorDeConexion('Agrega --guardar (carga el token en Cloudflare) o --mostrar-token (lo imprime una vez). Sin eso el token se perdería.');
+    throw new ErrorDeConexion(
+      'Agrega --guardar (carga el token en Cloudflare) o --mostrar-token (lo imprime una vez). Sin eso el token se perdería.',
+    );
   }
   // Antes de gastar el código: que wrangler corra, tenga sesión y vea el bot. Solo lista nombres de secretos.
   if (tiene('guardar') && ejecutarWrangler(['secret', 'list'], { stdio: 'ignore' }) !== 0) {
-    throw new ErrorDeConexion('Wrangler no pudo leer los secretos del bot: corre `npm install` y `npx wrangler login`. El código no se usó.');
+    throw new ErrorDeConexion(
+      'Wrangler no pudo leer los secretos del bot: corre `npm install` y `npx wrangler login`. El código no se usó.',
+    );
   }
   const vars = existsSync('.dev.vars') ? leerVars('.dev.vars') : {};
   const appId = process.env.META_APP_ID ?? vars.META_APP_ID ?? argumento('app-id');
@@ -81,12 +86,18 @@ async function principal() {
 
   console.log('\nListo. Meta aceptó las sincronizaciones (guarda estos números por si hay que escribirle a soporte):');
   for (const [tipo, id] of Object.entries(resultado.sincronizaciones)) console.log(`  ${tipo}: ${id ?? '(sin identificador)'}`);
-  console.log(`Número en la app WhatsApp Business: ${resultado.enLaApp ?? 'no informado'} · plataforma: ${resultado.plataforma ?? 'no informada'}`);
+  console.log(
+    `Número en la app WhatsApp Business: ${resultado.enLaApp ?? 'no informado'} · plataforma: ${resultado.plataforma ?? 'no informada'}`,
+  );
   for (const aviso of resultado.advertencias) console.log(`Ojo: ${aviso}`);
   console.log('\nSigue en docs/TECH_PROVIDER.md: mantén abierta la app WhatsApp Business unos minutos y revisa /salud del bot.');
 }
 
 principal().catch((falla) => {
-  console.error(falla instanceof ErrorDeConexion ? `\n${falla.message}` : `\nError inesperado: ${falla instanceof Error ? falla.constructor.name : 'desconocido'}`);
+  console.error(
+    falla instanceof ErrorDeConexion
+      ? `\n${falla.message}`
+      : `\nError inesperado: ${falla instanceof Error ? falla.constructor.name : 'desconocido'}`,
+  );
   process.exitCode = 1;
 });

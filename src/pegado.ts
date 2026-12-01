@@ -54,7 +54,10 @@ export async function leerPedidoPegado(pegado: string, ahora: Date, diasSinRepar
       textos.push(linea);
     }
   }
-  const texto = textos.map((t) => t.trim()).filter(Boolean).join('\n');
+  const texto = textos
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .join('\n');
 
   const telefonoDelRemitente = remitente && TELEFONO.test(remitente) ? normalizarTelefono(remitente) : null;
   const telefonoEnTexto = TELEFONO.exec(texto);
@@ -66,16 +69,24 @@ export async function leerPedidoPegado(pegado: string, ahora: Date, diasSinRepar
   const comuna = interpretacion.comuna_mencionada ?? null;
   // Sin acceso a la planilla, el panel no conoce los feriados: se propone igual y se avisa.
   // Los feriados de la hoja no los conoce; los días marcados sin reparto en el panel (D74), sí.
-  const entrega = await proponerEntrega({}, ahora, { cargar: async () => new Set<string>(), solicitada: interpretacion.fecha_texto, ...(diasSinReparto && { diasSinReparto }) });
+  const entrega = await proponerEntrega({}, ahora, {
+    cargar: async () => new Set<string>(),
+    solicitada: interpretacion.fecha_texto,
+    ...(diasSinReparto && { diasSinReparto }),
+  });
 
   const avisos: string[] = [];
-  if (interpretacion.intencion === 'cambio') avisos.push('El mensaje parece cancelar o cambiar un pedido que ya existe: búscalo antes de anotar uno nuevo.');
-  if (['reclamo', 'factura', 'proveedor'].includes(interpretacion.intencion)) avisos.push('El mensaje parece un reclamo, una factura o un proveedor: no es un pedido.');
+  if (interpretacion.intencion === 'cambio')
+    avisos.push('El mensaje parece cancelar o cambiar un pedido que ya existe: búscalo antes de anotar uno nuevo.');
+  if (['reclamo', 'factura', 'proveedor'].includes(interpretacion.intencion))
+    avisos.push('El mensaje parece un reclamo, una factura o un proveedor: no es un pedido.');
   if (lineas.length === 0) avisos.push('No encontré cuántos bidones pidió: escríbelos.');
   if (lineas.some((l) => l.tipo === 'no_especificado')) avisos.push('No dijo de cuántos litros: elige el bidón.');
   if (lineas.some((l) => l.cantidad === null)) avisos.push('Dijo el bidón pero no cuántos: escribe la cantidad.');
-  if (entrega.motivoAjuste === 'no_entendida') avisos.push(`No entendí el día que pidió ("${interpretacion.fecha_texto}"): elige la fecha.`);
-  else if (entrega.motivoAjuste === 'muy_pronto') avisos.push(`Pidió "${interpretacion.fecha_texto}", pero ya pasó el corte: propuse el primer día posible.`);
+  if (entrega.motivoAjuste === 'no_entendida')
+    avisos.push(`No entendí el día que pidió ("${interpretacion.fecha_texto}"): elige la fecha.`);
+  else if (entrega.motivoAjuste === 'muy_pronto')
+    avisos.push(`Pidió "${interpretacion.fecha_texto}", pero ya pasó el corte: propuse el primer día posible.`);
   else if (entrega.motivoAjuste === 'sin_despacho') {
     const motivo = entrega.motivoSinReparto ? ` (${entrega.motivoSinReparto})` : '';
     avisos.push(

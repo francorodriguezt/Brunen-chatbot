@@ -22,7 +22,8 @@ function entorno(cambios: Partial<EntornoPanel> = {}): EntornoPanel {
     ...cambios,
   };
 }
-const pedir = (env: EntornoPanel, ruta = '/conectar', metodo = 'GET') => panel.fetch(new Request(`https://publico.example${ruta}`, { method: metodo }), env);
+const pedir = (env: EntornoPanel, ruta = '/conectar', metodo = 'GET') =>
+  panel.fetch(new Request(`https://publico.example${ruta}`, { method: metodo }), env);
 
 describe('datos de la conexión', () => {
   it('solo existe activada y con identificadores válidos', () => {
