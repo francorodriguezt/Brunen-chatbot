@@ -646,6 +646,9 @@ const LUGAR_DE_ENTREGA = /^(?:otr[oa] )?(?:sucursal|local|casa|oficina|depto|dep
 const NO_ES_LUGAR = new RegExp(
   String.raw`^(?:que|ver|saber|cuando|cuanto|hoy|manana|pasado|ahora|ya|despues|luego|mas|esta|este|estos|estas|semana|proxima|siguiente|dia|fin|tarde|noche|lunes|martes|miercoles|jueves|viernes|sabado|domingo|retirar|devolver|cambiar|pagar|repartidor|chofer|casa|depto|departamento|hogar|aca|aqui|alla|nosotros|mi|ti|usted|ustedes|mi casa|1|2|consumo|tomar|beber|el agua|agua|recargas?|bidones?)\b`,
 );
+// Momentos del día u ocasiones, no lugares (D125): "para temprano", "para el almuerzo", "para el asado".
+const ES_UN_MOMENTO =
+  /^(?:antes|temprano|medio|mediodia|desayuno|almuerzo|colacion|once|onces|cena|primera|ultima|rato|momento|altiro|urgente|finde|asado|evento|fiesta|cumpleanos|celebracion)\b/;
 const INFINITIVO = /^[a-zñ]+(?:ar|er|ir)(?:lo|los|la|las|le|les|me|te|se|nos)?\b/;
 const ARTICULOS = /^(?:el|la|los|las|mi|mis|nuestro|nuestra|nuestros|nuestras|un|una) /;
 const COLA_DE_CORTESIA = /\s+(?:por favor|porfa|porfis|gracias|muchas gracias|de antemano|hoy|manana|pasado manana|cuando (?:se )?puedan?|si se puede)\b.*$/;
@@ -659,7 +662,7 @@ export function lugarMencionado(texto: string): string | null {
     // Sin artículo, un verbo ("para devolverlos", "para consultar") no es un lugar; con artículo sí ("para el taller").
     if (!ARTICULOS.test(conCola) && INFINITIVO.test(conCola)) continue;
     const lugar = conCola.replace(ARTICULOS, '').trim();
-    if (lugar.length < 3 || NO_ES_LUGAR.test(lugar) || detectarComuna(lugar) !== null) continue;
+    if (lugar.length < 3 || NO_ES_LUGAR.test(lugar) || ES_UN_MOMENTO.test(lugar) || detectarComuna(lugar) !== null) continue;
     return lugar.split(' ').slice(0, 6).join(' ');
   }
   return null;

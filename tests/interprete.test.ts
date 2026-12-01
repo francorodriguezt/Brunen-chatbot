@@ -28,6 +28,13 @@ describe('interpretar: pedidos para otro lugar (D137)', () => {
     expect(interpretar('5 para retirar').intencion).not.toBe('pedido');
     expect(interpretar('2 para el repartidor').intencion).not.toBe('pedido');
   });
+  it('un momento del día o una ocasión no son un lugar (D125)', () => {
+    // Si se tomaran como lugar, el bot no daría el precio ni diría dónde entrega.
+    const momentos = ['temprano porfa', 'antes del almuerzo', 'el mediodía', 'medio día', 'la once', 'primera hora', 'un rato más', 'el finde', 'el asado'];
+    for (const momento of momentos) {
+      expect(interpretar(`2 de 20 para ${momento}`).lugar_mencionado, momento).toBeUndefined();
+    }
+  });
 });
 
 describe('interpretar: forma exacta del resultado', () => {
