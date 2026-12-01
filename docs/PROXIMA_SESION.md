@@ -1,8 +1,8 @@
-# Próxima sesión (escrito el 2026-11-30, noche)
+# Próxima sesión (escrito el 2026-12-01)
 
 Estado: **publicado todo hasta D120** el 2026-11-30 a las 17:43 (bot `695a904c`, administración `7f5451fd`, pública `b4736546`; `npm run comprobar` 9 de 9; `/privacidad` y `/conectar` apagadas). Punto de restauración de esa publicación: `0000168f-00000000-00005133-accfb0a2b72776e463ee58ad8d2920e0`. La base real está vacía.
 
-En `main`, **sin publicar**: D121 a D123, D130 a D136, dos arreglos del panel y vitest 5.1.2. 2.057 pruebas en verde.
+En `main`, **sin publicar**: D121 a D125 y D130 a D141. Sin pull requests abiertos ni avisos de seguridad.
 
 El detalle: [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md), [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md) y, para probar, [PRUEBAS.md](PRUEBAS.md).
 
@@ -11,7 +11,7 @@ El detalle: [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md), [DIVISION_TRABAJO.md](
 1. [ ] **Publicar** (con permiso): anotar el punto de restauración, aplicar las migraciones `0023` y `0024`, publicar administración, pública y bot, y `npm run comprobar`.
 2. [ ] Desde el 2026-12-01: ver en la planilla `RESPALDO_PAGOS` y `RESPALDO_RENDICIONES` (y, ya publicado D136, `RESPALDO_PEDIDOS_FIJOS` y `RESPALDO_DIAS_SIN_REPARTO`) y que **Equipo > Respaldo** muestra las copias de la noche (empiezan a las 3:00). Con la base vacía, solo con el encabezado es normal.
 3. [ ] Mirar en la analítica la CPU del bot (antes de D120: 8 ms de mediana y 14 en el 10 % peor; el límite gratis es 10), también entre las 3:00 y las 4:00.
-4. [ ] Pegar en el Proyecto el mensaje del final de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
+4. [ ] Contestar las 7 preguntas de los chats (TODO_LO_PENDIENTE, sección 4) y pegar en el Proyecto el mensaje de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
 5. [ ] Agregar la fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION real (la escribe una persona).
 6. [ ] Probar por WhatsApp con el guion de [PRUEBAS.md](PRUEBAS.md).
 7. [ ] Avisos al teléfono: claves, secretos y prueba en el iPhone (con permiso).

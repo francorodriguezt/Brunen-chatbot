@@ -1,15 +1,15 @@
 # Todo lo pendiente para dejar el proyecto al 100%
 
-Foto al 2026-11-30 (noche). Reúne `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md` y `PROXIMA_SESION.md`, sin lo ya resuelto. Entre paréntesis, el número de `LO_QUE_FALTA.md` cuando existe.
+Foto al 2026-12-01. Reúne `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md` y `PROXIMA_SESION.md`, sin lo ya resuelto. Entre paréntesis, el número de `LO_QUE_FALTA.md` cuando existe.
 
-**Estado:** publicado todo hasta D120 (migraciones 0001 a 0022). En `main`, **sin publicar**: D121 a D123, D130 a D136 y dos arreglos del panel. 2.057 pruebas en verde y 0 vulnerabilidades conocidas. La base real está vacía. El bot contesta solo a números de prueba.
+**Estado:** publicado todo hasta D120 (migraciones 0001 a 0022). En `main`, **sin publicar**: D121 a D125 y D130 a D141. Todas las pruebas en verde, 0 vulnerabilidades y 0 avisos de seguridad en GitHub. La base real está vacía. El bot contesta solo a números de prueba.
 
 **Para empezar a probar:** [PRUEBAS.md](PRUEBAS.md).
 
 ## 0. Lo último que se hizo
-- El Proyecto entregó P1 a P5 y P8 (PR 10 a 15 y 17), ya unidos: abrir con `TODOS`, avisos que no llegan a nadie, foto del comprobante en el panel, revisión automática más estricta, registro de tratamientos y plan B, la "y" repetida, "Cerrados" acotado a 30 días y copia de pedidos fijos y días sin reparto.
-- Aquí: el bot entiende muchas más formas de escribir (D121, D123), índice por día de entrega (D122), simulador `npm run probar-bot`, guía de pruebas, y dos arreglos del panel (un pedido antiguo se encuentra desde un aviso; Equipo describe todas las copias).
-- Actualizado vitest a 5.1.2.
+- Unidos todos los pull requests del Proyecto: P1 a P6b, P8 a P10 y P12 (revisados, D125). No queda ninguno abierto.
+- Revisión de seguridad y endurecimiento de GitHub y Cloudflare (D124); ramas viejas borradas.
+- Aquí: el bot entiende muchas más formas de escribir (D121, D123), índice por día de entrega (D122), simulador `npm run probar-bot` y guía de pruebas.
 
 ---
 
@@ -43,14 +43,13 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 ## 2. Lo trabaja el PROYECTO (código y documentos, por pull request)
 
 ### 2.1 Antes de abrir a clientes
-- [x] **P12:** volver a medir el bot con los chats, corregir lo que no entienda y listar lo que dicen los chats y aún no está en el proyecto. Hecho en D137 (falta unir el PR); dudas en LO_QUE_DICEN_LOS_CHATS.md.
+- [x] **P12:** medición con los chats (80 %), correcciones y lo que dicen los chats: [LO_QUE_DICEN_LOS_CHATS.md](LO_QUE_DICEN_LOS_CHATS.md) (D137, D125). Faltan tus respuestas (sección 4).
 - [x] Todo hecho: abrir con `TODOS` (D130), avisos que nadie recibe (D131), foto del comprobante (D132), registro de tratamientos y plan B (D134), copia de pedidos fijos y días sin reparto (D136).
 
 ### 2.2 Calidad del código
-- [ ] Subir la `compatibility_date` (92).
-- [ ] Tipos de `Env` con `wrangler types` (93).
-- [ ] Prettier y ESLint (95).
-- [ ] Separar `panel/admin/app.js` (más de 3.000 líneas) en módulos con pruebas de pantalla (89).
+- [x] `compatibility_date` 2026-11-01 (92), tipos con `wrangler types` (93), Prettier y ESLint para JavaScript (95): D138.
+- [x] `panel/admin/app.js` separado en 20 módulos con pruebas de pantalla (89): D139.
+- [ ] ESLint para TypeScript, cuando typescript-eslint acepte TypeScript 7.
 
 ### 2.3 Ruta, reparto y pantallas (no esperan a nadie)
 - [ ] Avisar al repartidor si la ruta cambia sin volver a publicarse; confirmar antes cuánto cubre D102 (78).
@@ -142,6 +141,15 @@ Necesita Cloudflare, la base real, el navegador o publicar. Cada publicación o 
 9. ¿El teléfono del repartidor es de la empresa o personal?
 10. Optiroute: nombre, plan, costo y qué funciones usan.
 11. Peso máximo del furgón, qué pasa con los sobrantes y si la carga lleva margen.
+
+**Lo que muestran los chats (D137, para ti o el dueño; el detalle en [LO_QUE_DICEN_LOS_CHATS.md](LO_QUE_DICEN_LOS_CHATS.md))**
+1. ¿La app del repartidor avisa "entregado" al cliente? (cuesta un mensaje por pedido)
+2. ¿Hay un tope de pedidos o bidones por día, para que el bot proponga el día siguiente?
+3. Si preguntan la hora, ¿decir "en la mañana" o "en la tarde" según la ruta?
+4. "Sin vacíos no se entrega": ¿vale siempre o solo cuando faltan envases?
+5. ¿Brunen vende bidones desechables? ¿De qué tamaño y a qué precio?
+6. "¿Cuánto debo?": ¿el bot dice el saldo o lo ve siempre una persona? (recomiendo una persona)
+7. ¿Anotar en la ficha desde qué hora hasta qué hora recibe cada cliente, para la ruta? (80)
 
 **Operadora**
 1. Empresas con plan mensual: cuáles, qué reciben y cada cuánto (56).

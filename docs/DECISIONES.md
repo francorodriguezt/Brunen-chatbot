@@ -1095,6 +1095,13 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - **Cloudflare:** el bot tenía activas las direcciones de versiones antiguas (cada versión vieja accesible con los mismos secretos); se apagaron y quedó `preview_urls = false`. La cuenta ahora exige verificación en dos pasos a todo miembro (los dos ya la tenían).
 - **Pendiente de Franco:** pedir a GitHub Support que borre el PR 1, que conserva commits de antes de la limpieza (D106); pasar los archivos de `Brunen-secretos` a un gestor de claves y borrarlos; activar la verificación en dos pasos en los correos que entran al panel.
 
+### D125 · 2026-12-01 · Revisión y unión de P12, P6a, P6b, P9 y P10
+**Los cinco pull requests del Proyecto (18 a 22) se revisaron, se unieron a `main` y se probaron juntos (todas las pruebas, los tres Workers armados sin publicar y el panel local en el navegador).**
+- **Corregido de P12:** "2 de 20 para temprano" (o "para el almuerzo", "para la once", "para el mediodía"…) se tomaba como otro lugar: el bot dejaba de dar el precio y escondía la dirección.
+- **Corregido de P6a:** al generar los tipos del panel, wrangler leía el `.dev.vars` de cada computador y `npm run check` fallaba en local aunque pasaba en GitHub; ahora lee un archivo vacío (`tipos/panel/vacio.vars`).
+- **ESLint quedó en 10.15.0:** la 10.16.0 tenía 4 días y ahora se espera 7 (D124).
+- **GitHub:** se borraron las 20 ramas ya unidas (se recuperan desde su pull request), las ramas unidas se borran solas desde ahora y se apagó la Wiki vacía.
+
 ### D130 · 2026-11-30 · "Abrir a todos" se escribe TODOS en `NUMEROS_PERMITIDOS`
 **Para que el bot le conteste a cualquier número, `NUMEROS_PERMITIDOS` tiene que decir `TODOS`, sola. Una lista vacía sigue siendo "a nadie": abrir el bot nunca es el resultado de borrar la variable o de olvidarse de cargarla.**
 - **Por qué una palabra y no la lista vacía:** el valor vacío es lo que queda si el secreto no se cargó o se borró por error. Si eso abriera el bot, un descuido lo dejaría contestándoles a todos los clientes antes de tiempo (sin coexistencia, aviso de privacidad ni monitoreo listos, ver PASOS_FRANCO).
