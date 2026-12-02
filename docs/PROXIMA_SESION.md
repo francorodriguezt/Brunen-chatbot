@@ -10,7 +10,7 @@ El detalle: [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md) (lista completa), [DIVI
 
 ## 1. Primero
 
-1. [ ] Pegar en el Proyecto el **mensaje 1** de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md) (solo documentos).
+1. [x] El **mensaje 1** al Proyecto está hecho: entregó el PR 23 (documentos, D142) y quedó unido. Falta decidir sus 5 puntos (TODO_LO_PENDIENTE, ítem 46c).
 2. [ ] Agregar la fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION real (la escribe una persona).
 3. [ ] Probar por WhatsApp con el guion de [PRUEBAS.md](PRUEBAS.md) y anotar lo que el bot entienda mal.
 4. [ ] Ver en la planilla las copias nocturnas (`RESPALDO_PAGOS`, `RESPALDO_RENDICIONES`, `RESPALDO_PEDIDOS_FIJOS`, `RESPALDO_DIAS_SIN_REPARTO`) y que **Equipo > Respaldo** las muestre. Con la base vacía, solo el encabezado es normal.

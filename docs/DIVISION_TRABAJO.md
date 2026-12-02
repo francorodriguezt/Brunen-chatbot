@@ -23,7 +23,7 @@ Al 2026-12-01, después de publicar. La lista completa, con lo que te toca a ti,
 
 | # | Qué | Depende de |
 |---|---|---|
-| P15 | Documentos al día: la guía del panel, las conversaciones de ejemplo y marcar los documentos antiguos | **Nada: se puede ya** |
+| P15 | ✅ **Entregado y unido (PR 23, D142, 2026-12-01):** guía del panel, conversaciones de ejemplo y documentos antiguos marcados. Dejó 5 puntos que no calzan: están en TODO_LO_PENDIENTE (ítem 46c) | — |
 | P13 | Aplicar tus respuestas a las 7 preguntas de los chats (TODO_LO_PENDIENTE, sección 7, C1 a C7) | Tus respuestas |
 | P11 | Horarios en que recibe cada cliente, como condición de la ruta (migración `0025`) | Tu respuesta a C7 |
 | P14 | Confirmar el `changes = 0` de D1 (97) | Lo que muestre el día de prueba |

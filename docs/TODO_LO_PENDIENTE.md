@@ -114,11 +114,12 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 | 44 | Roles de operadora y despacho en el panel (33, 101) | Tu decisión | Proyecto |
 | 45 | Promociones (75) | D12 | Proyecto |
 | 46 | Bot, según lo que muestren las pruebas: "¿cuánto es?" después de pedir (decir el total); "plan mensual" de un cliente nuevo (¿solo derivar?); "mejor que sean 3" hoy va a una persona; "para la oficina 2 de 20" (lugar antes de la cantidad) no se detecta | Pruebas | Aquí |
+| 46c | Cinco cosas que el Proyecto anotó en P15 y no corrigió (se arreglan juntas, con la primera ronda de pruebas): (1) `src/precios.ts` anota "supuesto PENDIENTE" en el pedido mezclado, pero el dueño ya lo confirmó el 2026-10-29; (2) "mejor no" mientras el bot espera la dirección recibe "No alcancé a entender tu dirección", y debería ir a una persona; (3) `conocimiento_brunen.md` §9.9 y §10 dicen que el comprobante va a Telegram y no se guarda, pero desde D132 la foto se guarda 60 días (si hay KV); (4) el aviso "♻️ Envases" de "¿ya vienen? tengo 2 vacíos" sale sin el nombre del cliente; (5) con la hoja CLIENTES caída y sin ficha, a un cliente de siempre se le pide nombre y dirección como a uno nuevo | Pruebas | Aquí |
 | 46b | Espejo de los pedidos en la hoja PEDIDOS cada noche, para quien prefiera ver Excel en la transición (96); hoy hay copia cada 30 minutos en RESPALDO_PEDIDOS | Tu decisión | Proyecto |
 | 47 | Borrado automático de fichas según el plazo aprobado | 30 | Proyecto |
 | 48 | IA con contexto (65), solo si la medición lo pide | Pruebas | Proyecto |
 | 49 | Confirmar el `changes = 0` de D1 (97); ESLint para TypeScript cuando acepte TS 7; subir la `compatibility_date` (hoy 2026-11-01) al 2026-11-17 o después, probándolo aparte (D138) | — | Aquí / Proyecto |
-| 50 | Documentos al día: [GUIA_PANEL.md](GUIA_PANEL.md) (D136, D139 a D141), [CONVERSACIONES.md](CONVERSACIONES.md) y marcar como históricos los antiguos | Nada: se puede ya | Proyecto |
+| 50 | ✅ Hecho el 2026-12-01 (PR 23, D142): guía del panel, conversaciones de ejemplo y documentos antiguos marcados como históricos | — | Proyecto |
 
 **Visión de largo plazo (D83):** libro de envases (99), gastos desde el celular (100), panel de análisis (102), asistentes de IA (103), control de sobrantes (105), resumen diario (106), link de seguimiento (107), portal para empresas (108), foto como prueba de entrega (109), dos rutas (110).
 
