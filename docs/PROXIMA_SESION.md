@@ -1,6 +1,8 @@
 # Próxima sesión (escrito el 2026-12-01, después de publicar)
 
-Estado: **publicado todo hasta D141** con las migraciones 0001 a 0024 (bot `f15547b5`, administración `e1ac05a4`, pública `6e73e21e`; `npm run comprobar` 9 de 9; `/privacidad` y `/conectar` apagadas). La base real está vacía. Sin pull requests abiertos.
+**Actualización (noche):** el bot se publicó de nuevo con D126 (confirma solo lo seguro, emojis, pago y cancelación) y D127 (revisión del flujo con mensajes de clientes): versión `c07a66a8`, sin migración, `comprobar` 9 de 9. Lo siguiente es **probarlo por WhatsApp**.
+
+Estado anterior: **publicado todo hasta D141** con las migraciones 0001 a 0024 (bot `f15547b5`, administración `e1ac05a4`, pública `6e73e21e`; `npm run comprobar` 9 de 9; `/privacidad` y `/conectar` apagadas). La base real está vacía. Sin pull requests abiertos.
 
 Para volver atrás: punto de restauración `000016f2-00000000-00005134-138795043ed8916f8f182d823e52a244`; versiones anteriores: bot `695a904c`, administración `7f5451fd`, pública `b4736546`.
 
