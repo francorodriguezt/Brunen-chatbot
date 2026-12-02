@@ -734,6 +734,44 @@ const OTRO_MOMENTO = new RegExp(
 );
 const CANCELAR_ES_PAGAR =
   /\b(?:como|donde|cuando)\s+(?:puedo\s+|se\s+|les\s+)?cancel\w*|\bcancel\w*\s+(?:con|en|al|contra|por|cuando|apenas|despues|altiro|el total|todo)\b/g;
+// Dejar sin efecto el pedido (no moverlo ni cambiarlo): el bot le pregunta por qué y lo gestiona una persona (D126).
+const QUIERE_CANCELAR = palabras(
+  'cancelar',
+  'cancela',
+  'cancelo',
+  'cancelen',
+  'cancelame',
+  'anular',
+  'anula',
+  'anulo',
+  'anulen',
+  'ya no quiero',
+  'ya no necesito',
+  'no quiero el pedido',
+  'no lo quiero',
+  'no los quiero',
+  'no lo voy a necesitar',
+  'no la voy a necesitar',
+  'no los voy a necesitar',
+  'dejar de recibir',
+  'no quiero recibir',
+  'suspendan',
+  'suspender',
+  'suspende',
+  'suspendo',
+  'no me traigan',
+  'no traigan',
+);
+/** true si pide cancelar o dejar sin efecto su pedido ("cancelo en efectivo" es pagar, no cancelar). */
+export function quiereCancelar(texto: string): boolean {
+  return QUIERE_CANCELAR.test(preparar(texto).replace(CANCELAR_ES_PAGAR, ' '));
+}
+/** Ya dijo por qué ("cancela mi pedido porque me voy de viaje"): no hace falta preguntárselo. */
+export function dioElMotivo(texto: string): boolean {
+  return /\b(?:porque|por que|ya que|es que|me voy|nos vamos|viaj\w+|compre|compramos|sobran|me sobra|tengo (?:de )?sobra)\b/.test(
+    preparar(texto),
+  );
+}
 const PAGO_EFECTIVO = palabras('efectivo', 'cash', 'en la entrega', 'contra entrega', 'al recibir');
 const PAGO_TRANSFERENCIA = palabras('transferencia', 'transfiero', 'transferire', 'por transferir');
 const PAGO_TARJETA = palabras('tarjeta', 'redcompra', 'debito', 'maquinita');

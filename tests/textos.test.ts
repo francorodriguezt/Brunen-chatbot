@@ -9,20 +9,20 @@ describe('textos al cliente', () => {
   });
 
   it('pregunta lo que falta', () => {
-    expect(textos.preguntarCantidad([{ tipo: '12L', cantidad: null }])).toBe('¿Cuántos bidones de 12 L necesitas?');
-    expect(textos.preguntarCantidad([{ tipo: 'no_especificado', cantidad: null }])).toBe('¿Cuántos bidones necesitas?');
+    expect(textos.preguntarCantidad([{ tipo: '12L', cantidad: null }])).toBe('💧 ¿Cuántos bidones de 12 L necesitas?');
+    expect(textos.preguntarCantidad([{ tipo: 'no_especificado', cantidad: null }])).toBe('💧 ¿Cuántos bidones necesitas?');
   });
 
   it('los envases van en singular y plural', () => {
-    expect(textos.envasesAnotados(1)).toBe('Anotado: retiramos 1 envase vacío en tu próxima entrega.');
-    expect(textos.envasesAnotados(3)).toBe('Anotado: retiramos 3 envases vacíos en tu próxima entrega.');
-    expect(textos.envasesAnotados()).toBe('Anotado: retiramos tus envases vacíos en la próxima entrega.');
+    expect(textos.envasesAnotados(1)).toBe('♻️ Anotado: retiramos 1 envase vacío en tu próxima entrega.');
+    expect(textos.envasesAnotados(3)).toBe('♻️ Anotado: retiramos 3 envases vacíos en tu próxima entrega.');
+    expect(textos.envasesAnotados()).toBe('♻️ Anotado: retiramos tus envases vacíos en la próxima entrega.');
   });
 
   it('la zona dice si llegan o no a la comuna, siempre con la lista de las atendidas', () => {
-    expect(textos.zona('Ñuñoa')).toMatch(/^Sí, despachamos a Ñuñoa\. Atendemos: Ñuñoa, Macul, San Joaquín, Peñalolén, Santiago Centro/);
-    expect(textos.zona('Maipú')).toMatch(/^Por ahora no despachamos a Maipú\. Atendemos: /);
-    expect(textos.zona()).toMatch(/^Atendemos estas comunas: .*La Reina\. El despacho es gratis\.$/);
+    expect(textos.zona('Ñuñoa')).toMatch(/^📍 Sí, despachamos a Ñuñoa\. Atendemos: Ñuñoa, Macul, San Joaquín, Peñalolén, Santiago Centro/);
+    expect(textos.zona('Maipú')).toMatch(/^📍 Por ahora no despachamos a Maipú\. Atendemos: /);
+    expect(textos.zona()).toMatch(/^📍 Atendemos estas comunas: .*La Reina\. El despacho es gratis\.$/);
   });
 
   it('los precios salen de la tabla que se le pasa, no de números fijos', () => {
@@ -32,7 +32,7 @@ describe('textos al cliente', () => {
       { tipo: '12L', desde: 2, hasta: null, precio: 2900 },
     ]);
     expect(texto).toBe(
-      'Estos son nuestros valores:\n- Bidón 20 L: $5.000 c/u\n- Bidón 12 L: 1: $3.000 · 2 o más: $2.900 c/u\nEl despacho es gratis.',
+      '💰 Estos son nuestros valores:\n- Bidón 20 L: $5.000 c/u\n- Bidón 12 L: 1: $3.000 · 2 o más: $2.900 c/u\n🚚 El despacho es gratis.',
     );
   });
 
@@ -44,7 +44,7 @@ describe('textos al cliente', () => {
       fechaSegura: true,
     });
     expect(texto).toBe(
-      'Anotamos tu pedido:\n- 1 bidón de 20 L\nEl valor te lo confirmamos a la brevedad.\nEntrega estimada: jueves 29 de octubre.\nSi algo cambia, te avisamos por aquí.',
+      '📝 Anotamos tu pedido:\n- 1 bidón de 20 L\nEl valor te lo confirmamos a la brevedad.\n📅 Entrega estimada: jueves 29 de octubre.\n🔎 Lo estamos revisando y te confirmamos por aquí.\nSi algo cambia, te avisamos por aquí. 🙌',
     );
   });
 
@@ -106,7 +106,7 @@ describe('textos al cliente', () => {
       expect(conNota).toContain('Entrega en: Av. Grecia 12 depto 4, Ñuñoa.');
       expect(conNota).not.toContain('debe');
       const larga = textos.pedidoAnotado({ ...base, direccion: 'Calle Larga 1 ' + 'x'.repeat(200), comuna: 'Ñuñoa' });
-      expect(larga.split('\n').find((l) => l.startsWith('Entrega en'))!.length).toBeLessThan(200);
+      expect(larga.split('\n').find((l) => l.startsWith('📍 Entrega en'))!.length).toBeLessThan(200);
     });
 
     it('sin dirección no dice nada de la entrega', () => {

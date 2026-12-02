@@ -31,6 +31,11 @@ export interface PedidoARegistrar {
   observaciones: string;
   /** Cómo dijo el cliente que va a pagar (D52). Vacío si no lo dijo: lo completa una persona. */
   formaPago?: 'efectivo' | 'transferencia' | 'redcompra';
+  /**
+   * El motor decidió que todo es seguro y la respuesta ya le dice al cliente que quedó confirmado (D126). Al guardarlo, el
+   * pedido pasa a Confirmado por "bot", salvo que el cliente ya tenga otro ese día (D76): ahí queda por confirmar.
+   */
+  confirmarSolo?: boolean;
 }
 
 /**

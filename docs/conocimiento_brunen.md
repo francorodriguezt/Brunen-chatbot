@@ -77,7 +77,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 - El día a día del sistema (panel, avisos, contingencias) lo llevan el dueño y la operadora; Franco lo desarrolla y decide el proyecto (D83).
 
 ## 9. Reglas del bot
-1. Registra y calcula; no confirma. La operadora confirma.
+1. Registra y calcula, y **confirma solo lo seguro** (Franco, 2026-12-01, D126): cliente conocido con dirección en zona, precio y fecha seguros y nada que revisar. Lo dudoso (cliente nuevo, empresa, otro lugar, hoja caída, precio o fecha en duda, otro pedido ese día) lo confirma la operadora. El interruptor `CONFIRMAR_SOLO` de la hoja CONFIGURACION lo apaga (SI por defecto).
 2. Reclamos, facturas y pagos a proveedores: derivar de inmediato con contexto.
 3. No avisa automáticamente cuando el pedido sale a despacho.
 4. Cliente nuevo: se anota el pedido y el bot le pide su nombre y su dirección con comuna y, si es departamento, el edificio y el número (D37). No se le promete precio ni fecha; una persona confirma el pedido y las condiciones de envases (carga inicial).
@@ -86,7 +86,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 7. Festivo o pedido posterior a las 9:00: proponer el siguiente día de despacho.
 8. Audio: el bot no responde. Los audios los responde siempre la operadora (dueño, 2026-10-29); el bot lo transcribe (Workers AI, D68) y deja el texto en un aviso del panel.
 9. Imagen o PDF: posible comprobante → se reenvía al grupo privado de Telegram del dueño y la operadora y queda un aviso en el panel (D68); una persona lo revisa y marca el pago.
-10. Fuera del horario de la operadora: registrar y avisar que se responderá en horario de atención.
+10. **El bot atiende 24/7** (D126): anota pedidos a cualquier hora, para el día de despacho más cercano (corte de las 9:00). Solo lo que espera a una persona (reclamo, factura, cancelación, cliente nuevo) agrega, fuera del horario de la operadora, que el equipo atiende de 8:00 a 21:00.
 11. Contingencia: `ESTADO_SERVICIO = reducido` agrega `MENSAJE_EXCEPCION`; `BOT_ACTIVO = NO` apaga el bot.
 12. Mensajes que inicia el negocio fuera de la ventana de 24 h requieren plantillas aprobadas por Meta.
 13. **Un solo mensaje saliente por pedido** (presupuesto de mensajes gratis). Aprobado por el dueño el 2026-10-29 (opción A: la operadora escribe solo si algo cambia).

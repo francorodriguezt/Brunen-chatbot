@@ -114,14 +114,34 @@ describe('el flujo de pedido conectado al Worker', () => {
     expect((await enviarAviso(env, texto('quiero 2 de 20 para el viernes'))).status).toBe(200);
 
     expect(mundo.enviados).toHaveLength(1);
+    // Todo seguro (cliente conocido, en zona, precio y fecha seguros): el bot lo confirma solo (D126), en el mismo mensaje.
     expect(mundo.enviados[0]?.texto).toBe(
-      'Anotamos tu pedido:\n- 2 bidones de 20 L: $6.600\nEntrega estimada: viernes 30 de octubre.\nEntrega en: Calle Falsa 123, Ñuñoa. Si cambiaste de dirección, escríbenos la nueva.\nDeja tus bidones vacíos listos para retirarlos al entregar (en conserjería si no vas a estar).\nSi algo cambia, te avisamos por aquí.',
+      '¡Listo Ana! ✅ Tu pedido quedó confirmado:\n- 2 bidones de 20 L: $6.600\n📅 Lo recibes viernes 30 de octubre.\n🕙 Despachamos entre las 10:00 y las 18:00 (no podemos dar una hora exacta).\n📍 Entrega en: Calle Falsa 123, Ñuñoa. Si cambiaste de dirección, escríbenos la nueva.\n♻️ Deja tus bidones vacíos listos para retirarlos al entregar (en conserjería si no vas a estar).\n¿Cómo prefieres pagar? 💳 Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega. Si quieres transferir, te enviamos los datos.\nSi algo cambia, te avisamos por aquí. 🙌',
     );
     expect(pedidosEn(env)).toEqual([
-      expect.objectContaining({ telefono: CLIENTE, nombre: 'Ana Prueba', estado: 'Pendiente_Confirmacion', total: 6600 }),
+      expect.objectContaining({ telefono: CLIENTE, nombre: 'Ana Prueba', estado: 'Confirmado', total: 6600 }),
     ]);
+    await expect(new RepositorioD1(env.DB).obtenerPedido(pedidosEn(env)[0]?.id as string)).resolves.toMatchObject({
+      confirmadoPor: 'bot',
+      fechaConfirmada: '2026-10-30',
+    });
     expect(avisosEn(env)).toEqual([{ tipo: 'pedido', telefono: CLIENTE, estado: 'abierto' }]);
     expect(mundo.telegram).toEqual([]); // un pedido normal no es urgente
+  });
+
+  it('si ya tiene otro pedido ese día no se confirma solo y se le dice la verdad (D76, D126)', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    await enviarAviso(env, texto('quiero 2 de 20 para el viernes'));
+    await enviarAviso(env, texto('quiero 1 de 20 para el viernes'));
+
+    expect(mundo.enviados).toHaveLength(2);
+    expect(mundo.enviados[0]?.texto).toContain('quedó confirmado');
+    expect(mundo.enviados[1]?.texto).toContain('📝 Anotamos tu pedido:');
+    expect(mundo.enviados[1]?.texto).toContain('🔎 Lo estamos revisando');
+    expect(mundo.enviados[1]?.texto).not.toContain('quedó confirmado');
+    expect(pedidosEn(env).map((p) => p.estado)).toEqual(['Confirmado', 'Pendiente_Confirmacion']);
+    expect(avisosEn(env).map((a) => a.tipo)).toEqual(['pedido', 'pedido_revision']);
   });
 
   it('cada respuesta que sale se cuenta en el mes y, al llegar a 800, avisa en el panel y por Telegram (D113)', async () => {
@@ -276,7 +296,7 @@ describe('el flujo de pedido conectado al Worker', () => {
     const mundo = stubMundo({ hojas: { ...HOJAS, CLIENTES: [HOJAS.CLIENTES[0] as string[]] } });
     const env = await entorno();
     await enviarAviso(env, texto('quiero 2 de 20'));
-    expect(mundo.enviados[0]?.texto).toContain('¿me dices tu nombre y tu dirección con comuna?');
+    expect(mundo.enviados[0]?.texto).toContain('¿me dices tu nombre y tu dirección con comuna 📍?');
     expect(avisosEn(env)[0]?.tipo).toBe('cliente_nuevo');
     expect(pedidosEn(env)[0]).toMatchObject({ nombre: '', estado: 'Pendiente_Confirmacion' });
   });
@@ -322,7 +342,7 @@ describe('mensajes seguidos del mismo cliente', () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();
     await enviarAviso(env, texto('quiero 4 bidones'));
-    expect(mundo.enviados[0]?.texto).toBe('¿De cuántos litros son los bidones: 20, 12 o 10?');
+    expect(mundo.enviados[0]?.texto).toBe('💧 ¿De cuántos litros son los bidones: 20, 12 o 10?');
     await enviarAviso(env, texto('20'));
     expect(mundo.enviados[1]?.texto).toContain('- 4 bidones de 20 L: $11.000');
     expect(pedidosEn(env)).toHaveLength(1);
@@ -339,8 +359,8 @@ describe('un cliente nuevo da su nombre y su dirección (D37)', () => {
     await enviarAviso(env, texto('Juan Pérez, Los Leones 123, Providencia', NUEVO));
 
     expect(mundo.enviados.map((m) => m.texto)).toEqual([
-      '¡Hola! Anotamos tu pedido de 2 bidones de 20 L. Para coordinar la entrega, ¿me dices tu nombre y tu dirección con comuna? Si es departamento, también el edificio y el número.',
-      'Gracias, anotamos tu dirección. Una persona del equipo confirmará tu pedido.',
+      '¡Hola! 👋 Anotamos tu pedido de 2 bidones de 20 L. Para coordinar la entrega, ¿me dices tu nombre y tu dirección con comuna 📍? Si es departamento, también el edificio y el número.',
+      'Gracias, anotamos tu dirección 📍. Una persona del equipo confirmará tu pedido.',
     ]);
     expect(pedidosEn(env)).toEqual([expect.objectContaining({ telefono: NUEVO, nombre: 'Juan Pérez', estado: 'Pendiente_Confirmacion' })]);
     const [pedido] = env.DB.sql('SELECT comuna, direccion, observaciones FROM pedidos') as Fila[];
@@ -394,7 +414,7 @@ describe('un cliente nuevo da su nombre y su dirección (D37)', () => {
     await enviarAviso(env, texto('quiero 2 de 20', NUEVO));
     env.DB.sql('DELETE FROM pedidos');
     await enviarAviso(env, texto('Juan Pérez, Los Leones 123, Providencia', NUEVO));
-    expect(mundo.enviados[1]?.texto).toBe('Recibimos tu mensaje. Una persona del equipo te responderá en breve.');
+    expect(mundo.enviados[1]?.texto).toBe('Recibimos tu mensaje 🙌. Una persona del equipo te responderá en breve.');
     expect(mundo.telegram).toHaveLength(1); // la falla sale por Telegram, como cuando D1 no responde
   });
 });
@@ -414,7 +434,7 @@ describe('lo que no es texto', () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();
     await enviarAviso(env, { id: 'wamid.IM1', from: CLIENTE, timestamp: '1793000000', type: 'image' });
-    expect(mundo.enviados[0]?.texto).toBe('Recibimos tu imagen. Una persona del equipo la revisará.');
+    expect(mundo.enviados[0]?.texto).toBe('Recibimos tu imagen 📸. Una persona del equipo la revisará.');
     expect(avisosEn(env)).toEqual([{ tipo: 'pago', telefono: CLIENTE, estado: 'abierto' }]);
   });
 
@@ -422,7 +442,7 @@ describe('lo que no es texto', () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();
     await enviarAviso(env, { id: 'wamid.DO1', from: CLIENTE, timestamp: '1793000000', type: 'document' });
-    expect(mundo.enviados[0]?.texto).toBe('Recibimos tu archivo. Una persona del equipo lo revisará.');
+    expect(mundo.enviados[0]?.texto).toBe('Recibimos tu archivo 📎. Una persona del equipo lo revisará.');
     expect(avisosEn(env)).toEqual([{ tipo: 'pago', telefono: CLIENTE, estado: 'abierto' }]);
   });
 
@@ -483,7 +503,7 @@ describe('lo que no es texto', () => {
       const kv = kvFalso();
       const env = await entorno({ COMPROBANTES: kv });
       await enviarAviso(env, foto('wamid.FOTO1'));
-      expect(mundo.enviados[0]?.texto).toBe('Recibimos tu imagen. Una persona del equipo la revisará.');
+      expect(mundo.enviados[0]?.texto).toBe('Recibimos tu imagen 📸. Una persona del equipo la revisará.');
       expect(kv.valores.get('comprobante:wamid.FOTO1')).toMatchObject({ mime: 'image/jpeg', ttl: 60 * 86_400 });
       const [aviso] = env.DB.sql("SELECT resumen, comprobante_hasta FROM avisos WHERE tipo = 'pago'") as Array<{
         resumen: string;
@@ -575,7 +595,7 @@ describe('lo que no es texto', () => {
       type: 'location',
       location: { latitude: -33.4569, longitude: -70.5978 },
     });
-    expect(mundo.enviados[0]?.texto).toBe('¡Gracias! Guardamos tu ubicación para que el repartidor llegue directo.');
+    expect(mundo.enviados[0]?.texto).toBe('¡Gracias! 📍 Guardamos tu ubicación para que el repartidor llegue directo.');
     expect(env.DB.sql('SELECT lat, lng, origen FROM puntos')).toEqual([{ lat: -33.4569, lng: -70.5978, origen: 'cliente' }]);
     expect(avisosEn(env)).toEqual([]);
   });
@@ -590,7 +610,7 @@ describe('lo que no es texto', () => {
       type: 'location',
       location: { latitude: -33.4569, longitude: -70.5978 },
     });
-    expect(mundo.enviados[0]?.texto).toBe('¡Gracias! Guardamos tu ubicación para que el repartidor llegue directo.');
+    expect(mundo.enviados[0]?.texto).toBe('¡Gracias! 📍 Guardamos tu ubicación para que el repartidor llegue directo.');
     expect(env.DB.sql('SELECT texto FROM avisos')).toEqual([{ texto: 'https://www.google.com/maps?q=-33.4569,-70.5978' }]);
   });
 
@@ -598,7 +618,7 @@ describe('lo que no es texto', () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();
     await enviarAviso(env, { id: 'wamid.LO1', from: CLIENTE, timestamp: '1793000000', type: 'location' });
-    expect(mundo.enviados[0]?.texto).toBe('Recibimos tu mensaje. Una persona del equipo te responderá en breve.');
+    expect(mundo.enviados[0]?.texto).toBe('Recibimos tu mensaje 🙌. Una persona del equipo te responderá en breve.');
     expect(avisosEn(env)).toEqual([{ tipo: 'escalamiento', telefono: CLIENTE, estado: 'abierto' }]);
   });
 });
@@ -628,7 +648,7 @@ describe('cuando algo falla por dentro', () => {
     const env = { ...base, DB: dbQueFalla(base.DB) } as Env;
     await enviarAviso(env, texto('quiero 2 de 20'));
     expect(mundo.enviados).toHaveLength(1);
-    expect(mundo.enviados[0]?.texto).toBe('Recibimos tu mensaje. Una persona del equipo te responderá en breve.');
+    expect(mundo.enviados[0]?.texto).toBe('Recibimos tu mensaje 🙌. Una persona del equipo te responderá en breve.');
     expect(mundo.telegram).toHaveLength(1);
     expect(String(mundo.telegram[0]?.cuerpo.text)).toContain('No se pudo guardar en D1');
   });
@@ -811,7 +831,8 @@ describe('el interruptor y los límites de la prueba', () => {
 
 describe('lo que ve el panel después', () => {
   it('lo guardado por el bot se puede confirmar con el repositorio, que es lo que usa el panel', async () => {
-    stubMundo({ hojas: HOJAS });
+    // Con CONFIRMAR_SOLO = NO el pedido espera a la operadora, como antes de D126.
+    stubMundo({ hojas: { ...HOJAS, CONFIGURACION: [...HOJAS.CONFIGURACION, ['CONFIRMAR_SOLO', 'NO']] } });
     const env = await entorno();
     await enviarAviso(env, texto('quiero 2 de 20'));
     const repositorio = new RepositorioD1(env.DB);

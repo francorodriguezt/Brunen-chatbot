@@ -145,7 +145,7 @@ describe('parsearConfiguracion', () => {
     ]);
     expect(r).toEqual({
       botActivo: true,
-      servicio: { reducido: true, mensajeExcepcion: 'Hoy hay retrasos.' },
+      servicio: { reducido: true, mensajeExcepcion: 'Hoy hay retrasos.', confirmarSolo: true },
       reparto: { sinSenalMinutos: 20, rutaNoIniciada: { hora: 10, minuto: 30 } },
     });
   });
@@ -153,7 +153,14 @@ describe('parsearConfiguracion', () => {
   it('el servicio es normal salvo que diga reducido (sin importar mayúsculas)', () => {
     expect(parsearConfiguracion([['ESTADO_SERVICIO', 'normal']]).servicio.reducido).toBe(false);
     expect(parsearConfiguracion([['estado_servicio', 'REDUCIDO']]).servicio.reducido).toBe(true);
-    expect(parsearConfiguracion([]).servicio).toEqual({ reducido: false, mensajeExcepcion: '' });
+    expect(parsearConfiguracion([]).servicio).toEqual({ reducido: false, mensajeExcepcion: '', confirmarSolo: true });
+  });
+
+  it('CONFIRMAR_SOLO es SI salvo que diga NO (D126), sin importar mayúsculas ni espacios', () => {
+    expect(parsearConfiguracion([]).servicio.confirmarSolo).toBe(true);
+    expect(parsearConfiguracion([['CONFIRMAR_SOLO', 'SI']]).servicio.confirmarSolo).toBe(true);
+    expect(parsearConfiguracion([['confirmar_solo', ' no ']]).servicio.confirmarSolo).toBe(false);
+    expect(parsearConfiguracion([['CONFIRMAR_SOLO', 'quizás']]).servicio.confirmarSolo).toBe(true);
   });
 });
 
@@ -161,8 +168,12 @@ describe('DATOS_TRANSFERENCIA (D109)', () => {
   it('se lee tal cual, ordenando las líneas, y no aparece si la celda está vacía', () => {
     const r = parsearConfiguracion([['DATOS_TRANSFERENCIA', '  Banco Prueba \r\n\n Cuenta 000000  ']]);
     expect(r.servicio.datosDeTransferencia).toBe('Banco Prueba\nCuenta 000000');
-    expect(parsearConfiguracion([['DATOS_TRANSFERENCIA', '  ']]).servicio).toEqual({ reducido: false, mensajeExcepcion: '' });
-    expect(parsearConfiguracion([]).servicio).toEqual({ reducido: false, mensajeExcepcion: '' });
+    expect(parsearConfiguracion([['DATOS_TRANSFERENCIA', '  ']]).servicio).toEqual({
+      reducido: false,
+      mensajeExcepcion: '',
+      confirmarSolo: true,
+    });
+    expect(parsearConfiguracion([]).servicio).toEqual({ reducido: false, mensajeExcepcion: '', confirmarSolo: true });
   });
 
   it('se corta si alguien pega un documento entero', () => {
@@ -180,12 +191,12 @@ describe('leerServicio', () => {
       ],
     });
     const env = await entornoGoogle();
-    expect(await leerServicio(env, 1000)).toEqual({ reducido: true, mensajeExcepcion: 'Retrasos hoy' });
+    expect(await leerServicio(env, 1000)).toEqual({ reducido: true, mensajeExcepcion: 'Retrasos hoy', confirmarSolo: true });
     expect(await leerBotActivo(env, 1010)).toBe(true);
     expect(lecturasDe(llamadas, 'CONFIGURACION')).toBe(1);
   });
 
-  it('sin hoja legible no agrega ningún aviso', async () => {
-    expect(await leerServicio({}, 1000)).toEqual({ reducido: false, mensajeExcepcion: '' });
+  it('sin hoja legible no agrega ningún aviso y no confirma nada solo (D126)', async () => {
+    expect(await leerServicio({}, 1000)).toEqual({ reducido: false, mensajeExcepcion: '', confirmarSolo: false });
   });
 });

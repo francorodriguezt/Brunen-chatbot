@@ -21,31 +21,50 @@ const primerNombre = (nombre: string): string => nombre.trim().split(/\s+/)[0] ?
 
 const LISTA_COMUNAS = COMUNAS_ATENDIDAS.join(', ');
 
-export const saludo = (nombre?: string): string =>
-  `¡Hola${nombre && primerNombre(nombre) ? ` ${primerNombre(nombre)}` : ''}! Soy el asistente de Brunen. Cuéntame qué necesitas: ¿cuántos bidones y de cuántos litros (20, 12 o 10)?`;
+// Estilo (D126, Franco 2026-12-01): respuestas con algo de vida. Un emoji por idea y siempre relacionado: 👋😊 al saludar,
+// 📍 para lugares, un reloj para las horas, 📅 para fechas, 💳 para el pago, ♻️ para los vacíos, ✅ cuando algo quedó listo.
+// Sin pasarse: máximo uno o dos por frase, y el texto se entiende igual sin ellos.
 
-export const preguntarTipo = (): string => '¿De cuántos litros son los bidones: 20, 12 o 10?';
+/** El reloj que corresponde a la hora ("10" → 🕙), para acompañar un horario. */
+const RELOJES = ['🕛', '🕐', '🕑', '🕒', '🕓', '🕔', '🕕', '🕖', '🕗', '🕘', '🕙', '🕚'] as const;
+export const reloj = (hora: number): string => RELOJES[((hora % 12) + 12) % 12] ?? '🕐';
+
+export const saludo = (nombre?: string): string =>
+  `¡Hola${nombre && primerNombre(nombre) ? ` ${primerNombre(nombre)}` : ''}! 👋😊 Soy el asistente de Brunen 💧. Cuéntame qué necesitas: ¿cuántos bidones y de cuántos litros (20, 12 o 10)?`;
+
+export const preguntarTipo = (): string => '💧 ¿De cuántos litros son los bidones: 20, 12 o 10?';
 
 export function preguntarCantidad(items: readonly ItemInterpretado[]): string {
   const falta = items.find((item) => item.cantidad === null && item.tipo !== 'no_especificado');
-  return falta && falta.tipo !== 'no_especificado' ? `¿Cuántos bidones de ${litros(falta.tipo)} necesitas?` : '¿Cuántos bidones necesitas?';
+  return falta && falta.tipo !== 'no_especificado'
+    ? `💧 ¿Cuántos bidones de ${litros(falta.tipo)} necesitas?`
+    : '💧 ¿Cuántos bidones necesitas?';
 }
 
-export const preguntarPedido = (): string => '¿Qué necesitas? Dime cuántos bidones y de cuántos litros (20, 12 o 10).';
+export const preguntarPedido = (): string => '💧 ¿Qué necesitas? Dime cuántos bidones y de cuántos litros (20, 12 o 10).';
 
 /** A un cliente conocido que escribe "quiero pedir" sin detalle (D69): su último pedido, para que conteste solo "sí". */
 export const ofrecerLoDeSiempre = (lineas: readonly Pick<LineaTexto, 'tipo' | 'cantidad'>[]): string =>
-  `¿Te mandamos lo de siempre: ${resumenLineas(lineas)}? Responde «sí», o dime qué necesitas.`;
+  `¿Te mandamos lo de siempre: ${resumenLineas(lineas)}? 💧 Responde «sí», o dime qué necesitas.`;
 
 export const repetirSinHistorial = (): string =>
-  'No tengo anotado tu último pedido. ¿Cuántos bidones necesitas y de cuántos litros (20, 12 o 10)?';
+  'No tengo anotado tu último pedido 🤔. ¿Cuántos bidones necesitas y de cuántos litros (20, 12 o 10)?';
 
-export const imagenRecibida = (): string => 'Recibimos tu imagen. Una persona del equipo la revisará.';
+export const imagenRecibida = (): string => 'Recibimos tu imagen 📸. Una persona del equipo la revisará.';
 
 /** "12:05", en la hora de Santiago. */
 function horaDeSantiago(segundos: number): string {
   const { hora, minuto } = fechaHoraLocal(new Date(segundos * 1000));
   return `${hora}:${String(minuto).padStart(2, '0')}`;
+}
+
+/**
+ * El horario en que se despacha ese día (conocimiento, sección 6): lunes a viernes de 10:00 a 18:00, sábado de 10:00 a 15:00.
+ * Es la ventana del día, nunca una hora exacta: no se promete lo que el reparto no puede cumplir.
+ */
+export function ventanaDeDespacho(fecha: string): string {
+  const hasta = diaSemana(fecha) === 6 ? 15 : 18;
+  return `${reloj(10)} Despachamos entre las 10:00 y las ${hasta}:00 (no podemos dar una hora exacta).`;
 }
 
 /**
@@ -55,56 +74,68 @@ function horaDeSantiago(segundos: number): string {
 export function estadoDeMiPedido(estado: EstadoDeMiPedido): string {
   switch (estado.tipo) {
     case 'agendado':
-      return `Tu pedido está agendado para el ${fechaEnPalabras(estado.fecha)}. Si algo cambia, te avisamos por aquí.`;
+      return `✅ Tu pedido está confirmado para el ${fechaEnPalabras(estado.fecha)}.\n${ventanaDeDespacho(estado.fecha)}\nSi algo cambia, te avisamos por aquí.`;
     case 'por_confirmar':
-      return `Tu pedido para el ${fechaEnPalabras(estado.fecha)} está anotado y una persona del equipo lo está confirmando.`;
+      return `📝 Tu pedido para el ${fechaEnPalabras(estado.fecha)} está anotado; lo estamos revisando y te confirmamos por aquí.`;
     case 'entregado':
-      return 'Según nuestro registro, tu pedido de hoy ya se entregó. Si no lo recibiste, escríbenos y lo revisamos de inmediato.';
+      return '✅ Según nuestro registro, tu pedido de hoy ya se entregó. Si no lo recibiste, escríbenos y lo revisamos de inmediato.';
     case 'en_reparto':
-      if (estado.antes === null) return 'Tu pedido va en el reparto de hoy. Si algo cambia, te avisamos por aquí.';
+      if (estado.antes === null) return '🚚 Tu pedido va en el reparto de hoy. Si algo cambia, te avisamos por aquí.';
       if (estado.antes === 0 && estado.ventana) {
-        return `Tu pedido va en camino: eres la próxima entrega y llegaría entre las ${horaDeSantiago(estado.ventana.desde)} y las ${horaDeSantiago(estado.ventana.hasta)}, aprox.`;
+        return `🚚 Tu pedido va en camino: eres la próxima entrega y llegaría entre las ${horaDeSantiago(estado.ventana.desde)} y las ${horaDeSantiago(estado.ventana.hasta)}, aprox.`;
       }
-      if (estado.antes === 0) return 'Tu pedido va en el reparto de hoy y eres la próxima entrega.';
-      return `Tu pedido va en el reparto de hoy: antes del tuyo quedan ${estado.antes} ${estado.antes === 1 ? 'entrega' : 'entregas'}.`;
+      if (estado.antes === 0) return '🚚 Tu pedido va en el reparto de hoy y eres la próxima entrega.';
+      return `🚚 Tu pedido va en el reparto de hoy: antes del tuyo quedan ${estado.antes} ${estado.antes === 1 ? 'entrega' : 'entregas'}.`;
   }
 }
 
 /** La ubicación que compartió el cliente (D77): queda para que el repartidor llegue directo. */
-export const ubicacionRecibida = (): string => '¡Gracias! Guardamos tu ubicación para que el repartidor llegue directo.';
+export const ubicacionRecibida = (): string => '¡Gracias! 📍 Guardamos tu ubicación para que el repartidor llegue directo.';
 
 /** Un documento: los bancos chilenos suelen compartir el comprobante de transferencia en PDF. */
-export const archivoRecibido = (): string => 'Recibimos tu archivo. Una persona del equipo lo revisará.';
+export const archivoRecibido = (): string => 'Recibimos tu archivo 📎. Una persona del equipo lo revisará.';
 
-export const cancelado = (): string => 'Listo, no anoté nada. Cuando quieras, escríbeme.';
+export const cancelado = (): string => 'Listo, no anoté nada 👍. Cuando quieras, escríbeme.';
 
 /** El mensaje se recibió pero lo debe ver una persona. */
-export const recibidoEscalar = (): string => 'Recibimos tu mensaje. Una persona del equipo te responderá en breve.';
+export const recibidoEscalar = (): string => 'Recibimos tu mensaje 🙌. Una persona del equipo te responderá en breve.';
+
+/** Quiere cancelar su pedido (D126): se le pregunta por qué y lo gestiona una persona. */
+export const preguntarMotivoDeCancelacion = (): string =>
+  'Entiendo 😕. ¿Me cuentas por qué quieres cancelar tu pedido? Una persona del equipo lo gestiona contigo.';
+
+/** Ya dijo por qué quiere cancelar, o contestó la pregunta de arriba (D126). */
+export const cancelacionEnCurso = (): string =>
+  'Gracias por contarnos 🙏. Una persona del equipo gestiona tu cancelación y te confirma por aquí.';
 
 export const reclamo = (): string =>
-  'Lamentamos el inconveniente. Ya avisamos al equipo: te contactarán a la brevedad y lo resolvemos a más tardar mañana.';
+  'Lamentamos el inconveniente 🙏. Ya avisamos al equipo: te contactarán a la brevedad y lo resolvemos a más tardar mañana.';
 
-export const pagoRecibido = (): string => 'Recibimos tu aviso de pago, gracias. Lo revisamos y, si falta algo, te escribimos.';
+export const pagoRecibido = (): string => 'Recibimos tu aviso de pago 💳, gracias. Lo revisamos y, si falta algo, te escribimos.';
 
 export function envasesAnotados(cantidad?: number): string {
-  if (!cantidad) return 'Anotado: retiramos tus envases vacíos en la próxima entrega.';
-  return `Anotado: retiramos ${cantidad} ${cantidad === 1 ? 'envase vacío' : 'envases vacíos'} en tu próxima entrega.`;
+  if (!cantidad) return '♻️ Anotado: retiramos tus envases vacíos en la próxima entrega.';
+  return `♻️ Anotado: retiramos ${cantidad} ${cantidad === 1 ? 'envase vacío' : 'envases vacíos'} en tu próxima entrega.`;
 }
 
-export const fueraDeHorario = (): string => 'Nuestro horario de atención es de 8:00 a 21:00: te respondemos apenas abramos.';
+/**
+ * Solo se agrega a lo que realmente espera a una persona (un reclamo, una factura, una cancelación): el bot atiende
+ * a cualquier hora (D126), pero el equipo responde en su horario.
+ */
+export const fueraDeHorario = (): string => `${reloj(8)} Nuestro equipo atiende de 8:00 a 21:00: te respondemos apenas abramos.`;
 
-/** Despacho: docs/conocimiento_brunen.md, sección 6. */
+/** Despacho: docs/conocimiento_brunen.md, sección 6. El bot recibe pedidos a cualquier hora (D126). */
 export const horarios = (): string =>
-  'Despachamos de lunes a viernes de 10:00 a 18:00 y los sábados de 10:00 a 15:00. No despachamos domingos ni festivos. Los pedidos hechos hasta las 9:00 salen el mismo día; los posteriores, el siguiente día de despacho.';
+  `${reloj(10)} Despachamos de lunes a viernes de 10:00 a 18:00 y los sábados de 10:00 a 15:00. No despachamos domingos ni festivos. Puedes pedir a cualquier hora: los pedidos hechos hasta las 9:00 salen el mismo día; los posteriores, el siguiente día de despacho.`;
 
 export function zona(comuna?: string): string {
-  if (comuna && esComunaAtendida(comuna)) return `Sí, despachamos a ${comuna}. Atendemos: ${LISTA_COMUNAS}.`;
-  if (comuna) return `Por ahora no despachamos a ${comuna}. Atendemos: ${LISTA_COMUNAS}.`;
-  return `Atendemos estas comunas: ${LISTA_COMUNAS}. El despacho es gratis.`;
+  if (comuna && esComunaAtendida(comuna)) return `📍 Sí, despachamos a ${comuna}. Atendemos: ${LISTA_COMUNAS}.`;
+  if (comuna) return `📍 Por ahora no despachamos a ${comuna}. Atendemos: ${LISTA_COMUNAS}.`;
+  return `📍 Atendemos estas comunas: ${LISTA_COMUNAS}. El despacho es gratis.`;
 }
 
 export function fueraDeZona(comuna: string): string {
-  return `Por ahora no despachamos a ${comuna}. Atendemos: ${LISTA_COMUNAS}. Dejamos anotado tu pedido por si más adelante llegamos a tu comuna.`;
+  return `📍 Por ahora no despachamos a ${comuna}. Atendemos: ${LISTA_COMUNAS}. Dejamos anotado tu pedido por si más adelante llegamos a tu comuna.`;
 }
 
 function tramo(t: TramoPrecio): string {
@@ -128,7 +159,7 @@ export function cotizacion(lineas: readonly LineaTexto[], total: number, recarga
   if (recarga)
     filas.push('Es el precio de recarga: si no tienes bidones para cambiar, se cobra la carga inicial y te confirmamos el valor.');
   const uno = lineas.reduce((suma, l) => suma + l.cantidad, 0) === 1;
-  filas.push(`El despacho es gratis. ¿Te ${uno ? 'lo' : 'los'} anoto? Responde «sí».`);
+  filas.push(`🚚 El despacho es gratis. ¿Te ${uno ? 'lo' : 'los'} anoto? Responde «sí».`);
   return filas.join('\n');
 }
 
@@ -138,23 +169,38 @@ export const ofrecerAnotar = (lineas: readonly Pick<LineaTexto, 'tipo' | 'cantid
 
 /** Respuesta corta a "¿a qué hora llegan?" dentro de la respuesta de un pedido (D95). Despacho: conocimiento, sección 6. */
 export const horarioDelReparto = (): string =>
-  'Repartimos entre las 10:00 y las 18:00 (los sábados hasta las 15:00); no podemos darte una hora exacta.';
+  `${reloj(10)} Repartimos entre las 10:00 y las 18:00 (los sábados hasta las 15:00); no podemos darte una hora exacta.`;
 
 /** "¿Cómo pago?" dentro de la respuesta de un pedido (D95). Pagos: conocimiento, sección 7. Los datos los envía una persona. */
 export const comoPagar = (datosDeTransferencia = ''): string =>
   datosDeTransferencia
-    ? `Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega.\nDatos para transferir:\n${datosDeTransferencia}\nSi transfieres, envíanos el comprobante por aquí.`
-    : 'Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega. Si quieres transferir, te enviamos los datos.';
+    ? `💳 Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega.\nDatos para transferir:\n${datosDeTransferencia}\nSi transfieres, envíanos el comprobante por aquí. 🧾`
+    : '💳 Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega. Si quieres transferir, te enviamos los datos.';
+
+/**
+ * Al final de la respuesta de un pedido (D126): le pregunta cómo va a pagar y le da de una vez los datos de transferencia,
+ * en el mismo mensaje (un solo mensaje por pedido). Si ya dijo cómo paga, lo anota en vez de preguntar.
+ */
+export function pagoDelPedido(datosDeTransferencia = '', forma?: 'efectivo' | 'transferencia' | 'redcompra'): string {
+  if (forma === 'efectivo') return '💵 Anotamos que pagas en efectivo al recibir.';
+  if (forma === 'redcompra') return '💳 Anotamos que pagas con tarjeta al recibir.';
+  if (forma === 'transferencia') {
+    return datosDeTransferencia
+      ? `💳 Anotamos que pagas por transferencia:\n${datosDeTransferencia}\nEnvíanos el comprobante por aquí. 🧾`
+      : '💳 Anotamos que pagas por transferencia: te enviamos los datos.';
+  }
+  return `¿Cómo prefieres pagar? ${comoPagar(datosDeTransferencia)}`;
+}
 
 /**
  * "¿Son retornables?", "¿tengo que tener bidones?" (chats reales, D110). Sin precios: la carga inicial de varios tamaños y
  * cantidades todavía no está definida (PENDIENTE en el conocimiento, §2), y una persona confirma el valor.
  */
 export const comoFuncionanLosEnvases = (): string =>
-  'Los bidones son retornables: al recargar entregas un vacío por cada bidón lleno que recibes, y los que queden pendientes los retiramos en la siguiente entrega. Si aún no tienes bidones, la primera vez se cobra la carga inicial (el envase con su carga) y una persona te confirma el valor.';
+  '♻️ Los bidones son retornables: al recargar entregas un vacío por cada bidón lleno que recibes, y los que queden pendientes los retiramos en la siguiente entrega. Si aún no tienes bidones, la primera vez se cobra la carga inicial (el envase con su carga) y una persona te confirma el valor.';
 
 /** "¿Hay un mínimo de pedido?" (respuesta 43 de Franco, 2026-11-27: no hay). */
-export const sinMinimo = (): string => 'No hay mínimo de pedido: puedes pedir desde 1 bidón. El despacho es gratis.';
+export const sinMinimo = (): string => 'No hay mínimo de pedido 👍: puedes pedir desde 1 bidón. El despacho es gratis 🚚.';
 
 /** Los valores de la hoja PRECIOS, por tipo de bidón. */
 export function precios(tabla: readonly TramoPrecio[]): string {
@@ -162,7 +208,7 @@ export function precios(tabla: readonly TramoPrecio[]): string {
     .map((tipo) => ({ tipo, tramos: tabla.filter((t) => t.tipo === tipo).sort((a, b) => a.desde - b.desde) }))
     .filter(({ tramos }) => tramos.length > 0)
     .map(({ tipo, tramos }) => `- Bidón ${litros(tipo)}: ${tramos.map(tramo).join(' · ')}`);
-  return `Estos son nuestros valores:\n${lineas.join('\n')}\nEl despacho es gratis.`;
+  return `💰 Estos son nuestros valores:\n${lineas.join('\n')}\n🚚 El despacho es gratis.`;
 }
 
 export interface LineaTexto {
@@ -206,6 +252,18 @@ export function pedidoAnotado(datos: {
   /** La respuesta a lo que además preguntó (D95), antes del cierre. */
   extra?: string;
   /**
+   * El pedido quedó confirmado por el bot (D126): "¡Listo!", el día y la ventana de despacho. Sin esto, el pedido solo quedó
+   * anotado y una persona lo revisa.
+   */
+  confirmado?: boolean;
+  /** Para saludar por su nombre en un pedido confirmado. */
+  nombre?: string;
+  /**
+   * Cómo paga (D126): si viene, la respuesta cierra con la pregunta de cómo prefiere pagar y los datos de transferencia
+   * (o anota lo que ya dijo). Sin esto no se habla del pago (ya lo contestó `extra`).
+   */
+  pago?: { datos: string; forma?: 'efectivo' | 'transferencia' | 'redcompra' };
+  /**
    * Los vacíos que debe de antes (D108), para recordárselos junto al cambio. null = no aplica el recordatorio (cliente sin
    * envases: carga inicial). Chats reales (D110): varios clientes "no alcanzaron a dejar los vacíos" y la visita se perdió.
    */
@@ -213,12 +271,13 @@ export function pedidoAnotado(datos: {
 }): string {
   const conPrecio = datos.total !== null;
   const filas = datos.lineas.map((l) => `- ${itemTexto(l)}${conPrecio && l.subtotal !== null ? `: ${formatearCLP(l.subtotal)}` : ''}`);
-  const partes = ['Anotamos tu pedido:', ...filas];
+  const nombre = datos.nombre && primerNombre(datos.nombre) ? ` ${primerNombre(datos.nombre)}` : '';
+  const partes = [datos.confirmado ? `¡Listo${nombre}! ✅ Tu pedido quedó confirmado:` : '📝 Anotamos tu pedido:', ...filas];
   if (datos.total !== null && datos.lineas.length > 1) partes.push(`Total: ${formatearCLP(datos.total)}`);
   if (!conPrecio) partes.push('El valor te lo confirmamos a la brevedad.');
 
   if (!datos.fechaSegura) {
-    partes.push('La fecha de entrega te la confirmamos a la brevedad.');
+    partes.push('📅 La fecha de entrega te la confirmamos a la brevedad.');
   } else {
     const fecha = `${datos.entrega.mismoDia ? 'hoy, ' : ''}${fechaEnPalabras(datos.entrega.fecha)}`;
     if (datos.entrega.motivoAjuste === 'sin_despacho') {
@@ -231,38 +290,42 @@ export function pedidoAnotado(datos: {
           : fechaPedida && diaSemana(fechaPedida) === 0
             ? 'Los domingos no despachamos'
             : 'Ese día es feriado y no despachamos';
-      partes.push(`${razon}; la entrega más cercana es el ${fecha}.`);
+      partes.push(`📅 ${razon}; la entrega más cercana es el ${fecha}.`);
     } else if (datos.entrega.motivoAjuste === 'muy_pronto')
-      partes.push(`Para ese día ya no alcanzamos; la entrega más cercana es ${fecha}.`);
-    else partes.push(`Entrega estimada: ${fecha}.`);
+      partes.push(`📅 Para ese día ya no alcanzamos; la entrega más cercana es ${fecha}.`);
+    else partes.push(datos.confirmado ? `📅 Lo recibes ${fecha}.` : `📅 Entrega estimada: ${fecha}.`);
+    // Con el pedido confirmado, el día y el horario de despacho van claros (D126).
+    if (datos.confirmado) partes.push(ventanaDeDespacho(datos.entrega.fecha));
   }
   const lugar = lugarDeEntrega(datos.direccion, datos.comuna);
-  if (lugar) partes.push(`Entrega en: ${lugar}. Si cambiaste de dirección, escríbenos la nueva.`);
+  if (lugar) partes.push(`📍 Entrega en: ${lugar}. Si cambiaste de dirección, escríbenos la nueva.`);
   if (datos.extra) partes.push(datos.extra);
   if (datos.vaciosPendientes !== undefined && datos.vaciosPendientes !== null) {
     const n = datos.vaciosPendientes;
     partes.push(
       n > 0
-        ? `${n === 1 ? 'Te queda 1 vacío por devolver: déjalo listo' : `Te quedan ${n} vacíos por devolver: déjalos listos`} junto con los del cambio (en conserjería si no vas a estar).`
-        : 'Deja tus bidones vacíos listos para retirarlos al entregar (en conserjería si no vas a estar).',
+        ? `♻️ ${n === 1 ? 'Te queda 1 vacío por devolver: déjalo listo' : `Te quedan ${n} vacíos por devolver: déjalos listos`} junto con los del cambio (en conserjería si no vas a estar).`
+        : '♻️ Deja tus bidones vacíos listos para retirarlos al entregar (en conserjería si no vas a estar).',
     );
   }
-  partes.push('Si algo cambia, te avisamos por aquí.');
+  if (datos.pago) partes.push(pagoDelPedido(datos.pago.datos, datos.pago.forma));
+  if (!datos.confirmado) partes.push('🔎 Lo estamos revisando y te confirmamos por aquí.');
+  partes.push('Si algo cambia, te avisamos por aquí. 🙌');
   return partes.join('\n');
 }
 
 /** Cliente sin ficha: se anota el pedido y, en un solo mensaje, se le pide lo que falta para coordinar la entrega (D37). */
 export function pedirDatos(lineas: readonly Pick<LineaTexto, 'tipo' | 'cantidad'>[]): string {
   const pedido = lineas.map(itemTexto).join(' y ');
-  return `¡Hola! Anotamos tu pedido de ${pedido}. Para coordinar la entrega, ¿me dices tu nombre y tu dirección con comuna? Si es departamento, también el edificio y el número.`;
+  return `¡Hola! 👋 Anotamos tu pedido de ${pedido}. Para coordinar la entrega, ¿me dices tu nombre y tu dirección con comuna 📍? Si es departamento, también el edificio y el número.`;
 }
 
-export const pedirDatosDeNuevo = (): string => 'No alcancé a entender tu dirección. ¿Me la escribes con calle, número y comuna?';
+export const pedirDatosDeNuevo = (): string => 'No alcancé a entender tu dirección 🤔. ¿Me la escribes con calle, número y comuna?';
 
-export const datosRecibidos = (): string => 'Gracias, anotamos tu dirección. Una persona del equipo confirmará tu pedido.';
+export const datosRecibidos = (): string => 'Gracias, anotamos tu dirección 📍. Una persona del equipo confirmará tu pedido.';
 
 export const datosRecibidosPedirEdificio = (): string =>
-  'Gracias, anotamos tu dirección. ¿Cómo se llama el edificio? Una persona del equipo confirmará tu pedido.';
+  'Gracias, anotamos tu dirección 📍. ¿Cómo se llama el edificio? Una persona del equipo confirmará tu pedido.';
 
 /** Resumen de las líneas para las alertas internas: "2 bidones de 20 L y 1 bidón de 12 L". */
 export const resumenLineas = (lineas: readonly Pick<LineaTexto, 'tipo' | 'cantidad'>[]): string => lineas.map(itemTexto).join(' y ');

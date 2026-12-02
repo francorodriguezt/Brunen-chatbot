@@ -24,7 +24,7 @@ La fuente de verdad del negocio es `docs/conocimiento_brunen.md` (importado abaj
 
 ## Principios (no negociables)
 1. El LLM extrae e interpreta; el código calcula. Precios, tramos, fechas y feriados se calculan en `src/precios.ts` y `src/despacho.ts`, con pruebas.
-2. El bot registra y propone; la operadora confirma.
+2. El bot registra y propone; confirma solo lo que es seguro (D126) y la operadora confirma lo dudoso. Cancelar siempre lo gestiona una persona.
 3. Reclamos, facturas y pagos a proveedores se derivan siempre a una persona.
 4. Ante la duda, escalar en vez de adivinar.
 

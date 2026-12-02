@@ -399,6 +399,18 @@ export class RepositorioD1 {
   }
 
   async guardarPedido(p: PedidoARegistrar, ahoraSegundos: number): Promise<boolean> {
+    return (await this.guardarPedidoDelBot(p, ahoraSegundos)).nuevo;
+  }
+
+  /**
+   * Guarda el pedido que armó el bot. Si el motor lo marcó `confirmarSolo` (D126), lo confirma de una vez como "bot", con
+   * su fecha propuesta, salvo que el cliente ya tenga otro pedido ese día (D76) o no haya precio: ahí queda por confirmar y
+   * `confirmado` es false, para que quien lo llamó corrija lo que le dijo al cliente.
+   */
+  async guardarPedidoDelBot(
+    p: PedidoARegistrar,
+    ahoraSegundos: number,
+  ): Promise<{ nuevo: boolean; confirmado: boolean; repetido: boolean }> {
     const otros = await this.otrosPedidosDelDia(p.telefono, p.fechaEntrega, p.idPedido);
     if (otros.length > 0) p = { ...p, observaciones: [p.observaciones, avisoDeRepetido(otros)].filter(Boolean).join(' | ') };
     const total = calcularTotal(p.lineas);
@@ -422,7 +434,12 @@ export class RepositorioD1 {
         p.formaPago ?? '',
       )) > 0;
     if (nuevo) await this.anotarHistorial(p.idPedido, ahoraSegundos, 'bot', 'creado');
-    return nuevo;
+    let confirmado = false;
+    if (nuevo && p.confirmarSolo && p.estado === 'Pendiente_Confirmacion' && otros.length === 0 && total !== null) {
+      const resultado = await this.cambiarEstado(p.idPedido, 'Confirmado', 'bot', ahoraSegundos, { motivo: 'automático: todo seguro' });
+      confirmado = resultado.ok;
+    }
+    return { nuevo, confirmado, repetido: otros.length > 0 };
   }
 
   /** true si el aviso era nuevo. `origen` es el wamid del mensaje: el mismo mensaje no genera dos avisos del mismo tipo. */

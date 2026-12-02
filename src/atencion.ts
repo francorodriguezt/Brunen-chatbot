@@ -119,6 +119,8 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
 
 interface Efectos {
   respuesta: string | null;
+  /** La respuesta si el pedido no pudo confirmarse solo al guardarlo (D126). */
+  respuestaSiNoSeConfirma?: string;
   pedido?: PedidoARegistrar;
   /** Los datos del cliente que completan un pedido ya anotado (D37). */
   completarPedido?: CompletarPedido;
@@ -157,7 +159,21 @@ async function aplicarEfectos(env: EntornoAtencion, mensaje: MensajeEntrante, ef
   if (env.DB) {
     const repositorio = new RepositorioD1(env.DB);
     try {
-      if (efectos.pedido) await repositorio.guardarPedido(efectos.pedido, ahoraSegundos);
+      if (efectos.pedido) {
+        const guardado = await repositorio.guardarPedidoDelBot(efectos.pedido, ahoraSegundos);
+        // El motor ya le dijo "confirmado", pero al guardar resultó que tiene otro pedido ese día (D76): queda por revisar y
+        // al cliente se le dice la verdad (D126).
+        if (guardado.nuevo && efectos.pedido.confirmarSolo && !guardado.confirmado) {
+          if (efectos.respuestaSiNoSeConfirma !== undefined && respuesta !== null) respuesta = efectos.respuestaSiNoSeConfirma;
+          if (alerta && guardado.repetido) {
+            alerta = {
+              ...alerta,
+              tipo: 'pedido_revision',
+              motivos: [...alerta.motivos, 'Ya tenía otro pedido para ese día: revisa si es el mismo o se suma.'],
+            };
+          }
+        }
+      }
       if (efectos.completarPedido && !(await repositorio.completarDatos(efectos.completarPedido, ahoraSegundos))) {
         throw new Error('El pedido que se estaba completando ya no existe o está cerrado');
       }
@@ -201,6 +217,7 @@ export async function atenderTextoConFlujo(
     mensaje,
     {
       respuesta: decision.respuesta,
+      ...(decision.respuestaSiNoSeConfirma !== undefined && { respuestaSiNoSeConfirma: decision.respuestaSiNoSeConfirma }),
       pedido: decision.pedido,
       completarPedido: decision.completarPedido,
       alerta: decision.alerta,

@@ -8,6 +8,8 @@
  *  - MENSAJE_EXCEPCION: el texto de ese aviso.
  *  - DATOS_TRANSFERENCIA: el texto con los datos para transferir (banco, tipo y número de cuenta, titular, RUT, correo).
  *    El bot lo entrega tal cual cuando el cliente pregunta cómo pagar (D109). Si está vacío, lo atiende una persona.
+ *  - CONFIRMAR_SOLO: SI (por defecto) o NO. Con SI el bot confirma solo los pedidos de clientes conocidos en que el
+ *    precio, la fecha y la dirección son seguros; todo lo dudoso sigue a una persona (D126).
  *  - ALERTA_SIN_SENAL_MINUTOS y ALERTA_RUTA_NO_INICIADA: cuándo avisa el panel del reparto (D98, `alertasReparto.ts`).
  *    Por defecto 20 minutos y 10:30; con NO se apaga cada una.
  *
@@ -28,6 +30,11 @@ export interface Servicio {
   mensajeExcepcion: string;
   /** DATOS_TRANSFERENCIA, tal cual está en la hoja; ausente si no hay (D109). */
   datosDeTransferencia?: string;
+  /**
+   * CONFIRMAR_SOLO (D126): con SI (por defecto) el bot confirma solo los pedidos en que todo es seguro; con NO los
+   * confirma una persona. Ausente (hoja sin leer) cuenta como NO: sin datos no se confirma nada solo.
+   */
+  confirmarSolo?: boolean;
 }
 
 /** Lo más largo que se acepta de DATOS_TRANSFERENCIA: es un mensaje de WhatsApp, no un documento. */
@@ -78,6 +85,7 @@ export function parsearConfiguracion(filas: ReadonlyArray<ReadonlyArray<string>>
       reducido: normalizar(valorDe(filas, 'ESTADO_SERVICIO') ?? '') === 'reducido',
       mensajeExcepcion: (valorDe(filas, 'MENSAJE_EXCEPCION') ?? '').trim(),
       ...datosDeTransferencia(valorDe(filas, 'DATOS_TRANSFERENCIA')),
+      confirmarSolo: normalizar(valorDe(filas, 'CONFIRMAR_SOLO') ?? '').replace(/\s+/g, '') !== 'no',
     },
     reparto: {
       sinSenalMinutos: parsearSinSenal(valorDe(filas, 'ALERTA_SIN_SENAL_MINUTOS')),
@@ -101,5 +109,5 @@ export async function leerBotActivo(env: EntornoHojas, ahoraSegundos?: number): 
 
 /** Sin hoja legible se asume el servicio normal: no se agrega ningún aviso. */
 export async function leerServicio(env: EntornoHojas, ahoraSegundos?: number): Promise<Servicio> {
-  return (await leerConfiguracion(env, ahoraSegundos))?.servicio ?? { reducido: false, mensajeExcepcion: '' };
+  return (await leerConfiguracion(env, ahoraSegundos))?.servicio ?? { reducido: false, mensajeExcepcion: '', confirmarSolo: false };
 }

@@ -7,7 +7,8 @@
  *
  * Principios del proyecto, tal como se aplican aquí:
  *  - El LLM extrae, el código calcula: los precios salen de `precios.ts` y la fecha de `entrega.ts`.
- *  - El bot registra y propone; la operadora confirma: nada se promete como confirmado.
+ *  - El bot registra y propone; confirma solo lo que es seguro (D126) y la operadora confirma lo dudoso: al cliente nunca
+ *    se le dice "confirmado" de un pedido que quedó por revisar.
  *  - Reclamos, facturas y pagos a proveedores van siempre a una persona.
  *  - Ante la duda, escalar: precio dudoso, ficha rara, comuna que no calza, cliente nuevo, hoja que no se
  *    pudo leer... el pedido se anota igual y una persona lo revisa; al cliente no se le promete lo que no es seguro.
@@ -23,7 +24,16 @@ import type { EstadoConversacion } from './conversacion';
 import type { DatosDelCliente } from './datos';
 import { fechaHoraLocal } from './despacho';
 import type { PropuestaEntrega } from './entrega';
-import { accionDePedido, diceCuantos, type AccionSugerida, type Intencion, type Interpretacion, type ItemInterpretado } from './interprete';
+import {
+  accionDePedido,
+  diceCuantos,
+  dioElMotivo,
+  quiereCancelar,
+  type AccionSugerida,
+  type Intencion,
+  type Interpretacion,
+  type ItemInterpretado,
+} from './interprete';
 import { generarIdPedido, type CompletarPedido, type DatosPrevios, type LineaPedido, type PedidoARegistrar } from './pedidos';
 import { cotizarPedido, ErrorPrecio, type Cotizacion, type TipoBidon } from './precios';
 import type { TablaPrecios } from './preciosHoja';
@@ -56,7 +66,7 @@ export interface EntradaMotor {
   precios: TablaPrecios;
   /** Entrega propuesta (entrega.ts), calculada para el día que pidió el cliente. */
   entrega: PropuestaEntrega;
-  servicio: { reducido: boolean; mensajeExcepcion: string; datosDeTransferencia?: string };
+  servicio: { reducido: boolean; mensajeExcepcion: string; datosDeTransferencia?: string; confirmarSolo?: boolean };
   /** El bot le pidió al cliente su nombre y su dirección y espera la respuesta (D37). */
   pendienteDeDatos?: { idPedido: string; intentos: number };
   /** Un cliente sin ficha en CLIENTES que ya pidió por el bot: sus datos salen de ese pedido y no se le vuelven a preguntar (D40). */
@@ -70,6 +80,11 @@ export interface Decision {
   intencion: Intencion | 'cancelar' | 'datos_cliente' | 'edificio';
   /** Lo que se le responde al cliente. null = no responder (por ejemplo, ante un "gracias"). */
   respuesta: string | null;
+  /**
+   * Solo con `pedido.confirmarSolo` (D126): la respuesta si al guardar el pedido no se pudo confirmar solo (ya tenía otro ese
+   * día). Así al cliente nunca se le dice "confirmado" de lo que quedó por revisar.
+   */
+  respuestaSiNoSeConfirma?: string;
   memoria: AccionMemoria;
   /** Pedido para anotar en PEDIDOS. */
   pedido?: PedidoARegistrar;
@@ -394,6 +409,21 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     ? cotizacion.lineas.map((l) => ({ tipo: l.tipo, cantidad: l.cantidad, precioUnitario: l.precioUnitario, subtotal: l.subtotal }))
     : agrupar(completos).map((l) => ({ ...l, precioUnitario: null, subtotal: null }));
 
+  // El bot confirma solo cuando TODO es seguro (D126, Franco 2026-12-01): un cliente conocido, con dirección en zona, precio y
+  // fecha seguros y nada que revisar. Cualquier duda, un cliente nuevo o una dirección distinta siguen a una persona.
+  const confirmaSolo =
+    e.servicio.confirmarSolo === true &&
+    cliente !== null &&
+    !fueraDeZona &&
+    motivos.length === 0 &&
+    precioSeguro &&
+    cotizacion !== null &&
+    fechaSegura &&
+    !direccionDistinta &&
+    detectada?.atendida === true &&
+    Boolean(cliente.direccion) &&
+    !e.interpretacion.menciona_vacios;
+
   const idPedido = generarIdPedido(e.wamid, fechaHoraLocal(e.ahora).fecha);
   const pedido: PedidoARegistrar = {
     idPedido,
@@ -410,11 +440,13 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     envasesARetirar: cliente?.envasesPendientes ?? 0,
     observaciones: [...notas, ...motivos].join(' | '),
     ...(e.interpretacion.forma_pago && { formaPago: e.interpretacion.forma_pago }),
+    ...(confirmaSolo && { confirmarSolo: true }),
   };
 
   const resumen = `${textos.resumenLineas(lineas)}${comuna ? ` · ${comuna}` : ''}`;
   let avisoTipo: TipoAlerta = motivos.length > 0 ? 'pedido_revision' : 'pedido';
   let respuesta: string;
+  let respuestaSiNoSeConfirma: string | undefined;
   let memoria: AccionMemoria = BORRAR;
   if (fueraDeZona) {
     avisoTipo = 'fuera_de_zona';
@@ -425,7 +457,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     // El pedido ya queda anotado; lo que conteste el cliente lo completa (D37).
     memoria = { accion: 'guardar', estado: { espera: 'datos', items: [], id_pedido: idPedido, intentos: 0 } };
   } else {
-    respuesta = textos.pedidoAnotado({
+    const datosDelTexto = {
       lineas,
       total: precioSeguro && cotizacion ? cotizacion.total : null,
       entrega: e.entrega,
@@ -434,12 +466,18 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
       comuna: direccionDistinta ? '' : pedido.comuna,
       extra,
       vaciosPendientes: e.interpretacion.pide_envase ? null : pedido.envasesARetirar,
-    });
+      nombre: pedido.nombre,
+      // Cómo va a pagar (D126): se le pregunta en el mismo mensaje, salvo que ya haya preguntado por el pago (lo contesta `extra`).
+      ...(pregunta !== 'pago' && { pago: { datos: datosDePago, ...(pedido.formaPago && { forma: pedido.formaPago }) } }),
+    };
+    respuesta = textos.pedidoAnotado({ ...datosDelTexto, confirmado: confirmaSolo });
+    if (confirmaSolo) respuestaSiNoSeConfirma = textos.pedidoAnotado({ ...datosDelTexto, confirmado: false });
   }
 
   return {
     intencion: e.interpretacion.intencion,
     respuesta,
+    ...(respuestaSiNoSeConfirma !== undefined && { respuestaSiNoSeConfirma }),
     memoria,
     pedido,
     alerta: alerta(e, avisoTipo, resumen, { motivos, idPedido }),
@@ -483,8 +521,21 @@ function decidirBase(e: EntradaMotor): Decision {
       };
     }
     case 'cambio':
-      // No se anota otro pedido encima del que ya hizo: lo cancela o lo cambia una persona.
-      return escalar(e, 'escalamiento', 'Quiere cancelar, cambiar o mover un pedido: revísalo en el panel y respóndele');
+      // Quiere cancelar (D126): se le pregunta por qué y lo gestiona una persona. Si ya lo dijo, no se le vuelve a preguntar.
+      if (quiereCancelar(e.texto)) {
+        const conMotivo = dioElMotivo(e.texto);
+        return escalar(
+          e,
+          'escalamiento',
+          conMotivo
+            ? 'Quiere cancelar su pedido y ya dijo por qué (está en el mensaje): gestiónalo y respóndele'
+            : 'Quiere cancelar su pedido: el bot le preguntó por qué; su respuesta llega como otro aviso. Revísalo en el panel y respóndele',
+          conMotivo ? textos.cancelacionEnCurso() : textos.preguntarMotivoDeCancelacion(),
+          conMotivo ? MANTENER : { accion: 'guardar', estado: { espera: 'motivo_cancelacion', items: [] } },
+        );
+      }
+      // No se anota otro pedido encima del que ya hizo: lo cambia o lo mueve una persona.
+      return escalar(e, 'escalamiento', 'Quiere cambiar o mover un pedido: revísalo en el panel y respóndele');
     case 'pregunta':
       return responderPregunta(e);
     case 'repetir_pedido':
@@ -594,6 +645,29 @@ export function decidirDatos(e: EntradaDatos): Decision {
   }
   return adornar(
     { intencion: 'datos_cliente', respuesta: textos.datosRecibidos(), memoria: BORRAR, completarPedido, alerta: alertaDatos },
+    e,
+  );
+}
+
+/**
+ * El cliente contestó por qué quiere cancelar (D126): el motivo le llega a una persona, que gestiona la cancelación.
+ * El bot no cancela nada solo: cancelar es una decisión de una persona (principio 2).
+ */
+export function decidirMotivoDeCancelacion(e: Pick<EntradaDatos, 'texto' | 'telefono' | 'ahora' | 'servicio'>): Decision {
+  const escrito = e.texto.replace(/\s+/g, ' ').trim().slice(0, 300);
+  return adornar(
+    {
+      intencion: 'cambio',
+      respuesta: textos.cancelacionEnCurso(),
+      memoria: BORRAR,
+      alerta: {
+        tipo: 'escalamiento',
+        telefono: e.telefono,
+        resumen: `Dijo por qué quiere cancelar su pedido: «${escrito}». Gestiona la cancelación y respóndele`,
+        motivos: [],
+        texto: e.texto,
+      },
+    },
     e,
   );
 }

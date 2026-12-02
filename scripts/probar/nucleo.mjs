@@ -44,10 +44,12 @@ export function crearSimulador(m, { feriados, ahora = new Date() }) {
       tipo === 'conocido' ? { estado: 'encontrado', cliente: { ...CLIENTE_DE_PRUEBA, telefono } } : { estado: 'nuevo' },
     cargarPrecios: async () => ({ tabla: m.TABLA_PRECIOS, origen: 'hoja', problemas: [] }),
     proponerEntrega: (solicitada) => m.proponerEntrega({}, ahora, { solicitada, cargar: async () => feriados }),
-    servicio: async () => ({ reducido: false, mensajeExcepcion: '', datosDeTransferencia: DATOS_FICTICIOS }),
+    // `confirmarSolo` como en producción (D126): el bot confirma solo lo que es seguro.
+    servicio: async () => ({ reducido: false, mensajeExcepcion: '', datosDeTransferencia: DATOS_FICTICIOS, confirmarSolo: true }),
     // Sin claves: solo las reglas, sin IA y sin red.
     interpretar: (texto) => m.interpretarConRespaldo(texto, {}),
-    estadoDeMiPedido: async () => (ultimo ? { tipo: 'por_confirmar', fecha: ultimo.fechaEntrega } : null),
+    estadoDeMiPedido: async () =>
+      ultimo ? { tipo: ultimo.confirmarSolo ? 'agendado' : 'por_confirmar', fecha: ultimo.fechaEntrega } : null,
   });
 
   const reiniciar = () => {
@@ -100,7 +102,7 @@ export function describir(r) {
   if (r.pedido) {
     const items = r.pedido.lineas.map((l) => `${l.cantidad} × ${l.tipo.replace('L', ' L')}`).join(', ');
     lineas.push(
-      `   se anota: ${items} para el ${r.pedido.fechaEntrega} (${r.pedido.estado})${r.pedido.observaciones ? ` · ${r.pedido.observaciones}` : ''}`,
+      `   se anota: ${items} para el ${r.pedido.fechaEntrega} (${r.pedido.confirmarSolo ? 'Confirmado por el bot' : r.pedido.estado})${r.pedido.observaciones ? ` · ${r.pedido.observaciones}` : ''}`,
     );
   }
   if (r.completaPedido) lineas.push(`   completa el pedido ${r.completaPedido}`);

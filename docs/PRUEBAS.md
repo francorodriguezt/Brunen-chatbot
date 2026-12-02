@@ -70,7 +70,7 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-01. El bo
 |---|---|---|---|
 | 1 | `hola` | Saludo y la pregunta de cuántos y de qué litros | Nada |
 | 2 | `cuanto salen 3 de 20?` | $9.900 y "¿Te los anoto?" | Nada |
-| 3 | `si` | Pedido anotado. Si tu número no tiene ficha, te pide nombre y dirección | Un pedido por confirmar |
+| 3 | `si` | Si tu número **no tiene ficha**: "Anotamos tu pedido" y te pide nombre y dirección (lo confirma una persona). Si **ya tiene ficha**: "¡Listo! ✅ Tu pedido quedó confirmado", con el día en que llega, el horario de despacho, la dirección y cómo pagar con los datos de transferencia (D126) | Sin ficha: un pedido por confirmar. Con ficha: un pedido **Confirmado** por "bot" |
 | 4 | `Prueba Uno, Calle Falsa 123, Ñuñoa` (solo si te la pidió) | Gracias por la dirección | El pedido queda con dirección |
 | 5 | `cuando llega?` | En qué está tu pedido | Nada |
 | 6 | 👍 | Nada (así no gasta mensajes) | Nada |
@@ -78,12 +78,14 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-01. El bo
 | 8 | `a que hora reparten el sabado?` | Los horarios | Nada |
 | 9 | `como les pago?` | Los datos de transferencia | Nada (si falta la fila, un aviso) |
 | 10 | `necesito factura` | Que una persona responderá | Aviso de factura |
-| 11 | `quiero cancelar mi pedido` | Que una persona responderá | Aviso para revisar el pedido |
+| 11 | `quiero cancelar mi pedido` | "¿Me cuentas por qué quieres cancelar tu pedido?" (D126) | Aviso para revisar el pedido |
+| 11b | `es que ya no lo necesito` (después de la pregunta anterior) | "Gracias por contarnos 🙏. Una persona del equipo gestiona tu cancelación" | Otro aviso con el motivo |
 | 12 | `no me ha llegado` | Disculpa y que se contactarán | Aviso urgente de reclamo |
 | 13 | Una foto (de cualquier cosa, no un comprobante real) | "Recibimos tu imagen. Una persona del equipo la revisará." | Aviso de posible comprobante |
 | 14 | Un audio | Nada: los audios los atiende una persona | Aviso con el texto del audio |
 | 15 | Tu ubicación | Gracias | El punto queda en la dirección o hay un aviso |
-| 16 | `2 de 20` después de las 9:00 | Entrega el siguiente día de despacho | Un pedido para ese día |
+| 16 | `2 de 20` después de las 9:00 (también de noche: el bot atiende 24/7) | Entrega el siguiente día de despacho, sin hablar de horario de atención | Un pedido para ese día |
+| 17 | Un segundo `2 de 20` el mismo día que tu pedido confirmado | "Anotamos tu pedido… Lo estamos revisando" (no dice "confirmado") | Un pedido **por confirmar** con el aviso de repetido |
 
 Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 

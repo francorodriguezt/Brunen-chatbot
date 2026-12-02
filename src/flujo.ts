@@ -38,7 +38,15 @@ function pidePedidoNuevo(texto: string): boolean {
   return tieneVerboDePedido(resto) && extraerItems(resto).length > 0;
 }
 import type { ResultadoInterpretacion } from './llm';
-import { decidir, decidirDatos, decidirEdificio, decidirSinEdificio, type Decision, type EntradaMotor } from './motor';
+import {
+  decidir,
+  decidirDatos,
+  decidirEdificio,
+  decidirMotivoDeCancelacion,
+  decidirSinEdificio,
+  type Decision,
+  type EntradaMotor,
+} from './motor';
 import type { DatosPrevios } from './pedidos';
 import type { TablaPrecios } from './preciosHoja';
 import * as textos from './textos';
@@ -134,6 +142,22 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   let cancelo = false;
   let conIa = false;
   const contextual = estado ? responderEnContexto(entrada.texto, estado) : null;
+
+  // Quiso cancelar y el bot le preguntó por qué (D126): lo que conteste le llega a una persona. Si en cambio pide bidones,
+  // es un pedido nuevo y sigue el camino de siempre.
+  if (estado?.espera === 'motivo_cancelacion') {
+    if (!pidePedidoNuevo(entrada.texto)) {
+      const decision = decidirMotivoDeCancelacion({
+        texto: entrada.texto,
+        telefono: entrada.telefono,
+        ahora: entrada.ahora,
+        servicio: await p.servicio(),
+      });
+      await recordar(p, entrada.telefono, decision, ahoraSegundos);
+      return { decision, conIa: false };
+    }
+    if (p.memoria) await p.memoria.borrar(entrada.telefono);
+  }
 
   // El cliente contestó con su nombre y su dirección (o con su edificio): se completa el pedido que ya estaba anotado (D37).
   if (estado && (contextual?.tipo === 'datos' || contextual?.tipo === 'edificio' || contextual?.tipo === 'sin_edificio')) {
