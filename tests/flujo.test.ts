@@ -1599,3 +1599,41 @@ describe('cotizar lo que preguntan y contestar dos cosas a la vez (D95)', () => 
     expect(d.respuesta).not.toContain('Responde «sí»');
   });
 });
+
+describe('mensajes reales de los 6 chats (P16)', () => {
+  it('un "6" suelto de un cliente nuevo pregunta el tamaño y no anota nada todavía', async () => {
+    const d = await conversacion({ cliente: { estado: 'nuevo' } }).decir('6');
+    expect(d.intencion).toBe('pedido');
+    expect(d.pedido).toBeUndefined();
+    expect(d.respuesta).toContain('20, 12 o 10');
+  });
+
+  it('un "6" suelto de un cliente que siempre pide de 20 se anota para revisión, sin confirmarlo solo', async () => {
+    const d = await conversacion({
+      puertos: { buscarUltimoPedidoGuardado: async () => [{ tipo: '20L', cantidad: 2 }] },
+    }).decir('Hola ya le aviso\n6');
+    expect(d.pedido).toMatchObject({ lineas: [{ tipo: '20L', cantidad: 6 }], estado: 'Pendiente_Confirmacion' });
+    expect(d.pedido?.confirmarSolo).toBeFalsy();
+  });
+
+  it('"4 Los Aromos" de un cliente con ficha se anota para revisión: puede ser otro lugar de entrega', async () => {
+    const d = await conversacion({
+      puertos: { buscarUltimoPedidoGuardado: async () => [{ tipo: '20L', cantidad: 2 }] },
+    }).decir('Hola\n4 Los Aromos');
+    expect(d.pedido).toMatchObject({ lineas: [{ tipo: '20L', cantidad: 4 }] });
+    expect(d.pedido?.confirmarSolo).toBeFalsy();
+    expect(d.alerta).toMatchObject({ motivos: expect.arrayContaining([expect.stringContaining('los aromos')]) });
+  });
+
+  it('"me faltó el total" al transferir es un aviso de pago, no un reclamo', async () => {
+    const d = await conversacion().decir('Hola\nOk\nYa le transfiero\nSi me faltó eso no le envié el total');
+    expect(d.intencion).toBe('pago');
+    expect(d.respuesta).not.toContain('inconveniente');
+  });
+
+  it('"el que me trae el agua" dice quién reparte: no es un pedido', async () => {
+    const d = await conversacion({ cliente: { estado: 'nuevo' } }).decir('El que me trae el agua\nEl sabe\nEl me lo mostró');
+    expect(d.pedido).toBeUndefined();
+    expect(d.intencion).not.toBe('pedido');
+  });
+});

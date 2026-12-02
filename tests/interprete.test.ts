@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpretar } from '../src/interprete';
+import { interpretar, preferenciaDeHorario } from '../src/interprete';
 import mensajes from './mensajes.json';
 
 // Cada mensaje real que el bot entienda mal se agrega (anonimizado) a tests/mensajes.json.
@@ -209,5 +209,91 @@ describe('interpretar: casos de la revisión del PR 1 (D105)', () => {
 
   it('"nadie vino" es un reclamo, aunque hable de los bidones', () => {
     expect(interpretar('los bidones quedaron afuera todo el dia y nadie vino').intencion).toBe('reclamo');
+  });
+});
+
+describe('interpretar: lo que faltó es plata, no un bidón (P16, chats reales)', () => {
+  it('"me faltó el total" al pagar no es un reclamo', () => {
+    expect(interpretar('si me faltó eso no le envié el total').intencion).not.toBe('reclamo');
+    expect(interpretar('me faltaron 500 pesos').intencion).not.toBe('reclamo');
+  });
+
+  it('un faltante de bidones sigue siendo un reclamo, aunque hable de pagar', () => {
+    for (const texto of ['me faltó 1 bidón', 'me faltaron 2 de 20', 'me faltó 1 bidón, ya transferí', 'me faltó agua']) {
+      expect(interpretar(texto).intencion, texto).toBe('reclamo');
+    }
+  });
+});
+
+describe('interpretar: la cantidad sola es un pedido sin tamaño (P16, Franco 2026-12-02)', () => {
+  it.each(['6', 'hola 6', '6 por ahora', 'ok 4 gracias', 'Hola\nya le aviso\n6', '1', '50'])('"%s"', (texto) => {
+    const r = interpretar(texto);
+    expect(r.intencion).toBe('pedido');
+    expect(r.accion).toBe('preguntar_tipo');
+    expect(r.items).toEqual([{ tipo: 'no_especificado', cantidad: Number(texto.match(/\d+/)?.[0]) }]);
+  });
+
+  it('"4 Los Aromos": la cantidad y el lugar, para que una persona confirme dónde se entrega', () => {
+    expect(interpretar('Hola\n4 Los Aromos\nGracias')).toMatchObject({
+      intencion: 'pedido',
+      items: [{ tipo: 'no_especificado', cantidad: 4 }],
+      lugar_mencionado: 'los aromos',
+    });
+  });
+
+  it('no es un pedido: un tamaño solo, una cantidad enorme, una pregunta, una hora, una fecha, plata o un número con unidad', () => {
+    for (const texto of [
+      '20',
+      '12',
+      '10',
+      '0',
+      '51',
+      '¿6?',
+      '6?',
+      '5 hrs',
+      '2 litros',
+      '3 pesos',
+      '12 Octubre',
+      '4 de Mayo',
+      '3 Hrs',
+      'hola',
+    ]) {
+      expect(interpretar(texto).intencion, texto).not.toBe('pedido');
+    }
+  });
+
+  it('no pisa lo que ya se entendía: una comuna, un tamaño o un verbo de pedir', () => {
+    expect(interpretar('5 vitacura')).toMatchObject({ intencion: 'pedido', comuna_mencionada: 'Vitacura' });
+    expect(interpretar('quiero 3')).toMatchObject({ intencion: 'pedido', items: [{ cantidad: 3 }] });
+    expect(interpretar('3 de 20')).toMatchObject({ items: [{ tipo: '20L', cantidad: 3 }] });
+  });
+});
+
+describe('preferenciaDeHorario: el horario como lo escriben en los chats (P16)', () => {
+  it.each([
+    ['necesito 7 bidones de 20 para mañana, horario de 9 a 14:00 hrs', 'horario de 9 a 14'],
+    ['7 de 20 mañana, recibo de 9 a 14 hrs', 'de 9 a 14 hrs'],
+    ['Gracias, recuerdo horario de 9 a 14:00 hrs.', 'horario de 9 a 14'],
+  ])('"%s"', (texto, esperado) => {
+    expect(preferenciaDeHorario(texto)).toBe(esperado);
+  });
+
+  it('un tamaño o una comuna no son una hora', () => {
+    for (const texto of ['7 de 20 para Las Condes', 'hola 3 de 20 de 10 a 12', '2 de 20 a domicilio']) {
+      expect(preferenciaDeHorario(texto), texto).toBeUndefined();
+    }
+  });
+});
+
+describe('interpretar: quién reparte no es un pedido (P16, chats reales)', () => {
+  it('"el que me trae el agua" no tiene verbo de pedir', () => {
+    for (const texto of ['el que me trae el agua', 'el señor que me trae el agua me dijo', 'la que trae el agua sabe']) {
+      expect(interpretar(texto).intencion, texto).not.toBe('pedido');
+    }
+  });
+
+  it('"me trae el agua mañana?" y "me trae 2 de 20" siguen pidiendo', () => {
+    expect(interpretar('me trae el agua mañana?').intencion).toBe('pedido');
+    expect(interpretar('me trae 2 de 20')).toMatchObject({ intencion: 'pedido', items: [{ tipo: '20L', cantidad: 2 }] });
   });
 });

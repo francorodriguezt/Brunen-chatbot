@@ -24,7 +24,7 @@ Al 2026-12-01, después de publicar. La lista completa, con lo que te toca a ti,
 | # | Qué | Depende de |
 |---|---|---|
 | P15 | ✅ **Entregado y unido (PR 23, D142, 2026-12-01):** guía del panel, conversaciones de ejemplo y documentos antiguos marcados. Dejó 5 puntos que no calzan: están en TODO_LO_PENDIENTE (ítem 46c) | — |
-| P16 | Medir el bot con los 6 chats reales, corregir el intérprete y agregar al corpus lo mal entendido (mensaje 2) | **Nada: se puede ya** |
+| P16 | ✅ **Entregado (D143, 2026-12-02):** el bot medido con los 6 chats reales; corregido lo que cabía en `interprete.ts` y lo demás descrito en el pull request (mensaje 2) | — |
 | P13 | Aplicar tus respuestas a las 7 preguntas de los chats (TODO_LO_PENDIENTE, sección 7, C1 a C7) | Tus respuestas |
 | P11 | Horarios en que recibe cada cliente, como condición de la ruta (migración `0025`) | Tu respuesta a C7 |
 | P14 | Confirmar el `changes = 0` de D1 (97) | Lo que muestre el día de prueba |
