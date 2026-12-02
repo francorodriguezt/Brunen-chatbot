@@ -24,6 +24,7 @@ Al 2026-12-01, después de publicar. La lista completa, con lo que te toca a ti,
 | # | Qué | Depende de |
 |---|---|---|
 | P15 | ✅ **Entregado y unido (PR 23, D142, 2026-12-01):** guía del panel, conversaciones de ejemplo y documentos antiguos marcados. Dejó 5 puntos que no calzan: están en TODO_LO_PENDIENTE (ítem 46c) | — |
+| P16 | Medir el bot con los 6 chats reales, corregir el intérprete y agregar al corpus lo mal entendido (mensaje 2) | **Nada: se puede ya** |
 | P13 | Aplicar tus respuestas a las 7 preguntas de los chats (TODO_LO_PENDIENTE, sección 7, C1 a C7) | Tus respuestas |
 | P11 | Horarios en que recibe cada cliente, como condición de la ruta (migración `0025`) | Tu respuesta a C7 |
 | P14 | Confirmar el `changes = 0` de D1 (97) | Lo que muestre el día de prueba |
@@ -36,7 +37,19 @@ Al 2026-12-01, después de publicar. La lista completa, con lo que te toca a ti,
 > 3) `docs/LO_QUE_FALTA.md`, `docs/PROPUESTA_SIGUIENTES_PASOS.md` y `docs/PROMPT_PROYECTO.md`: agrega arriba que son históricos y que la lista vigente es `docs/TODO_LO_PENDIENTE.md`. No los borres.
 > Si encuentras algo del código que no calza con la guía o con `docs/conocimiento_brunen.md`, no lo cambies: anótalo en la descripción del pull request. Nada de datos reales de clientes. No uses el nombre de la operadora. Las decisiones, desde la D142. No publiques nada.
 
-## Mensaje 2: para cuando contestes las 7 preguntas
+## Mensaje 2: medir el bot con los 6 chats reales (listo, sin respuestas tuyas)
+
+El Proyecto tiene los chats completos; este computador no (D96). Pega esto tal cual:
+
+> Parte desde la última versión de `main` y lee `docs/DIVISION_TRABAJO.md`, `docs/DECISIONES.md` (D126 y D127) y `docs/conocimiento_brunen.md`. Desde el 2026-12-01 el bot **confirma solo los pedidos seguros** (D126) y se revisó con mensajes de ejemplo (D127). Ahora quiero medirlo con los 6 chats reales que tienes, **fuera del repositorio**: ni en el repositorio ni en la descripción del pull request va un nombre, un teléfono, una dirección, un RUT ni datos bancarios.
+> Qué hacer (P16):
+> 1) Toma los mensajes de los clientes de los 6 chats y pásalos por el bot actual (`interpretar` y el flujo completo, como `npm run probar-bot`, con un cliente conocido y con uno nuevo, a distintas horas del día). Compara cada respuesta con lo que contestó el equipo de verdad.
+> 2) Clasifica lo que el bot hace mal, de más grave a menos grave: (a) promete o confirma algo equivocado (fecha, precio, dirección, cantidad o tamaño; ojo, ahora confirma solo); (b) pierde algo que el cliente dijo (hora, indicación para el repartidor, otro lugar de entrega, vacíos, forma de pago); (c) lo lee como otra cosa (un pedido como reclamo, o al revés); (d) lo manda a una persona sin necesidad, aunque el equipo lo resolvía con una respuesta fija; (e) el texto suena raro.
+> 3) Entrega un pull request con lo que se pueda corregir en `src/interprete.ts`, `src/llegada.ts` y `src/contexto.ts`, con sus pruebas, y con cada mensaje real mal entendido agregado, anonimizado, a `tests/mensajes.json` (en el formato que ya tiene). **No toques** `src/motor.ts`, `src/textos.ts`, `src/flujo.ts`, `src/atencion.ts` ni `src/repositorio.ts`: lo que necesite cambios ahí, descríbelo en el pull request (el mensaje, qué hace el bot, qué debería hacer) y lo hago yo en el otro computador.
+> 4) En la descripción del pull request pon: cuántos mensajes de clientes revisaste; cuántos entiende bien el bot antes y después de tus cambios; lo que sigue mal, por gravedad; y las 10 preguntas o situaciones que más se repiten en los chats y hoy van a una persona, para decidir cuáles automatizar.
+> No publiques nada. Las decisiones, desde la D143. No uses el nombre de la operadora. Si algo necesita una decisión mía, pregúntame antes de construir.
+
+## Mensaje 3: para cuando contestes las 7 preguntas
 
 Cambia los `…` por tus respuestas:
 
