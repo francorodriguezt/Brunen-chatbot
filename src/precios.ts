@@ -139,7 +139,7 @@ export function cotizarPedido(
   }
 
   if (porTipo.size > 1) {
-    motivos.push('Pedido mezclado: tramos calculados por tipo, sin sumar entre tipos (supuesto PENDIENTE de confirmar).');
+    motivos.push('Pedido mezclado: tramos calculados por tipo, sin sumar entre tipos (confirmado por el dueño el 2026-10-29).');
   }
 
   const total = lineas.reduce((suma, l) => suma + l.subtotal, 0);

@@ -121,6 +121,8 @@ interface Efectos {
   respuesta: string | null;
   /** La respuesta si el pedido no pudo confirmarse solo al guardarlo (D126). */
   respuestaSiNoSeConfirma?: string;
+  /** Contestó cómo paga (D127): se anota en su pedido sin entregar más reciente. */
+  formaDePago?: { forma: 'efectivo' | 'transferencia' };
   pedido?: PedidoARegistrar;
   /** Los datos del cliente que completan un pedido ya anotado (D37). */
   completarPedido?: CompletarPedido;
@@ -174,6 +176,17 @@ async function aplicarEfectos(env: EntornoAtencion, mensaje: MensajeEntrante, ef
           }
         }
       }
+      if (efectos.formaDePago && (await repositorio.anotarFormaDePago(mensaje.de, efectos.formaDePago.forma, ahoraSegundos)) === null) {
+        // Dijo cómo paga, pero no tiene un pedido sin entregar donde anotarlo: no se le dice "anotado" y lo ve una persona.
+        respuesta = textos.recibidoEscalar();
+        alerta = {
+          tipo: 'pago',
+          telefono: mensaje.de,
+          resumen: `Dice que pagará con ${efectos.formaDePago.forma}, pero no tiene un pedido sin entregar: anótalo donde corresponda`,
+          motivos: [],
+          texto: efectos.textoDelCliente,
+        };
+      }
       if (efectos.completarPedido && !(await repositorio.completarDatos(efectos.completarPedido, ahoraSegundos))) {
         throw new Error('El pedido que se estaba completando ya no existe o está cerrado');
       }
@@ -218,6 +231,7 @@ export async function atenderTextoConFlujo(
     {
       respuesta: decision.respuesta,
       ...(decision.respuestaSiNoSeConfirma !== undefined && { respuestaSiNoSeConfirma: decision.respuestaSiNoSeConfirma }),
+      ...(decision.formaDePago && { formaDePago: decision.formaDePago }),
       pedido: decision.pedido,
       completarPedido: decision.completarPedido,
       alerta: decision.alerta,

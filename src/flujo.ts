@@ -229,7 +229,10 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     intencion === 'cierre' ? ({ estado: 'nuevo' } as BusquedaCliente) : p.buscarCliente(entrada.telefono),
     intencion === 'cierre' ? { reducido: false, mensajeExcepcion: '' } : p.servicio(),
     INTENCIONES_CON_PRECIOS.has(intencion) ? p.cargarPrecios() : SIN_PRECIOS,
-    INTENCIONES_CON_ENTREGA.has(intencion) ? p.proponerEntrega(interpretacion.fecha_texto) : undefined,
+    // También para "¿para hoy se puede?" (D127): se contesta con el corte de las 9:00 y los feriados de verdad.
+    INTENCIONES_CON_ENTREGA.has(intencion) || (intencion === 'pregunta' && interpretacion.tipo_pregunta === 'entrega')
+      ? p.proponerEntrega(interpretacion.fecha_texto)
+      : undefined,
     repite || sinTamano ? ultimoParaRepetir(p, entrada.telefono) : null,
   ]);
 

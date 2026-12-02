@@ -183,12 +183,33 @@ function fechasDescartadas(texto: string): Set<string> {
   return fuera;
 }
 
+// Fechas que no se pueden calcular con seguridad: otra semana, el mes, "en N días", antes o después de un día, fiestas (D127).
+const FECHA_VAGA = new RegExp(
+  String.raw`\b(?:${[
+    String.raw`semana (?:que viene|proxima|siguiente|entrante)`,
+    String.raw`proxima semana`,
+    String.raw`(?:la )?otra semana`,
+    String.raw`(?:a )?(?:fin|fines|finales|principios|comienzos|mediados) de (?:mes|semana|${MESES})`,
+    String.raw`mes (?:que viene|proximo|siguiente)`,
+    String.raw`proximo mes`,
+    String.raw`(?:en|dentro de|de aqui a|de aca a) \d{1,2} (?:dias?|semanas?|meses|mes)`,
+    String.raw`(?:despues|antes) del? (?:dia )?\d{1,2}`,
+    String.raw`a partir del? (?:dia )?\d{1,2}`,
+    String.raw`(?:para|en|despues de|antes de) (?:la )?(?:navidad|ano nuevo|las fiestas|fiestas|vacaciones)`,
+    String.raw`cuando (?:vuelva|regrese|llegue|pueda)`,
+  ].join('|')})\b`,
+);
+
 /**
  * Cuándo quiere el pedido, como texto ("mañana", "viernes", "15 de noviembre"). No calcula la
  * fecha de entrega. "en la mañana" es una hora del día, no el día siguiente.
  */
 export function extraerFecha(texto: string): string | undefined {
   const t = preparar(texto);
+  // Una fecha que el bot no sabe calcular ("la semana que viene", "fin de mes", "en dos semanas") se devuelve tal cual: la
+  // entrega queda "no entendida" y una persona la confirma. Antes se ignoraba y se prometía el día más próximo (D127).
+  const vaga = FECHA_VAGA.exec(t);
+  if (vaga) return vaga[0].trim();
   const candidatos: Array<{ posicion: number; fecha: string }> = [];
   const descartadas = fechasDescartadas(texto);
 
@@ -243,7 +264,8 @@ export type Intencion =
   | 'cierre'
   | 'desconocido';
 
-export type TipoPregunta = 'precio' | 'zona' | 'horario' | 'pago' | 'minimo' | 'envases';
+/** `entrega`: "¿para hoy se puede?", "¿alcanzo para hoy?", "¿cuánto se demoran?": cuándo le pueden entregar si pide ahora (D127). */
+export type TipoPregunta = 'precio' | 'zona' | 'horario' | 'pago' | 'minimo' | 'envases' | 'entrega';
 
 /** Qué debería hacer el bot después. Las decisiones finales son de las etapas de pedido y alertas. */
 export type AccionSugerida = 'escalar' | 'preguntar_tipo' | 'preguntar_cantidad' | 'preguntar_pedido';
@@ -373,6 +395,25 @@ const RECLAMO = palabras(
   'todavia no llegan',
   'me faltaron',
   'me falto',
+  // "Me llegó 1 bidón menos", "llegó incompleto" (D127): un faltante es un reclamo, no un pedido.
+  'bidon menos',
+  'bidones menos',
+  'de menos',
+  'llego incompleto',
+  'llego incompleta',
+  'vino incompleto',
+  'vino incompleta',
+  'incompleto',
+  'incompleta',
+  'faltaron',
+  // "El repartidor no vino" (D127): no vino, no pasó.
+  'no vino',
+  'no ha venido',
+  'no han venido',
+  'no ha pasado',
+  'no han pasado',
+  'no paso',
+  'no pasaron',
   'se equivocaron',
   'se equivoco',
   'equivocado',
@@ -1100,7 +1141,7 @@ const PALABRAS_CIERRE = new RegExp(
   'g',
 );
 const CIERRA_CON_GRACIAS =
-  /\b(?:ya llego todo|ya llego el pedido|me llego el pedido|llego todo bien|llego todo|1000|por el agua|por las recargas|por los bidones)\b/g;
+  /\b(?:ya llego todo|ya llego el pedido|me llego el pedido|llego todo bien|llego todo|1000|por el agua|por las recargas|por los bidones|por el servicio|por la atencion|por la rapidez|por la ayuda|por avisar|por la respuesta)\b/g;
 // "No, muchas gracias", "por ahora no, gracias": rechazar no pide respuesta.
 const NO_GRACIAS =
   /^(?:hola )?(?:(?:por ahora|por el momento) )?no(?: (?:por ahora|por el momento|mas|nada mas))?(?: muchas)? gracias(?: por ahora)?$/;
@@ -1143,12 +1184,61 @@ const esDudaDeDevolucion = (t: string): boolean =>
 const RANGO_HORARIO = /\b(?:de|desde|entre) (?:las )?\d{1,2}(?:[:.]\d{2})? ?(?:hrs?|am|pm)? (?:a|y|hasta) (?:las )?\d{1,2}(?:[:.]\d{2})?\b/;
 const avisaSuHorario = (t: string): boolean => !t.includes('?') && RANGO_HORARIO.test(t);
 
+// "¿Para hoy se puede?", "¿alcanzo para hoy?", "¿llega hoy?", "¿cuánto se demoran?" (D127): quiere saber cuándo le pueden
+// entregar si pide ahora. Sin bidones nombrados (con ellos es un pedido) y sin "reparten/despachan" (eso es el horario).
+const PREGUNTA_ENTREGA = new RegExp(
+  String.raw`\b(?:${[
+    String.raw`(?:se )?puede(?:n)? (?:para|pa) (?:hoy|manana)`,
+    String.raw`(?:para|pa) (?:hoy|manana) (?:se puede|aun|todavia|sera posible|hay)`,
+    String.raw`alcanzo|alcanzamos|alcanza(?:n)? (?:para|pa)`,
+    String.raw`(?:aun|todavia) (?:alcanzo|se puede|puedo pedir|estoy a tiempo|llego)`,
+    String.raw`a tiempo (?:para|pa) (?:hoy|manana)`,
+    String.raw`(?:llega|llegan|llegaria|llegarian) hoy`,
+    String.raw`cuanto (?:se )?(?:demora|demoran|tarda|tardan|demoraria|tardaria)(?: en (?:llegar|traer|entregar|despachar|llevar))?`,
+    String.raw`cuando (?:me )?(?:lo |los )?(?:pueden |podrian |podran )?(?:traer|entregar|llevar|mandar)`,
+  ].join('|')})\b`,
+);
+
+// Lo que dice sobre la hora a la que quiere recibir (D127): el despacho es todo el día, así que una persona confirma si se puede.
+const PREFERENCIA_HORARIO = new RegExp(
+  String.raw`\b(?:${[
+    String.raw`(?:en|por|durante|de) la (?:manana|tarde|noche)`,
+    String.raw`tempranito|temprano`,
+    String.raw`medio ?dia`,
+    // Solo "de las N": "después del 20" es un día, no una hora.
+    String.raw`(?:antes|despues) de las \d{1,2}(?:[:.]\d{2})?(?: ?(?:hrs?|horas|am|pm))?`,
+    String.raw`(?:a|desde|hasta) las \d{1,2}(?:[:.]\d{2})?(?: ?(?:hrs?|horas|am|pm))?`,
+    String.raw`entre las \d{1,2}(?:[:.]\d{2})?(?: ?(?:y|a) ?(?:las )?\d{1,2}(?:[:.]\d{2})?)?`,
+    String.raw`de las \d{1,2}(?:[:.]\d{2})? a las \d{1,2}(?:[:.]\d{2})?`,
+    String.raw`(?:a la hora de|despues de|despues del) almuerzo`,
+  ].join('|')})\b`,
+);
+
+/** "en la tarde", "después de las 5", "temprano": la hora que pidió, tal como la dijo. undefined si no pidió ninguna. */
+export function preferenciaDeHorario(texto: string): string | undefined {
+  // El texto ya viene sin tildes; se le devuelven a las dos palabras que más se ven.
+  return PREFERENCIA_HORARIO.exec(preparar(texto))?.[0]
+    .trim()
+    .replace(/\bmanana\b/g, 'mañana')
+    .replace(/\bdespues\b/g, 'después');
+}
+
+// Indicaciones para el repartidor dentro del pedido (D127): el timbre, la conserjería, llamar al llegar, el perro.
+const INDICACION_DE_ENTREGA =
+  /\b(?:timbre|conserjeria|conserje|porteria|portero|citofono|reja|porton|llamen|llamar|llame|toquen|toque|golpeen|avisen|avisar al llegar|dejen|dejar (?:en|con|afuera|abajo)|dejelo|dejenlo|perro|guardia|recepcion)\b/;
+
+/** true si el mensaje trae una indicación de entrega ("toquen el timbre", "déjenlo en conserjería"). */
+export function indicacionesDeEntrega(texto: string): boolean {
+  return INDICACION_DE_ENTREGA.test(preparar(texto));
+}
+
 function tipoDePregunta(t: string, hayComuna: boolean): TipoPregunta | undefined {
   if ((hayComuna && VERBO_ZONA.test(t)) || PALABRA_ZONA.test(t)) return 'zona';
   if (PREGUNTA_MINIMO.test(t)) return 'minimo';
   if (PREGUNTA_ENVASES.test(t) || esDudaDeDevolucion(t)) return 'envases';
   if (PREGUNTA_PRECIO.test(t) || TIENEN_TAMANO.test(t)) return 'precio';
   if ((PREGUNTA_HORARIO.test(t) || HORARIO_POR_DIA.test(t)) && !avisaSuHorario(t)) return 'horario';
+  if (PREGUNTA_ENTREGA.test(t)) return 'entrega';
   if (PREGUNTA_PAGO.test(t) || ACEPTAN_PAGO.test(t)) return 'pago';
   return undefined;
 }
@@ -1286,6 +1376,8 @@ export function interpretar(texto: string): Interpretacion {
   if (REPETIR.test(t) && items.length === 0 && !tipoDePregunta(t, comuna !== null)) return resultado('repetir_pedido');
 
   let tipoPregunta = tipoDePregunta(t, comuna !== null);
+  // "Mándame 2 de 20, ¿llegan hoy?" es un pedido: con bidones nombrados, "cuándo llega" no es una pregunta suelta (D127).
+  if (tipoPregunta === 'entrega' && items.length > 0) tipoPregunta = undefined;
   // Solo una comuna y un "?": "¿Vitacura?" se entiende como pregunta de zona.
   if (!tipoPregunta && comuna !== null && t.includes('?') && items.length === 0 && !verbo) tipoPregunta = 'zona';
   if (!tipoPregunta && items.length === 0 && HORARIO_HOY_O_MANANA.test(t)) tipoPregunta = 'horario';

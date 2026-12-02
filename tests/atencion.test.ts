@@ -129,6 +129,31 @@ describe('el flujo de pedido conectado al Worker', () => {
     expect(mundo.telegram).toEqual([]); // un pedido normal no es urgente
   });
 
+  it('el "efectivo" o "transfiero" que contesta queda anotado en su pedido y no abre un aviso (D127)', async () => {
+    const mundo = stubMundo({
+      hojas: { ...HOJAS, CONFIGURACION: [...HOJAS.CONFIGURACION, ['DATOS_TRANSFERENCIA', 'Banco Prueba\nCuenta 000000']] },
+    });
+    const env = await entorno();
+    await enviarAviso(env, texto('quiero 2 de 20 para el viernes'));
+    await enviarAviso(env, texto('efectivo'));
+    expect(mundo.enviados[1]?.texto).toBe('💵 ¡Anotado! Pagas en efectivo al recibir. ¡Gracias!');
+    expect(env.DB.sql('SELECT forma_pago FROM pedidos')).toEqual([{ forma_pago: 'efectivo' }]);
+    expect(avisosEn(env).map((a) => a.tipo)).toEqual(['pedido']); // solo el del pedido: el pago no abre otro
+
+    await enviarAviso(env, texto('mejor transfiero'));
+    expect(mundo.enviados[2]?.texto).toContain('Banco Prueba\nCuenta 000000');
+    expect(env.DB.sql('SELECT forma_pago FROM pedidos')).toEqual([{ forma_pago: 'transferencia' }]);
+  });
+
+  it('si no tiene un pedido sin entregar, el "efectivo" no se anota y lo ve una persona (D127)', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    await enviarAviso(env, texto('efectivo'));
+    expect(mundo.enviados[0]?.texto).toContain('Recibimos tu mensaje 🙌. Una persona del equipo te responderá en breve.');
+    expect(mundo.enviados[0]?.texto).not.toContain('Anotado');
+    expect(avisosEn(env).map((a) => a.tipo)).toEqual(['pago']);
+  });
+
   it('si ya tiene otro pedido ese día no se confirma solo y se le dice la verdad (D76, D126)', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();

@@ -167,6 +167,32 @@ export function cotizacion(lineas: readonly LineaTexto[], total: number, recarga
 export const ofrecerAnotar = (lineas: readonly Pick<LineaTexto, 'tipo' | 'cantidad'>[]): string =>
   `¿Te anoto ${resumenLineas(lineas)}? Responde «sí».`;
 
+/**
+ * "¿Para hoy se puede?", "¿alcanzo?", "¿cuánto se demoran?" (D127): cuándo le entregan si pide ahora, calculado con el corte de
+ * las 9:00 y los feriados, no de memoria. Sin fecha segura, el horario general.
+ */
+export function cuandoPuedenEntregar(entrega: PropuestaEntrega): string {
+  if (!entrega.fecha || !entrega.feriadosAlDia) return horarios();
+  const dia = fechaEnPalabras(entrega.fecha);
+  const base = entrega.mismoDia
+    ? `📅 ¡Sí! Si pides ahora, te lo llevamos hoy, ${dia}.`
+    : `📅 Los pedidos hechos hasta las 9:00 salen el mismo día. Si pides ahora, la entrega más cercana es el ${dia}.`;
+  return `${base}\n${ventanaDeDespacho(entrega.fecha)}\n💧 ¿Cuántos bidones necesitas y de cuántos litros (20, 12 o 10)?`;
+}
+
+/** Contestó cómo va a pagar, después de que el bot se lo preguntó (D127): se anota en su pedido. */
+export function formaDePagoAnotada(forma: 'efectivo' | 'transferencia', datosDeTransferencia = ''): string {
+  if (forma === 'efectivo') return '💵 ¡Anotado! Pagas en efectivo al recibir. ¡Gracias!';
+  return `💳 ¡Anotado! Pagas por transferencia. Estos son los datos:\n${datosDeTransferencia}\nEnvíanos el comprobante por aquí. 🧾`;
+}
+
+/** Pregunta si puede pagar con tarjeta u otro medio: el conocimiento solo dice efectivo y transferencia, así que lo confirma una persona. */
+export const pagoConOtroMedio = (): string => '💳 Eso te lo confirma una persona del equipo y te responde por aquí.';
+
+/** Avisa que cambió de dirección (D127): una persona la corrige en su ficha y en su último pedido. */
+export const cambioDeDireccion = (): string =>
+  '📍 ¡Gracias por avisar! Una persona del equipo actualiza tu dirección y te confirma por aquí.';
+
 /** Respuesta corta a "¿a qué hora llegan?" dentro de la respuesta de un pedido (D95). Despacho: conocimiento, sección 6. */
 export const horarioDelReparto = (): string =>
   `${reloj(10)} Repartimos entre las 10:00 y las 18:00 (los sábados hasta las 15:00); no podemos darte una hora exacta.`;
@@ -258,6 +284,10 @@ export function pedidoAnotado(datos: {
   confirmado?: boolean;
   /** Para saludar por su nombre en un pedido confirmado. */
   nombre?: string;
+  /** La hora que pidió ("en la tarde", "después de las 5"), tal como la dijo (D127): se le avisa que se revisa. */
+  horarioPedido?: string;
+  /** Dijo algo para el repartidor ("toquen el timbre"): se le avisa que quedó anotado (D127). */
+  indicacion?: boolean;
   /**
    * Cómo paga (D126): si viene, la respuesta cierra con la pregunta de cómo prefiere pagar y los datos de transferencia
    * (o anota lo que ya dijo). Sin esto no se habla del pago (ya lo contestó `extra`).
@@ -290,15 +320,21 @@ export function pedidoAnotado(datos: {
           : fechaPedida && diaSemana(fechaPedida) === 0
             ? 'Los domingos no despachamos'
             : 'Ese día es feriado y no despachamos';
-      partes.push(`📅 ${razon}; la entrega más cercana es el ${fecha}.`);
+      partes.push(`📅 ${razon}; la entrega más cercana es el ${fecha}. Si no te sirve ese día, avísanos por aquí.`);
     } else if (datos.entrega.motivoAjuste === 'muy_pronto')
-      partes.push(`📅 Para ese día ya no alcanzamos; la entrega más cercana es ${fecha}.`);
+      partes.push(`📅 Para ese día ya no alcanzamos; la entrega más cercana es ${fecha}. Si no te sirve ese día, avísanos por aquí.`);
     else partes.push(datos.confirmado ? `📅 Lo recibes ${fecha}.` : `📅 Entrega estimada: ${fecha}.`);
     // Con el pedido confirmado, el día y el horario de despacho van claros (D126).
     if (datos.confirmado) partes.push(ventanaDeDespacho(datos.entrega.fecha));
   }
   const lugar = lugarDeEntrega(datos.direccion, datos.comuna);
   if (lugar) partes.push(`📍 Entrega en: ${lugar}. Si cambiaste de dirección, escríbenos la nueva.`);
+  if (datos.horarioPedido) {
+    partes.push(
+      `${reloj(10)} Anotamos tu preferencia de horario («${datos.horarioPedido}»): despachamos durante el día y no podemos asegurar una hora, pero la revisamos.`,
+    );
+  }
+  if (datos.indicacion) partes.push('🗒️ Anotamos tu indicación para el repartidor.');
   if (datos.extra) partes.push(datos.extra);
   if (datos.vaciosPendientes !== undefined && datos.vaciosPendientes !== null) {
     const n = datos.vaciosPendientes;

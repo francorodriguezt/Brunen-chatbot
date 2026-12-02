@@ -28,6 +28,8 @@ import {
   accionDePedido,
   diceCuantos,
   dioElMotivo,
+  indicacionesDeEntrega,
+  preferenciaDeHorario,
   quiereCancelar,
   type AccionSugerida,
   type Intencion,
@@ -90,6 +92,8 @@ export interface Decision {
   pedido?: PedidoARegistrar;
   /** Datos que completan un pedido ya anotado (D37). */
   completarPedido?: CompletarPedido;
+  /** Contestó cómo paga (D127): se anota en su pedido sin entregar más reciente; si no tiene ninguno, lo ve una persona. */
+  formaDePago?: { forma: 'efectivo' | 'transferencia' };
   /** Aviso para la operadora. */
   alerta?: Alerta;
   /** Pedido completo para recordar como "lo de siempre". */
@@ -98,6 +102,9 @@ export interface Decision {
 
 /** Avisos informativos: el cliente ya tiene su respuesta y la operadora no tiene que contestarle. */
 const SIN_ESPERA_HUMANA: ReadonlySet<TipoAlerta> = new Set<TipoAlerta>(['pedido', 'envases', 'fuera_de_zona']);
+
+/** Desistir del pedido con pocas palabras ("mejor no", "ya no", "no gracias"). */
+const DESISTE = /^(?:no|ya no|mejor no|no gracias|no quiero|no necesito|olvidalo|olvida|dejalo|dejalo asi|no importa)$/;
 
 /** Frases de quien avisa que se mudó ("me cambié", "la nueva es…", "ahora vivo en…"). */
 const CAMBIO_DE_DIRECCION =
@@ -154,6 +161,9 @@ function cotizarPregunta(e: EntradaMotor, items: readonly ItemCompleto[]): Cotiz
   }
 }
 
+/** Pagar con tarjeta, débito, crédito, Webpay, cheque... (D127): no está en el conocimiento, lo confirma una persona. */
+const PAGO_CON_OTRO_MEDIO = /\b(?:tarjeta|redcompra|debito|credito|webpay|cheque|mercado ?pago|visa|mastercard|maquinita|pos)\b/;
+
 /** Preguntas por un monto adeudado, que caen en "pago" pero no se contestan con los datos de la cuenta. */
 const PREGUNTA_POR_SALDO = /\bcuanto (?:me cobraron|les debo|le debo|debo|les pague|pague)\b/;
 
@@ -195,6 +205,8 @@ function responderPregunta(e: EntradaMotor): Decision {
       ? { intencion: 'pregunta', respuesta: textos.zona(comuna), memoria: MANTENER }
       : informar(textos.zona(comuna));
   if (tipo === 'horario') return informar(textos.horarios());
+  // "¿Para hoy se puede?", "¿cuánto se demoran?" (D127): cuándo le entregan si pide ahora, con el corte de las 9:00.
+  if (tipo === 'entrega') return { intencion: 'pregunta', respuesta: textos.cuandoPuedenEntregar(e.entrega), memoria: MANTENER };
   // Sin mínimo de pedido (respuesta 43).
   if (tipo === 'minimo') return informar(textos.sinMinimo());
   if (tipo === 'envases') return informar(textos.comoFuncionanLosEnvases());
@@ -204,6 +216,15 @@ function responderPregunta(e: EntradaMotor): Decision {
     const datos = e.servicio.datosDeTransferencia ?? '';
     // "¿Cuánto debo?" no es "¿cómo pago?": el monto lo dice una persona, no los datos de la cuenta.
     if (PREGUNTA_POR_SALDO.test(normalizar(e.texto))) return escalar(e, 'pago', 'Pregunta cuánto debe o cuánto le cobraron');
+    // "¿Puedo pagar con tarjeta?" (D127): el conocimiento solo dice efectivo y transferencia, así que lo confirma una persona.
+    if (PAGO_CON_OTRO_MEDIO.test(normalizar(e.texto))) {
+      return escalar(
+        e,
+        'pago',
+        'Pregunta si puede pagar con tarjeta u otro medio: confirma si el repartidor lo acepta',
+        textos.pagoConOtroMedio(),
+      );
+    }
     return datos
       ? informar(textos.comoPagar(datos))
       : escalar(e, 'pago', 'Pregunta cómo pagar o por los datos de transferencia: la hoja CONFIGURACION no tiene DATOS_TRANSFERENCIA');
@@ -392,6 +413,13 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   if (pregunta === 'horario') motivos.push('También preguntó por el horario: respóndele si hace falta.');
   if (pregunta === 'pago' && !datosDePago) motivos.push('También preguntó cómo pagar: envíale los datos de transferencia si los pide.');
 
+  // Lo que dijo sobre la hora o para el repartidor (D127): el pedido lo recuerda, la respuesta se lo confirma y una hora pedida
+  // la revisa una persona (el despacho es de 10:00 a 18:00 y no se promete una hora).
+  const horarioPedido = preferenciaDeHorario(e.texto);
+  const conIndicacion = indicacionesDeEntrega(e.texto);
+  const dichoPorElCliente = e.texto.replace(/\s+/g, ' ').trim().slice(0, 160);
+  if (horarioPedido) motivos.push(`Pidió horario «${horarioPedido}»: confirma si se puede (se despacha de 10:00 a 18:00).`);
+
   if (repite) notas.push('Pidió repetir su último pedido.');
   if (e.interpretacion.menciona_vacios) notas.push('También habló de vacíos para retirar: revisa cuántos.');
   if (previo) {
@@ -434,9 +462,15 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     estado: fueraDeZona ? 'Fuera_de_zona' : 'Pendiente_Confirmacion',
     comuna,
     direccion: cliente?.direccion ?? previo?.direccion ?? '',
-    notasRepartidor: cliente
-      ? [cliente.notas, cliente.avisoHora ? 'Avisar hora aproximada de entrega' : ''].filter(Boolean).join('. ')
-      : (previo?.notasRepartidor ?? ''),
+    notasRepartidor: [
+      cliente
+        ? [cliente.notas, cliente.avisoHora ? 'Avisar hora aproximada de entrega' : ''].filter(Boolean).join('. ')
+        : (previo?.notasRepartidor ?? ''),
+      horarioPedido ? `Pidió horario: «${horarioPedido}»` : '',
+      conIndicacion ? `Cliente dice: «${dichoPorElCliente}»` : '',
+    ]
+      .filter(Boolean)
+      .join('. '),
     envasesARetirar: cliente?.envasesPendientes ?? 0,
     observaciones: [...notas, ...motivos].join(' | '),
     ...(e.interpretacion.forma_pago && { formaPago: e.interpretacion.forma_pago }),
@@ -467,6 +501,8 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
       extra,
       vaciosPendientes: e.interpretacion.pide_envase ? null : pedido.envasesARetirar,
       nombre: pedido.nombre,
+      ...(horarioPedido && { horarioPedido }),
+      ...(conIndicacion && { indicacion: true }),
       // Cómo va a pagar (D126): se le pregunta en el mismo mensaje, salvo que ya haya preguntado por el pago (lo contesta `extra`).
       ...(pregunta !== 'pago' && { pago: { datos: datosDePago, ...(pedido.formaPago && { forma: pedido.formaPago }) } }),
     };
@@ -545,11 +581,63 @@ function decidirBase(e: EntradaMotor): Decision {
     case 'pedido':
       return decidirPedido(e, i.items, false);
     case 'desconocido':
+      // "Mejor no", "ya no" mientras espera su dirección (D127): el pedido ya está anotado y no se borra solo; se le pregunta por qué.
+      if (
+        e.pendienteDeDatos &&
+        DESISTE.test(
+          normalizar(e.texto)
+            .replace(/[¿?¡!.,]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim(),
+        )
+      ) {
+        return escalar(
+          e,
+          'escalamiento',
+          'Desistió del pedido mientras se esperaba su dirección: el bot le preguntó por qué. Revísalo en el panel y respóndele',
+          textos.preguntarMotivoDeCancelacion(),
+          { accion: 'guardar', estado: { espera: 'motivo_cancelacion', items: [] } },
+        );
+      }
       if (e.pendienteDeDatos) return repreguntarDatos(e, e.pendienteDeDatos);
       // La respuesta del pedido invita a escribir la dirección nueva (D55): ese mensaje va a una persona, dicho claro.
       if (CAMBIO_DE_DIRECCION.test(e.texto))
-        return escalar(e, 'no_entendido', 'Avisa que cambió de dirección: corrígela en su último pedido y en su ficha de cliente');
-      if (i.forma_pago) return escalar(e, 'pago', `Dice que pagará con ${i.forma_pago}: anótalo en su pedido`);
+        return escalar(
+          e,
+          'no_entendido',
+          'Avisa que cambió de dirección: corrígela en su último pedido y en su ficha de cliente',
+          textos.cambioDeDireccion(),
+        );
+      if (i.forma_pago) {
+        // Contestó cómo paga, casi seguro a la pregunta del pedido (D127): se anota en su pedido sin molestar a una persona.
+        // Con tarjeta, o transferencia sin datos en la hoja, lo ve una persona.
+        const datos = e.servicio.datosDeTransferencia ?? '';
+        const corta = e.texto.trim().split(/\s+/).length <= 6;
+        if (corta && (i.forma_pago === 'efectivo' || (i.forma_pago === 'transferencia' && datos !== ''))) {
+          return {
+            intencion: 'pago',
+            respuesta: textos.formaDePagoAnotada(i.forma_pago, datos),
+            memoria: MANTENER,
+            formaDePago: { forma: i.forma_pago },
+          };
+        }
+        // Con tarjeta no se promete nada: el conocimiento solo dice efectivo y transferencia.
+        return escalar(
+          e,
+          'pago',
+          `Dice que pagará con ${i.forma_pago}: anótalo en su pedido`,
+          i.forma_pago === 'redcompra' ? textos.pagoConOtroMedio() : undefined,
+        );
+      }
+      // "¿Aceptan redcompra?": una pregunta por otro medio de pago, aunque el intérprete no la reconozca como pregunta de pago.
+      if (e.texto.includes('?') && PAGO_CON_OTRO_MEDIO.test(normalizar(e.texto))) {
+        return escalar(
+          e,
+          'pago',
+          'Pregunta si puede pagar con tarjeta u otro medio: confirma si el repartidor lo acepta',
+          textos.pagoConOtroMedio(),
+        );
+      }
       return escalar(e, 'no_entendido', 'El bot no entendió el mensaje');
   }
 }

@@ -231,6 +231,170 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
   });
 });
 
+describe('lo que el bot ya no deja pasar (D127)', () => {
+  const SERVICIO = { reducido: false, mensajeExcepcion: '', confirmarSolo: true, datosDeTransferencia: 'Banco Prueba\nCuenta 000000' };
+  const confirmando = (cambios: Opciones = {}) => conversacion({ servicio: SERVICIO, ...cambios });
+
+  describe('una fecha que no entiende no se confirma ni se promete', () => {
+    it.each([
+      'para la semana que viene 4 de 20',
+      '2 de 20 para fin de mes',
+      '3 de 20 en dos semanas',
+      '2 de 20 después del 20',
+      '2 de 20 a principios de enero',
+      '4 de 20 para el mes que viene',
+      '2 de 20 para navidad',
+    ])('"%s"', async (texto) => {
+      const d = await confirmando().decir(texto);
+      expect(d.pedido).toBeDefined();
+      expect(d.pedido?.confirmarSolo).toBeUndefined();
+      expect(d.pedido?.observaciones).toContain('No se entendió la fecha');
+      expect(d.respuesta).toContain('📅 La fecha de entrega te la confirmamos a la brevedad.');
+      expect(d.respuesta).not.toContain('quedó confirmado');
+      expect(d.alerta?.tipo).toBe('pedido_revision');
+    });
+
+    it('una fecha clara sigue confirmándose sola', async () => {
+      const d = await confirmando().decir('2 de 20 para el 9 de noviembre');
+      expect(d.pedido?.confirmarSolo).toBe(true);
+    });
+  });
+
+  describe('la hora que pide', () => {
+    it('no se confirma sola: se anota para el repartidor y se le dice que se revisa', async () => {
+      const d = await confirmando().decir('pueden venir después de las 5, 2 de 20');
+      expect(d.pedido?.confirmarSolo).toBeUndefined();
+      expect(d.pedido?.notasRepartidor).toContain('Pidió horario: «después de las 5»');
+      expect(d.respuesta).toContain('Anotamos tu preferencia de horario («después de las 5»)');
+      expect(d.respuesta).not.toContain('quedó confirmado');
+      expect(d.alerta?.tipo).toBe('pedido_revision');
+    });
+
+    it('"mañana en la mañana": el día es mañana y la hora la revisa una persona', async () => {
+      const d = await confirmando().decir('mañana en la mañana 2 de 20');
+      expect(d.pedido).toMatchObject({ fechaEntrega: '2026-10-29' });
+      expect(d.pedido?.confirmarSolo).toBeUndefined();
+      expect(d.pedido?.notasRepartidor).toContain('«en la mañana»');
+    });
+
+    it('"después del 20" es un día, no una hora', async () => {
+      const d = await confirmando().decir('2 de 20 después del 20');
+      expect(d.pedido?.notasRepartidor).not.toContain('Pidió horario');
+    });
+  });
+
+  it('una indicación para el repartidor queda en sus notas y no impide confirmar', async () => {
+    const d = await confirmando().decir('2 de 20, toquen el timbre del depto 4');
+    expect(d.pedido?.confirmarSolo).toBe(true);
+    expect(d.pedido?.notasRepartidor).toContain('Cliente dice: «2 de 20, toquen el timbre del depto 4»');
+    expect(d.respuesta).toContain('🗒️ Anotamos tu indicación para el repartidor.');
+  });
+
+  describe('"¿para hoy se puede?" se contesta con el corte de las 9:00 y no crea un pedido', () => {
+    it.each(['para hoy se puede?', 'alcanzo para hoy?', 'cuanto se demoran?', 'aún se puede pedir para hoy?'])('"%s"', async (texto) => {
+      const d = await confirmando().decir(texto);
+      expect(d.pedido).toBeUndefined();
+      expect(d.alerta).toBeUndefined();
+      expect(d.respuesta).toContain('hasta las 9:00 salen el mismo día');
+      expect(d.respuesta).toContain('la entrega más cercana es el jueves 29 de octubre');
+      expect(d.respuesta).toContain('🕙 Despachamos entre las 10:00 y las 18:00');
+    });
+
+    it('antes de las 9:00 dice que sí, hoy', async () => {
+      const d = await confirmando({ ahora: MIERCOLES_8 }).decir('alcanzo para hoy?');
+      expect(d.respuesta).toContain('¡Sí! Si pides ahora, te lo llevamos hoy, miércoles 28 de octubre.');
+    });
+
+    it('con bidones nombrados es un pedido', async () => {
+      const d = await confirmando().decir('mándame 2 de 20, llegan hoy?');
+      expect(d.pedido).toBeDefined();
+    });
+  });
+
+  it.each(['me llegó 1 bidón menos', 'el pedido llegó incompleto', 'me faltaron 2 bidones'])(
+    'un faltante ("%s") es un reclamo',
+    async (texto) => {
+      const d = await confirmando().decir(texto);
+      expect(d.pedido).toBeUndefined();
+      expect(d.alerta?.tipo).toBe('reclamo');
+    },
+  );
+
+  describe('cómo paga', () => {
+    it('tarjeta u otro medio lo confirma una persona', async () => {
+      for (const texto of ['puedo pagar con tarjeta?', 'aceptan redcompra?', 'se puede pagar con débito?']) {
+        const d = await confirmando().decir(texto);
+        expect(d.respuesta, texto).toBe(textos.pagoConOtroMedio());
+        expect(d.alerta, texto).toMatchObject({ tipo: 'pago' });
+      }
+    });
+
+    it('"efectivo" y "transfiero" se anotan en su pedido sin molestar a una persona', async () => {
+      const efectivo = await confirmando().decir('efectivo');
+      expect(efectivo.formaDePago).toEqual({ forma: 'efectivo' });
+      expect(efectivo.respuesta).toBe('💵 ¡Anotado! Pagas en efectivo al recibir. ¡Gracias!');
+      expect(efectivo.alerta).toBeUndefined();
+      const transferencia = await confirmando().decir('transfiero');
+      expect(transferencia.formaDePago).toEqual({ forma: 'transferencia' });
+      expect(transferencia.respuesta).toContain('Banco Prueba\nCuenta 000000');
+      expect(transferencia.alerta).toBeUndefined();
+    });
+
+    it('transferencia sin datos en la hoja, tarjeta o un mensaje largo los ve una persona', async () => {
+      const sinDatos = await conversacion({ servicio: { reducido: false, mensajeExcepcion: '', confirmarSolo: true } }).decir('transfiero');
+      expect(sinDatos.formaDePago).toBeUndefined();
+      expect(sinDatos.alerta).toMatchObject({ tipo: 'pago' });
+      const tarjeta = await confirmando().decir('pago con redcompra');
+      expect(tarjeta.formaDePago).toBeUndefined();
+      expect(tarjeta.alerta).toMatchObject({ tipo: 'pago' });
+    });
+  });
+
+  it('"el repartidor no vino" es un reclamo', async () => {
+    const d = await confirmando().decir('el repartidor no vino');
+    expect(d.pedido).toBeUndefined();
+    expect(d.alerta?.tipo).toBe('reclamo');
+  });
+
+  it('un agradecimiento por el servicio no se responde', async () => {
+    for (const texto of ['gracias por el servicio', 'muchas gracias por la atención']) {
+      const d = await confirmando().decir(texto);
+      expect(d.respuesta, texto).toBeNull();
+    }
+  });
+
+  it('"¿me confirman el pedido?" con un pedido confirmado dice cómo está', async () => {
+    const charla = confirmando({
+      puertos: { estadoDeMiPedido: async () => ({ tipo: 'agendado', fecha: '2026-10-29' }) },
+    });
+    const d = await charla.decir('me confirman el pedido?');
+    expect(d.respuesta).toContain('✅ Tu pedido está confirmado para el jueves 29 de octubre.');
+  });
+
+  it('"mejor no" mientras el bot espera su dirección no borra el pedido: se le pregunta por qué y lo ve una persona', async () => {
+    const c = confirmando({ cliente: { estado: 'nuevo' } });
+    await c.decir('quiero 2 de 20');
+    const d = await c.decir('mejor no');
+    expect(d.respuesta).toBe(textos.preguntarMotivoDeCancelacion());
+    expect(d.alerta?.tipo).toBe('escalamiento');
+    expect(d.memoria).toEqual({ accion: 'guardar', estado: { espera: 'motivo_cancelacion', items: [] } });
+  });
+
+  it('avisa que cambió de dirección: se le agradece y lo ve una persona', async () => {
+    const d = await confirmando().decir('cambié de dirección, ahora vivo en Av. Grecia 1234 Peñalolén');
+    expect(d.pedido).toBeUndefined();
+    expect(d.respuesta).toBe(textos.cambioDeDireccion());
+    expect(d.alerta?.resumen).toContain('cambió de dirección');
+  });
+
+  it('si no le alcanza para el día que pidió, se lo dice y le deja salida', async () => {
+    const d = await confirmando().decir('2 de 20 para hoy');
+    expect(d.respuesta).toContain(
+      '📅 Para ese día ya no alcanzamos; la entrega más cercana es jueves 29 de octubre. Si no te sirve ese día, avísanos por aquí.',
+    );
+  });
+});
+
 describe('un pedido completo de un cliente conocido', () => {
   it('se anota, se cotiza, se propone la entrega y se responde una vez', async () => {
     const d = await conversacion().decir('quiero 2 de 20 para el viernes');
@@ -1095,10 +1259,19 @@ describe('un cliente nuevo da su nombre y su dirección (D37)', () => {
     expect(d.memoria).toEqual({ accion: 'borrar' });
   });
 
-  it('un "no" no cancela el pedido que ya quedó anotado: se repite la pregunta una vez', async () => {
-    const { c, idPedido } = await yaPregunto();
+  it('un "no" no cancela el pedido que ya quedó anotado: se le pregunta por qué y lo ve una persona (D127)', async () => {
+    const { c, pregunta } = await yaPregunto();
     const d = await c.decir('no');
     expect(d.intencion).not.toBe('cancelar');
+    expect(d.respuesta).toBe(textos.preguntarMotivoDeCancelacion());
+    expect(d.alerta).toMatchObject({ tipo: 'escalamiento' });
+    expect(d.memoria).toEqual({ accion: 'guardar', estado: { espera: 'motivo_cancelacion', items: [] } });
+    expect(pregunta.pedido).toBeDefined(); // el pedido sigue anotado: nada se borra solo
+  });
+
+  it('una respuesta que no es una dirección ni un "no" repite la pregunta una vez', async () => {
+    const { c, idPedido } = await yaPregunto();
+    const d = await c.decir('mmm no sé');
     expect(d.respuesta).toBe('No alcancé a entender tu dirección 🤔. ¿Me la escribes con calle, número y comuna?');
     expect(d.memoria).toEqual({ accion: 'guardar', estado: { espera: 'datos', items: [], id_pedido: idPedido, intentos: 1 } });
   });
@@ -1220,10 +1393,12 @@ describe('cambios, envases nuevos y forma de pago (mensajes reales mal entendido
     expect(d.alerta?.motivos.join(' ')).toContain('carga inicial');
   });
 
-  it('"pago en efectivo" suelto llega a una persona para anotarlo en su pedido', async () => {
+  it('"pago en efectivo" suelto se anota en su pedido sin molestar a una persona (D127)', async () => {
     const d = await conversacion().decir('pago en efectivo');
     expect(d.pedido).toBeUndefined();
-    expect(d.alerta).toMatchObject({ tipo: 'pago', resumen: expect.stringContaining('efectivo') });
+    expect(d.formaDePago).toEqual({ forma: 'efectivo' });
+    expect(d.respuesta).toBe(textos.formaDePagoAnotada('efectivo'));
+    expect(d.alerta).toBeUndefined();
   });
 });
 

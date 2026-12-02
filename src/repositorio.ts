@@ -442,6 +442,29 @@ export class RepositorioD1 {
     return { nuevo, confirmado, repetido: otros.length > 0 };
   }
 
+  /**
+   * El cliente contestó cómo paga (D127): se anota en su pedido sin entregar más reciente y queda en el historial. Devuelve
+   * el número del pedido, o null si no tiene ninguno (quien llama deja el caso a una persona).
+   */
+  async anotarFormaDePago(telefono: string, forma: 'efectivo' | 'transferencia', ahoraSegundos: number): Promise<string | null> {
+    const filas = await this.filas(
+      `SELECT id FROM pedidos WHERE telefono = ?1 AND estado IN ('Pendiente_Confirmacion', 'Confirmado', 'En_Ruta')
+       ORDER BY creado_en DESC, rowid DESC LIMIT 1`,
+      telefono,
+    );
+    const id = filas[0] ? texto(filas[0].id) : '';
+    if (!id) return null;
+    const hecho = await this.cambios(
+      'UPDATE pedidos SET forma_pago = ?1, actualizado_en = MAX(actualizado_en + 1, ?2) WHERE id = ?3',
+      forma,
+      ahoraSegundos,
+      id,
+    );
+    if (hecho === 0) return null;
+    await this.anotarHistorial(id, ahoraSegundos, 'bot', 'forma de pago', forma);
+    return id;
+  }
+
   /** true si el aviso era nuevo. `origen` es el wamid del mensaje: el mismo mensaje no genera dos avisos del mismo tipo. */
   async guardarAviso(a: Alerta, origen: string | null, ahoraSegundos: number): Promise<boolean> {
     const valores = [
