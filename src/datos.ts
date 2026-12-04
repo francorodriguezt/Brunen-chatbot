@@ -169,6 +169,22 @@ export function leerDatosDelCliente(texto: string): DatosDelCliente | null {
   return { nombre, direccion, comuna, esDepartamento: DEPARTAMENTO.test(normalizado), tieneEdificio: EDIFICIO.test(normalizado) };
 }
 
+/**
+ * La dirección que un cliente nuevo ya escribió dentro del pedido ("necesito 7 bidones, empresa X, Calle Falsa 277, Las
+ * Condes", D128): el segmento con calle y número que no habla de bidones, fechas ni pedidos. null si no hay. Con ella no se le
+ * vuelve a preguntar. Un segmento que empieza con número ("7 para Las Condes") es la cantidad, no una dirección.
+ */
+export function direccionEnElPedido(texto: string): string | null {
+  if (texto.length > MAX_LARGO_DE_DATOS) return null;
+  for (const segmento of texto.split(SEPARADORES)) {
+    const limpio = segmento.replace(/\s+/g, ' ').trim();
+    const n = normalizar(limpio);
+    if (limpio === '' || /^\d/.test(n) || DE_OTRO_TEMA.test(n)) continue;
+    if (/[a-z]{3,}[a-z .']* \d{1,5}\b/.test(n)) return limpio;
+  }
+  return null;
+}
+
 /** La respuesta a "¿Cómo se llama el edificio?": un nombre corto. null = no lo es ("no sé", un pedido...). */
 export function leerEdificio(texto: string): string | null {
   if (texto.length > MAX_LARGO_DE_LA_RESPUESTA_DEL_EDIFICIO) return null;

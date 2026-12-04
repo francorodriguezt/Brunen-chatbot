@@ -134,6 +134,21 @@ export function hablaDeLosVacios(texto: string): boolean {
   return DEVOLUCION.test(t) || VACIOS_LISTOS.test(t) || /\bno alcance a dejar(?:los|las)?\b/.test(t);
 }
 
+/**
+ * "No alcancé a dejar los vacíos", "no los dejé", "salí temprano y no tengo los vacíos" (chats reales, D128): sin los vacíos
+ * el equipo suele pasar la entrega al día siguiente, así que al cliente no se le promete el día.
+ */
+export function sinVaciosListos(texto: string): boolean {
+  return /\bno (?:alcance|alcanzamos|pude|pudimos|deje|dejamos|tengo|tenemos|encontre|encontramos)\b.{0,40}\b(?:dejar|deje|vacios?|envases?|bidones)\b|\bno los (?:deje|dejamos|tengo|tenemos)\b|\bsin (?:los )?(?:vacios|envases)\b/.test(
+    preparar(texto),
+  );
+}
+
+/** "3 bidones pequeños", "los chicos": quiere un tamaño menor, así que se le pregunta solo por 12 o 10 (D128). */
+export function pideBidonChico(texto: string): boolean {
+  return /\b(?:pequen[oa]s?|chic[oa]s?|chiquit[oa]s?)\b/.test(preparar(texto));
+}
+
 /** Si el mensaje tiene un verbo de pedir ("quiero", "mándame"...). */
 export function tieneVerboDePedido(texto: string): boolean {
   return VERBO_PEDIDO.test(sinQuienLoTrae(preparar(texto)));

@@ -116,10 +116,17 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
     expect(d.respuesta).not.toContain('equipo atiende');
   });
 
-  it('el mismo día si pide antes de las 9:00', async () => {
+  it('el mismo día si pide antes de las 9:00: se anota para hoy pero no se confirma solo (D128)', async () => {
     const d = await confirmando({ ahora: MIERCOLES_8 }).decir('quiero 2 de 20');
-    expect(d.pedido).toMatchObject({ confirmarSolo: true, fechaEntrega: '2026-10-28' });
-    expect(d.respuesta).toContain('📅 Lo recibes hoy, miércoles 28 de octubre.');
+    expect(d.pedido).toMatchObject({ fechaEntrega: '2026-10-28' });
+    expect(d.pedido?.confirmarSolo).toBeUndefined();
+    expect(d.respuesta).toContain('📅 Entrega estimada: hoy, miércoles 28 de octubre.');
+    expect(d.respuesta).toContain('🔎 Confirmamos si alcanzamos para hoy y te avisamos por aquí.');
+    expect(d.respuesta).not.toContain('quedó confirmado');
+    expect(d.alerta).toMatchObject({
+      tipo: 'pedido_revision',
+      motivos: expect.arrayContaining([expect.stringContaining('agenda alcanza')]),
+    });
   });
 
   it('un sábado el despacho es hasta las 15:00', async () => {
@@ -392,6 +399,57 @@ describe('lo que el bot ya no deja pasar (D127)', () => {
     expect(d.respuesta).toContain(
       '📅 Para ese día ya no alcanzamos; la entrega más cercana es jueves 29 de octubre. Si no te sirve ese día, avísanos por aquí.',
     );
+  });
+});
+
+describe('lo que dejó la medición con los chats reales (D128)', () => {
+  const SERVICIO = { reducido: false, mensajeExcepcion: '', confirmarSolo: true };
+  const confirmando = (cambios: Opciones = {}) => conversacion({ servicio: SERVICIO, ...cambios });
+
+  describe('un cliente nuevo que ya escribió su dirección en el pedido no la repite', () => {
+    it('se anota con esa dirección, se le confirma dónde se entrega y lo confirma una persona', async () => {
+      const d = await confirmando({ cliente: { estado: 'nuevo' } }).decir(
+        'necesito 7 bidones de 20, empresa Prueba, Calle Falsa 277, las condes',
+      );
+      expect(d.pedido).toMatchObject({ direccion: 'Calle Falsa 277, Las Condes', comuna: 'Las Condes', estado: 'Pendiente_Confirmacion' });
+      expect(d.pedido?.confirmarSolo).toBeUndefined();
+      expect(d.pedido?.observaciones).toContain('dio su dirección en el primer mensaje; falta su nombre');
+      expect(d.respuesta).toContain('📍 Entrega en: Calle Falsa 277, Las Condes.');
+      expect(d.respuesta).not.toContain('¿me dices tu nombre y tu dirección');
+      expect(d.alerta?.tipo).toBe('cliente_nuevo');
+      expect(d.memoria).toEqual({ accion: 'borrar' });
+    });
+
+    it('sin dirección con calle y número, o con la cantidad antes de la comuna, sigue pidiéndola', async () => {
+      for (const texto of [
+        'quiero 2 de 20, empresa Prueba, las condes',
+        'necesito 7 de 20 para Las Condes',
+        'quiero 2 de 20, Calle Falsa 277',
+      ]) {
+        const d = await confirmando({ cliente: { estado: 'nuevo' } }).decir(texto);
+        expect(d.respuesta, texto).toContain('¿me dices tu nombre y tu dirección con comuna 📍?');
+      }
+    });
+  });
+
+  it('"¿a qué hora pasarían? no alcancé a dejar los vacíos" no promete el día', async () => {
+    const charla = confirmando({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'agendado', fecha: '2026-10-28' }) } });
+    const d = await charla.decir('a que hora pasarian? salí temprano y no alcancé a dejar los vacíos');
+    expect(d.respuesta).toBe(textos.sinVaciosNoPrometer());
+    expect(d.alerta).toMatchObject({ tipo: 'envases' });
+  });
+
+  it('"no dejé los vacíos" suelto tampoco promete el día y avisa a una persona', async () => {
+    const d = await confirmando().decir('no alcancé a dejar los vacíos');
+    expect(d.respuesta).toBe(textos.sinVaciosNoPrometer());
+    expect(d.alerta).toMatchObject({ tipo: 'envases' });
+  });
+
+  it('"pequeños" pregunta solo por 12 o 10', async () => {
+    const d = await confirmando().decir('quiero 3 bidones pequeños');
+    expect(d.respuesta).toBe('💧 ¿De 12 o de 10 litros son los bidones?');
+    const sinPista = await confirmando().decir('quiero 3 bidones');
+    expect(sinPista.respuesta).toBe('💧 ¿De cuántos litros son los bidones: 20, 12 o 10?');
   });
 });
 

@@ -12,7 +12,7 @@ Al 2026-12-04, después de unir el PR 24 (P16). La lista completa, con lo que te
 
 | # | Qué | Depende de |
 |---|---|---|
-| C18 | **Las 4 fallas graves que dejó P16** (el bot confirma solo algo equivocado o pierde lo que dijo el cliente): (1) un "para hoy" no se confirma solo, queda en revisión con "te confirmamos si alcanzamos hoy", porque no hay tope de la agenda; (2) un cliente nuevo que da su empresa y dirección en el primer mensaje no debe repetirlas; (3) si habla de vacíos que no dejó, no se le promete el día; (4) "pequeños" pregunta "¿de 12 o de 10?" | Nada: se puede ya |
+| C18 | ✅ **Hecho el 2026-12-04 (D128).** Las 4 fallas graves que dejó P16 (el bot confirma solo algo equivocado o pierde lo que dijo el cliente): (1) un "para hoy" no se confirma solo, queda en revisión con "te confirmamos si alcanzamos hoy", porque no hay tope de la agenda; (2) un cliente nuevo que da su empresa y dirección en el primer mensaje no debe repetirlas; (3) si habla de vacíos que no dejó, no se le promete el día; (4) "pequeños" pregunta "¿de 12 o de 10?" | Nada: se puede ya |
 | C19 | Confirmar solo cuando el tamaño es el de siempre (mira los últimos pedidos del cliente) y tratar "disculpen la demora" como cierre | **Tu decisión** (TODO, ítem 46e) |
 | C20 | Publicar el bot (D143 + C18 + C19) y correr `npm run comprobar` (con permiso) | C18 |
 | C15 | Acompañar tus pruebas por WhatsApp ([PRUEBAS.md](PRUEBAS.md)) y corregir lo que el bot entienda mal | Tus pruebas |

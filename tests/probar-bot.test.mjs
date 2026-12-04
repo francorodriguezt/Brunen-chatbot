@@ -28,7 +28,8 @@ describe('simulador del bot en la terminal (sin WhatsApp ni red)', () => {
     expect(pedido.respuesta).toContain('$6.600');
     expect(pedido.respuesta).toContain('vacío');
     expect((await sim.enviar('👍')).respuesta).toBeNull();
-    expect((await sim.enviar('a que hora llegan?')).respuesta).toContain('confirmado');
+    // Es para hoy (la hora del simulador es antes de las 9:00), así que no se confirma solo (D128).
+    expect((await sim.enviar('a que hora llegan?')).respuesta).toContain('lo estamos revisando');
     expect(sim.mensajesUsados).toBe(2);
   });
 

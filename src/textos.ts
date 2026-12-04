@@ -32,7 +32,20 @@ export const reloj = (hora: number): string => RELOJES[((hora % 12) + 12) % 12] 
 export const saludo = (nombre?: string): string =>
   `¡Hola${nombre && primerNombre(nombre) ? ` ${primerNombre(nombre)}` : ''}! 👋😊 Soy el asistente de Brunen 💧. Cuéntame qué necesitas: ¿cuántos bidones y de cuántos litros (20, 12 o 10)?`;
 
-export const preguntarTipo = (): string => '💧 ¿De cuántos litros son los bidones: 20, 12 o 10?';
+/** `chicos`: dijo "pequeños" o "chicos" (D128), así que solo se le pregunta por los de 12 y 10. */
+export const preguntarTipo = (chicos = false): string =>
+  chicos ? '💧 ¿De 12 o de 10 litros son los bidones?' : '💧 ¿De cuántos litros son los bidones: 20, 12 o 10?';
+
+/**
+ * Un cliente nuevo que ya dio su dirección en el primer mensaje (D128): se le confirma dónde se entrega en vez de volver a
+ * pedírsela. Una persona confirma el pedido y le escribe si falta algo (por ejemplo su nombre).
+ */
+export const pedidoNuevoConDireccion = (lineas: readonly Pick<LineaTexto, 'tipo' | 'cantidad'>[], lugar: string): string =>
+  `¡Hola! 👋 Anotamos tu pedido de ${resumenLineas(lineas)} 📝.\n📍 Entrega en: ${lugar}. Si algo no está bien, escríbenos.\nUna persona del equipo lo confirma y te escribe si falta algún dato (por ejemplo tu nombre).`;
+
+/** Dijo que no dejó los vacíos (D128): sin ellos el día no se promete. */
+export const sinVaciosNoPrometer = (): string =>
+  '♻️ Gracias por avisar. Sin los vacíos listos no podemos asegurar la entrega: lo revisamos y te confirmamos por aquí.';
 
 export function preguntarCantidad(items: readonly ItemInterpretado[]): string {
   const falta = items.find((item) => item.cantidad === null && item.tipo !== 'no_especificado');
@@ -345,7 +358,14 @@ export function pedidoAnotado(datos: {
     );
   }
   if (datos.pago) partes.push(pagoDelPedido(datos.pago.datos, datos.pago.forma));
-  if (!datos.confirmado) partes.push('🔎 Lo estamos revisando y te confirmamos por aquí.');
+  if (!datos.confirmado) {
+    // Para hoy no se promete (D128): se confirma si la agenda del día alcanza.
+    partes.push(
+      datos.fechaSegura && datos.entrega.mismoDia
+        ? '🔎 Confirmamos si alcanzamos para hoy y te avisamos por aquí.'
+        : '🔎 Lo estamos revisando y te confirmamos por aquí.',
+    );
+  }
   partes.push('Si algo cambia, te avisamos por aquí. 🙌');
   return partes.join('\n');
 }

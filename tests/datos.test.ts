@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diceQueNoHayEdificio, leerDatosDelCliente, leerEdificio } from '../src/datos';
+import { diceQueNoHayEdificio, direccionEnElPedido, leerDatosDelCliente, leerEdificio } from '../src/datos';
 
 // Todo ficticio. Casos de lo que un cliente nuevo contesta cuando el bot le pide su nombre y su dirección (D37).
 
@@ -131,6 +131,29 @@ describe('leerDatosDelCliente: nombre, dirección y comuna', () => {
     'para el viernes 30',
   ])('"%s" no es una dirección', (texto) => {
     expect(leerDatosDelCliente(texto)).toBeNull();
+  });
+});
+
+describe('direccionEnElPedido: la dirección que ya viene dentro del pedido (D128)', () => {
+  it('toma el segmento con calle y número, aparte de los bidones', () => {
+    expect(direccionEnElPedido('necesito 7 bidones de agua, empresa Prueba, Calle Falsa 277, las condes')).toBe('Calle Falsa 277');
+    expect(direccionEnElPedido('Hola\n2 de 20\nAv. Grecia 1234 depto 5')).toBe('Av. Grecia 1234 depto 5');
+  });
+
+  it('no confunde la cantidad, la fecha ni una comuna con una dirección', () => {
+    for (const texto of [
+      '7 para Las Condes',
+      'quiero 2 de 20 para el 15',
+      'necesito 3 bidones, las condes',
+      'gracias',
+      '2 de 20 a Av Grecia 123',
+    ]) {
+      expect(direccionEnElPedido(texto), texto).toBeNull();
+    }
+  });
+
+  it('un texto larguísimo no se analiza', () => {
+    expect(direccionEnElPedido(`Calle Falsa 277 ${'x'.repeat(2000)}`)).toBeNull();
   });
 });
 

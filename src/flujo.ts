@@ -21,6 +21,7 @@ import type { PropuestaEntrega } from './entrega';
 import {
   extraerItems,
   hablaDeLosVacios,
+  sinVaciosListos,
   tieneVerboDePedido,
   type Intencion,
   type Interpretacion,
@@ -194,6 +195,8 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     }
     if (suPedido) {
       const decision: Decision = { intencion: 'pregunta', respuesta: textos.estadoDeMiPedido(suPedido), memoria: { accion: 'mantener' } };
+      // "¿A qué hora pasan? No alcancé a dejar los vacíos" (chats reales, D128): no se promete el día; lo revisa una persona.
+      if (sinVaciosListos(entrada.texto)) decision.respuesta = textos.sinVaciosNoPrometer();
       // Pregunta por la llegada y avisa algo de los vacíos (chats reales, P12): eso le sirve al repartidor.
       if (hablaDeLosVacios(entrada.texto)) {
         decision.alerta = {

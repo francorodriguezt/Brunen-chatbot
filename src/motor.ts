@@ -21,7 +21,7 @@ import type { Alerta, TipoAlerta } from './alertas';
 import type { BusquedaCliente } from './clientes';
 import { detectarComuna, esComunaAtendida } from './comunas';
 import type { EstadoConversacion } from './conversacion';
-import type { DatosDelCliente } from './datos';
+import { direccionEnElPedido, type DatosDelCliente } from './datos';
 import { fechaHoraLocal } from './despacho';
 import type { PropuestaEntrega } from './entrega';
 import {
@@ -29,8 +29,10 @@ import {
   diceCuantos,
   dioElMotivo,
   indicacionesDeEntrega,
+  pideBidonChico,
   preferenciaDeHorario,
   quiereCancelar,
+  sinVaciosListos,
   type AccionSugerida,
   type Intencion,
   type Interpretacion,
@@ -236,7 +238,11 @@ function preguntar(e: EntradaMotor, items: ItemInterpretado[], falta: AccionSuge
   const espera = falta === 'preguntar_tipo' ? 'tipo' : falta === 'preguntar_cantidad' ? 'cantidad' : 'pedido';
   const respuesta =
     respuestaPropia ??
-    (espera === 'tipo' ? textos.preguntarTipo() : espera === 'cantidad' ? textos.preguntarCantidad(items) : textos.preguntarPedido());
+    (espera === 'tipo'
+      ? textos.preguntarTipo(pideBidonChico(e.texto))
+      : espera === 'cantidad'
+        ? textos.preguntarCantidad(items)
+        : textos.preguntarPedido());
   const { fecha_texto: fecha, comuna_mencionada: comuna } = e.interpretacion;
   return {
     intencion: e.interpretacion.intencion,
@@ -388,9 +394,19 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   }
   // Con otro lugar u otra comuna, la respuesta no promete la dirección de siempre.
   const direccionDistinta = Boolean(otroLugar) || Boolean(conocido && mencionada && detectada && mencionada !== detectada.nombre);
+  // Un cliente nuevo que ya escribió su dirección dentro del pedido (D128) no tiene que repetirla: se anota y se le confirma.
+  const direccionDada = !conocido && !fueraDeZona && mencionada && esComunaAtendida(mencionada) ? direccionEnElPedido(e.texto) : null;
+  const direccionNueva = direccionDada
+    ? normalizar(direccionDada).includes(normalizar(mencionada ?? ''))
+      ? direccionDada
+      : `${direccionDada}, ${mencionada}`
+    : '';
 
   // Fecha de entrega.
   const fechaSegura = e.entrega.feriadosAlDia && e.entrega.motivoAjuste !== 'no_entendida';
+  // Un pedido para hoy no se confirma solo (D128): el bot no sabe si la agenda del día ya está llena y, en los chats reales, el
+  // equipo a veces lo pasó al día siguiente. Queda en revisión y al cliente se le dice que se confirma si alcanzan.
+  if (e.entrega.mismoDia && !fueraDeZona) motivos.push('Entrega para hoy: confirma que la agenda alcanza.');
   if (!e.entrega.feriadosAlDia) motivos.push('La hoja FERIADOS no tiene feriados del año de la entrega: confirmar la fecha.');
   if (e.entrega.motivoAjuste === 'no_entendida') motivos.push(`No se entendió la fecha que pidió ("${e.entrega.pedida}"): confirmar.`);
   else if (e.entrega.pedida) {
@@ -429,7 +445,9 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     notas.push(
       fueraDeZona
         ? 'Cliente nuevo, sin ficha.'
-        : 'Cliente nuevo, sin ficha: el bot le pidió el nombre y la dirección; ofrecer la carga inicial si no tiene envases.',
+        : direccionDada
+          ? 'Cliente nuevo, sin ficha: dio su dirección en el primer mensaje; falta su nombre. Ofrecer la carga inicial si no tiene envases.'
+          : 'Cliente nuevo, sin ficha: el bot le pidió el nombre y la dirección; ofrecer la carga inicial si no tiene envases.',
     );
   }
 
@@ -461,7 +479,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     fechaEntrega: e.entrega.fecha,
     estado: fueraDeZona ? 'Fuera_de_zona' : 'Pendiente_Confirmacion',
     comuna,
-    direccion: cliente?.direccion ?? previo?.direccion ?? '',
+    direccion: cliente?.direccion ?? previo?.direccion ?? direccionNueva,
     notasRepartidor: [
       cliente
         ? [cliente.notas, cliente.avisoHora ? 'Avisar hora aproximada de entrega' : ''].filter(Boolean).join('. ')
@@ -487,9 +505,15 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     respuesta = textos.fueraDeZona(comuna);
   } else if (!cliente && !previo) {
     avisoTipo = 'cliente_nuevo';
-    respuesta = extra ? `${textos.pedirDatos(lineas)}\n${extra}` : textos.pedirDatos(lineas);
-    // El pedido ya queda anotado; lo que conteste el cliente lo completa (D37).
-    memoria = { accion: 'guardar', estado: { espera: 'datos', items: [], id_pedido: idPedido, intentos: 0 } };
+    if (direccionDada) {
+      // Ya dio su dirección: no se le pide otra vez y una persona confirma el pedido (falta su nombre).
+      respuesta = textos.pedidoNuevoConDireccion(lineas, pedido.direccion);
+      if (extra) respuesta += `\n${extra}`;
+    } else {
+      respuesta = extra ? `${textos.pedirDatos(lineas)}\n${extra}` : textos.pedirDatos(lineas);
+      // El pedido ya queda anotado; lo que conteste el cliente lo completa (D37).
+      memoria = { accion: 'guardar', estado: { espera: 'datos', items: [], id_pedido: idPedido, intentos: 0 } };
+    }
   } else {
     const datosDelTexto = {
       lineas,
@@ -544,6 +568,15 @@ function decidirBase(e: EntradaMotor): Decision {
         alerta: alerta(e, 'pago', 'Avisa que pagó o transfirió'),
       };
     case 'envases': {
+      // "No alcancé a dejar los vacíos" (D128): sin ellos el equipo suele pasar la entrega al día siguiente, así que no se promete.
+      if (sinVaciosListos(e.texto)) {
+        return {
+          intencion: 'envases',
+          respuesta: textos.sinVaciosNoPrometer(),
+          memoria: MANTENER,
+          alerta: alerta(e, 'envases', 'Dice que no dejó los vacíos: sin ellos suelen reagendar; revisa si se entrega'),
+        };
+      }
       const cantidad = i.envases_a_retirar;
       return {
         intencion: 'envases',
