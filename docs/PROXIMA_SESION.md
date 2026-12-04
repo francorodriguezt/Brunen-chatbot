@@ -1,6 +1,6 @@
 # Próxima sesión (escrito el 2026-12-01, después de publicar)
 
-**Actualización (2026-12-04):** el PR 24 del Proyecto (P16, D143) está unido pero **sin publicar**. Sigue: C18 (las 4 fallas graves que dejó), tus decisiones del ítem 46e de TODO_LO_PENDIENTE y publicar. El reparto entre este computador y el Proyecto está en [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
+**Actualización (2026-12-04, tarde):** el bot se publicó con el PR 24 (P16, D143) y las 4 fallas graves corregidas (C18, D128): versión `f34060f1`. Sigue: **probar por WhatsApp** y tus decisiones del ítem 46e de TODO_LO_PENDIENTE. El reparto entre este computador y el Proyecto está en [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
 
 **Actualización (noche):** el bot se publicó de nuevo con D126 (confirma solo lo seguro, emojis, pago y cancelación) y D127 (revisión del flujo con mensajes de clientes): versión `c07a66a8`, sin migración, `comprobar` 9 de 9. Lo siguiente es **probarlo por WhatsApp**.
 
