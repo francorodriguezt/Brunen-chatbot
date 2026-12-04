@@ -108,13 +108,13 @@ Cada etapa termina con una prueba concreta. No se avanza sin que la anterior fun
 | Conexión | `atencion.ts`, `index.ts`, `repositorio.ts` | Recibe cada mensaje, junta los seguidos, guarda el pedido y el aviso en D1, envía la respuesta única y avisa por Telegram solo lo urgente |
 | Vigía | `vigia.ts`, `almacen.ts` | Tarea programada cada 5 minutos: deja un aviso si un mensaje quedó sin atender y, a las 7:30, revisa el token de WhatsApp y la planilla (D43) |
 
-Cómo conversa: [CONVERSACIONES.md](CONVERSACIONES.md) (12 casos, generados con el motor). Por qué así: D26 a D28 y D33.
+Cómo conversa: [CONVERSACIONES.md](CONVERSACIONES.md) (generados con el motor; regenerados el 2026-12-04 con D126 a D128 y D143, D144). Por qué así: D26 a D28 y D33.
 
 **Cómo encenderlo** (cada paso con aprobación de Franco; se verifica con `npm run check` y un mensaje de prueba desde un número de `NUMEROS_PERMITIDOS`):
 1. Aplicar las migraciones: `npx.cmd wrangler d1 migrations apply brunen-chatbot --remote` (crea `conversaciones`, `ultimos_pedidos`, `mensajes_pendientes`, `pedidos`, `avisos` e `historial_pedidos`). Hecho el 2026-10-29; antes conviene anotar el punto de restauración con `wrangler d1 time-travel info brunen-chatbot`.
 2. Desplegar el bot (`npm run deploy`): el flujo sigue apagado. Hecho el 2026-10-29 (versión `55bb523b`).
 3. Descomentar `FLUJO_PEDIDO = "SI"` en `[vars]` de `wrangler.toml` y volver a desplegar. Opcional: `ESPERA_AGRUPADOR_MS` (7.000 por defecto, D27). Hecho el 2026-10-30 (versión `b6713f21`); la corrección de la respuesta sobre el edificio se desplegó el 2026-10-31 (versión `4c934673`) y las de la revisión del código (D39) el 2026-11-01 (versión `865d95df`), seguidas ese día por el reconocimiento de clientes por sus pedidos anteriores (D40, versión `16e04d3c`).
-4. Probar con los 12 casos de CONVERSACIONES.md y con 2 o 3 mensajes seguidos para el agrupador. Cada pedido y cada aviso debe aparecer en el panel.
+4. Probar con los casos de CONVERSACIONES.md y con 2 o 3 mensajes seguidos para el agrupador. Cada pedido y cada aviso debe aparecer en el panel.
 5. Medir el CPU de cada tipo de mensaje con `wrangler tail` (límite de 10 ms en el plan gratis, D31) y la cantidad de llamadas a Google.
 6. Recién entonces, ampliar a más números (Etapa 7), con el respaldo de la base ya probado (D35).
 7. Pendiente desde el 2026-11-10: aplicar la migración `0005` (vigía, D43) y volver a desplegar. En el panel de Cloudflare debe aparecer la tarea programada `*/5 * * * *` en el Worker.
