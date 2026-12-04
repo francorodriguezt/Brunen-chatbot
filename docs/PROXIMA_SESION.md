@@ -1,5 +1,7 @@
 # Próxima sesión (escrito el 2026-12-01, después de publicar)
 
+**Actualización (2026-12-04):** el PR 24 del Proyecto (P16, D143) está unido pero **sin publicar**. Sigue: C18 (las 4 fallas graves que dejó), tus decisiones del ítem 46e de TODO_LO_PENDIENTE y publicar. El reparto entre este computador y el Proyecto está en [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
+
 **Actualización (noche):** el bot se publicó de nuevo con D126 (confirma solo lo seguro, emojis, pago y cancelación) y D127 (revisión del flujo con mensajes de clientes): versión `c07a66a8`, sin migración, `comprobar` 9 de 9. Lo siguiente es **probarlo por WhatsApp**.
 
 Estado anterior: **publicado todo hasta D141** con las migraciones 0001 a 0024 (bot `f15547b5`, administración `e1ac05a4`, pública `6e73e21e`; `npm run comprobar` 9 de 9; `/privacidad` y `/conectar` apagadas). La base real está vacía. Sin pull requests abiertos.
