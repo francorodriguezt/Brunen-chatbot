@@ -28,7 +28,7 @@ Al 2026-12-04, después de unir el PR 24 (P16). La lista completa, con lo que te
 |---|---|---|
 | P15 | ✅ Entregado y unido (PR 23, D142): guía del panel, conversaciones de ejemplo y documentos antiguos marcados | — |
 | P16 | ✅ Entregado y unido (PR 24, D143): el bot medido con los 6 chats reales; las 9 fallas que siguen están en TODO_LO_PENDIENTE (ítem 46e) | — |
-| P17 | Documentos al día otra vez: regenerar `docs/CONVERSACIONES.md` con las respuestas de hoy (D126, D127, D143) y completar `docs/GUIA_PANEL.md` ("Confirmado por bot", la fila `CONFIRMAR_SOLO`, las notas del repartidor). Solo documentos | **Nada: se puede ya** (mensaje 3) |
+| P17 | ✅ Entregado en un pull request (D144), por revisar y unir. Documentos al día otra vez: regenerar `docs/CONVERSACIONES.md` con las respuestas de hoy (D126, D127, D143) y completar `docs/GUIA_PANEL.md` ("Confirmado por bot", la fila `CONFIRMAR_SOLO`, las notas del repartidor). Solo documentos | **Nada: se puede ya** (mensaje 3) |
 | P13 | Aplicar tus respuestas a las 7 preguntas de los chats (TODO_LO_PENDIENTE, sección 7, C1 a C7) | Tus respuestas |
 | P18 | Ficha con **varias direcciones** (cada una con un nombre corto: comuna o local) y **horario de recepción** por cliente, con la ruta respetándolo (migración `0025`; incluye P11). El Proyecto hace el modelo, el panel y la ruta; elegir qué dirección corresponde a un mensaje lo conecto yo en `motor.ts` | **Tu decisión** (reabre D137) y tu respuesta a C7 |
 | P14 | Confirmar el `changes = 0` de D1 (97) | Lo que muestre el día de prueba |
