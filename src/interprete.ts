@@ -136,7 +136,7 @@ export function hablaDeLosVacios(texto: string): boolean {
 
 /** Si el mensaje tiene un verbo de pedir ("quiero", "mándame"...). */
 export function tieneVerboDePedido(texto: string): boolean {
-  return VERBO_PEDIDO.test(preparar(texto));
+  return VERBO_PEDIDO.test(sinQuienLoTrae(preparar(texto)));
 }
 
 /**
@@ -526,6 +526,10 @@ const REPETIR = palabras(
   'como la vez pasada',
   'como la ultima vez',
 );
+// "El que me trae el agua" (chats reales, P16) dice quién reparte, no pide: sin esa frase no queda ningún verbo de pedir.
+const QUIEN_LO_TRAE =
+  /\b(?:el|la|los|las|quien|senor|senora|joven|chofer|repartidor)(?: que)? (?:me |nos )?(?:trae|traen|trajo|deja|dejo|dejan|entrega|entregan|lleva|llevan)\b/g;
+const sinQuienLoTrae = (t: string): string => t.replace(QUIEN_LO_TRAE, ' ');
 const VERBO_PEDIDO = palabras(
   'quiero',
   'quisiera',
@@ -1210,6 +1214,9 @@ const PREFERENCIA_HORARIO = new RegExp(
     String.raw`(?:a|desde|hasta) las \d{1,2}(?:[:.]\d{2})?(?: ?(?:hrs?|horas|am|pm))?`,
     String.raw`entre las \d{1,2}(?:[:.]\d{2})?(?: ?(?:y|a) ?(?:las )?\d{1,2}(?:[:.]\d{2})?)?`,
     String.raw`de las \d{1,2}(?:[:.]\d{2})? a las \d{1,2}(?:[:.]\d{2})?`,
+    // Chats reales (P16): "recuerdo horario de 9 a 14:00 hrs". Sin "las", solo con "horario" delante o "hrs" al final: "de 20 a Las Condes" no es una hora.
+    String.raw`horario (?:de )?\d{1,2}(?:[:.]\d{2})?(?: ?(?:hrs?|horas))? (?:a|y|-) \d{1,2}(?:[:.]\d{2})?(?: ?(?:hrs?|horas))?`,
+    String.raw`de \d{1,2}(?:[:.]\d{2})?(?: ?(?:hrs?|horas))? a \d{1,2}(?:[:.]\d{2})? ?(?:hrs?|horas)`,
     String.raw`(?:a la hora de|despues de|despues del) almuerzo`,
   ].join('|')})\b`,
 );
@@ -1330,6 +1337,60 @@ function cantidadParaLugar(t: string, hayComuna: boolean, texto: string): number
   return cantidad >= 1 && (conLugar || hayComuna) ? cantidad : null;
 }
 
+// "Ya le transfiero, si me faltó eso no me envió el total" (chats reales, P16): faltó plata, no un bidón. Es un pago, no un reclamo.
+const FALTANTE = /\b(?:me )?(?:falto|faltaron|faltaba)\b/;
+const HABLA_DE_PLATA = /\b(?:total|monto|saldo|plata|pesos|dinero|abono|cuota|deuda|pago|transferi\w*|deposit\w*|abone|pague)\b|\$/;
+const HABLA_DE_BIDONES = /\b(?:bidon\w*|envases?|botellon\w*|recargas?|agua|litros?)\b|\b\d+ ?(?:l|lts?)\b/;
+/** true si lo que "faltó" es plata (y no se nombran bidones): el único motivo de reclamo es ese faltante. */
+function faltaDePlata(t: string): boolean {
+  return (
+    FALTANTE.test(t) &&
+    HABLA_DE_PLATA.test(t) &&
+    !HABLA_DE_BIDONES.test(t) &&
+    !RECLAMO.test(t.replace(new RegExp(FALTANTE.source, 'g'), ' '))
+  );
+}
+
+// Un número suelto contesta a "¿necesita agua para mañana?" del equipo: "6", "Hola ya le aviso, 6", "6 por ahora", "4 Los Aromos"
+// (chats reales, P16; Franco, 2026-12-02). Es un pedido sin tamaño: el bot nunca lo confirma, pregunta 20, 12 o 10 (o lo supone
+// del último pedido y lo deja en revisión). Los tamaños 10, 12 y 20 solos no, porque pueden ser el tamaño y no la cantidad.
+const RELLENO_DE_CANTIDAD =
+  /\b(?:ya le aviso|le aviso|ya|si|sip|ok|okey|gracias|muchas gracias|porfa|porfis|por favor|por ahora|por el momento|por mientras|aprox|aproximadamente|mas o menos|unos|unas|nomas|no mas)\b/g;
+// Lo que sigue a un número y no es un lugar: unidades, plata, tiempo, meses.
+const NO_ES_UN_LUGAR_SUELTO = new RegExp(
+  String.raw`^(?:l|lt|lts|litros?|hrs?|horas?|minutos?|min|pesos|mil|dias?|semanas?|meses|anos?|personas?|veces|x|de|del|para|por|y|a|en|con|gracias|porfa|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b`,
+);
+/** "6", "Hola, 6 por ahora" o "4 Los Aromos": la cantidad y, si dice un nombre propio detrás, el lugar. null si no es eso. */
+function cantidadSola(texto: string): { cantidad: number; lugar?: string } | null {
+  if (texto.includes('?') || texto.length > 60) return null;
+  const sinRelleno = (l: string) =>
+    preparar(l)
+      .replace(SALUDOS, ' ')
+      .replace(RELLENO_DE_CANTIDAD, ' ')
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  // Las líneas con algo que decir: sin los saludos ni el "gracias" o "por ahora" sueltos.
+  const lineas = texto
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => sinRelleno(l) !== '');
+  // Solo el número (con saludo o relleno alrededor, en una o varias líneas).
+  const numeros = lineas.map(sinRelleno);
+  if (numeros.length === 1 && /^\d{1,2}$/.test(numeros[0] ?? '')) {
+    const n = Number(numeros[0]);
+    return n >= 1 && n <= 50 && !TAMANOS_DE_BIDON.has(n) ? { cantidad: n } : null;
+  }
+  // "4 Los Aromos": el número y un nombre propio (con mayúscula, como lo escribe quien nombra una calle o un local).
+  const m = /^(?:y )?(\d{1,2}) +([A-ZÁÉÍÓÚÑ][\p{L}]+(?: [\p{L}]+){0,2})$/u.exec(lineas.at(-1) ?? '');
+  if (lineas.length !== 1 || !m?.[1] || !m[2]) return null;
+  const lugar = preparar(m[2]);
+  if (NO_ES_UN_LUGAR_SUELTO.test(lugar) || NO_ES_LUGAR.test(lugar) || ES_UN_MOMENTO.test(lugar) || detectarComuna(m[2]) !== null)
+    return null;
+  return Number(m[1]) >= 1 ? { cantidad: Number(m[1]), lugar } : null;
+}
+const TAMANOS_DE_BIDON: ReadonlySet<number> = new Set([10, 12, 20]);
+
 /**
  * Qué quiere el cliente, según reglas. Orden de decisión (el primero que calza gana):
  *   1. reclamo / factura / proveedor -> escalar a una persona (aunque también pida bidones).
@@ -1363,10 +1424,11 @@ export function interpretar(texto: string): Interpretacion {
 
   if (SOLO_EMOJI_AMABLE.test(texto) && /\S/.test(texto)) return resultado('cierre');
 
-  const escalada = RECLAMO.test(t) ? 'reclamo' : FACTURA.test(t) ? 'factura' : PROVEEDOR.test(t) ? 'proveedor' : undefined;
+  const esReclamo = RECLAMO.test(t) && !faltaDePlata(t);
+  const escalada = esReclamo ? 'reclamo' : FACTURA.test(t) ? 'factura' : PROVEEDOR.test(t) ? 'proveedor' : undefined;
   if (escalada) return resultado(escalada, { accion: 'escalar' });
 
-  const verbo = VERBO_PEDIDO.test(t);
+  const verbo = VERBO_PEDIDO.test(sinQuienLoTrae(t));
   const sinItems = items.length === 0 && (MEJOR_CANTIDAD.test(t) || (!verbo && OTRO_MOMENTO.test(t)));
   if (CAMBIO.test(t.replace(CANCELAR_ES_PAGAR, ' ')) || AGREGAR_AL_PEDIDO.test(t) || sinItems) {
     return resultado('cambio', { accion: 'escalar' });
@@ -1402,6 +1464,15 @@ export function interpretar(texto: string): Interpretacion {
   const suelta = items.length === 0 && !verbo ? cantidadParaLugar(t, comuna !== null, texto) : null;
   if (suelta !== null) {
     return { ...resultado('pedido', { accion: 'preguntar_tipo' }), items: [{ tipo: 'no_especificado', cantidad: suelta }] };
+  }
+
+  // "6", "4 Los Aromos": la cantidad sola, sin tamaño (chats reales, P16).
+  const sola = items.length === 0 && !verbo && comuna === null ? cantidadSola(texto) : null;
+  if (sola) {
+    return {
+      ...resultado('pedido', { accion: 'preguntar_tipo', ...(sola.lugar && { lugar_mencionado: sola.lugar }) }),
+      items: [{ tipo: 'no_especificado', cantidad: sola.cantidad }],
+    };
   }
 
   const pideEnvases = SIN_ENVASE.test(t);

@@ -2477,6 +2477,86 @@
           }
         ]
       }
+    },
+    {
+      "mensaje": "Hola\nOk\nYa le transfiero\nSi me faltó eso no le envié el total",
+      "esperado": {
+        "intencion": "pago",
+        "items": []
+      }
+    },
+    {
+      "mensaje": "6",
+      "esperado": {
+        "intencion": "pedido",
+        "items": [
+          {
+            "tipo": "no_especificado",
+            "cantidad": 6
+          }
+        ],
+        "accion": "preguntar_tipo"
+      }
+    },
+    {
+      "mensaje": "Hola ya le aviso\n6",
+      "esperado": {
+        "intencion": "pedido",
+        "items": [
+          {
+            "tipo": "no_especificado",
+            "cantidad": 6
+          }
+        ],
+        "accion": "preguntar_tipo"
+      }
+    },
+    {
+      "mensaje": "6\nPor ahora",
+      "esperado": {
+        "intencion": "pedido",
+        "items": [
+          {
+            "tipo": "no_especificado",
+            "cantidad": 6
+          }
+        ],
+        "accion": "preguntar_tipo"
+      }
+    },
+    {
+      "mensaje": "Si\n4",
+      "esperado": {
+        "intencion": "pedido",
+        "items": [
+          {
+            "tipo": "no_especificado",
+            "cantidad": 4
+          }
+        ],
+        "accion": "preguntar_tipo"
+      }
+    },
+    {
+      "mensaje": "Hola\n4 Los Aromos",
+      "esperado": {
+        "intencion": "pedido",
+        "items": [
+          {
+            "tipo": "no_especificado",
+            "cantidad": 4
+          }
+        ],
+        "accion": "preguntar_tipo",
+        "lugar_mencionado": "los aromos"
+      }
+    },
+    {
+      "mensaje": "El que me trae el agua\nEl sabe\nEl me lo mostró",
+      "esperado": {
+        "intencion": "desconocido",
+        "items": []
+      }
     }
   ]
 }
