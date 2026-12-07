@@ -1,12 +1,21 @@
 # Estado de la auditoría y las mejoras (checkpoint)
 
-Sesión de auditoría del **2026-12-07, de 14:28 a 15:58** (ventana de 90 minutos pedida por Franco). Rama `main`. Commit de partida: `0583c5c`. Todo lo hecho está **guardado en commits locales y NO se ha subido a GitHub ni publicado** (Franco pidió no hacer push, ni publicar, ni aplicar migraciones en la base real sin autorización específica).
+Sesión de auditoría del **2026-12-07, de 14:28 a 15:58** (ventana de 90 minutos pedida por Franco). Rama `main`. Commit de partida: `0583c5c`. Franco pidió no subir, ni publicar, ni aplicar migraciones en la base real sin autorización específica; **la dio paso a paso y todo quedó subido a GitHub (`66634b8`) y publicado el mismo 2026-12-07** (ver "Publicación").
 
 ## Estado del repositorio al cerrar
-- Rama `main`, adelantada de `origin/main` por commits locales (ver `git log origin/main..main`). Sin cambios sin guardar.
-- Se unieron **localmente** el PR 25 (P17, D144, documentos) y el PR 26 (ESLint 10.16.0, Dependabot). En GitHub siguen abiertos hasta que Franco autorice subir.
+- Rama `main` igual a `origin/main` (último commit de la auditoría: `66634b8`). Sin cambios sin guardar. El CI de GitHub (`check` y `codeql`) terminó en verde para ese commit.
+- Los PR 25 (P17, D144, documentos) y 26 (ESLint 10.16.0, Dependabot) quedaron **MERGED** al subir, porque sus commits ya estaban dentro.
 - Línea base antes de cambiar nada: `npm run check` en 0, **2.210 pruebas**. Al cerrar, 2.234 pruebas (ver el último comando de abajo).
-- **Migración `0025_indices_de_atencion.sql` preparada y aplicada solo en la base local.** No está aplicada en la base real: necesita autorización de Franco.
+- **Migración `0025_indices_de_atencion.sql` aplicada en la base local y, el 2026-12-07, también en la real** (se comprobó con una consulta de solo lectura que existe `idx_avisos_telefono`).
+
+## Publicación (2026-12-07, con la autorización de Franco)
+1. Punto de restauración de la base antes de migrar: marcador `00001e5b-00000000-0000513a-af26da2313c98f2c0fc68b5e68e220b0` (`wrangler d1 time-travel restore brunen-chatbot --bookmark=…` si hubiera que volver atrás).
+2. Migración `0025` en la base real (era la única pendiente).
+3. Panel de administración (`brunen-admin`), versión `2c766a5e-0124-4964-92c4-9d5353f54584`.
+4. Panel público y app del repartidor (`brunen-panel`), versión `e6ce56e6-7ec8-4941-b1c2-73f1aefa1c1c`.
+5. Bot (`brunen-chatbot`), versión `3223cca1-85b4-4ebf-81b7-ec4a0c65bd7d`.
+6. `npm run comprobar`: **9 de 9 en orden**.
+Para volver atrás un Worker: `wrangler rollback` a la versión anterior (el índice no estorba y se puede dejar).
 
 ## Auditorías hechas (con evidencia)
 | Área | Qué se revisó | Resultado |
@@ -45,18 +54,18 @@ Sesión de auditoría del **2026-12-07, de 14:28 a 15:58** (ventana de 90 minuto
 - **Medio — sin claves foráneas** en la base (la integridad se cuida en el código y está probada). Decisión consciente; agregarlas a D1 exige recrear tablas.
 - **Bajo** — `wrangler` 4.171.1 y prettier 3.10.2 disponibles. El simulador muestra "¡Anotado!" a un "efectivo" sin pedido (en producción se corrige y va a una persona).
 - **Decisiones de Franco pendientes** (TODO_LO_PENDIENTE, ítem 46e): confirmar solo cuando el tamaño es el de siempre, varias direcciones por ficha (P18), "disculpen la demora" como cierre y el tope de pedidos por día.
-- **No verificado**: nada de lo nuevo se probó por WhatsApp real ni en producción; el panel se probó solo en local con datos ficticios.
+- **No verificado**: nada de lo nuevo se probó por WhatsApp real; el panel se probó solo en local con datos ficticios. En producción solo se comprobó con `npm run comprobar` (9 de 9: salud, firma falsa rechazada, portada, repartidor y Access), que no abre fichas ni manda mensajes.
 
 ## Próximo paso exacto
-1. Franco revisa este informe y autoriza **subir los commits locales** (`git push origin main`; cierra los PR 25 y 26 solos porque sus commits ya están dentro).
-2. Con autorización, **publicar**: punto de restauración (`npx.cmd wrangler d1 time-travel info brunen-chatbot`), migración `0025` en la base real (`npx.cmd wrangler d1 migrations apply brunen-chatbot --remote`; solo agrega un índice, se quita con `DROP INDEX`), luego `npm run deploy:panel-admin`, `npm run deploy:panel`, `npm run deploy` y `npm run comprobar`. Si la migración falla o se pospone, el panel funciona igual, solo más lento al abrir la ficha con muchos avisos.
-3. Probar por WhatsApp (guion en `docs/PRUEBAS.md`).
-4. Después: P18 (varias direcciones por ficha, migración `0026`).
+1. **Probar por WhatsApp** de punta a punta (guion en `docs/PRUEBAS.md`) con tu número y unos pocos clientes conocidos. Es lo que falta para confiar en lo publicado.
+2. Mirar en el panel la ficha de un cliente real con reclamos ("Atención reciente") y un pedido que haya confirmado el bot ("Confirmó: el bot, solo").
+3. Revisar la analítica de CPU del bot unos días después de publicar (el límite es 10 ms).
+4. Después: las decisiones del ítem 46e y P18 (varias direcciones por ficha, migración `0026`).
 
 ## Comandos para retomar
 ```powershell
 cd C:\Users\Constanza\Documents\brunen-chatbot
-git status -sb ; git log --oneline origin/main..main
+git status -sb ; git log --oneline -5
 npm.cmd run check
 npm.cmd run probar-bot -- --hora 2026-12-08T10:00 "/cliente" "2 de 20"
 npm.cmd run paquete
