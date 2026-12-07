@@ -229,7 +229,15 @@ export function pintarHoy({ hoy, siguiente, resumen, repartoHoy, repartoSiguient
           : problemasDelReparto.length > 0
             ? `${problemasDelReparto.join(' · ')}`
             : paradas > 0
-              ? plural(bidonesDe(reparto), 'bidón', 'bidones')
+              ? [
+                  plural(bidonesDe(reparto), 'bidón', 'bidones'),
+                  // Lo que el bot confirmó solo (D126) nadie lo ha mirado: se avisa para darle una vuelta (D145).
+                  reparto.confirmadasPorElBot > 0
+                    ? `${plural(reparto.confirmadasPorElBot, 'confirmada sola por el bot', 'confirmadas solas por el bot')}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
               : reparto?.sinConfirmar > 0
                 ? `${plural(reparto.sinConfirmar, 'pedido de hoy está', 'pedidos de hoy están')} sin confirmar`
                 : null,

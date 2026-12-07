@@ -83,6 +83,8 @@ export interface RepartoDelDia {
   entregadas: number;
   /** Pedidos de ese día que nadie ha confirmado todavía: no están en la lista. */
   sinConfirmar: number;
+  /** Paradas que confirmó el bot solo (D126), sin que una persona las mirara: la operadora puede darles una mirada (D145). */
+  confirmadasPorElBot: number;
   /** Los viajes del furgón, en el orden de las paradas. */
   cargas: CargaDelFurgon[];
   /** true si alguien publicó el orden de la ruta de este día; si no, las paradas van por comuna y dirección. */
@@ -192,11 +194,13 @@ export function saldoPorCobrar(pedido: Pick<PedidoGuardado, 'total' | 'montoPaga
  */
 export function armarReparto(pedidos: readonly PedidoGuardado[], fecha: string, viajes?: ReadonlyMap<string, number>): RepartoDelDia {
   const paradas: ParadaDeReparto[] = [];
+  const confirmadoPorElBot = new Set<string>();
   let sinConfirmar = 0;
   for (const pedido of pedidos) {
     if ((pedido.fechaConfirmada ?? pedido.fechaEntrega) !== fecha) continue;
     if (POR_CONFIRMAR.has(pedido.estado)) sinConfirmar += 1;
     if (!SALEN_A_REPARTO.has(pedido.estado)) continue;
+    if (pedido.confirmadoPor === 'bot') confirmadoPorElBot.add(pedido.id);
     const bidones = sinBidones();
     for (const linea of pedido.lineas) bidones[linea.tipo] += linea.cantidad;
     paradas.push({
@@ -243,6 +247,7 @@ export function armarReparto(pedidos: readonly PedidoGuardado[], fecha: string, 
     envasesARetirar: paradas.reduce((suma, parada) => suma + parada.envasesARetirar, 0),
     entregadas: paradas.filter((parada) => parada.estado === 'Entregado').length,
     sinConfirmar,
+    confirmadasPorElBot: paradas.filter((parada) => confirmadoPorElBot.has(parada.idPedido)).length,
     cargas,
     publicada,
   };

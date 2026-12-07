@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fechaLarga, humanizarEstados, sumarDias, telefonoLegible, totalDe } from '../panel/admin/modulos/formatos.js';
+import { fechaLarga, humanizarEstados, quienHizo, sumarDias, telefonoLegible, totalDe } from '../panel/admin/modulos/formatos.js';
 import { esIPhone, textoDeInstalacion } from '../panel/admin/modulos/instalar.js';
 
 // La pantalla de administración separada en módulos (D139). Lo que se ve se comprueba con `npm run pantallas`; aquí, que
@@ -78,6 +78,12 @@ describe('formatos del panel', () => {
 
   it('los estados se leen en palabras', () => {
     expect(humanizarEstados('Pendiente_Confirmacion → Confirmado')).not.toContain('_');
+  });
+
+  it('lo que hizo el bot se distingue de lo que hizo una persona (D145)', () => {
+    expect(quienHizo('bot')).toBe('el bot, solo');
+    expect(quienHizo('operadora@brunen.test')).toBe('operadora@brunen.test');
+    expect(quienHizo('')).toBe('');
   });
 });
 

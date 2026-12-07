@@ -53,6 +53,12 @@ export function enlaceWhatsApp(telefono) {
 export const humanizarEstados = (texto) =>
   String(texto).replace(new RegExp(Object.keys(ESTADOS).join('|'), 'g'), (nombre) => ESTADOS[nombre].texto);
 
+/**
+ * Quién hizo algo, para mostrarlo (D145): el bot guarda "bot" y la operadora, su correo. "El bot, solo" deja claro que no lo
+ * revisó una persona: lo que confirma solo (D126) se puede mirar con ojo crítico.
+ */
+export const quienHizo = (quien) => (quien === 'bot' ? 'el bot, solo' : quien);
+
 export function totalDe(lineas) {
   if (lineas.length === 0) return null;
   let suma = 0;

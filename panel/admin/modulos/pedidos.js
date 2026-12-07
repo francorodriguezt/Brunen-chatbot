@@ -5,7 +5,7 @@ import { accionDeAvisar, cambiarEstado, cancelarPedido, datosParaAvisar, entrega
 import { abrirPagos } from '/admin/modulos/cobros.js';
 import { ETIQUETAS, NOMBRE_BIDON, boton, h, historiales, historialesAbiertos } from '/admin/modulos/comun.js';
 import { abrirEditor } from '/admin/modulos/editor.js';
-import { cuando, fechaLarga, humanizarEstados, pesos } from '/admin/modulos/formatos.js';
+import { cuando, fechaLarga, humanizarEstados, pesos, quienHizo } from '/admin/modulos/formatos.js';
 import { confirmarPedidos } from '/admin/modulos/por-confirmar.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
 
@@ -61,7 +61,9 @@ export function datosDelPedido(pedido) {
     pedido.documento ? dato(ETIQUETAS.documento[pedido.documento], pedido.numeroDocumento || 'sin número', !pedido.numeroDocumento) : null,
     pedido.envasesARetirar > 0 ? dato('Vacíos extra por retirar', pedido.envasesARetirar) : null,
     pedido.notasRepartidor ? dato('Notas', pedido.notasRepartidor) : null,
-    pedido.confirmadoPor ? dato('Confirmó', pedido.confirmadoPor) : null,
+    pedido.confirmadoPor
+      ? dato('Confirmó', pedido.confirmadoPor === 'bot' ? 'el bot, solo (revísalo si algo no calza)' : pedido.confirmadoPor)
+      : null,
   );
 }
 
@@ -70,7 +72,7 @@ export function historialDe(pedido) {
   const pintar = (eventos) =>
     lista.replaceChildren(
       ...eventos.map((e) =>
-        h('li', {}, `${cuando(e.en)} · ${e.quien} · ${humanizarEstados(e.accion)}${e.detalle ? ` (${e.detalle})` : ''}`),
+        h('li', {}, `${cuando(e.en)} · ${quienHizo(e.quien)} · ${humanizarEstados(e.accion)}${e.detalle ? ` (${e.detalle})` : ''}`),
       ),
     );
   if (historiales.has(pedido.id)) pintar(historiales.get(pedido.id));

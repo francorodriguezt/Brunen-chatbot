@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { direccionEnElPedido } from '../src/datos';
+import { indicacionesDeEntrega, interpretar, preferenciaDeHorario, quiereCancelar, sinVaciosListos } from '../src/interprete';
+
+/**
+ * El plan gratis de Workers da 10 ms de CPU por mensaje y un cliente (o alguien que escriba al número) puede mandar texto
+ * hecho para atascar las expresiones regulares. Estos textos están pensados para eso: el intérprete tiene que contestar en
+ * una fracción de ese tiempo con cualquiera de ellos. El tope es holgado a propósito (50 ms) para no fallar en una
+ * máquina lenta; con las expresiones actuales cada uno tarda muy por debajo.
+ */
+const MAXIMO_MS = 50;
+const LARGO = 1000; // WhatsApp acepta mucho más, pero el bot ya corta lo largo antes de analizar (D124)
+
+const HOSTILES: Array<[string, string]> = [
+  ['espacios', ' '.repeat(LARGO)],
+  ['"de " repetido', 'de '.repeat(LARGO / 3)],
+  ['dígitos', '1234567890'.repeat(LARGO / 10)],
+  ['número y letra', 'a1 '.repeat(LARGO / 3)],
+  ['comas', ',,,, '.repeat(LARGO / 5)],
+  ['de las N a las N', 'de las 9 a las '.repeat(LARGO / 15)],
+  ['en N semanas', 'en 2 semanas '.repeat(LARGO / 13)],
+  ['para la semana', 'para la semana '.repeat(LARGO / 15)],
+  ['después del', 'despues del 2 '.repeat(LARGO / 14)],
+  ['horario de', 'horario de 9 a '.repeat(LARGO / 15)],
+  ['no alcancé', 'no alcance a dejar '.repeat(LARGO / 19)],
+  ['saltos de línea', 'Calle Falsa 1\n'.repeat(LARGO / 14)],
+  ['mayúsculas y números', 'Los Aromos 4 '.repeat(LARGO / 13)],
+  ['emojis', '👍🙏'.repeat(LARGO / 4)],
+  ['palabras largas', 'a'.repeat(LARGO)],
+  ['quiero repetido', 'quiero 2 de 20 '.repeat(LARGO / 15)],
+];
+
+function milisegundos(f: () => unknown): number {
+  const inicio = performance.now();
+  f();
+  return performance.now() - inicio;
+}
+
+describe('rendimiento del intérprete con textos hostiles (D145)', () => {
+  it.each(HOSTILES)('%s', (_nombre, texto) => {
+    for (const f of [
+      () => interpretar(texto),
+      () => preferenciaDeHorario(texto),
+      () => indicacionesDeEntrega(texto),
+      () => sinVaciosListos(texto),
+      () => quiereCancelar(texto),
+      () => direccionEnElPedido(texto),
+    ]) {
+      f(); // calienta
+      expect(milisegundos(f)).toBeLessThan(MAXIMO_MS);
+    }
+  });
+});

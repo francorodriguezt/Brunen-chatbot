@@ -90,9 +90,25 @@ describe('armarReparto: qué pedidos salen a reparto', () => {
       envasesARetirar: 0,
       entregadas: 0,
       sinConfirmar: 0,
+      confirmadasPorElBot: 0,
       cargas: [],
       publicada: false,
     });
+  });
+
+  it('cuenta las paradas que confirmó el bot solo (D126), sin contar lo que confirmó una persona ni lo que sigue por confirmar (D145)', () => {
+    const reparto = armarReparto(
+      [
+        pedido('P261109-AAAAA', { confirmadoPor: 'bot' }),
+        pedido('P261109-BBBBB', { confirmadoPor: 'operadora@brunen.test' }),
+        pedido('P261109-CCCCC', { confirmadoPor: 'bot' }),
+        pedido('P261109-DDDDD', { estado: 'Pendiente_Confirmacion', confirmadoPor: null }),
+        pedido('P261109-EEEEE', { confirmadoPor: 'bot', fechaConfirmada: '2026-11-11' }), // otro día
+      ],
+      DIA,
+    );
+    expect(reparto.paradas).toHaveLength(3);
+    expect(reparto.confirmadasPorElBot).toBe(2);
   });
 });
 
