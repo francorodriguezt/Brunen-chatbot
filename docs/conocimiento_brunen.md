@@ -71,7 +71,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 - No hay mínimo de pedido (Franco, 2026-11-27, respuesta 43): el bot lo dice si le preguntan (D109).
 
 ## 8. Personas
-- Operadora: atención de 8:00 a 21:00 (teléfono en CONFIGURACION). Confirma pedidos y atiende reclamos, facturas y pagos a proveedores.
+- Operadora: atención de 8:00 a 21:00 (teléfono en CONFIGURACION). Confirma los pedidos dudosos (el bot confirma solo los seguros, D126) y atiende reclamos, facturas y pagos a proveedores.
 - Dueño: hermano de Franco. Decide número, precios y condiciones.
 - Contabilidad y gastos: los lleva el dueño con la operadora (2026-11-25, D83).
 - El día a día del sistema (panel, avisos, contingencias) lo llevan el dueño y la operadora; Franco lo desarrolla y decide el proyecto (D83).
