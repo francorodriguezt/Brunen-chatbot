@@ -863,12 +863,19 @@ body.portada {
 }
 .fila-ficha {
   display: flex;
+  flex-wrap: wrap; /* en un celular de 375 px no caben todos en una línea: pasan a la siguiente */
   gap: 0.5rem;
   align-items: center;
   margin-top: 0.4rem;
 }
 .fila-ficha input {
   flex: 1 1 auto;
+}
+.fila-ficha input.campo-corto {
+  flex: 0 0 auto; /* la cantidad y los días conservan su ancho corto aunque la fila pase a otra línea */
+}
+.fila-ficha > span {
+  white-space: nowrap; /* "cada" y "días" no se parten letra por letra */
 }
 
 /* Les toca pedir (D58): un desplegable sobre la lista de clientes */
