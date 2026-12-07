@@ -28,7 +28,7 @@ import {
   accionDePedido,
   diceCuantos,
   dioElMotivo,
-  indicacionesDeEntrega,
+  indicacionDeEntrega,
   pideBidonChico,
   preferenciaDeHorario,
   quiereCancelar,
@@ -409,8 +409,13 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   if (e.entrega.mismoDia && !fueraDeZona) motivos.push('Entrega para hoy: confirma que la agenda alcanza.');
   if (!e.entrega.feriadosAlDia) motivos.push('La hoja FERIADOS no tiene feriados del año de la entrega: confirmar la fecha.');
   if (e.entrega.motivoAjuste === 'no_entendida') motivos.push(`No se entendió la fecha que pidió ("${e.entrega.pedida}"): confirmar.`);
-  else if (e.entrega.pedida) {
-    notas.push(`Pidió "${e.entrega.pedida}"${e.entrega.motivoAjuste ? ` (${motivoDeAjuste(e.entrega)}): se propuso otra fecha` : ''}.`);
+  else if (e.entrega.pedida && e.entrega.motivoAjuste) {
+    // Pidió un día que no se puede (D145, hallazgo de P17): se le propone otro, pero él no lo aceptó, así que no se confirma solo.
+    motivos.push(
+      `Pidió "${e.entrega.pedida}" (${motivoDeAjuste(e.entrega)}): se propuso otra fecha; confirma con el cliente que le sirve.`,
+    );
+  } else if (e.entrega.pedida) {
+    notas.push(`Pidió "${e.entrega.pedida}".`);
   }
 
   // Lo que además preguntó (D95): se le contesta en la misma respuesta y queda en el aviso por si hace falta más.
@@ -432,12 +437,12 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   // Lo que dijo sobre la hora o para el repartidor (D127): el pedido lo recuerda, la respuesta se lo confirma y una hora pedida
   // la revisa una persona (el despacho es de 10:00 a 18:00 y no se promete una hora).
   const horarioPedido = preferenciaDeHorario(e.texto);
-  const conIndicacion = indicacionesDeEntrega(e.texto);
-  const dichoPorElCliente = e.texto.replace(/\s+/g, ' ').trim().slice(0, 160);
+  const indicacion = indicacionDeEntrega(e.texto);
   if (horarioPedido) motivos.push(`Pidió horario «${horarioPedido}»: confirma si se puede (se despacha de 10:00 a 18:00).`);
 
   if (repite) notas.push('Pidió repetir su último pedido.');
-  if (e.interpretacion.menciona_vacios) notas.push('También habló de vacíos para retirar: revisa cuántos.');
+  // Habló de vacíos (D145): no se confirma solo y debe salir como "para revisar", no como un pedido normal.
+  if (e.interpretacion.menciona_vacios) motivos.push('También habló de vacíos para retirar: revisa cuántos.');
   if (previo) {
     notas.push(`Cliente sin ficha en CLIENTES, conocido por su pedido ${previo.idPedido}: se usaron sus datos.`);
   } else if (!cliente) {
@@ -485,7 +490,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
         ? [cliente.notas, cliente.avisoHora ? 'Avisar hora aproximada de entrega' : ''].filter(Boolean).join('. ')
         : (previo?.notasRepartidor ?? ''),
       horarioPedido ? `Pidió horario: «${horarioPedido}»` : '',
-      conIndicacion ? `Cliente dice: «${dichoPorElCliente}»` : '',
+      indicacion ? `Cliente dice: «${indicacion}»` : '',
     ]
       .filter(Boolean)
       .join('. '),
@@ -526,7 +531,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
       vaciosPendientes: e.interpretacion.pide_envase ? null : pedido.envasesARetirar,
       nombre: pedido.nombre,
       ...(horarioPedido && { horarioPedido }),
-      ...(conIndicacion && { indicacion: true }),
+      ...(indicacion !== null && { indicacion: true }),
       // Cómo va a pagar (D126): se le pregunta en el mismo mensaje, salvo que ya haya preguntado por el pago (lo contesta `extra`).
       ...(pregunta !== 'pago' && { pago: { datos: datosDePago, ...(pedido.formaPago && { forma: pedido.formaPago }) } }),
     };

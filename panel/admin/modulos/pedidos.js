@@ -127,6 +127,8 @@ export function accionesPorEstado(pedido) {
         pasarA('En_Ruta', 'En ruta', 'boton boton-principal'),
         boton('Entregado', 'boton', () => entregarPedido(pedido)),
         cambiar,
+        // Lo que confirmó el bot solo (D126) se puede devolver a "por confirmar" para revisarlo (D145): el servidor ya lo permite.
+        ...(pedido.confirmadoPor === 'bot' ? [pasarA('Pendiente_Confirmacion', 'Volver a por confirmar')] : []),
         cancelar,
       ];
     case 'En_Ruta':

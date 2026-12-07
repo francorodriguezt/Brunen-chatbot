@@ -188,7 +188,7 @@ export function cuandoPuedenEntregar(entrega: PropuestaEntrega): string {
   if (!entrega.fecha || !entrega.feriadosAlDia) return horarios();
   const dia = fechaEnPalabras(entrega.fecha);
   const base = entrega.mismoDia
-    ? `📅 ¡Sí! Si pides ahora, te lo llevamos hoy, ${dia}.`
+    ? `📅 Si lo pides ahora, lo anotamos para hoy, ${dia}, y confirmamos si la agenda alcanza.`
     : `📅 Los pedidos hechos hasta las 9:00 salen el mismo día. Si pides ahora, la entrega más cercana es el ${dia}.`;
   return `${base}\n${ventanaDeDespacho(entrega.fecha)}\n💧 ¿Cuántos bidones necesitas y de cuántos litros (20, 12 o 10)?`;
 }

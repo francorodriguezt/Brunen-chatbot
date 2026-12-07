@@ -293,7 +293,9 @@ describe('lo que el bot ya no deja pasar (D127)', () => {
   it('una indicación para el repartidor queda en sus notas y no impide confirmar', async () => {
     const d = await confirmando().decir('2 de 20, toquen el timbre del depto 4');
     expect(d.pedido?.confirmarSolo).toBe(true);
-    expect(d.pedido?.notasRepartidor).toContain('Cliente dice: «2 de 20, toquen el timbre del depto 4»');
+    // Solo la frase de la indicación, no el pedido entero (D145).
+    expect(d.pedido?.notasRepartidor).toContain('Cliente dice: «toquen el timbre del depto 4»');
+    expect(d.pedido?.notasRepartidor).not.toContain('2 de 20');
     expect(d.respuesta).toContain('🗒️ Anotamos tu indicación para el repartidor.');
   });
 
@@ -307,9 +309,12 @@ describe('lo que el bot ya no deja pasar (D127)', () => {
       expect(d.respuesta).toContain('🕙 Despachamos entre las 10:00 y las 18:00');
     });
 
-    it('antes de las 9:00 dice que sí, hoy', async () => {
+    it('antes de las 9:00 lo anota para hoy pero no lo promete: confirma si la agenda alcanza (D145)', async () => {
       const d = await confirmando({ ahora: MIERCOLES_8 }).decir('alcanzo para hoy?');
-      expect(d.respuesta).toContain('¡Sí! Si pides ahora, te lo llevamos hoy, miércoles 28 de octubre.');
+      expect(d.respuesta).toContain(
+        'Si lo pides ahora, lo anotamos para hoy, miércoles 28 de octubre, y confirmamos si la agenda alcanza.',
+      );
+      expect(d.respuesta).not.toContain('te lo llevamos hoy');
     });
 
     it('con bidones nombrados es un pedido', async () => {
@@ -453,6 +458,46 @@ describe('lo que dejó la medición con los chats reales (D128)', () => {
   });
 });
 
+describe('hallazgos al documentar con el Proyecto (P17, D145)', () => {
+  const SERVICIO = { reducido: false, mensajeExcepcion: '', confirmarSolo: true };
+  const confirmando = (cambios: Opciones = {}) => conversacion({ servicio: SERVICIO, ...cambios });
+
+  it('"pedí 3 y me llegaron 2" es un reclamo; con la cantidad completa no lo es', async () => {
+    const menos = await confirmando().decir('pedí 3 y me llegaron 2');
+    expect(menos.alerta?.tipo).toBe('reclamo');
+    expect(menos.pedido).toBeUndefined();
+    const completo = await confirmando().decir('pedí 3 y me llegaron 3, gracias');
+    expect(completo.alerta?.tipo).not.toBe('reclamo');
+  });
+
+  it('un día que el cliente pidió y no se puede no se confirma solo: él no aceptó el otro', async () => {
+    const d = await confirmando().decir('2 de 20 para hoy');
+    expect(d.pedido?.confirmarSolo).toBeUndefined();
+    expect(d.respuesta).not.toContain('quedó confirmado');
+    expect(d.respuesta).toContain('Para ese día ya no alcanzamos');
+    expect(d.respuesta).toContain('🔎 Lo estamos revisando');
+    expect(d.alerta?.tipo).toBe('pedido_revision');
+  });
+
+  it('sin pedir ningún día, el siguiente día de despacho sigue confirmándose solo', async () => {
+    const d = await confirmando().decir('quiero 2 de 20');
+    expect(d.pedido?.confirmarSolo).toBe(true);
+  });
+
+  it('un pedido que habla de vacíos sale como "para revisar", no como un pedido normal', async () => {
+    const d = await confirmando().decir('2 de 20, tengo los vacíos listos');
+    expect(d.pedido?.confirmarSolo).toBeUndefined();
+    expect(d.alerta?.tipo).toBe('pedido_revision');
+    expect(d.alerta?.motivos.join(' ')).toContain('vacíos');
+  });
+
+  it('de varias indicaciones se guardan solo las frases que lo son', async () => {
+    const d = await confirmando().decir('quiero 2 de 20 para el viernes, toquen el timbre. Hay un perro en la reja');
+    expect(d.pedido?.notasRepartidor).toContain('Cliente dice: «toquen el timbre. Hay un perro en la reja»');
+    expect(d.pedido?.notasRepartidor).not.toContain('viernes');
+  });
+});
+
 describe('un pedido completo de un cliente conocido', () => {
   it('se anota, se cotiza, se propone la entrega y se responde una vez', async () => {
     const d = await conversacion().decir('quiero 2 de 20 para el viernes');
@@ -587,7 +632,12 @@ describe('la fecha de entrega', () => {
     const d = await conversacion().decir('quiero 2 de 20 para el domingo');
     expect(d.respuesta).toContain('Los domingos no despachamos; la entrega más cercana es el lunes 2 de noviembre.');
     expect(d.pedido?.fechaEntrega).toBe('2026-11-02');
-    expect(d.pedido?.observaciones).toContain('Pidió "domingo" (ese día no se despacha): se propuso otra fecha.');
+    expect(d.pedido?.observaciones).toContain(
+      'Pidió "domingo" (ese día no se despacha): se propuso otra fecha; confirma con el cliente que le sirve.',
+    );
+    // Pidió un día que no se puede: el cliente no aceptó el otro, así que no se confirma solo (D145).
+    expect(d.pedido?.confirmarSolo).toBeUndefined();
+    expect(d.alerta?.tipo).toBe('pedido_revision');
   });
 
   it('un sábado que es feriado se explica como feriado, porque los sábados sí se despacha', async () => {

@@ -1249,9 +1249,27 @@ export function preferenciaDeHorario(texto: string): string | undefined {
 const INDICACION_DE_ENTREGA =
   /\b(?:timbre|conserjeria|conserje|porteria|portero|citofono|reja|porton|llamen|llamar|llame|toquen|toque|golpeen|avisen|avisar al llegar|dejen|dejar (?:en|con|afuera|abajo)|dejelo|dejenlo|perro|guardia|recepcion)\b/;
 
-/** true si el mensaje trae una indicación de entrega ("toquen el timbre", "déjenlo en conserjería"). */
-export function indicacionesDeEntrega(texto: string): boolean {
-  return INDICACION_DE_ENTREGA.test(preparar(texto));
+/**
+ * La frase del mensaje que trae una indicación de entrega ("toquen el timbre", "déjenlo en conserjería"), sin el resto del
+ * pedido (D145: antes se guardaba el mensaje entero y alargaba la nota de cada parada). null si no hay ninguna.
+ */
+export function indicacionDeEntrega(texto: string): string | null {
+  const frases = texto
+    .split(/[,;.\n]+/)
+    .map((frase) => frase.replace(/\s+/g, ' ').trim())
+    .filter((frase) => frase !== '' && INDICACION_DE_ENTREGA.test(preparar(frase)));
+  return frases.length > 0 ? frases.join('. ').slice(0, 160) : null;
+}
+
+/** true si el mensaje trae una indicación de entrega. */
+export const indicacionesDeEntrega = (texto: string): boolean => indicacionDeEntrega(texto) !== null;
+
+// "Pedí 3 y me llegaron 2" (D145, descubierto al documentar con P17): llegó menos de lo que pidió, y eso es un reclamo.
+const LLEGARON_MENOS =
+  /\bpedi (\d{1,3}) (?:bidones |recargas |de \d{1,2} )?y (?:me )?(?:llegaron|llego|trajeron|dejaron|vinieron|entregaron) (\d{1,3})\b/;
+function llegoMenosDeLoPedido(t: string): boolean {
+  const m = LLEGARON_MENOS.exec(t);
+  return m !== null && Number(m[2]) < Number(m[1]);
 }
 
 function tipoDePregunta(t: string, hayComuna: boolean): TipoPregunta | undefined {
@@ -1439,7 +1457,7 @@ export function interpretar(texto: string): Interpretacion {
 
   if (SOLO_EMOJI_AMABLE.test(texto) && /\S/.test(texto)) return resultado('cierre');
 
-  const esReclamo = RECLAMO.test(t) && !faltaDePlata(t);
+  const esReclamo = (RECLAMO.test(t) || llegoMenosDeLoPedido(t)) && !faltaDePlata(t);
   const escalada = esReclamo ? 'reclamo' : FACTURA.test(t) ? 'factura' : PROVEEDOR.test(t) ? 'proveedor' : undefined;
   if (escalada) return resultado(escalada, { accion: 'escalar' });
 
