@@ -17,6 +17,7 @@ Sesión de auditoría del **2026-12-07, de 14:28 a 15:58** (ventana de 90 minuto
 | Seguridad de las APIs | Firma del webhook, JWT de Access (solo RS256, falla cerrada), CSP, cookies (HttpOnly, SameSite=Strict, Secure), protección CSRF (JSON + `X-Panel` + `Origin`) en **todas** las rutas de escritura, qué se envía a la IA | Sólido; sin hallazgos |
 | Base de datos | 24 migraciones, índices, claves, consultas con **13.700 pedidos** (el doble del volumen real), planes con `EXPLAIN QUERY PLAN` | Consultas calientes de 0 a 6 ms; "Cerrados", "Todos" y "Por pedir" entre 22 y 50 ms (ver pendientes) |
 | Rendimiento del bot | Intérprete con 16 textos hostiles de 1.000 caracteres | 0,14 a 0,42 ms por mensaje (límite: 10 ms de CPU) |
+| Bot, casos límite (simulador, datos ficticios) | Cantidades extremas, mensajes sin contexto, cambio de dirección en texto libre | 30, 70 y 150 bidones quedan "Pendiente_Confirmacion" con "Cantidad inusual" (no se confirman solos); 1.000 va a una persona; 0 pregunta cuántos; lo que no entiende va a una persona con su aviso |
 | Panel (escritorio y 375 px) | Medición real: 97 elementos táctiles, tamaños, nombres accesibles, contraste, foco, scroll horizontal | Ningún elemento bajo 36 px, 0 problemas de contraste, sin scroll horizontal |
 | App del repartidor | Service worker, cola sin señal, idempotencia de "Entregado" y de los vacíos | Red primero, nunca guarda `/api` ni `/admin`; reintentos seguros (estado + compensación de vacíos) |
 
