@@ -1267,6 +1267,31 @@ describe('la API: clientes (D53)', () => {
     expect((await pedir(env, `/api/clientes/${id}/fijo`, { metodo: 'POST', cuerpo: { ...fijo, cantidad: 0 } })).status).toBe(422);
   });
 
+  it('la ficha trae el historial de atención: lo que no era un pedido, solo el resumen y nunca lo que escribió el cliente (D145)', async () => {
+    const { env, repositorio } = await entornoPanel();
+    // Un aviso de pedido del mismo cliente (se ve en el pedido, no en la atención) y una factura de otro teléfono.
+    await repositorio.guardarAviso(
+      { tipo: 'pedido', telefono: '56911111111', resumen: '2 bidones', motivos: [], texto: 'quiero 2 de 20' },
+      'wamid.2',
+      AHORA - 50,
+    );
+    await repositorio.guardarAviso(
+      { tipo: 'factura', telefono: '56922222222', resumen: 'Pide factura', motivos: [], texto: 'necesito factura' },
+      'wamid.3',
+      AHORA - 40,
+    );
+    const { clientes } = (await (await pedir(env, '/api/clientes/buscar', { metodo: 'POST', cuerpo: { texto: '1111' } })).json()) as {
+      clientes: Array<{ id: number }>;
+    };
+    const ficha = (await (await pedir(env, `/api/clientes/${clientes[0]?.id}`)).json()) as { atencion: Array<Record<string, unknown>> };
+    expect(ficha.atencion).toHaveLength(1);
+    expect(ficha.atencion[0]).toMatchObject({ tipo: 'reclamo', resumen: 'Reclamo', estado: 'abierto', resueltoPor: null });
+    const crudo = JSON.stringify(ficha.atencion);
+    expect(crudo).not.toContain('venía roto'); // lo que escribió el cliente no sale por aquí
+    expect(crudo).not.toContain('quiero 2 de 20'); // el aviso de pedido no es "atención"
+    expect(crudo).not.toContain('Pide factura'); // el aviso de otro cliente
+  });
+
   it('busca por POST y muestra la ficha con sus pedidos', async () => {
     const { env } = await entornoPanel();
     const { clientes } = (await (await pedir(env, '/api/clientes/buscar', { metodo: 'POST', cuerpo: { texto: '1111' } })).json()) as {

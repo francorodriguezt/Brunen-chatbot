@@ -329,6 +329,16 @@ export interface ResumenDelPanel {
  * Lo que el panel pregunta cada pocos segundos mientras está abierto. D1 gratis permite 5 millones de filas leídas por
  * día y esta consulta se repite miles de veces: cada parte tiene que resolverse con un índice (la prueba lo vigila).
  */
+/** Un aviso en el historial de atención de un cliente (D145): solo lo que identifica el caso, sin lo que escribió. */
+export interface AvisoDeCliente {
+  id: number;
+  creadoEn: number;
+  tipo: string;
+  resumen: string;
+  estado: string;
+  resueltoPor: string | null;
+}
+
 export const SQL_RESUMEN = `SELECT
   (SELECT COUNT(*) FROM pedidos WHERE estado IN ('Pendiente_Confirmacion', 'Fuera_de_zona')) AS por_confirmar,
   (SELECT COUNT(*) FROM avisos WHERE estado = 'abierto' AND tipo NOT IN (${TIPOS_DE_PEDIDO_SQL})) AS avisos_abiertos,
@@ -764,6 +774,29 @@ export class RepositorioD1 {
       clienteId,
     );
     return filas.map(aPedido);
+  }
+
+  /**
+   * El historial de atención de un cliente (D145): lo último que pasó con él y no era un pedido normal (reclamos, facturas,
+   * comprobantes, envases, mensajes que atendió una persona), del más nuevo al más antiguo. Busca por todos sus teléfonos.
+   * Solo el resumen: lo que el cliente escribió (`texto`) nunca sale de aquí.
+   */
+  async avisosDeCliente(clienteId: number, limite = 10): Promise<AvisoDeCliente[]> {
+    const tope = Math.min(Math.max(Math.trunc(limite), 1), 30);
+    const filas = await this.filas(
+      `SELECT id, creado_en, tipo, resumen, estado, resuelto_por FROM avisos
+       WHERE telefono IN (SELECT telefono FROM telefonos_cliente WHERE cliente_id = ?1) AND tipo NOT IN (${TIPOS_DE_PEDIDO_SQL})
+       ORDER BY creado_en DESC, id DESC LIMIT ${tope}`,
+      clienteId,
+    );
+    return filas.map((fila) => ({
+      id: numero(fila.id),
+      creadoEn: numero(fila.creado_en),
+      tipo: texto(fila.tipo),
+      resumen: texto(fila.resumen),
+      estado: texto(fila.estado),
+      resueltoPor: typeof fila.resuelto_por === 'string' ? fila.resuelto_por : null,
+    }));
   }
 
   /** Los pedidos de un día (por su fecha confirmada o, si no la hay, la propuesta), sin los cancelados: de aquí sale el reparto. */

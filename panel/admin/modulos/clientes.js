@@ -2,8 +2,8 @@
 
 import { enlaceParaAvisar, textoDeRecordatorio } from '/admin/avisar-cliente.js';
 import { pedirConfirmacion } from '/admin/modulos/avisar.js';
-import { $, ESPERA_AL_BUSCAR_MS, ESTADOS, ETIQUETAS, NOMBRE_BIDON, boton, h } from '/admin/modulos/comun.js';
-import { enlaceWhatsApp, fechaLarga, pesos, soloDigitos } from '/admin/modulos/formatos.js';
+import { $, AVISOS, ESPERA_AL_BUSCAR_MS, ESTADOS, ETIQUETAS, NOMBRE_BIDON, boton, h } from '/admin/modulos/comun.js';
+import { cuando, enlaceWhatsApp, fechaLarga, pesos, soloDigitos } from '/admin/modulos/formatos.js';
 import { recargarVistaActual } from '/admin/modulos/hoy.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
 
@@ -136,7 +136,28 @@ export function alBuscarClientes(evento) {
   }, ESPERA_AL_BUSCAR_MS);
 }
 
-export function fichaDelCliente(cliente, pedidos, fijo) {
+/** El historial de atención (D145): lo último que pasó con el cliente y no era un pedido normal. Solo el resumen de cada caso. */
+function seccionDeAtencion(atencion) {
+  const casos = atencion.map((aviso) => {
+    const [texto, color] = AVISOS[aviso.tipo] ?? [aviso.tipo, ''];
+    return h(
+      'li',
+      {},
+      `${cuando(aviso.creadoEn)} · `,
+      h('span', { clase: `insignia ${color}` }, texto),
+      ` ${aviso.resumen} `,
+      h('span', { clase: 'suave' }, aviso.estado === 'abierto' ? '· abierto' : '· resuelto'),
+    );
+  });
+  return [
+    h('h3', {}, `Atención reciente (${atencion.length})`),
+    casos.length > 0
+      ? h('ul', { clase: 'historial-lista' }, casos)
+      : h('p', { clase: 'suave' }, 'Sin reclamos, facturas ni comprobantes recientes.'),
+  ];
+}
+
+export function fichaDelCliente(cliente, pedidos, fijo, atencion = []) {
   const direcciones = cliente.direcciones.map((d, i) =>
     h(
       'li',
@@ -183,6 +204,7 @@ export function fichaDelCliente(cliente, pedidos, fijo) {
     direcciones.length > 0 ? h('ul', { clase: 'historial-lista' }, direcciones) : h('p', { clase: 'suave' }, 'Sin direcciones todavía.'),
     h('h3', {}, `Pedidos (${cliente.pedidos})`),
     ultimos.length > 0 ? h('ul', { clase: 'historial-lista' }, ultimos) : h('p', { clase: 'suave' }, 'Sin pedidos.'),
+    ...seccionDeAtencion(atencion),
     ...seccionDePedidoFijo(cliente, fijo),
     h('h3', {}, 'Unir con otro cliente'),
     h(
@@ -307,7 +329,7 @@ export async function guardarFijo(cliente, datos) {
 
 export async function abrirCliente(id) {
   try {
-    const { cliente, pedidos, fijo } = await api(`/api/clientes/${id}`);
+    const { cliente, pedidos, fijo, atencion } = await api(`/api/clientes/${id}`);
     clienteAbierto = cliente;
     const formulario = $('formulario-cliente');
     formulario.elements.nombre.value = cliente.nombre;
@@ -318,7 +340,7 @@ export async function abrirCliente(id) {
     formulario.elements.bloqueado.checked = cliente.bloqueado === true;
     formulario.elements.credito.checked = cliente.credito === true;
     $('titulo-cliente').textContent = cliente.nombre || 'Cliente sin nombre';
-    $('ficha-cliente').replaceChildren(fichaDelCliente(cliente, pedidos, fijo));
+    $('ficha-cliente').replaceChildren(fichaDelCliente(cliente, pedidos, fijo, atencion ?? []));
     $('error-cliente').hidden = true;
     if (!$('dialogo-cliente').open) $('dialogo-cliente').showModal();
   } catch (falla) {

@@ -1,0 +1,11 @@
+-- Un índice que solo acelera una lectura del panel con el historial cargado (D145). No cambia ningún dato ni ninguna
+-- columna: se puede aplicar sin riesgo y quitar con DROP INDEX. Sin él todo sigue funcionando, solo más lento.
+--
+-- idx_avisos_telefono: la ficha del cliente muestra su historial de atención (reclamos, facturas, comprobantes) y lo
+-- busca por teléfono; sin este índice leía todos los avisos. Comprobado con EXPLAIN QUERY PLAN: SQLite lo usa
+-- ("SEARCH avisos USING INDEX idx_avisos_telefono").
+--
+-- No se agrega un índice por fecha de creación en pedidos aunque parecía natural para "Cerrados" y "Todos": con
+-- EXPLAIN QUERY PLAN se comprobó que SQLite no lo usa (Cerrados filtra por estado con idx_pedidos_estado y "Todos"
+-- ordena primero por un CASE sobre el estado), así que solo habría ocupado espacio y encarecido cada escritura.
+CREATE INDEX IF NOT EXISTS idx_avisos_telefono ON avisos (telefono, creado_en);

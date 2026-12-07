@@ -102,7 +102,12 @@ export async function manejarClientes(request: Request, url: URL, ctx: ContextoC
     const id = Number(ficha[1]);
     const datos = await clientes.ficha(id);
     if (!datos) return errorDeCliente('no_existe');
-    return json({ cliente: datos, pedidos: await ctx.repositorio.pedidosDeCliente(id, 30), fijo: await ctx.fijos.deCliente(id) });
+    return json({
+      cliente: datos,
+      pedidos: await ctx.repositorio.pedidosDeCliente(id, 30),
+      fijo: await ctx.fijos.deCliente(id),
+      atencion: await ctx.repositorio.avisosDeCliente(id, 10),
+    });
   }
 
   if (request.method !== 'POST') return error(404, 'No encontrado.');
