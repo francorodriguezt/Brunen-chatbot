@@ -1,6 +1,6 @@
 # Guía del panel
 
-Para quien confirma los pedidos y arma el reparto. El panel es una página privada que muestra lo que anota el bot de WhatsApp y lo que se anota a mano. El bot registra y propone; una persona confirma.
+Para quien confirma los pedidos y arma el reparto. El panel es una página privada que muestra lo que anota el bot de WhatsApp y lo que se anota a mano. El bot registra y propone. Los pedidos seguros de clientes conocidos los confirma él mismo (quedan **Confirmado por "bot"**); todo lo dudoso lo confirma una persona.
 
 ## Entrar
 1. Abre la dirección de Brunen (te la entrega Franco) en el computador o en el celular. Aparecen dos entradas: **Administrador** y **Repartidor**.
@@ -80,6 +80,39 @@ Ver **Avisos** más abajo.
 - **Cerrados** y **Todos** muestran los pedidos cambiados en los últimos 30 días. Para uno más antiguo, elige su día en "Entrega del día" o búscalo.
 - Si aparece "Otra persona cambió este pedido hace un momento", no se perdió nada: la página se recarga con lo último y lo vuelves a intentar.
 
+### Pedidos que confirmó el bot
+Desde el 1 de diciembre (D126), el bot confirma solo un pedido cuando **todo es seguro**: el cliente tiene ficha, su dirección está en una comuna que se atiende, el precio y la fecha son seguros y no hay nada que revisar. Al cliente le dice "¡Listo! ✅ Tu pedido quedó confirmado", con el día y el horario de despacho. Lo demás (cliente nuevo, empresa, otra dirección, una hora pedida, una fecha que no entendió, un pedido para hoy, un tamaño supuesto, vacíos que mencionó, otro pedido del mismo cliente ese día) queda en **Por confirmar** como siempre, con la razón en Observaciones.
+
+Cómo reconocerlos:
+- **No pasan por "Por confirmar".** Están en **Pedidos ▸ Confirmados** y en el **Reparto** de su día, igual que uno que confirmaste tú.
+- En **Más datos** dicen **Confirmó: bot** (si lo confirmó una persona, ahí sale su nombre).
+- En **Historial** aparece "bot · estado: Por confirmar -> Confirmado (automático: todo seguro)".
+
+**Si hay que deshacerlo.** Al cliente ya se le dijo "confirmado", así que cualquier cambio hay que contárselo por WhatsApp (su teléfono está en Más datos).
+- **Algo está mal pero el pedido va** (otra fecha, otra dirección, más o menos bidones, otro precio): toca **Cambiar**, corrígelo y escríbele al cliente.
+- **El pedido no va** (se arrepintió, era repetido): toca **Cancelar pedido** y escribe el motivo. El botón "Avisar al cliente" abre su chat con un texto listo.
+- **Quieres revisarlo con calma antes de que salga:** no hay un botón para devolverlo a "Por confirmar". Toca **Cancelar pedido** (motivo: "revisar") y luego **Reabrir** en ese mismo pedido: vuelve a Por confirmar y lo confirmas cuando esté listo. Las dos cosas quedan en el historial.
+- El "Deshacer" de 10 segundos solo aparece cuando confirmas tú un pedido; para los del bot no hay.
+- Un pedido **En ruta** solo se puede marcar entregado o cancelar, y uno **Entregado** ya no se cambia.
+- Si el bot confirma cosas que prefieres revisar antes, apágalo con la fila `CONFIRMAR_SOLO` (siguiente apartado).
+
+### Que el bot confirme solo o no: la fila `CONFIRMAR_SOLO`
+En la hoja **CONFIGURACION** de la planilla hay una fila con Variable `CONFIRMAR_SOLO`:
+- **SI** (o la fila vacía, o sin la fila): el bot confirma solo los pedidos seguros, como se explica arriba.
+- **NO**: el bot no confirma ninguno. Todos los pedidos quedan en **Por confirmar** y al cliente se le dice "Anotamos tu pedido … 🔎 Lo estamos revisando y te confirmamos por aquí".
+- Solo la palabra NO lo apaga: cualquier otra cosa que se escriba ahí cuenta como SI.
+- El cambio vale en un minuto, sin publicar nada ni llamar a Franco. Los pedidos que ya confirmó siguen confirmados.
+- Si la planilla no se puede leer, el bot sigue con lo último que leyó; si nunca la pudo leer, no confirma nada solo.
+
+### Las notas del repartidor: lo que pidió el cliente
+Lo que el cliente le dice al repartidor queda en las **notas del repartidor** del pedido, para que no se pierda:
+- **Indicaciones** ("toquen el timbre", "déjenlo en conserjería", "llamen al llegar"): la nota dice `Cliente dice: «…»` con el mensaje completo del cliente. No impiden que el bot confirme el pedido.
+- **La hora que pidió** ("en la tarde", "después de las 5", "temprano", "de 9 a 14 hrs"): la nota dice `Pidió horario: «…»`. Como se despacha de 10:00 a 18:00 y no se promete una hora, ese pedido **no se confirma solo**: queda en Por confirmar con la observación "confirma si se puede". Tú decides si se puede y se lo dices al cliente.
+- **El edificio** de un cliente nuevo que vive en departamento: `Edificio: …`.
+- Las notas que ya tenía en su ficha (y "Avisar hora aproximada de entrega" si lo pidió) van primero.
+
+Dónde se ven: en **Más datos ▸ Notas** del pedido; en **Reparto**, en cada parada; en el mensaje de **Copiar mensaje** (segunda línea, junto a la dirección) y en **Copiar para Excel**; y en la **app del repartidor**, en cada parada. Para corregirlas o acortarlas, **Cambiar ▸ Notas para el repartidor**.
+
 ## Nuevo pedido: los que no llegan por el bot
 Para una llamada, un audio o una empresa con plan mensual. Toca "+ Nuevo pedido":
 0. **Lo más rápido:** copia el mensaje del cliente en WhatsApp y pégalo en el cuadro de arriba. El formulario se llena solo (teléfono, bidones, fecha, comuna y forma de pago) y te avisa qué revisar. Después sigue con los pasos de abajo para revisar y completar el precio.
@@ -137,6 +170,7 @@ Si el bot, el panel o la app del repartidor no funcionan, sigue el [Plan B](PLAN
 | Aviso "No llega la ubicación del repartidor hace … minutos" | Con la ruta iniciada, su teléfono dejó de mandar la ubicación (sin señal, app cerrada o teléfono apagado) | Llámalo. El tiempo se cambia en CONFIGURACION con `ALERTA_SIN_SENAL_MINUTOS` (por defecto 20; `NO` la apaga) |
 | Aviso "nadie tocó Iniciar ruta" | Son más de las 10:30, hay entregas para hoy y la ruta no empezó en la app | Pregúntale al repartidor si ya salió. La hora se cambia con `ALERTA_RUTA_NO_INICIADA` (por defecto 10:30; `NO` la apaga) |
 | Aviso "No se pudo leer la planilla" | El bot no ve clientes ni precios y deja todo para una persona | Avisa a Franco y revisa que la planilla siga compartida |
+| El bot confirmó un pedido que no debía | Lo confirmó solo porque parecía seguro (D126) | Corrígelo o cancélalo como dice "Pedidos que confirmó el bot" y escríbele al cliente. Si pasa seguido, pon `CONFIRMAR_SOLO` en `NO` en CONFIGURACION y avísale a Franco |
 | El bot responde cosas equivocadas | Hay que detenerlo | En la hoja CONFIGURACION pon `BOT_ACTIVO` en `NO` (tarda un minuto). Para encenderlo, `SI` |
 | El bot no da los datos para transferir (deja un aviso de pago) | Falta la variable `DATOS_TRANSFERENCIA` en CONFIGURACION | Agrega una fila: Variable `DATOS_TRANSFERENCIA`, Valor con el banco, tipo y número de cuenta, titular, RUT y correo (hasta 500 letras; puede llevar varias líneas). En un minuto el bot lo usa |
 | Hay una falla en el reparto | Los clientes tienen que saberlo | En CONFIGURACION pon `ESTADO_SERVICIO` en `reducido` y escribe el aviso en `MENSAJE_EXCEPCION`: el bot lo agrega a sus respuestas |
