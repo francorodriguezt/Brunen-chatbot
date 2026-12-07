@@ -779,7 +779,8 @@ export class RepositorioD1 {
   /**
    * El historial de atención de un cliente (D145): lo último que pasó con él y no era un pedido normal (reclamos, facturas,
    * comprobantes, envases, mensajes que atendió una persona), del más nuevo al más antiguo. Busca por todos sus teléfonos.
-   * Solo el resumen: lo que el cliente escribió (`texto`) nunca sale de aquí.
+   * Solo el resumen: el mensaje completo del cliente (`texto`) nunca sale de aquí. Ojo: el resumen lo arma el bot y, para el
+   * motivo de una cancelación (D126), cita hasta 300 caracteres de lo que dijo; es lo mismo que ya ve la pestaña Avisos.
    */
   async avisosDeCliente(clienteId: number, limite = 10): Promise<AvisoDeCliente[]> {
     const tope = Math.min(Math.max(Math.trunc(limite), 1), 30);
