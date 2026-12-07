@@ -63,6 +63,8 @@ export const SECCIONES = [
       ['docs/INCIDENTES.md', 'Qué hacer cuando algo falla'],
       ['docs/PLAN_B.md', 'Plan B si el bot o el panel caen'],
       ['docs/DESARROLLO.md', 'Cómo trabajar en el código'],
+      ['docs/COMANDOS_Y_HERRAMIENTAS.md', 'Qué hace cada comando "/" y cuándo uso cada skill y plugin'],
+      ['docs/COMANDOS_CATALOGO.md', 'Lista completa de comandos, skills y plugins instalados (generada)'],
     ],
   },
   {

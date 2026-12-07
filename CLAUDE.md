@@ -51,6 +51,12 @@ La fuente de verdad del negocio es `docs/conocimiento_brunen.md` (importado abaj
 ## Datos que cambian: verifica antes de afirmar
 Precios de la API de WhatsApp, versión de la Graph API, límites de Groq/Gemini/Cloudflare, requisitos de Meta. Busca en la documentación oficial y registra la fuente en `docs/DECISIONES.md`.
 
+## Herramientas de Claude (comandos "/", skills y plugins)
+Qué hace cada una y cuándo la uso: `docs/COMANDOS_Y_HERRAMIENTAS.md` (lista completa en `docs/COMANDOS_CATALOGO.md`). **Las uso yo, con la herramienta `Skill`, según la tarea, sin esperar a que Franco las nombre**: plan corto o `brainstorming` antes de algo nuevo, `systematic-debugging` ante un fallo, pruebas primero (`test-driven-development`), `/security-review` si toco webhook, panel o secretos, `cloudflare:workers-best-practices` y `wrangler` en el Worker, y `verification-before-completion` (correr `npm run check` en ese mismo mensaje) antes de decir "listo". Si una skill choca con este archivo, gana este archivo.
+- Solo Franco, escribiéndolos: `/ship`, `/steward`, `/ultrareview` o `/code-review ultra`, `/send-to-project` y los diálogos de terminal (`/permissions`, `/config`, `/hooks`). `max` y `ultra` de `/code-review`, solo si él los pide.
+- Piden permiso antes: `schedule`, `loop` y tareas programadas, `ecc:pm2`, `ecc:jira`, `ecc:multi-*`, `ecc:astra-review` y `ecc:council-multi-model` (mandan código a un servicio externo), y cualquier skill que publique, envíe mensajes, mueva dinero o sume costo mensual.
+- Una skill de otro lenguaje o rubro (Django, Rails, logística, salud…) no se invoca: el stack es TypeScript en Workers con D1.
+
 ## Definición de terminado (por funcionalidad)
 1. Funciona de punta a punta con un mensaje de prueba.
 2. Tiene pruebas y `npm run check` pasa.
