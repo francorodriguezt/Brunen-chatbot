@@ -110,6 +110,8 @@ Cada etapa termina con una prueba concreta. No se avanza sin que la anterior fun
 
 Cómo conversa: [CONVERSACIONES.md](CONVERSACIONES.md) (generados con el motor; regenerados el 2026-12-04 con D126 a D128 y D143, D144). Por qué así: D26 a D28 y D33.
 
+**Pulido del 2026-12-08 (D148):** detecta más formas de pedir para otro lugar ("para la oficina 2 de 20", "a la oficina", "en la bodega", "la casa de mi mamá", "donde mi mamá"; también si dice la comuna), manda a revisión la mudanza dentro del pedido, la cantidad por elegir o corregida, lo que no es un bidón y una entrega a más de 21 días, el aviso de envases lleva el nombre y hay una prueba de robustez con 13.600 mensajes al azar en jerga chilena (`tests/robustez-bot.test.ts`) que no halló fallas. Sigue faltando probarlo por WhatsApp real.
+
 **Cómo encenderlo** (cada paso con aprobación de Franco; se verifica con `npm run check` y un mensaje de prueba desde un número de `NUMEROS_PERMITIDOS`):
 1. Aplicar las migraciones: `npx.cmd wrangler d1 migrations apply brunen-chatbot --remote` (crea `conversaciones`, `ultimos_pedidos`, `mensajes_pendientes`, `pedidos`, `avisos` e `historial_pedidos`). Hecho el 2026-10-29; antes conviene anotar el punto de restauración con `wrangler d1 time-travel info brunen-chatbot`.
 2. Desplegar el bot (`npm run deploy`): el flujo sigue apagado. Hecho el 2026-10-29 (versión `55bb523b`).

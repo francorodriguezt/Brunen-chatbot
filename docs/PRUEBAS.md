@@ -86,6 +86,12 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-01. El bo
 | 15 | Tu ubicación | Gracias | El punto queda en la dirección o hay un aviso |
 | 16 | `2 de 20` después de las 9:00 (también de noche: el bot atiende 24/7) | Entrega el siguiente día de despacho, sin hablar de horario de atención | Un pedido para ese día |
 | 17 | Un segundo `2 de 20` el mismo día que tu pedido confirmado | "Anotamos tu pedido… Lo estamos revisando" (no dice "confirmado") | Un pedido **por confirmar** con el aviso de repetido |
+| 18 | Con ficha: `para la oficina 2 de 20`, `mándame 2 de 20 a la oficina`, `2 de 20 en la bodega`, `2 de 20 para la casa de mi mamá` o `2 de 20 donde mi mamá` (también con la comuna: `2 de 20 a la oficina, Ñuñoa`) | "Anotamos tu pedido… Lo estamos revisando": no dice "confirmado" ni "Entrega en" (D137, D148) | Un pedido **por confirmar** con la nota "puede no ser la dirección de su ficha". Con `2 de 20 para el cumple`, `2 de 20 en conserjería`, `2 de 20 en mi casa` o `2 de 20 para Ñuñoa` (tu comuna) sí se confirma: una fecha, una indicación, tu casa o tu comuna no son otro lugar |
+| 19 | Con ficha, antes de las 9:00 de un día de despacho: `2 de 20` (o `2 de 20 para hoy`) | "Entrega estimada: hoy…" y "Confirmamos si alcanzamos para hoy" (D128) | Un pedido para hoy **por confirmar**: la operadora revisa que la agenda alcance |
+| 20 | Con ficha: `2 de 20, me cambié a Calle Nueva 456` | "Anotamos tu pedido… Lo estamos revisando": no dice "Entrega en:" con tu dirección vieja (D148) | Un pedido **por confirmar** con el motivo "Avisa que cambió de dirección" |
+| 21 | Con ficha: `2 o 3 de 20`, `de 2 a 3 de 20` o `no quiero 2 de 20, quiero 3` | "Anotamos tu pedido… Lo estamos revisando" (D148) | Un pedido **por confirmar** con el motivo "confirma cuántos quiere" |
+| 22 | Con ficha: `2 de 20 y un dispensador` | Anota los 2 bidones y lo deja en revisión (D148) | **Por confirmar**: "También mencionó «dispensador», que no es un bidón" |
+| 23 | Con ficha: `2 de 20 para el 15 de enero` (una entrega a más de 21 días) o `2 de 20 para la semana del 14` | "Anotamos tu pedido… Lo estamos revisando"; con la semana, "La fecha de entrega te la confirmamos a la brevedad" (D148) | **Por confirmar**: "Entrega para una fecha lejana" o "No se entendió la fecha". Con `2 de 20 para el viernes` sí se confirma |
 
 Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 

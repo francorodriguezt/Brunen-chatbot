@@ -1,6 +1,6 @@
 # Conocimiento del proyecto — Chatbot Brunen SpA
 Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
-Última actualización: 2026-11-30
+Última actualización: 2026-12-08
 
 > Datos sensibles (cuenta bancaria, teléfono de la operadora, teléfonos de clientes) NO se guardan en este repo:
 > viven en la hoja CONFIGURACION / CLIENTES de la planilla. Aquí solo se indica dónde están.
@@ -77,7 +77,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 - El día a día del sistema (panel, avisos, contingencias) lo llevan el dueño y la operadora; Franco lo desarrolla y decide el proyecto (D83).
 
 ## 9. Reglas del bot
-1. Registra y calcula, y **confirma solo lo seguro** (Franco, 2026-12-01, D126): cliente conocido con dirección en zona, precio y fecha seguros y nada que revisar. Lo dudoso (cliente nuevo, empresa, otro lugar, hoja caída, precio o fecha en duda, otro pedido ese día) lo confirma la operadora. El interruptor `CONFIRMAR_SOLO` de la hoja CONFIGURACION lo apaga (SI por defecto).
+1. Registra y calcula, y **confirma solo lo seguro** (Franco, 2026-12-01, D126): cliente conocido con dirección en zona, precio y fecha seguros y nada que revisar. Lo dudoso (cliente nuevo, empresa, otro lugar, un aviso de mudanza, una cantidad por elegir o corregida, algo que no es un bidón, hoja caída, precio o fecha en duda, una entrega a más de 21 días (PENDIENTE: que el dueño confirme los 21), un pedido para hoy porque no se sabe si la agenda alcanza (D128), otro pedido ese día) lo confirma la operadora. El interruptor `CONFIRMAR_SOLO` de la hoja CONFIGURACION lo apaga (SI por defecto).
 2. Reclamos, facturas y pagos a proveedores: derivar de inmediato con contexto.
 3. No avisa automáticamente cuando el pedido sale a despacho.
 4. Cliente nuevo: se anota el pedido y el bot le pide su nombre y su dirección con comuna y, si es departamento, el edificio y el número (D37). No se le promete precio ni fecha; una persona confirma el pedido y las condiciones de envases (carga inicial).
