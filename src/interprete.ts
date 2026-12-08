@@ -1326,7 +1326,7 @@ const LUGAR_DE_ENTREGA =
  * Devuelve el lugar tal como lo escribió (sin artículo, hasta 6 palabras) o null.
  */
 const NO_ES_LUGAR = new RegExp(
-  String.raw`^(?:que|ver|saber|cuando|cuanto|hoy|manana|pasado|ahora|ya|despues|luego|mas|esta|este|estos|estas|semana|proxima|siguiente|dia|fin|tarde|noche|lunes|martes|miercoles|jueves|viernes|sabado|domingo|retirar|devolver|cambiar|pagar|repartidor|chofer|casa|depto|departamento|hogar|aca|aqui|alla|nosotros|mi|ti|usted|ustedes|mi casa|1|2|consumo|tomar|beber|el agua|agua|recargas?|bidones?)\b`,
+  String.raw`^(?:que|ver|saber|cuando|cuanto|hoy|manana|pasado|ahora|ya|despues|luego|mas|esta|este|estos|estas|semana|proxima|siguiente|dia|fin|tarde|noche|lunes|martes|miercoles|jueves|viernes|sabado|domingo|retirar|devolver|cambiar|pagar|repartidor|chofer|(?:casa|depto|departamento|hogar)(?! de\b)|aca|aqui|alla|nosotros|mi|ti|usted|ustedes|mi casa|1|2|consumo|tomar|beber|el agua|agua|recargas?|bidones?)\b`,
 );
 // Momentos del día u ocasiones, no lugares (D125): "para temprano", "para el almuerzo", "para el asado".
 // También fechas que no empiezan con día ni "mañana": "para el próximo lunes", "para otro día", "para navidad", "para dentro de 2 días".
@@ -1341,23 +1341,36 @@ const COLA_DE_CORTESIA =
 const LUGAR_ANTES_DE_LA_CANTIDAD =
   /\bpara\s+([a-zñ]+(?: [a-zñ]+){0,5}?)(?= \d| (?:quiero|queremos|necesito|necesitamos|mandame|mandenme|enviame|envieme|traeme|traigame|me|nos|favor|porfa|porfis)\b)/g;
 
-export function lugarMencionado(texto: string): string | null {
+// Un lugar nombrado sin "para" (D148): "a la oficina", "en la bodega", "al local", "a la casa de mi mamá". Solo una lista
+// cerrada de lugares (o "casa de" alguien): "en conserjería", "a las 5" o "a mi casa" son indicaciones, horas o su dirección.
+const LUGAR_CON_PREPOSICION =
+  /\b(?:a|al|en)\s+(?:(?:la|el|mi|nuestra|nuestro|otra|otro) )?((?:(?:oficina|bodega|local|taller|sucursal|negocio|tienda|restaurante|restaurant|cafe|cafeteria|obra|galpon|fabrica)|(?:casa|depto|departamento) de)\b(?: [a-zñ]+){0,4}?)(?= \d|$| (?:quiero|queremos|necesito|necesitamos|mandame|mandenme|enviame|envieme|traeme|traigame|me|nos|favor|porfa|porfis|gracias|por|para)\b)/g;
+
+/**
+ * `ampliado` en false mira solo el "para …" que cierra el mensaje: así "5 para retirar en la bodega" no se vuelve un pedido
+ * (`cantidadParaLugar`, D105). Con true (lo normal) también busca el lugar antes de la cantidad y el que lleva "a" o "en".
+ */
+export function lugarMencionado(texto: string, ampliado = true): string | null {
   const plano = texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   for (const parte of plano.split(/[,.;:!?\n¿¡]/)) {
     const limpia = parte
       .replace(/[^a-zñ0-9 ]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    // Primero lo que va al final ("2 de 20 para la oficina"); si no sirve, lo que va antes de la cantidad.
-    const candidatos = [
-      /\bpara\s+([a-zñ][a-zñ ]*)$/.exec(limpia)?.[1],
-      ...[...limpia.matchAll(LUGAR_ANTES_DE_LA_CANTIDAD)].map((m) => m[1]),
+    // Primero lo que va al final ("2 de 20 para la oficina"); si no sirve, lo que va antes de la cantidad y, por último, el
+    // lugar con "a" o "en".
+    const candidatos: Array<{ frase: string | undefined; puedeSerVerbo: boolean }> = [
+      { frase: /\bpara\s+([a-zñ][a-zñ ]*)$/.exec(limpia)?.[1], puedeSerVerbo: true },
     ];
-    for (const candidato of candidatos) {
-      if (!candidato) continue;
-      const conCola = candidato.replace(COLA_DE_CORTESIA, '');
+    if (ampliado) {
+      for (const m of limpia.matchAll(LUGAR_ANTES_DE_LA_CANTIDAD)) candidatos.push({ frase: m[1], puedeSerVerbo: true });
+      for (const m of limpia.matchAll(LUGAR_CON_PREPOSICION)) candidatos.push({ frase: m[1], puedeSerVerbo: false });
+    }
+    for (const { frase, puedeSerVerbo } of candidatos) {
+      if (!frase) continue;
+      const conCola = frase.replace(COLA_DE_CORTESIA, '');
       // Sin artículo, un verbo ("para devolverlos", "para consultar") no es un lugar; con artículo sí ("para el taller").
-      if (!ARTICULOS.test(conCola) && INFINITIVO.test(conCola)) continue;
+      if (puedeSerVerbo && !ARTICULOS.test(conCola) && INFINITIVO.test(conCola)) continue;
       const lugar = conCola.replace(ARTICULOS, '').trim();
       if (lugar.length < 3 || NO_ES_LUGAR.test(lugar) || ES_UN_MOMENTO.test(lugar) || detectarComuna(lugar) !== null) continue;
       return lugar.split(' ').slice(0, 6).join(' ');
@@ -1376,7 +1389,7 @@ function cantidadParaLugar(t: string, hayComuna: boolean, texto: string): number
   const m = CANTIDAD_PARA_LUGAR.exec(limpio);
   if (!m) return null;
   const cantidad = Number(m[1]);
-  const conLugar = /^(?:y )?\d{1,2} para /.test(limpio) && (LUGAR_DE_ENTREGA.test(m[2] ?? '') || lugarMencionado(texto) !== null);
+  const conLugar = /^(?:y )?\d{1,2} para /.test(limpio) && (LUGAR_DE_ENTREGA.test(m[2] ?? '') || lugarMencionado(texto, false) !== null);
   return cantidad >= 1 && (conLugar || hayComuna) ? cantidad : null;
 }
 

@@ -99,6 +99,50 @@ describe('interpretar: pedidos para otro lugar (D137)', () => {
       expect(interpretar(`2 de 20 para ${momento}`).lugar_mencionado, momento).toBeUndefined();
     }
   });
+
+  it('la casa o el depto de otra persona es otro lugar; el suyo no (D148, simulador)', () => {
+    // "casa" a secas es la suya, pero "casa de mi mamá" no: antes se confirmaba sola con la dirección de la ficha.
+    expect(interpretar('2 de 20 para la casa de mi mamá').lugar_mencionado).toBe('casa de mi mama');
+    expect(interpretar('para la casa de mi suegra quiero 2 de 20').lugar_mencionado).toBe('casa de mi suegra');
+    expect(interpretar('mándame 2 de 20 a la casa de mi hermana').lugar_mencionado).toBe('casa de mi hermana');
+    expect(interpretar('2 de 20 para el depto de mi hijo').lugar_mencionado).toBe('depto de mi hijo');
+    for (const texto of ['2 de 20 para mi casa', '2 de 20 para la casa', '2 de 20 a mi casa', '2 de 20 en mi casa', '2 de 20 en casa']) {
+      expect(interpretar(texto).lugar_mencionado, texto).toBeUndefined();
+    }
+  });
+
+  it('"a la oficina", "en la bodega" o "al local" también son otro lugar, con o sin "para" (D148, simulador)', () => {
+    expect(interpretar('mándame 2 de 20 a la oficina').lugar_mencionado).toBe('oficina');
+    expect(interpretar('2 de 20 en la bodega').lugar_mencionado).toBe('bodega');
+    expect(interpretar('2 de 20 al local').lugar_mencionado).toBe('local');
+    expect(interpretar('2 de 20 al taller').lugar_mencionado).toBe('taller');
+    expect(interpretar('2 de 20, esta vez en la sucursal del centro').lugar_mencionado).toBe('sucursal del centro');
+    expect(interpretar('a la oficina 3 de 20').lugar_mencionado).toBe('oficina');
+    expect(interpretar('2 de 20 a la oficina por favor').lugar_mencionado).toBe('oficina');
+    expect(interpretar('2 de 20 a la oficina de mi hermano para mañana').lugar_mencionado).toBe('oficina de mi hermano');
+  });
+
+  it('una hora, un momento o una indicación de entrega no son otro lugar aunque lleven "a" o "en" (D148)', () => {
+    for (const texto of [
+      '2 de 20 a las 5',
+      '2 de 20 en la mañana',
+      '2 de 20 en la tarde',
+      '2 de 20 a la brevedad',
+      '2 de 20 en conserjería',
+      '2 de 20, déjalos en la portería',
+      '2 de 20 a la entrada',
+      '2 de 20 en el estacionamiento',
+      '2 de 20 al mediodía',
+      '2 de 20 a domicilio',
+    ]) {
+      expect(interpretar(texto).lugar_mencionado, texto).toBeUndefined();
+    }
+  });
+
+  it('"5 para retirar en la bodega" sigue siendo devolver vacíos, no un pedido (D105, D148)', () => {
+    expect(interpretar('5 para retirar en la bodega').intencion).not.toBe('pedido');
+    expect(interpretar('2 para devolver a la oficina').intencion).not.toBe('pedido');
+  });
 });
 
 describe('interpretar: forma exacta del resultado', () => {

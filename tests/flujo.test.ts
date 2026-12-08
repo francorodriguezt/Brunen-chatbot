@@ -115,6 +115,15 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
     expect(d.respuestaSiNoSeConfirma).not.toContain('confirmado');
   });
 
+  it('una indicación de entrega no es otro lugar: sigue confirmándose solo (D148)', async () => {
+    // (Una hora pedida, como "a las 5", se revisa por su horario y no por el lugar: lo prueba `interprete.test.ts`.)
+    for (const texto of ['2 de 20 en conserjería', '2 de 20 en mi casa', '2 de 20 a la entrada', '2 de 20 en el estacionamiento']) {
+      const d = await confirmando().decir(texto);
+      expect(d.pedido, texto).toMatchObject({ confirmarSolo: true });
+      expect(d.respuesta, texto).toContain('📍 Entrega en: Calle Falsa 123, Ñuñoa.');
+    }
+  });
+
   it('el bot atiende y anota a cualquier hora: de noche, queda para el siguiente día de despacho y no habla de horario de atención', async () => {
     const d = await confirmando({ ahora: MIERCOLES_22 }).decir('quiero 2 de 20');
     expect(d.pedido).toMatchObject({ confirmarSolo: true, fechaEntrega: '2026-10-29' });
@@ -188,6 +197,10 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
     it('pidió para otro lugar', async () => {
       noConfirma(await confirmando().decir('quiero 2 de 20 para la oficina'));
       noConfirma(await confirmando().decir('para la oficina 2 de 20'));
+      // La casa de otra persona y "a la oficina" o "en la bodega" también son otro lugar (D148).
+      noConfirma(await confirmando().decir('2 de 20 para la casa de mi mamá'));
+      noConfirma(await confirmando().decir('mándame 2 de 20 a la oficina'));
+      noConfirma(await confirmando().decir('2 de 20 en la bodega'));
     });
 
     it('con la hoja CLIENTES caída (se anota igual, sin ficha, y una persona lo revisa)', async () => {
