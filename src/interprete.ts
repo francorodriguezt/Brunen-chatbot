@@ -1316,14 +1316,22 @@ function tipoDePregunta(t: string, hayComuna: boolean): TipoPregunta | undefined
   return undefined;
 }
 
+// Dónde empieza lo que dice de los vacíos: "los vacíos…", "mis envases…" o un verbo de lo que tiene o deja. Un "vacíos" pegado a
+// los bidones ("2 de 20 vacíos") no empieza nada: son los bidones que devuelve.
+const COMIENZO_DE_LOS_VACIOS =
+  /\b(?:(?:los|las|mis|sus|nuestros|nuestras|esos|esas) (?:(?:\d{1,2}|bidones|envases) )*(?:vacios|vacias|envases)|(?:tengo|tenemos|dejo|deje|dejamos|cambio|cambiamos|retiren|retirar|retiran|llevense|se llevan|me quedan|quedan|quedaron|devolver))\b/;
+
 /**
  * "2 de 20, tengo los vacíos" (D121): las partes del mensaje que piden sin hablar de vacíos. Sin esto, la frase de los
  * vacíos convertía todo en una devolución y el pedido se perdía.
  */
 function itemsAparteDeLosVacios(texto: string): ItemInterpretado[] {
-  const partes = texto.split(SEPARADORES).filter((parte) => {
+  const partes = texto.split(SEPARADORES).flatMap((parte) => {
     const t = preparar(parte);
-    return !DEVOLUCION.test(t) && !DE_LO_QUE_TIENE.test(t) && extraerItems(parte).length > 0;
+    // Sin coma ("hola 2 de 20 los vacíos los dejé en conserjería"), la parte de los vacíos empieza donde dice "los vacíos",
+    // "tengo" o "dejo": lo que está antes es el pedido (D148).
+    const antes = t.slice(0, COMIENZO_DE_LOS_VACIOS.exec(t)?.index ?? t.length);
+    return !DEVOLUCION.test(antes) && !DE_LO_QUE_TIENE.test(antes) && extraerItems(antes).length > 0 ? [antes] : [];
   });
   return partes.length > 0 ? extraerItems(partes.join(', ')) : [];
 }

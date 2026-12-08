@@ -625,6 +625,20 @@ describe('hallazgos al documentar con el Proyecto (P17, D145)', () => {
     expect(d.alerta?.motivos.join(' ')).toContain('vacíos');
   });
 
+  it('un pedido con los vacíos en la misma frase y sin coma se anota, no se contesta como un aviso de envases (D148)', async () => {
+    for (const texto of [
+      'hola 2 de 20 los vacios los deje en conserjeria',
+      '2 de 20 dejo los vacíos afuera',
+      '2 de 20 cambio por 2 vacios',
+    ]) {
+      const d = await confirmando().decir(texto);
+      expect(d.pedido, texto).toMatchObject({ lineas: [{ tipo: '20L', cantidad: 2 }] });
+      expect(d.pedido?.confirmarSolo, texto).toBeUndefined();
+      expect(d.alerta?.tipo, texto).toBe('pedido_revision');
+      expect(d.respuesta, texto).not.toContain('retiramos');
+    }
+  });
+
   it('de varias indicaciones se guardan solo las frases que lo son', async () => {
     const d = await confirmando().decir('quiero 2 de 20 para el viernes, toquen el timbre. Hay un perro en la reja');
     expect(d.pedido?.notasRepartidor).toContain('Cliente dice: «toquen el timbre. Hay un perro en la reja»');

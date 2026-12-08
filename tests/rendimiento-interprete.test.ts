@@ -44,6 +44,10 @@ const HOSTILES: Array<[string, string]> = [
   ['rangos sin terminar', '2 a 3 de '.repeat(LARGO / 9)],
   ['espacios entre guiones', '2' + ' '.repeat(LARGO) + '-' + ' '.repeat(LARGO) + '3'],
   ['otros productos', 'dispensador vasos tapas '.repeat(LARGO / 24)],
+  // Hasta 600 caracteres se separa el mensaje por partes para ver qué pide y qué cuenta de los vacíos (D148).
+  ['los vacíos repetidos', '2 de 20 ' + 'los envases '.repeat(48)],
+  ['los N sin terminar', '2 de 20 ' + 'los 2 bidones '.repeat(40) + 'vacios'],
+  ['verbos de los vacíos', '2 de 20 ' + 'tengo dejo cambio '.repeat(30)],
 ];
 
 function milisegundos(f: () => unknown): number {

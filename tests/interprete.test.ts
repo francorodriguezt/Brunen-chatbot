@@ -285,6 +285,39 @@ describe('interpretar: mensajes con trampa (D121)', () => {
     expect(interpretar('2 de 20 para mañana').menciona_vacios).toBeUndefined();
   });
 
+  it('un pedido que habla de los vacíos sin separarlos con una coma sigue siendo un pedido (D148, simulador)', () => {
+    // Antes solo se separaban con una coma, un punto o una "y": sin ellos todo se leía como una devolución y el pedido se perdía.
+    for (const [texto, items] of [
+      ['hola 2 de 20 los vacios los deje en conserjeria', [{ tipo: '20L', cantidad: 2 }]],
+      ['2 de 20 dejo los vacíos afuera', [{ tipo: '20L', cantidad: 2 }]],
+      ['2 de 20 cambio por 2 vacios', [{ tipo: '20L', cantidad: 2 }]],
+      ['quiero 3 de 20 los vacíos están en la portería', [{ tipo: '20L', cantidad: 3 }]],
+      ['2 de 20 tengo 2 vacios', [{ tipo: '20L', cantidad: 2 }]],
+      [
+        'buenas 2 de 20 y 1 de 12 los envases quedaron en conserjeria',
+        [
+          { tipo: '20L', cantidad: 2 },
+          { tipo: '12L', cantidad: 1 },
+        ],
+      ],
+    ] as const) {
+      expect(interpretar(texto), texto).toMatchObject({ intencion: 'pedido', items, menciona_vacios: true });
+    }
+  });
+
+  it('lo que solo cuenta o devuelve los vacíos sigue siendo un aviso de envases (D148)', () => {
+    for (const texto of [
+      'tengo 2 bidones de 20 vacíos para devolver',
+      '2 de 20 vacíos',
+      'retiren 2 de 20',
+      'te dejé 2 vacíos en conserjería',
+      'los vacíos quedaron en conserjería',
+      'tengo 3 vacíos, los dejo afuera',
+    ]) {
+      expect(interpretar(texto).intencion, texto).toBe('envases');
+    }
+  });
+
   it('un emoji que no es de visto bueno sigue yendo a una persona', () => {
     expect(interpretar('😡').intencion).toBe('desconocido');
   });
