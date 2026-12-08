@@ -114,6 +114,20 @@ async function pedidoAnteriorDe(p: Puertos, telefono: string): Promise<DatosPrev
   }
 }
 
+/**
+ * El nombre de la ficha, solo para que un aviso diga de quién habla (46c). Es una ayuda: sin ficha o con la hoja caída
+ * el aviso sale igual, sin nombre.
+ */
+async function nombreDeLaFicha(p: Puertos, telefono: string): Promise<string | undefined> {
+  try {
+    const busqueda = await p.buscarCliente(telefono);
+    return busqueda.estado === 'encontrado' && busqueda.cliente.nombre ? busqueda.cliente.nombre : undefined;
+  } catch (error) {
+    console.error('No se pudo leer la ficha para el aviso de envases:', error instanceof Error ? error.message : error);
+    return undefined;
+  }
+}
+
 /** "Lo de siempre": primero lo que recuerda el bot y, si no, el último pedido guardado en la base. Nunca lanza errores. */
 async function ultimoParaRepetir(p: Puertos, telefono: string): Promise<ItemInterpretado[] | null> {
   const recordado = p.memoria ? await p.memoria.ultimoPedido(telefono) : null;
@@ -199,9 +213,11 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
       if (sinVaciosListos(entrada.texto)) decision.respuesta = textos.sinVaciosNoPrometer();
       // Pregunta por la llegada y avisa algo de los vacíos (chats reales, P12): eso le sirve al repartidor.
       if (hablaDeLosVacios(entrada.texto)) {
+        const nombre = await nombreDeLaFicha(p, entrada.telefono);
         decision.alerta = {
           tipo: 'envases',
           telefono: entrada.telefono,
+          ...(nombre && { nombre }),
           resumen: 'Preguntó cuándo llega y habló de los vacíos: revisa si están listos',
           motivos: [],
           texto: entrada.texto,

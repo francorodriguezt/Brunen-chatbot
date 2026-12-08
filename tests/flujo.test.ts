@@ -80,6 +80,13 @@ describe('pide para otro de sus lugares (D137)', () => {
     expect(d.alerta).toMatchObject({ tipo: 'pedido_revision', motivos: expect.arrayContaining([expect.stringContaining('"oficina"')]) });
   });
 
+  it('si nombra el lugar antes de la cantidad, también se anota para revisión', async () => {
+    const d = await conversacion().decir('para la oficina 2 de 20');
+    expect(d.pedido).toMatchObject({ lineas: [{ tipo: '20L', cantidad: 2 }] });
+    expect(d.respuesta).not.toContain('Entrega en');
+    expect(d.alerta?.motivos).toEqual(expect.arrayContaining([expect.stringContaining('"oficina"')]));
+  });
+
   it('para su casa sigue como siempre', async () => {
     const d = await conversacion().decir('quiero 2 de 20 para mi casa');
     expect(d.respuesta).toContain('Entrega en: Calle Falsa 123, Ñuñoa.');
@@ -180,6 +187,7 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
 
     it('pidió para otro lugar', async () => {
       noConfirma(await confirmando().decir('quiero 2 de 20 para la oficina'));
+      noConfirma(await confirmando().decir('para la oficina 2 de 20'));
     });
 
     it('con la hoja CLIENTES caída (se anota igual, sin ficha, y una persona lo revisa)', async () => {
@@ -1542,7 +1550,26 @@ describe('"¿cuándo llega?" (D78)', () => {
     const charla = conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'agendado', fecha: '2026-10-29' }) } });
     const d = await charla.decir('¿ya vienen? los vacíos están en portería');
     expect(d.respuesta).toContain('confirmado');
-    expect(d.alerta).toMatchObject({ tipo: 'envases', resumen: expect.stringContaining('vacíos') });
+    // El aviso lleva el nombre de la ficha (46c), para que quien lo lea sepa de quién habla sin abrir el chat.
+    expect(d.alerta).toMatchObject({ tipo: 'envases', nombre: 'Ana Prueba', resumen: expect.stringContaining('vacíos') });
+    const sinFicha = await conversacion({
+      cliente: { estado: 'nuevo' },
+      puertos: { estadoDeMiPedido: async () => ({ tipo: 'agendado', fecha: '2026-10-29' }) },
+    }).decir('¿ya vienen? los vacíos están en portería');
+    expect(sinFicha.alerta).toMatchObject({ tipo: 'envases' });
+    expect(sinFicha.alerta?.nombre).toBeUndefined();
+    // Si la hoja de clientes falla, el aviso sale igual, solo sin el nombre.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const hojaCaida = await conversacion({
+      puertos: {
+        estadoDeMiPedido: async () => ({ tipo: 'agendado', fecha: '2026-10-29' }),
+        buscarCliente: async () => {
+          throw new Error('hoja caída');
+        },
+      },
+    }).decir('¿ya vienen? los vacíos están en portería');
+    expect(hojaCaida.alerta).toMatchObject({ tipo: 'envases' });
+    expect(hojaCaida.alerta?.nombre).toBeUndefined();
     const solo = await conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'en_reparto', antes: 1 }) } }).decir(
       '¿ya pasaron?',
     );
