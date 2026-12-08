@@ -8,6 +8,7 @@
  */
 
 import { detectarComuna, type ComunaDetectada } from './comunas';
+import { extraerItems } from './interprete';
 import { normalizar } from './texto';
 
 export interface DatosDelCliente {
@@ -181,6 +182,9 @@ export function direccionEnElPedido(texto: string): string | null {
     const limpio = segmento.replace(/\s+/g, ' ').trim().replace(RELLENO_DE_DIRECCION, '').trim();
     const n = normalizar(limpio);
     if (limpio === '' || /^\d/.test(n) || DE_OTRO_TEMA.test(n)) continue;
+    // Un segmento que nombra bidones ("hola 4 de 20 Av Grecia 1234") es el pedido: sin comas, la cantidad y el saludo quedaban
+    // pegados a la calle (D148).
+    if (extraerItems(limpio).length > 0) continue;
     if (/[a-z]{3,}[a-z .']* \d{1,5}\b/.test(n)) return limpio;
   }
   return null;

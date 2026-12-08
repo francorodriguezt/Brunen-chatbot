@@ -163,6 +163,21 @@ describe('direccionEnElPedido: la dirección que ya viene dentro del pedido (D12
     }
   });
 
+  it('un segmento que nombra bidones ("4 de 20") es el pedido, no la dirección, aunque lo preceda un saludo (D148, simulador)', () => {
+    // Sin comas, el saludo y la cantidad quedaban pegados a la calle: "Entrega en: hola 4 de 20 Av Grecia 1234 Peñalolén".
+    for (const texto of [
+      'hola 4 de 20 Av Grecia 1234 Peñalolén',
+      'buenas tardes 4 de 20 Av Grecia 1234 Peñalolén',
+      'mandame 4 de 20 a Av Grecia 1234',
+      'quisiera 3 de 12 Los Olmos 55 Macul',
+      'dos de veinte Los Aromos 77',
+    ]) {
+      expect(direccionEnElPedido(texto), texto).toBeNull();
+    }
+    // Con los datos en otra parte del mensaje, la dirección sí se toma.
+    expect(direccionEnElPedido('hola 4 de 20, Av Grecia 1234 Peñalolén')).toBe('Av Grecia 1234 Peñalolén');
+  });
+
   it('un texto larguísimo no se analiza', () => {
     expect(direccionEnElPedido(`Calle Falsa 277 ${'x'.repeat(2000)}`)).toBeNull();
   });
