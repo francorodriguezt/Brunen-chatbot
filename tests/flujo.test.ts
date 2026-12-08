@@ -258,6 +258,28 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       }
     });
 
+    it('"si puedes 3" después de 2: el bot no elige cuántos (hueco de D148)', async () => {
+      const d = await confirmando().decir('2 de 20, si puedes 3');
+      noConfirma(d);
+      expect(d.alerta).toMatchObject({
+        tipo: 'pedido_revision',
+        motivos: expect.arrayContaining([expect.stringContaining('confirma cuántos')]),
+      });
+    });
+
+    it('dejó el día por elegir ("viernes o sábado"): el bot no elige por él (hueco de D148)', async () => {
+      for (const texto of ['2 de 20 para el viernes o sábado', 'mándame 2 de 20 el lunes o martes']) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta, texto).toMatchObject({
+          tipo: 'pedido_revision',
+          motivos: expect.arrayContaining([expect.stringContaining('Dejó el día por elegir')]),
+        });
+      }
+      // Un solo día sigue confirmándose solo.
+      expect((await confirmando().decir('2 de 20 para el viernes')).pedido).toMatchObject({ confirmarSolo: true });
+    });
+
     it('corrigió la cantidad en el mismo mensaje ("no quiero 2, quiero 3"): no se adivina cuál vale (D148)', async () => {
       // ("me equivoqué, son 3 de 20" ni se lee como pedido: ya lo ve una persona.)
       for (const texto of ['no quiero 2 de 20, quiero 3', 'no, 3 de 20', 'quise decir 3 de 20', '2 de 20, no 3']) {

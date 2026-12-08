@@ -1269,6 +1269,9 @@ const CANTIDADES_A_ELEGIR = new RegExp(
   [
     String.raw`(?<!\b(?:depto|dpto|departamento|depart|piso|casa|oficina|torre|block|bloque|parcela|lote|numero|nro) )\b\d{1,3} o \d{1,3}\b(?! (?:(?:bidones?|botellones?) )?(?:vacios|vacias|envases))`,
     String.raw`\b\d{1,3} a \d{1,3} (?:bidon\w*|de \d)`,
+    // "2 de 20, si puedes 3": otro número "si se puede", después de una cantidad ya dicha (sin ella, "si puedes, 2 de 20" es solo
+    // cortesía: el texto preparado ya no tiene la coma). No cuenta si el número es una hora o un tiempo ("si puedes 5 minutos antes").
+    String.raw`\b\d{1,3} (?:de \d{1,2}|bidon\w*)\b[a-z0-9 ]{0,40}?\bsi (?:puedes|pueden|se puede|alcanza|alcanzan) \d{1,3}\b(?! (?:min|minutos|hora|horas|hrs|hs|pm|am|de la|en la|a la|a las|en punto))`,
     String.raw`\bentre \d{1,3} y \d{1,3}\b`,
     String.raw`\b\d{1,3}\/\d{1,3} (?:bidon\w*|de \d)`,
   ].join('|'),
@@ -1283,6 +1286,24 @@ const RANGO_CON_GUION = /\b\d{1,3} ?[-–—] ?\d{1,3} (?:bidon\w*|de \d)/i;
 export function cantidadSinDecidir(texto: string): boolean {
   const t = preparar(texto);
   return CANTIDADES_A_ELEGIR.test(t) || CANTIDAD_CORREGIDA.test(t) || RANGO_CON_GUION.test(texto);
+}
+
+// El día que dejó a elegir entre dos ("el viernes o sábado", "mañana o pasado mañana"): el intérprete se queda con el primero y
+// el bot lo confirmaría. No cuenta si lo descarta ("no puedo lunes o martes", "sábado o domingo no estoy"). Hueco de D148.
+const UN_DIA = String.raw`(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|hoy|manana|pasado manana)`;
+const DIA_A_ELEGIR = new RegExp(
+  String.raw`(?<!\b(?:no|ni|menos|excepto|salvo|sin)(?: [a-z]+){0,3} )\b${UN_DIA} o (?:el )?${UN_DIA}\b(?! no\b)`,
+);
+
+/** El día que dejó por elegir ("viernes o sábado"); null si no hay dos días alternativos. */
+export function diaPorElegir(texto: string): string | null {
+  const frase = DIA_A_ELEGIR.exec(preparar(texto))?.[0];
+  return (
+    frase
+      ?.replace(/\bmanana\b/g, 'mañana')
+      .replace(/\bsabado\b/g, 'sábado')
+      .replace(/\bmiercoles\b/g, 'miércoles') ?? null
+  );
 }
 
 // Lo que alguien puede pedir además de los bidones y el bot ni vende ni sabe tomar (D148). Lista cerrada y corta: una palabra que

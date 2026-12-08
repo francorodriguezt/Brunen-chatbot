@@ -30,6 +30,7 @@ import {
   dioElMotivo,
   indicacionDeEntrega,
   cantidadSinDecidir,
+  diaPorElegir,
   otroProductoPedido,
   pideBidonChico,
   preferenciaDeHorario,
@@ -466,6 +467,10 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     motivos.push(
       'Dejó la cantidad por elegir o la corrigió ("2 o 3", "no quiero 2, quiero 3"): se anotó lo que se entendió; confirma cuántos quiere.',
     );
+  }
+  const diaAElegir = diaPorElegir(e.texto);
+  if (diaAElegir) {
+    motivos.push(`Dejó el día por elegir ("${diaAElegir}"): se tomó el primero; confirma cuál quiere.`);
   }
   const otroProducto = otroProductoPedido(e.texto);
   if (otroProducto) {

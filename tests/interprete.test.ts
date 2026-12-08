@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpretar, cantidadSinDecidir, otroProductoPedido, preferenciaDeHorario } from '../src/interprete';
+import { interpretar, cantidadSinDecidir, diaPorElegir, otroProductoPedido, preferenciaDeHorario } from '../src/interprete';
 import mensajes from './mensajes.json';
 
 // Cada mensaje real que el bot entienda mal se agrega (anonimizado) a tests/mensajes.json.
@@ -454,6 +454,10 @@ describe('cantidadSinDecidir: la cantidad que el cliente dejó por elegir o corr
     '2/3 de 20',
     'unos 3 o 4 de 20',
     '2 de 20 o 3 de 12',
+    // Un número distinto para "si se puede" (hueco de D148).
+    '2 de 20, si puedes 3',
+    '2 de 20 si pueden 3 mejor',
+    '2 de 20, si se puede 3',
     // Corregida en el mismo mensaje.
     'no quiero 2 de 20, quiero 3',
     'no, 3 de 20',
@@ -476,6 +480,9 @@ describe('cantidadSinDecidir: la cantidad que el cliente dejó por elegir o corr
       'de 10 a 12 de la mañana',
       'Los Aromos 77, depto 502',
       '2 de 20 o más si hay',
+      '2 de 20, si puedes mándalos en la tarde',
+      'si puedes, 2 de 20',
+      'si puedes a las 5, 2 de 20',
       'mándame 2 de 20 a las 5',
       'son 2 de 20, gracias',
       '2 de 20, no tengo efectivo',
@@ -495,6 +502,31 @@ describe('cantidadSinDecidir: la cantidad que el cliente dejó por elegir o corr
       'piso 4 o 5, 2 de 20',
     ]) {
       expect(cantidadSinDecidir(texto), texto).toBe(false);
+    }
+  });
+});
+
+describe('diaPorElegir: el día que el cliente dejó a elegir entre dos (hueco de D148)', () => {
+  it.each([
+    ['2 de 20 para el viernes o sábado', 'viernes o sábado'],
+    ['mándame 2 de 20 el lunes o martes', 'lunes o martes'],
+    ['2 de 20, mañana o pasado mañana', 'mañana o pasado mañana'],
+    ['2 de 20 jueves o el miércoles', 'jueves o el miércoles'],
+  ])('"%s"', (texto, frase) => {
+    expect(diaPorElegir(texto)).toBe(frase);
+  });
+
+  it('un solo día, un rango o un día que descarta no son días a elegir', () => {
+    for (const texto of [
+      '2 de 20 el viernes',
+      'de lunes a viernes, 2 de 20',
+      'no puedo lunes o martes, mándalos el miércoles',
+      'no estoy sábado o domingo, 2 de 20',
+      '2 de 20, sábado o domingo no estoy',
+      '2 de 20 el lunes y el martes',
+      'o sea, 2 de 20 el viernes',
+    ]) {
+      expect(diaPorElegir(texto), texto).toBeNull();
     }
   });
 });
