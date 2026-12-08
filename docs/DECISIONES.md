@@ -1260,11 +1260,11 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - Pruebas: 8 nuevas (2.210 en total); se actualizaron 2 que dependían de confirmar hoy. El simulador lo refleja. Sin migración.
 - **Sigue pendiente (decisión de Franco, ítem 46e):** confirmar solo cuando el tamaño es el de siempre, varias direcciones por ficha (P18), "disculpen la demora" como cierre y un tope de pedidos por día.
 
-### D147 · 2026-12-08 · Claude elige una skill por tarea, con un recordatorio automático
-**Franco pidió que Claude use todas las skills instaladas en sus próximas tareas, eligiendo la mejor para cada una.**
+### D147 · 2026-12-08 · Claude elige las skills solo, en todos los proyectos, con un recordatorio automático
+**Franco pidió que Claude use todas las skills instaladas, en este y en sus próximos proyectos, sin tener que pedirlas.**
 - **Por qué no pasaba:** hay casi 500 y Claude ve la mayoría solo por su nombre (Claude Code recorta las descripciones cuando no caben). La regla escrita el 2026-12-07 era pasiva: entre el 1 y el 8 de diciembre no se usó ninguna.
-- **Cambio:** con cada mensaje de Franco, `scripts/elegir-skill.mjs` sugiere hasta tres grupos de skills según lo que pide; lo lanza un hook de `.claude/settings.local.json` (solo en este computador). `CLAUDE.md` y la guía ya no limitan las skills a Brunen, y la guía lleva un registro de cuál resultó mejor (sección 8).
-- **Descartado:** mostrar siempre todas las descripciones (unos 33.000 tokens por sesión); se buscan con `ListSkills` cuando hacen falta.
+- **Cambio:** con cada mensaje, un hook global (`~/.claude/settings.json`) corre `~/.claude/elegir-skill/`, que lee del disco todas las skills instaladas (496 ese día), traduce el pedido al inglés en que están descritas y sugiere las que calzan. `~/.claude/CLAUDE.md` lleva la regla general. Vive fuera del repositorio porque no es de Brunen; solo corre en este computador.
+- **Descartado:** mostrar siempre todas las descripciones (unos 33.000 tokens por sesión); el recordatorio muestra solo las de las skills que calzan.
 - No toca el bot ni el panel. Siguen iguales los permisos para publicar, subir, enviar o gastar.
 
 ### D146 · 2026-12-08 · Los errores de Meta se escriben en el registro y en la hoja con los números enmascarados

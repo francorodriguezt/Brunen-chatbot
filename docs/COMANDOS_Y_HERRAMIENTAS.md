@@ -14,7 +14,7 @@ Al escribir `/` al comienzo de un mensaje aparecen tres clases de entradas:
 
 Reglas útiles: un comando solo se reconoce al **comienzo** del mensaje; se pueden encadenar hasta seis skills; `/skills` lista las disponibles, `/reload-skills` y `/reload-plugins` recargan lo que cambió en disco.
 
-**Qué significa "agregar a mis capacidades".** No puedo darme herramientas que la sesión no trae. Lo que sí hace diferencia, y lo dejé guardado: (1) esta guía, con la regla de cuándo uso cada herramienta; (2) un apartado en `CLAUDE.md`, que leo al empezar cada sesión; (3) una memoria con la misma regla; (4) desde D147, un recordatorio automático: con cada mensaje de Franco, `scripts/elegir-skill.mjs` me sugiere las skills que calzan. Se agregó porque la regla escrita sola no bastó: entre el 1 y el 8 de diciembre no usé ninguna.
+**Qué significa "agregar a mis capacidades".** No puedo darme herramientas que la sesión no trae. Lo que sí hace diferencia, y lo dejé guardado: (1) esta guía, con la regla de cuándo uso cada herramienta; (2) un apartado en `CLAUDE.md`, que leo al empezar cada sesión; (3) una memoria con la misma regla; (4) desde D147, un recordatorio automático en cada mensaje de Franco, en todos sus proyectos (sección 7). Se agregó porque la regla escrita sola no bastó: entre el 1 y el 8 de diciembre no usé ninguna.
 
 ## 2. Regla de trabajo: cuándo uso cada una (Brunen)
 
@@ -48,7 +48,7 @@ Las instrucciones de Franco y de `CLAUDE.md` mandan sobre cualquier skill. Si un
 | Revisar un PR o un issue de GitHub | `/code-review <n>` o `ecc:issue-review`, con `gh` (el MCP de GitHub no sirve) |
 | Universidad, textos largos, bibliografía | `ecc:article-writing`, `ecc:scientific-thinking-literature-review`, `anthropic-skills:docs` |
 | Gym o MMA ("lo de hoy") | `coach-lo-de-hoy` |
-| Nada de lo anterior calza | `ListSkills` con una o dos palabras en inglés: busca en todas, con su descripción |
+| Nada de lo anterior calza | `node ~/.claude/elegir-skill/elegir-skill.mjs --buscar "palabras"` (español o inglés): busca en todas |
 | Código de otro lenguaje o framework (Django, Rails, Kotlin…) | En Brunen no; sí, si la tarea es de ese lenguaje |
 
 ## 3. Comandos integrados (127)
@@ -180,7 +180,7 @@ Los nombres completos están en [COMANDOS_CATALOGO.md](COMANDOS_CATALOGO.md). Re
 | **superpowers** (15) | Método de trabajo: brainstorming, planes, TDD, depuración, verificación, revisión, worktrees, agentes en paralelo | Núcleo. Es la base de la sección 2 |
 | **cloudflare** (22 + MCP) | Wrangler, Workers, D1, Durable Objects, Access (`cloudflare-one`), rendimiento, Turnstile | Núcleo: es el stack. `execute` cambia recursos reales: se trata como un despliegue y pide permiso |
 | **engineering** (10) | Arquitectura, revisión, depuración, lista de despliegue, documentación, incidentes, deuda técnica | Apoyo: `deploy-checklist`, `incident-response`, `debug`, `testing-strategy` |
-| **ecc** (98 comandos, 327 skills) | Biblioteca enorme: calidad, seguridad, bases de datos, agentes, y decenas de lenguajes y rubros | Las de la sección 2 y cualquiera que `ListSkills` encuentre para la tarea |
+| **ecc** (98 comandos, 327 skills) | Biblioteca enorme: calidad, seguridad, bases de datos, agentes, y decenas de lenguajes y rubros | Las de la sección 2 y cualquiera que el buscador encuentre para la tarea |
 | **impeccable**, **frontend-design** | Diseño de interfaces | Panel y app del repartidor |
 | **karpathy-guidelines** | Cambios mínimos y quirúrgicos | Rige mi forma de editar |
 | **headroom** (`/peek`) | Ver un archivo grande por partes | Logs y diffs; nunca `datos/` |
@@ -212,16 +212,4 @@ Interpretación mía de "todo lo que está en Otros" (no veo esa pestaña en la 
 
 Los plugins se actualizan solos y la lista cambia. Para regenerar el catálogo, pídeme "actualiza el catálogo de comandos": recorro de nuevo la carpeta de plugins y reescribo `COMANDOS_CATALOGO.md`. Si algo falta o se rompió, `/reload-skills`, `/reload-plugins` y `/skill-doctor` (los escribes tú) ayudan a ver qué se cargó.
 
-**El recordatorio (D147).** Vive en `scripts/elegir-skill.mjs` (situación → skills, con pruebas en `tests/elegir-skill.test.mjs`) y lo lanza el hook `UserPromptSubmit` de `.claude/settings.local.json`, que no está en git: solo corre en este computador. No guarda ni envía el mensaje. Para apagarlo, se borra el bloque `hooks` de ese archivo.
-
-## 8. Qué skill ha resultado mejor
-
-Lo lleno yo, solo cuando una skill resulta mejor o peor de lo esperado; si algo cambia la elección, también ajusto la sección 2 y `scripts/elegir-skill.mjs`.
-
-| Skill | Para qué | Resultado |
-|---|---|---|
-| `superpowers:test-driven-development` | Escribir código | Sirve siempre: es la base del proyecto |
-| `update-config` | Hooks y permisos | Sirve, pero llena mucho contexto: una vez por tarea |
-| `ecc:skill-stocktake` | Revisar las skills instaladas | No sirve aquí: solo mira las locales y usa subagentes. Mejor `ListSkills` |
-| `ecc:frontend-a11y` | Accesibilidad del panel | No calza (es para React). Mejor `ecc:accessibility` |
-| `superpowers:requesting-code-review` | Revisar antes de un commit | Exige subagentes. Mejor `code-review` |
+**El recordatorio (D147).** Vive fuera de este repositorio, en `~/.claude/elegir-skill/`, para que sirva en todos los proyectos de este computador. Con cada mensaje lee del disco todas las skills instaladas (plugins, app de Claude, personales y del proyecto; una recién instalada aparece sola), elige las que calzan y me las muestra. La regla general está en `~/.claude/CLAUDE.md` y lo que voy aprendiendo de cada skill, en `~/.claude/elegir-skill/registro.md`. No guarda ni envía el mensaje. Para apagarlo, se borra `UserPromptSubmit` de `~/.claude/settings.json`.
