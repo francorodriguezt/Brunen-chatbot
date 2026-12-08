@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker, { type Contexto, type Env } from '../src/index';
 import { firmarHmacSha256, verificarFirma } from '../src/firma';
-import { enmascararTelefono, enviarTexto, ErrorWhatsApp, extraerMensajes } from '../src/whatsapp';
+import { enmascararTelefono, enviarTexto, ErrorWhatsApp, extraerMensajes, ocultarNumerosLargos } from '../src/whatsapp';
 
 // Todos los valores son ficticios: ningún token ni teléfono real entra al repo.
 const ENV: Env = {
@@ -228,6 +228,15 @@ describe('reintento del envío (D57)', () => {
 describe('privacidad en logs', () => {
   it('enmascara el teléfono', () => {
     expect(enmascararTelefono('56912345678')).toBe('*******5678');
+  });
+
+  it('enmascara los teléfonos que vengan dentro de un texto de error y deja los códigos cortos', () => {
+    const texto = 'Meta respondió 400: {"code":131030,"details":"+56912345678 no está en la lista"} (id 987654321012345)';
+    const limpio = ocultarNumerosLargos(texto);
+    expect(limpio).not.toContain('56912345678');
+    expect(limpio).toContain('*******5678');
+    expect(limpio).toContain('131030');
+    expect(limpio).not.toContain('987654321012345');
   });
 });
 

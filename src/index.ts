@@ -45,6 +45,7 @@ import { tareaProgramada } from './vigia';
 import {
   ErrorWhatsApp,
   enmascararTelefono,
+  ocultarNumerosLargos,
   esErrorDeToken,
   extraerEcos,
   extraerEstados,
@@ -301,8 +302,10 @@ async function procesarLote(mensajes: MensajeEntrante[], env: Env): Promise<void
           mensaje.de,
         );
       }
-      console.error(`Error procesando ${mensaje.id}:`, detalle);
-      registros.push({ ...base(mensaje), resultado: 'error', error: detalle });
+      // Meta a veces repite el teléfono del cliente en su error: en el registro y en la hoja va enmascarado.
+      const detalleSinNumeros = ocultarNumerosLargos(detalle);
+      console.error(`Error procesando ${mensaje.id}:`, detalleSinNumeros);
+      registros.push({ ...base(mensaje), resultado: 'error', error: detalleSinNumeros });
     }
   }
   await guardarEnPlanilla(env, registros);

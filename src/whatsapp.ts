@@ -263,6 +263,14 @@ export function enmascararTelefono(telefono: string): string {
   return telefono.length <= 4 ? '****' : '*'.repeat(telefono.length - 4) + telefono.slice(-4);
 }
 
+/**
+ * Enmascara cualquier número de 8 o más dígitos dentro de un texto (por ejemplo, el cuerpo de un error de Meta que
+ * repite el teléfono del cliente). Los códigos de error son más cortos y se dejan.
+ */
+export function ocultarNumerosLargos(texto: string): string {
+  return texto.replace(/\d{8,}/g, (numero) => enmascararTelefono(numero));
+}
+
 function codigoDeError(detalle: string): number | undefined {
   try {
     const codigo = (JSON.parse(detalle) as { error?: { code?: unknown } }).error?.code;
