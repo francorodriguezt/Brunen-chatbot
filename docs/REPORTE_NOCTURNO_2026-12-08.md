@@ -2,6 +2,10 @@
 
 Trabajo hecho mientras Franco dormía, de ~06:40 a ~08:10. La sesión se cortó por el límite de uso, así que **quedó sin subir y sin publicar**.
 
+## Actualización de las 11:10 (el límite de uso se reinició)
+
+Se sumaron 3 commits (ahora son **25 sin subir**): el arreglo de «¿cuánto cuesta la carga inicial?» (`9079e37`: recibe la explicación de los envases, sin precios, en vez de la tabla de recarga) y la documentación de D148, `PRUEBAS.md` (filas 24 a 26) y `PENDIENTES.md` con los últimos cambios. `npm run check` volvió a pasar (código 0, 82 archivos, 2.305 pruebas). **Ya no están pendientes** la documentación atrasada ni el detalle de la carga inicial. **Siguen pendientes:** `git push`, publicar el bot, `npm run comprobar`, `npm run paquete` y las pruebas por WhatsApp real.
+
 ## Estado en una mirada
 
 - **Todo está en 22 commits locales sobre `main`** (de `70043a5` a `30ffcb0`). Nada subido a GitHub.
@@ -26,7 +30,7 @@ Revisión de seguridad del panel: sin hallazgos abiertos.
 
 Responde bien: precios, "¿tienen de 10 litros?", cobertura por comuna, horario, "¿hay mínimo?", retornables, cuánto salen N bidones, datos de transferencia. Pasan a una persona con aviso, como corresponde: "¿puedo pagar con tarjeta?", "¿tienen factura?", "¿dónde están?", "¿tienen dispensadores?", "¿venden vasos?", "¿tienen agua con gas?", "¿cómo funciona?".
 
-Tres detalles que vi y **no corregí** (el primero es el que más vale la pena):
+Tres detalles que vi (el primero se arregló a las 11:05, commit `9079e37`; los otros dos quedan):
 
 - "¿Cuánto cuesta la carga inicial?" recibe la tabla normal de precios, que **no incluye** la carga inicial. Puede confundir. Por D110 sobre la carga inicial no se dan precios (los confirma una persona): debería recibir la explicación sin precios y derivar.
 - "¿A nombre de quién transfiero?" responde con los datos (bien), pero antepone "¡Anotado! Pagas por transferencia", que suena raro en una pregunta.
@@ -38,7 +42,7 @@ Tres detalles que vi y **no corregí** (el primero es el que más vale la pena):
 - **No toqué** secretos, VAPID, Telegram, KV, Meta, la planilla real ni D1 real. No envié mensajes a clientes. No agregué ningún costo.
 - **No construí "confirmar solo si pide su tamaño habitual" (46e, ítem 5):** habría que inventar una regla de negocio. Memo abajo.
 - **No tomé P18** (varias direcciones por ficha, migración 0026): necesita tu decisión.
-- **Documentación atrasada:** faltan en D148 y en `docs/PRUEBAS.md` los tres últimos cambios (vacíos sin coma, "vacíos" suelto, segmento con bidones) y el conteo de pruebas (D148 dice 2.298; son 2.305). Tampoco corrí `npm run paquete`.
+- **`npm run paquete`** no lo corrí (la documentación de los últimos cambios quedó al día a las 11:10).
 
 ## Memo para decidir (46e, ítem 5): confirmar solo con el tamaño habitual
 
@@ -56,11 +60,11 @@ Hoy (D103) si el cliente no dice el tamaño, el bot supone el del último pedido
 
 ## Cómo seguir (en este orden)
 
-1. `git log --oneline origin/main..HEAD` (deben ser 22 commits) y `npm run check`.
+1. `git log --oneline origin/main..HEAD` (deben ser 25 commits) y `npm run check`.
 2. Autorizar `git push`.
 3. Publicar **solo el bot** con el script de `package.json` que corresponda (`npm run deploy*`; pide confirmación). Si algo falla: `wrangler rollback` a `51fe6f72`.
 4. `npm run comprobar` (se esperan 9/9).
-5. Actualizar D148 / `docs/PRUEBAS.md` con los tres últimos cambios y el conteo de pruebas; corregir la línea de versión publicada en `docs/PRUEBAS.md`.
-6. Arreglar el detalle de la carga inicial (arriba) y probar por WhatsApp.
+5. Una vez publicado, corregir la línea de versión publicada en `docs/PRUEBAS.md`.
+6. Probar por WhatsApp real las filas 18 a 26 de `docs/PRUEBAS.md`.
 
 Skills usadas: `test-driven-development` y `verification-before-completion`.

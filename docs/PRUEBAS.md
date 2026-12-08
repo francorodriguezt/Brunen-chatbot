@@ -92,6 +92,9 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-01. El bo
 | 21 | Con ficha: `2 o 3 de 20`, `de 2 a 3 de 20` o `no quiero 2 de 20, quiero 3` | "Anotamos tu pedido… Lo estamos revisando" (D148) | Un pedido **por confirmar** con el motivo "confirma cuántos quiere" |
 | 22 | Con ficha: `2 de 20 y un dispensador` | Anota los 2 bidones y lo deja en revisión (D148) | **Por confirmar**: "También mencionó «dispensador», que no es un bidón" |
 | 23 | Con ficha: `2 de 20 para el 15 de enero` (una entrega a más de 21 días) o `2 de 20 para la semana del 14` | "Anotamos tu pedido… Lo estamos revisando"; con la semana, "La fecha de entrega te la confirmamos a la brevedad" (D148) | **Por confirmar**: "Entrega para una fecha lejana" o "No se entendió la fecha". Con `2 de 20 para el viernes` sí se confirma |
+| 24 | Con ficha: `hola 2 de 20 los vacíos los dejé en conserjería` o `3 de 20 pago efectivo vacíos en conserjería` | "Anotamos tu pedido…" con la nota de los vacíos y "Lo estamos revisando": no lo toma por una devolución de envases (D148) | Un pedido **por confirmar** con "También habló de vacíos para retirar: revisa cuántos" |
+| 25 | Número sin ficha: `hola 4 de 20 Av Grecia 1234 Peñalolén` | "Anotamos tu pedido de 4 bidones de 20 L" y te pide tu nombre y tu dirección con comuna; no dice "Entrega en: 4 de 20…" (D148) | Un pedido de **cliente nuevo** por confirmar. Con `hola 4 de 20, Av Grecia 1234 Peñalolén` (con coma) sí toma la dirección |
+| 26 | Con ficha: `cuanto cuesta la carga inicial?` | "Los bidones son retornables…" y "una persona te confirma el valor", sin precios ni la tabla de recarga (D110, D148) | Nada: no deja aviso (queda abierto si debería, ver D148) |
 
 Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 
