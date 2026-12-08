@@ -22,13 +22,15 @@ import type { BusquedaCliente } from './clientes';
 import { detectarComuna, esComunaAtendida } from './comunas';
 import type { EstadoConversacion } from './conversacion';
 import { direccionEnElPedido, type DatosDelCliente } from './datos';
-import { fechaHoraLocal } from './despacho';
+import { fechaHoraLocal, sumarDias } from './despacho';
 import type { PropuestaEntrega } from './entrega';
 import {
   accionDePedido,
   diceCuantos,
   dioElMotivo,
   indicacionDeEntrega,
+  ofreceCantidadesAElegir,
+  otroProductoPedido,
   pideBidonChico,
   preferenciaDeHorario,
   quiereCancelar,
@@ -47,6 +49,11 @@ import * as textos from './textos';
 export const POLITICAS = {
   /** PENDIENTE (dueño): un pedido con más bidones de un tipo que esto se manda a revisar (puede ser un error de tipeo). */
   cantidadInusual: 20,
+  /**
+   * PENDIENTE (dueño): una entrega para más de estos días adelante no se confirma sola. Casi siempre es una fecha mal escrita
+   * ("3/12" cuando ya pasó, que el bot lleva al año siguiente) y prometerla le haría esperar meses (D148).
+   */
+  diasMaximosAdelante: 21,
   /** Horario de atención de la operadora (docs/conocimiento_brunen.md, sección 8). */
   horaApertura: 8,
   horaCierre: 21,
@@ -108,9 +115,9 @@ const SIN_ESPERA_HUMANA: ReadonlySet<TipoAlerta> = new Set<TipoAlerta>(['pedido'
 /** Desistir del pedido con pocas palabras ("mejor no", "ya no", "no gracias"). */
 const DESISTE = /^(?:no|ya no|mejor no|no gracias|no quiero|no necesito|olvidalo|olvida|dejalo|dejalo asi|no importa)$/;
 
-/** Frases de quien avisa que se mudó ("me cambié", "la nueva es…", "ahora vivo en…"). */
+/** Frases de quien avisa que se mudó ("me cambié", "la nueva es…", "ahora vivo en…", "ya no vivo en…", "mi dirección ahora es…"). */
 const CAMBIO_DE_DIRECCION =
-  /me cambi[eé]|cambi[eé] de (casa|direcci[oó]n|depto|departamento)|(?:cambiar (?:(?:la|mi|de) )?|cambio de )direcci[oó]n|nueva direcci[oó]n|direcci[oó]n nueva|la nueva es|ahora vivo|ahora estoy en|me mud[eé]|nos mudamos|nos cambiamos/i;
+  /me cambi[eé]|cambi[eé] de (casa|direcci[oó]n|depto|departamento)|(?:cambiar (?:(?:la|mi|de) )?|cambio de )direcci[oó]n|nueva direcci[oó]n|direcci[oó]n nueva|direcci[oó]n (?:ahora|actual) es|la nueva es|ahora vivo|vivo ahora|ya no vivo|ahora estoy en|me mud[eé]|nos mudamos|nos cambiamos|me fui a vivir|nos fuimos a vivir/i;
 
 const MANTENER: AccionMemoria = { accion: 'mantener' };
 const BORRAR: AccionMemoria = { accion: 'borrar' };
@@ -392,8 +399,11 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
       notas.push(`Pidió para "${otroLugar}".`);
     }
   }
-  // Con otro lugar u otra comuna, la respuesta no promete la dirección de siempre.
-  const direccionDistinta = Boolean(otroLugar) || Boolean(conocido && mencionada && detectada && mencionada !== detectada.nombre);
+  // Avisó que se mudó dentro del pedido (D148): la dirección de su ficha ya no vale. Se anota igual y una persona la corrige.
+  const seMudo = Boolean(conocido) && CAMBIO_DE_DIRECCION.test(e.texto);
+  if (seMudo) motivos.push('Avisa que cambió de dirección: corrígela en este pedido y en su ficha de cliente antes de confirmarlo.');
+  // Con otro lugar, otra comuna o una mudanza, la respuesta no promete la dirección de siempre.
+  const direccionDistinta = Boolean(otroLugar) || seMudo || Boolean(conocido && mencionada && detectada && mencionada !== detectada.nombre);
   // Un cliente nuevo que ya escribió su dirección dentro del pedido (D128) no tiene que repetirla: se anota y se le confirma.
   const direccionDada = !conocido && !fueraDeZona && mencionada && esComunaAtendida(mencionada) ? direccionEnElPedido(e.texto) : null;
   const direccionNueva = direccionDada
@@ -417,6 +427,13 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   } else if (e.entrega.pedida) {
     notas.push(`Pidió "${e.entrega.pedida}".`);
   }
+  // Una entrega para dentro de más de tres semanas no se confirma sola (D148): casi siempre es una fecha mal escrita, como "3/12"
+  // cuando ya pasó, que el bot lleva al año siguiente. La mira una persona.
+  if (e.entrega.fecha > sumarDias(fechaHoraLocal(e.ahora).fecha, POLITICAS.diasMaximosAdelante)) {
+    motivos.push(
+      `Entrega para una fecha lejana (${e.entrega.fecha}${e.entrega.pedida ? `, pidió "${e.entrega.pedida}"` : ''}): confirma que es la que quiere.`,
+    );
+  }
 
   // Lo que además preguntó (D95): se le contesta en la misma respuesta y queda en el aviso por si hace falta más.
   const pregunta = e.interpretacion.intencion === 'pedido' ? e.interpretacion.tipo_pregunta : undefined;
@@ -439,6 +456,17 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   const horarioPedido = preferenciaDeHorario(e.texto);
   const indicacion = indicacionDeEntrega(e.texto);
   if (horarioPedido) motivos.push(`Pidió horario «${horarioPedido}»: confirma si se puede (se despacha de 10:00 a 18:00).`);
+  // Lo que dejó sin decidir o pidió fuera de los bidones (D148): se anota lo que se entendió y una persona confirma el resto.
+  if (ofreceCantidadesAElegir(e.texto)) {
+    precioSeguro = false;
+    motivos.push('Dejó la cantidad por elegir ("2 o 3", "entre 2 y 3"...): se anotó lo que se entendió; confirma cuántos quiere.');
+  }
+  const otroProducto = otroProductoPedido(e.texto);
+  if (otroProducto) {
+    motivos.push(
+      `También mencionó «${otroProducto}», que no es un bidón: se anotaron solo los bidones; revisa si lo tenemos y respóndele.`,
+    );
+  }
 
   if (repite) notas.push('Pidió repetir su último pedido.');
   // Habló de vacíos (D145): no se confirma solo y debe salir como "para revisar", no como un pedido normal.

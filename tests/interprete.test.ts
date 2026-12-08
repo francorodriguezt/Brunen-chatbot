@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpretar, preferenciaDeHorario } from '../src/interprete';
+import { interpretar, ofreceCantidadesAElegir, otroProductoPedido, preferenciaDeHorario } from '../src/interprete';
 import mensajes from './mensajes.json';
 
 // Cada mensaje real que el bot entienda mal se agrega (anonimizado) a tests/mensajes.json.
@@ -375,6 +375,62 @@ describe('preferenciaDeHorario: el horario como lo escriben en los chats (P16)',
   it('un tamaño o una comuna no son una hora', () => {
     for (const texto of ['7 de 20 para Las Condes', 'hola 3 de 20 de 10 a 12', '2 de 20 a domicilio']) {
       expect(preferenciaDeHorario(texto), texto).toBeUndefined();
+    }
+  });
+});
+
+describe('ofreceCantidadesAElegir: la cantidad que el cliente dejó por elegir (D148)', () => {
+  it.each([
+    '2 o 3 de 20',
+    'dos o tres de 20',
+    'de 2 a 3 bidones de 20',
+    'entre 2 y 3 de 20',
+    '2-3 de 20',
+    '2 – 3 bidones',
+    '2/3 de 20',
+    'unos 3 o 4 de 20',
+    '2 de 20 o 3 de 12',
+  ])('"%s"', (texto) => {
+    expect(ofreceCantidadesAElegir(texto)).toBe(true);
+  });
+
+  it('dos pedidos juntos, una hora, una fecha o una dirección no son cantidades a elegir', () => {
+    for (const texto of [
+      '2 de 20 y 3 de 12',
+      '2 de 20 3 de 12',
+      'dos de 20 y uno de 12',
+      'quiero 2 de 20 para el 10/12',
+      'recibo de 9 a 14 hrs',
+      'de 10 a 12 de la mañana',
+      'Los Aromos 77, depto 502',
+      '2 de 20 o más si hay',
+      'mándame 2 de 20 a las 5',
+      'son 2 de 20, gracias',
+    ]) {
+      expect(ofreceCantidadesAElegir(texto), texto).toBe(false);
+    }
+  });
+});
+
+describe('otroProductoPedido: lo que pidió además y no es un bidón (D148)', () => {
+  it.each([
+    ['2 de 20 y un dispensador', 'dispensador'],
+    ['2 de 20 y 2 tapas', 'tapas'],
+    ['2 de 20 y vasos', 'vasos'],
+    ['necesito una bomba', 'bomba'],
+    ['2 de 20 y hielo', 'hielo'],
+  ])('"%s"', (texto, palabra) => {
+    expect(otroProductoPedido(texto)).toBe(palabra);
+  });
+
+  it('lo que es de otra cosa no cuenta: una llave, un botellón, el timbre o un retorno', () => {
+    for (const texto of [
+      '2 de 20, dejo la llave en conserjería',
+      '2 botellones de 20',
+      'toquen el timbre, 2 de 20',
+      '2 de 20 retornables',
+    ]) {
+      expect(otroProductoPedido(texto), texto).toBeNull();
     }
   });
 });

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { direccionEnElPedido } from '../src/datos';
-import { indicacionesDeEntrega, interpretar, preferenciaDeHorario, quiereCancelar, sinVaciosListos } from '../src/interprete';
+import {
+  indicacionesDeEntrega,
+  interpretar,
+  ofreceCantidadesAElegir,
+  otroProductoPedido,
+  preferenciaDeHorario,
+  quiereCancelar,
+  sinVaciosListos,
+} from '../src/interprete';
 
 /**
  * El plan gratis de Workers da 10 ms de CPU por mensaje y un cliente (o alguien que escriba al número) puede mandar texto
@@ -31,6 +39,11 @@ const HOSTILES: Array<[string, string]> = [
   ['emojis', '👍🙏'.repeat(LARGO / 4)],
   ['palabras largas', 'a'.repeat(LARGO)],
   ['quiero repetido', 'quiero 2 de 20 '.repeat(LARGO / 15)],
+  ['"o" entre números', '2 o '.repeat(LARGO / 4)],
+  ['guiones entre números', '2 - '.repeat(LARGO / 4)],
+  ['rangos sin terminar', '2 a 3 de '.repeat(LARGO / 9)],
+  ['espacios entre guiones', '2' + ' '.repeat(LARGO) + '-' + ' '.repeat(LARGO) + '3'],
+  ['otros productos', 'dispensador vasos tapas '.repeat(LARGO / 24)],
 ];
 
 function milisegundos(f: () => unknown): number {
@@ -48,6 +61,8 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => sinVaciosListos(texto),
       () => quiereCancelar(texto),
       () => direccionEnElPedido(texto),
+      () => ofreceCantidadesAElegir(texto),
+      () => otroProductoPedido(texto),
     ]) {
       f(); // calienta
       expect(milisegundos(f)).toBeLessThan(MAXIMO_MS);

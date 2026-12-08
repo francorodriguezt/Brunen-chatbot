@@ -204,6 +204,81 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       noConfirma(await confirmando().decir('2 de 20 donde mi mamá'));
     });
 
+    it('avisó que se mudó dentro del pedido: no se le promete la dirección vieja de su ficha (D148)', async () => {
+      for (const texto of [
+        '2 de 20, me cambié a Calle Nueva 456, Ñuñoa',
+        '2 de 20. Me mudé, la nueva es Los Aromos 77',
+        'quiero 2 de 20, ahora vivo en Los Aromos 77',
+        '2 de 20, mi dirección ahora es Los Aromos 77',
+        'ya no vivo en Calle Falsa, mándame 2 de 20 a Los Aromos 77',
+      ]) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.respuesta, texto).not.toContain('Calle Falsa 123');
+        expect(d.alerta, texto).toMatchObject({
+          tipo: 'pedido_revision',
+          motivos: expect.arrayContaining([expect.stringContaining('cambió de dirección')]),
+        });
+      }
+    });
+
+    it('dejó la cantidad por elegir ("2 o 3", "de 2 a 3", "entre 2 y 3", "2-3", "2/3"): el bot no elige por él (D148)', async () => {
+      for (const texto of [
+        '2 o 3 de 20',
+        'dos o tres de 20',
+        'de 2 a 3 bidones de 20',
+        'entre 2 y 3 de 20',
+        '2-3 de 20',
+        '2/3 de 20',
+        'unos 3 o 4 de 20',
+        '2 de 20 o 3 de 12',
+      ]) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta, texto).toMatchObject({
+          tipo: 'pedido_revision',
+          motivos: expect.arrayContaining([expect.stringContaining('confirma cuántos')]),
+        });
+      }
+    });
+
+    it('pidió además algo que no es un bidón (dispensador, tapas, vasos...): se anotan los bidones y una persona ve lo otro (D148)', async () => {
+      for (const texto of ['2 de 20 y un dispensador', '2 de 20 y 2 tapas', '2 de 20 y vasos', '2 de 20 y una bomba', '2 de 20 y hielo']) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.pedido, texto).toMatchObject({ lineas: [{ tipo: '20L', cantidad: 2 }] });
+        expect(d.alerta, texto).toMatchObject({
+          tipo: 'pedido_revision',
+          motivos: expect.arrayContaining([expect.stringContaining('no es un bidón')]),
+        });
+      }
+    });
+
+    it('una entrega para dentro de más de tres semanas no se confirma sola: puede ser una fecha mal escrita (D148)', async () => {
+      // El 5 de octubre ya pasó este año: el bot la lleva al año siguiente y no debe prometer una entrega para dentro de un año.
+      const pasada = await confirmando().decir('2 de 20 para el 5 de octubre');
+      noConfirma(pasada);
+      expect(pasada.pedido?.fechaEntrega).toBe('2027-10-05');
+      expect(pasada.alerta?.motivos).toEqual(expect.arrayContaining([expect.stringContaining('fecha lejana')]));
+      // Cuatro semanas adelante también la mira una persona; dos semanas adelante, no.
+      noConfirma(await confirmando().decir('2 de 20 para el 20 de noviembre'));
+      const cerca = await confirmando().decir('2 de 20 para el 13 de noviembre');
+      expect(cerca.pedido).toMatchObject({ confirmarSolo: true, fechaEntrega: '2026-11-13' });
+    });
+
+    it('lo parecido que sí se confirma solo: dos pedidos de tamaños distintos, una llave o un número de departamento (D148)', async () => {
+      for (const texto of [
+        '2 de 20 y 2 de 12',
+        'dos de 20 y uno de 12',
+        '2 de 20, dejo la llave en conserjería',
+        '2 de 20 al depto 502',
+        '2 de 20, mi dirección es Calle Falsa 123',
+      ]) {
+        const d = await confirmando().decir(texto);
+        expect(d.pedido, texto).toMatchObject({ confirmarSolo: true });
+      }
+    });
+
     it('con la hoja CLIENTES caída (se anota igual, sin ficha, y una persona lo revisa)', async () => {
       const d = await confirmando({ cliente: { estado: 'no_disponible' } }).decir('quiero 2 de 20');
       expect(d.pedido?.confirmarSolo).toBeUndefined();

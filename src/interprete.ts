@@ -1245,6 +1245,29 @@ export function preferenciaDeHorario(texto: string): string | undefined {
     .replace(/\bdespues\b/g, 'después');
 }
 
+// Cantidades que el cliente dejó a elegir (D148): "2 o 3 de 20", "de 2 a 3 bidones", "entre 2 y 3", "2-3 de 20", "2/3 de 20" o dos
+// pedidos alternativos ("2 de 20 o 3 de 12"). El intérprete se queda con uno, pero elegir por el cliente es adivinar.
+// Sobre el texto ya con cifras ("dos o tres" → "2 o 3"). Cada pieza tiene largo acotado: no hay retroceso que se dispare.
+const CANTIDADES_A_ELEGIR =
+  /\b\d{1,3} o \d{1,3}\b|\b\d{1,3} a \d{1,3} (?:bidon\w*|de \d)|\bentre \d{1,3} y \d{1,3}\b|\b\d{1,3}\/\d{1,3} (?:bidon\w*|de \d)/;
+// El guion ("2-3 de 20") se mira en el texto original: al normalizar se vuelve un espacio y "2 de 20 3 de 12" se confundiría con un rango.
+const RANGO_CON_GUION = /\b\d{1,3} ?[-–—] ?\d{1,3} (?:bidon\w*|de \d)/i;
+
+/** true si el mensaje deja una cantidad, o un pedido entero, por elegir entre dos. */
+export function ofreceCantidadesAElegir(texto: string): boolean {
+  return CANTIDADES_A_ELEGIR.test(preparar(texto)) || RANGO_CON_GUION.test(texto);
+}
+
+// Lo que alguien puede pedir además de los bidones y el bot ni vende ni sabe tomar (D148). Lista cerrada y corta: una palabra que
+// también sea de otra cosa ("llave", "base", "botella") daría avisos de más.
+const OTRO_PRODUCTO =
+  /\b(?:dispensador(?:es|a|as)?|dispenser|despachador(?:es)?|surtidor(?:es)?|bombas?|grifos?|enfriador(?:es)?|vasos?|hielo|tapas?|sachets?)\b/;
+
+/** La palabra de lo que pidió además y no es un bidón ("dispensador", "tapas"); null si no hay. */
+export function otroProductoPedido(texto: string): string | null {
+  return OTRO_PRODUCTO.exec(preparar(texto))?.[0] ?? null;
+}
+
 // Indicaciones para el repartidor dentro del pedido (D127): el timbre, la conserjería, llamar al llegar, el perro.
 const INDICACION_DE_ENTREGA =
   /\b(?:timbre|conserjeria|conserje|porteria|portero|citofono|reja|porton|llamen|llamar|llame|toquen|toque|golpeen|avisen|avisar al llegar|dejen|dejar (?:en|con|afuera|abajo)|dejelo|dejenlo|perro|guardia|recepcion)\b/;
