@@ -202,6 +202,12 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       noConfirma(await confirmando().decir('mándame 2 de 20 a la oficina'));
       noConfirma(await confirmando().decir('2 de 20 en la bodega'));
       noConfirma(await confirmando().decir('2 de 20 donde mi mamá'));
+      // Aunque diga también la comuna de su ficha (Ñuñoa): la oficina de Ñuñoa no es su casa de Ñuñoa (D148, simulador).
+      noConfirma(await confirmando().decir('2 de 20 a la oficina, Ñuñoa'));
+      noConfirma(await confirmando().decir('2 de 20 para la oficina en Ñuñoa'));
+      noConfirma(await confirmando().decir('2 de 20 a la casa de mi mamá en Ñuñoa'));
+      noConfirma(await confirmando().decir('mándame 2 de 20 donde mi mamá, Ñuñoa'));
+      noConfirma(await confirmando().decir('2 de 20 en la bodega de Ñuñoa'));
     });
 
     it('avisó que se mudó dentro del pedido: no se le promete la dirección vieja de su ficha (D148)', async () => {
@@ -286,6 +292,10 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
         '2 de 20 al depto 502',
         '2 de 20, mi dirección es Calle Falsa 123',
         '2 de 20, no tengo efectivo',
+        // Su propia comuna sola no es otro lugar; "la quincena" de un pago no es una fecha de entrega.
+        '2 de 20 en Ñuñoa',
+        '2 de 20 para Ñuñoa',
+        '2 de 20, pago a la quincena',
       ]) {
         const d = await confirmando().decir(texto);
         expect(d.pedido, texto).toMatchObject({ confirmarSolo: true });
@@ -366,7 +376,6 @@ describe('lo que el bot ya no deja pasar (D127)', () => {
       '2 de 20 la semana del lunes 16',
       '2 de 20 para la última semana de noviembre',
       '2 de 20 a fines de año',
-      '2 de 20 para la quincena',
     ])('"%s"', async (texto) => {
       const d = await confirmando().decir(texto);
       expect(d.pedido).toBeDefined();

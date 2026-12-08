@@ -111,6 +111,22 @@ describe('interpretar: pedidos para otro lugar (D137)', () => {
     }
   });
 
+  it('el lugar vale aunque diga también su comuna: la de la ficha podría ser la misma (D148, simulador)', () => {
+    // Antes, con una comuna en el mensaje no se buscaba el lugar: "a la oficina, Ñuñoa" de un vecino de Ñuñoa se confirmaba a su casa.
+    expect(interpretar('2 de 20 a la oficina, Ñuñoa')).toMatchObject({ lugar_mencionado: 'oficina', comuna_mencionada: 'Ñuñoa' });
+    expect(interpretar('2 de 20 para la oficina en Ñuñoa')).toMatchObject({
+      lugar_mencionado: 'oficina en nunoa',
+      comuna_mencionada: 'Ñuñoa',
+    });
+    expect(interpretar('2 de 20 a la casa de mi mamá en Ñuñoa')).toMatchObject({ lugar_mencionado: 'casa de mi mama en nunoa' });
+    expect(interpretar('mándame 2 de 20 donde mi mamá, Ñuñoa')).toMatchObject({ lugar_mencionado: 'mama' });
+    expect(interpretar('2 de 20 en la bodega de Ñuñoa')).toMatchObject({ lugar_mencionado: 'bodega de nunoa' });
+    // Una comuna sola sigue siendo una comuna y no un lugar.
+    for (const texto of ['2 de 20 para Ñuñoa', '2 de 20 en Ñuñoa', '2 de 20 a Providencia', 'quiero 2 de 20 para Las Condes']) {
+      expect(interpretar(texto).lugar_mencionado, texto).toBeUndefined();
+    }
+  });
+
   it('"a la oficina", "en la bodega" o "al local" también son otro lugar, con o sin "para" (D148, simulador)', () => {
     expect(interpretar('mándame 2 de 20 a la oficina').lugar_mencionado).toBe('oficina');
     expect(interpretar('2 de 20 en la bodega').lugar_mencionado).toBe('bodega');

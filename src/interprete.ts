@@ -205,11 +205,11 @@ const FECHA_VAGA = new RegExp(
     String.raw`proxima semana`,
     String.raw`(?:la )?otra semana`,
     String.raw`(?:a )?(?:fin|fines|finales|principios|comienzos|mediados) de (?:mes|semana|ano|${MESES})`,
-    // "la semana del 14", "la semana del lunes 16", "la última semana de noviembre", "la quincena" (D148).
+    // "la semana del 14", "la semana del lunes 16", "la última semana de noviembre" (D148). "La quincena" no: casi siempre es
+    // cuándo paga ("pago a la quincena"), no cuándo quiere el agua.
     String.raw`semana del? (?:dia )?\d{1,2}`,
     String.raw`semana del? (?:lunes|martes|miercoles|jueves|viernes|sabado)`,
     String.raw`(?:primera|segunda|tercera|cuarta|ultima) semana de (?:mes|ano|${MESES})`,
-    String.raw`quincena`,
     String.raw`mes (?:que viene|proximo|siguiente)`,
     String.raw`proximo mes`,
     String.raw`(?:en|dentro de|de aqui a|de aca a) \d{1,2} (?:dias?|semanas?|meses|mes)`,
@@ -1377,8 +1377,14 @@ const LUGAR_ANTES_DE_LA_CANTIDAD =
 // Un lugar nombrado sin "para" (D148): "a la oficina", "en la bodega", "al local", "a la casa de mi mamá", "donde mi mamá".
 // Solo una lista cerrada de lugares, de parentescos o "casa de" alguien: "en conserjería", "a las 5", "a mi casa" o "donde
 // siempre" son indicaciones, horas o su propia dirección.
-const LUGAR_CON_PREPOSICION =
-  /\b(?:a|al|en|donde)\s+(?:(?:la|el|mi|nuestra|nuestro|otra|otro) )?((?:(?:oficina|bodega|local|taller|sucursal|negocio|tienda|restaurante|restaurant|cafe|cafeteria|obra|galpon|fabrica|mama|papa|madre|padre|hermano|hermana|suegra|suegro|tia|tio|abuela|abuelo|hijo|hija|amiga|amigo|prima|primo|vecina|vecino|cunada|cunado|nuera|yerno)|(?:casa|depto|departamento) de)\b(?: [a-zñ]+){0,4}?)(?= \d|$| (?:quiero|queremos|necesito|necesitamos|mandame|mandenme|enviame|envieme|traeme|traigame|me|nos|favor|porfa|porfis|gracias|por|para)\b)/g;
+const CABEZA_DE_LUGAR = String.raw`(?:(?:oficina|bodega|local|taller|sucursal|negocio|tienda|restaurante|restaurant|cafe|cafeteria|obra|galpon|fabrica|mama|papa|madre|padre|hermano|hermana|suegra|suegro|tia|tio|abuela|abuelo|hijo|hija|amiga|amigo|prima|primo|vecina|vecino|cunada|cunado|nuera|yerno)|(?:casa|depto|departamento) de)\b`;
+// Un lugar que empieza con una de esas palabras es otro lugar aunque diga su comuna ("la oficina en Ñuñoa"): la comuna sola
+// ("para Ñuñoa") sí es la dirección de siempre.
+const LUGAR_CON_NOMBRE = new RegExp(String.raw`^(?:otr[oa] )?${CABEZA_DE_LUGAR}`);
+const LUGAR_CON_PREPOSICION = new RegExp(
+  String.raw`\b(?:a|al|en|donde)\s+(?:(?:la|el|mi|nuestra|nuestro|otra|otro) )?(${CABEZA_DE_LUGAR}(?: [a-zñ]+){0,4}?)(?= \d|$| (?:quiero|queremos|necesito|necesitamos|mandame|mandenme|enviame|envieme|traeme|traigame|me|nos|favor|porfa|porfis|gracias|por|para)\b)`,
+  'g',
+);
 
 /**
  * `ampliado` en false mira solo el "para …" que cierra el mensaje: así "5 para retirar en la bodega" no se vuelve un pedido
@@ -1406,7 +1412,9 @@ export function lugarMencionado(texto: string, ampliado = true): string | null {
       // Sin artículo, un verbo ("para devolverlos", "para consultar") no es un lugar; con artículo sí ("para el taller").
       if (puedeSerVerbo && !ARTICULOS.test(conCola) && INFINITIVO.test(conCola)) continue;
       const lugar = conCola.replace(ARTICULOS, '').trim();
-      if (lugar.length < 3 || NO_ES_LUGAR.test(lugar) || ES_UN_MOMENTO.test(lugar) || detectarComuna(lugar) !== null) continue;
+      if (lugar.length < 3 || NO_ES_LUGAR.test(lugar) || ES_UN_MOMENTO.test(lugar)) continue;
+      // Una comuna sola ("para Ñuñoa") no es un lugar; "la oficina en Ñuñoa" sí (D148).
+      if (detectarComuna(lugar) !== null && !LUGAR_CON_NOMBRE.test(lugar)) continue;
       return lugar.split(' ').slice(0, 6).join(' ');
     }
   }
@@ -1500,7 +1508,10 @@ export function interpretar(texto: string): Interpretacion {
   const fecha = extraerFecha(texto);
 
   const pago = formaDePago(t);
-  const lugar = comuna === null ? lugarMencionado(texto) : null;
+  // Con una comuna en el mensaje solo cuenta un lugar con nombre ("a la oficina, Ñuñoa"): "para el edificio Los Aromos, Ñuñoa" es
+  // la dirección. Sin la comuna, cualquier lugar que no sea una hora, una fecha o su casa (D137, D148).
+  const lugarDicho = lugarMencionado(texto);
+  const lugar = lugarDicho !== null && (comuna === null || LUGAR_CON_NOMBRE.test(lugarDicho)) ? lugarDicho : null;
 
   const resultado = (intencion: Intencion, extra: Partial<Interpretacion> = {}): Interpretacion => ({
     intencion,
@@ -1508,7 +1519,7 @@ export function interpretar(texto: string): Interpretacion {
     ...(fecha !== undefined && { fecha_texto: fecha }),
     ...(comuna !== null && { comuna_mencionada: comuna.nombre }),
     ...(pago !== undefined && CON_FORMA_DE_PAGO.has(intencion) && { forma_pago: pago }),
-    ...(intencion === 'pedido' && comuna === null && lugar !== null && { lugar_mencionado: lugar }),
+    ...(intencion === 'pedido' && lugar !== null && { lugar_mencionado: lugar }),
     ...extra,
   });
 
