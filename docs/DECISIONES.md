@@ -1264,7 +1264,7 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 **Franco pidió seguir revisando todo con las skills de seguridad y calidad.** Revisión de `src/`: ninguna consulta SQL arma texto con datos del usuario (las 4 con `${…}` usan constantes o marcadores `?n`), el panel no usa `innerHTML` propio (solo la librería de mapas) y `npm audit` da 0 vulnerabilidades.
 - **Hallazgo:** el cuerpo de un error de Meta (hasta 300 caracteres) puede repetir el teléfono del cliente, y `procesarLote` lo escribía tal cual en el registro de Workers y en la hoja ERRORES, contra la regla de `CLAUDE.md` ("teléfonos enmascarados").
 - **Cambio:** `ocultarNumerosLargos` (`src/whatsapp.ts`) enmascara cualquier número de 8 o más dígitos con el mismo formato de `enmascararTelefono`; los códigos de error (131030…) quedan. Se usa en ese `catch`. El aviso a la operadora no cambia (ella ya conoce el teléfono). Prueba en `tests/webhook.test.ts`.
-- Sin migraciones ni cambios de configuración. No publicado.
+- Sin migraciones ni cambios de configuración. Subido a GitHub y publicado el 2026-12-08 (bot `51fe6f72`; la versión anterior, `3223cca1`, es el punto de vuelta con `wrangler rollback`). `npm run comprobar`: 9 de 9 bien.
 - **Pendiente de actualización menor:** `wrangler` 4.169.1 → 4.171.1, `prettier` 3.10.2 y `globals` 17.15.0; no se tocaron para no mover el archivo de versiones sin necesidad.
 
 ### D145 · 2026-12-07 · Auditoría integral: lo que se halló, lo que se corrigió y lo que se decidió no hacer
