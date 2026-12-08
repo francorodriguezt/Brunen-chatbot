@@ -293,6 +293,11 @@ describe('interpretar: mensajes con trampa (D121)', () => {
       ['2 de 20 cambio por 2 vacios', [{ tipo: '20L', cantidad: 2 }]],
       ['quiero 3 de 20 los vacíos están en la portería', [{ tipo: '20L', cantidad: 3 }]],
       ['2 de 20 tengo 2 vacios', [{ tipo: '20L', cantidad: 2 }]],
+      // "vacíos" suelto, con otras palabras entre los bidones y ellos.
+      ['hola 3 de 20 pago efectivo vacios en conserjeria', [{ tipo: '20L', cantidad: 3 }]],
+      ['3 de 20 pago transferencia vacios afuera', [{ tipo: '20L', cantidad: 3 }]],
+      ['2 de 20 para mañana vacios en la porteria', [{ tipo: '20L', cantidad: 2 }]],
+      ['2 de 20 para mañana con vacios', [{ tipo: '20L', cantidad: 2 }]],
       [
         'buenas 2 de 20 y 1 de 12 los envases quedaron en conserjeria',
         [

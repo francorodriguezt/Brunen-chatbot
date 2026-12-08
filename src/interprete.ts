@@ -1316,10 +1316,11 @@ function tipoDePregunta(t: string, hayComuna: boolean): TipoPregunta | undefined
   return undefined;
 }
 
-// Dónde empieza lo que dice de los vacíos: "los vacíos…", "mis envases…" o un verbo de lo que tiene o deja. Un "vacíos" pegado a
-// los bidones ("2 de 20 vacíos") no empieza nada: son los bidones que devuelve.
+// Dónde empieza lo que dice de los vacíos: "los vacíos…", "mis envases…", un verbo de lo que tiene o deja, o un "vacíos" suelto
+// ("3 de 20 pago efectivo vacíos en conserjería"). Un "vacíos" pegado a los bidones ("2 de 20 vacíos", "2 bidones vacíos") no
+// empieza nada: son los bidones que devuelve.
 const COMIENZO_DE_LOS_VACIOS =
-  /\b(?:(?:los|las|mis|sus|nuestros|nuestras|esos|esas) (?:(?:\d{1,2}|bidones|envases) )*(?:vacios|vacias|envases)|(?:tengo|tenemos|dejo|deje|dejamos|cambio|cambiamos|retiren|retirar|retiran|llevense|se llevan|me quedan|quedan|quedaron|devolver))\b/;
+  /\b(?:(?:los|las|mis|sus|nuestros|nuestras|esos|esas) (?:(?:\d{1,2}|bidones|envases) )*(?:vacios|vacias|envases)|(?:tengo|tenemos|dejo|deje|dejamos|cambio|cambiamos|retiren|retirar|retiran|llevense|se llevan|me quedan|quedan|quedaron|devolver)|(?<!\b(?:10|12|20|bidones?|botellones?|litros?|lts?|\d{1,3}) )(?:vacios?|vacias?))\b/;
 
 /**
  * "2 de 20, tengo los vacíos" (D121): las partes del mensaje que piden sin hablar de vacíos. Sin esto, la frase de los
