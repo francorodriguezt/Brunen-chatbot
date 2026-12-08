@@ -1,6 +1,6 @@
 # Cómo empezar a probar
 
-Foto al 2026-12-01, con todo publicado. Todo lo de aquí usa datos inventados o de prueba. Lo que pide permiso (publicar, aplicar migraciones, cargar secretos, tocar la planilla) lo dice cada paso.
+Foto al 2026-12-08, con todo publicado. Todo lo de aquí usa datos inventados o de prueba. Lo que pide permiso (publicar, aplicar migraciones, cargar secretos, tocar la planilla) lo dice cada paso.
 
 **En una línea:** sin nada se prueba con `npm run probar-bot`. Para probar por WhatsApp faltan dos cosas: escribir "hola" desde un número permitido y poner los datos de transferencia.
 
@@ -64,7 +64,7 @@ npx.cmd wrangler secret put NUMEROS_PERMITIDOS
 
 ### Guion por WhatsApp
 
-Las respuestas de la tabla son las de la versión publicada el 2026-12-01. El bot tarda unos 10 segundos: espera por si llegan más mensajes seguidos y contesta una sola vez. Manda un mensaje y espera la respuesta antes del siguiente.
+Las respuestas de la tabla son las de la versión publicada el 2026-12-08 (bot `85e644ef`, D148). El bot tarda unos 10 segundos: espera por si llegan más mensajes seguidos y contesta una sola vez. Manda un mensaje y espera la respuesta antes del siguiente.
 
 | # | Manda | Deberías recibir | En el panel |
 |---|---|---|---|

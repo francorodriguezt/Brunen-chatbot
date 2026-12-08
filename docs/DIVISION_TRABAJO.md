@@ -1,10 +1,10 @@
 # Quién hace qué: el Proyecto o este computador
 
-Al 2026-12-04, después de unir el PR 24 (P16). La lista completa, con lo que te toca a ti, al dueño y a la operadora, está en [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md).
+Al 2026-12-08, después de publicar D148. La lista completa, con lo que te toca a ti, al dueño y a la operadora, está en [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md).
 
 **Regla:** el **Proyecto** escribe código y documentos y entrega pull requests. **Este computador** revisa, une, publica, aplica migraciones y toca la base, la planilla y los archivos locales. Cuando trabajan a la vez, cada uno toca **solo sus archivos**.
 
-**Cómo está:** el bot publicado es el de D145 (versión `3223cca1`, 2026-12-07), que incluye D126 a D128, el PR 24 (P16, D143: la cantidad sola es un pedido sin tamaño, "me faltó el total" es un pago, el horario "de 9 a 14" se anota), el PR 25 (P17, D144) y la auditoría. Nada unido queda sin publicar. No hay pull requests abiertos. Todo lo pedido al Proyecto está entregado y unido (P1 a P6b, P8 a P10, P12 y P15 a P17).
+**Cómo está:** el bot publicado es el de D148 (versión `85e644ef`, 2026-12-08), que incluye D126 a D128, el PR 24 (P16, D143: la cantidad sola es un pedido sin tamaño, "me faltó el total" es un pago, el horario "de 9 a 14" se anota), el PR 25 (P17, D144), la auditoría (D145), D146 y el pulido de D148. Nada unido queda sin publicar. No hay pull requests abiertos. Todo lo pedido al Proyecto está entregado y unido (P1 a P6b, P8 a P10, P12 y P15 a P17).
 
 **Regla para no pisarse:** el Proyecto no toca `src/motor.ts`, `src/textos.ts`, `src/flujo.ts`, `src/atencion.ts` ni `src/repositorio.ts` mientras este computador corrige el bot (C18 a C20). Lo que necesite cambios ahí lo describe en su pull request.
 

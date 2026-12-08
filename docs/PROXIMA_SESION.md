@@ -1,5 +1,7 @@
 # Próxima sesión (escrito el 2026-12-01, después de publicar)
 
+**Actualización (2026-12-08, tarde):** el pulido del bot de la noche (D148, con D146) se subió a GitHub (25 commits, `11075b4..77b90ea`) y el bot se **publicó**: versión `85e644ef` (la anterior, `51fe6f72`, es el punto de vuelta con `wrangler rollback`); sin migración; `npm run comprobar` 9 de 9. La administración (`2c766a5e`) y la pública (`e6ce56e6`) no cambiaron. Sigue: **probar por WhatsApp real** las filas 18 a 26 de [PRUEBAS.md](PRUEBAS.md) y tus decisiones del ítem 46e de TODO_LO_PENDIENTE. Informe de la noche: [REPORTE_NOCTURNO_2026-12-08.md](REPORTE_NOCTURNO_2026-12-08.md).
+
 **Actualización (2026-12-07, tarde):** la auditoría integral (D145, [ESTADO_AUDITORIA_Y_MEJORAS.md](ESTADO_AUDITORIA_Y_MEJORAS.md)) se subió a GitHub (`66634b8`, CI en verde) y se **publicó todo**: migración `0025` en la base real (un índice de avisos por teléfono), administración `2c766a5e`, pública `e6ce56e6` y bot `3223cca1`; `npm run comprobar` 9 de 9. Punto de restauración anterior a la migración: `00001e5b-00000000-0000513a-af26da2313c98f2c0fc68b5e68e220b0`. Los PR 25 y 26 quedaron unidos. Sigue: **probar por WhatsApp** y tus decisiones del ítem 46e.
 
 **Actualización (2026-12-04, tarde):** el bot se publicó con el PR 24 (P16, D143) y las 4 fallas graves corregidas (C18, D128): versión `f34060f1`. Sigue: **probar por WhatsApp** y tus decisiones del ítem 46e de TODO_LO_PENDIENTE. El reparto entre este computador y el Proyecto está en [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
