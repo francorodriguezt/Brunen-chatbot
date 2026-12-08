@@ -125,6 +125,8 @@ Respondió el cuestionario el 2026-10-29 (D36). Marcadas las que quedaron resuel
 - [ ] Aprobar el aviso de privacidad (D116 ya lo muestra en `/privacidad` cuando se completen `PRIVACIDAD_*`; falta el RUT, el correo y la aprobación del dueño).
 
 ## Técnicos
+- [ ] **Repetir la auditoría de skills hacia el 2026-12-22** (`node ~/.claude/elegir-skill/auditar-uso.mjs` y `auditar-pistas.mjs`) y compararla con la tabla de [COMANDOS_Y_HERRAMIENTAS.md](COMANDOS_Y_HERRAMIENTAS.md) §8 (D149).
+- [ ] **Decidir qué hacer con los 5 hallazgos menores de la revisión de D148** (resumidos en D149); ninguno es grave.
 - [ ] **La tabla de pasos para publicar y probar todo está en [PASOS_FRANCO.md](PASOS_FRANCO.md).**
 - [ ] **Análisis del Prompt Maestro BRUNEN ERP 2.7 (2026-11-25); el defecto de la app del repartidor que encontró se corrigió en D84: [ANALISIS_PROMPT_MAESTRO.md](ANALISIS_PROMPT_MAESTRO.md).**
 - [ ] **Resumen completo del proyecto (pasado, presente y futuro), listo para pegar en otra conversación: [PROMPT_PROYECTO.md](PROMPT_PROYECTO.md).**

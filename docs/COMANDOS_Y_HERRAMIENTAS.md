@@ -1,6 +1,6 @@
 # Comandos "/" y herramientas de Claude: qué hace cada uno y cuándo los uso
 
-Revisado el 2026-12-07 y ampliado el 2026-12-08 (D147) a pedido de Franco. Cubre los 127 comandos integrados que salen al escribir `/`, las skills y comandos de los plugins instalados, las skills locales y lo que cae en "Otros". La lista completa nombre por nombre está en [COMANDOS_CATALOGO.md](COMANDOS_CATALOGO.md) (se genera, no se edita a mano). Fuente de los comandos integrados: página "Commands" de la documentación oficial de Claude Code (code.claude.com/docs/en/commands, leída el 2026-12-07). Lo de los plugins sale de leer los archivos instalados en este computador.
+Revisado el 2026-12-07 y ampliado el 2026-12-08 (D147) a pedido de Franco; ese mismo día se comprobó de nuevo contra la página oficial (127 filas, sin diferencias) y contra cómo usé las skills de verdad (sección 8). Cubre los 127 comandos integrados que salen al escribir `/`, las skills y comandos de los plugins instalados, las skills locales y lo que cae en "Otros". La lista completa nombre por nombre está en [COMANDOS_CATALOGO.md](COMANDOS_CATALOGO.md) (se genera, no se edita a mano). Fuente de los comandos integrados: página "Commands" de la documentación oficial de Claude Code (code.claude.com/docs/en/commands, leída el 2026-12-07). Lo de los plugins sale de leer los archivos instalados en este computador.
 
 ## 1. Cómo funciona el "/"
 
@@ -14,7 +14,7 @@ Al escribir `/` al comienzo de un mensaje aparecen tres clases de entradas:
 
 Reglas útiles: un comando solo se reconoce al **comienzo** del mensaje; se pueden encadenar hasta seis skills; `/skills` lista las disponibles, `/reload-skills` y `/reload-plugins` recargan lo que cambió en disco.
 
-**Qué significa "agregar a mis capacidades".** No puedo darme herramientas que la sesión no trae. Lo que sí hace diferencia, y lo dejé guardado: (1) esta guía, con la regla de cuándo uso cada herramienta; (2) un apartado en `CLAUDE.md`, que leo al empezar cada sesión; (3) una memoria con la misma regla; (4) desde D147, un recordatorio automático en cada mensaje de Franco, en todos sus proyectos (sección 7). Se agregó porque la regla escrita sola no bastó: entre el 1 y el 8 de diciembre no usé ninguna.
+**Qué significa "agregar a mis capacidades".** No puedo darme herramientas que la sesión no trae. Lo que sí hace diferencia, y lo dejé guardado: (1) esta guía, con la regla de cuándo uso cada herramienta; (2) un apartado en `CLAUDE.md`, que leo al empezar cada sesión; (3) una memoria con la misma regla; (4) desde D147, un recordatorio automático en cada mensaje de Franco, en todos sus proyectos (sección 7). Se agregó porque la regla escrita sola no bastó: del 2 al 7 de diciembre no llamé ninguna skill, con unos 18 commits en esos días (sección 8).
 
 ## 2. Regla de trabajo: cuándo uso cada una (Brunen)
 
@@ -27,13 +27,13 @@ Las instrucciones de Franco y de `CLAUDE.md` mandan sobre cualquier skill. Si un
 | Lógica de precios, fechas, intérprete, cualquier función de cálculo | `superpowers:test-driven-development`: la prueba primero (`CLAUDE.md` exige casos del documento de conocimiento) |
 | Antes de decir "listo", "arreglado" o "pasa" | `superpowers:verification-before-completion`: correr `npm run check` en ese mismo mensaje |
 | Un mensaje que el bot entiende mal | `ecc:regex-vs-llm-structured-text` (¿regla o LLM?) y la prueba primero |
-| Antes de un commit | `/simplify` y `/code-review` (nivel por defecto; `max` y `ultra` solo si Franco los pide) |
+| Antes de pedirte permiso para subir (`git push`) o publicar un lote de commits de código | `/code-review` (nivel medio) sobre el diff del lote y, si el lote es grande, `/simplify`; `max` y `ultra` solo si Franco los pide. Por commit no: son ~250 y cada uno es un cambio lógico (sección 8) |
 | Webhook, endpoints, panel, secretos, entradas del usuario | `/security-review` y `ecc:security-review` (lista de comprobación) |
 | Código de un Worker | `cloudflare:workers-best-practices`; `cloudflare:wrangler` para comandos; `cloudflare:workers-profiling` para el CPU (límite de 10 ms) |
 | Verificar un límite, precio o requisito de Cloudflare | MCP de Cloudflare `docs`/`search`; registrar la fuente en `docs/DECISIONES.md` |
 | Migraciones de D1 | `ecc:database-migrations` (patrones reversibles), `ecc:change-impact` (qué más se toca) y `EXPLAIN QUERY PLAN` antes de agregar un índice |
-| Antes de publicar | `engineering:deploy-checklist` como lista; publicar solo con el permiso de Franco |
-| Después de publicar | `npm run comprobar` y `ecc:canary-watch`; si algo se cae, `engineering:incident-response` |
+| Antes de publicar | La secuencia propia: `npm run check`, `/code-review` sobre lo que se sube, buscar secretos en el diff, permiso de Franco, `git push`, publicar. `engineering:deploy-checklist` es genérica (staging, canary, equipo de guardia): solo como recordatorio si hay migración |
+| Después de publicar | `npm run comprobar` (9 de 9), anotar la versión anterior para `wrangler rollback` y vigilar los registros con `wrangler tail`. `ecc:canary-watch` (vigila URLs en un bucle, pensada para páginas con consola y rendimiento) nunca se ha usado y `comprobar` ya revisa lo publicado; si algo se cae, `engineering:incident-response` |
 | Auditoría o "busca mejoras en todo" | `ecc:production-audit`, `ecc:error-handling`, `ecc:test-coverage` y `ecc:refactor-clean`, según lo que se busque |
 | Pantallas del panel o la app del repartidor | `impeccable` / `frontend-design`, `ecc:click-path-audit` (qué hace cada botón), `ecc:accessibility` (`ecc:frontend-a11y` es para React); probar en el navegador del app con `preview_start` |
 | Confirmar que un cambio funciona en la app real | `/run` y `/verify` (o el navegador del app) |
@@ -184,7 +184,7 @@ Los nombres completos están en [COMANDOS_CATALOGO.md](COMANDOS_CATALOGO.md). Re
 | **impeccable**, **frontend-design** | Diseño de interfaces | Panel y app del repartidor |
 | **karpathy-guidelines** | Cambios mínimos y quirúrgicos | Rige mi forma de editar |
 | **headroom** (`/peek`) | Ver un archivo grande por partes | Logs y diffs; nunca `datos/` |
-| **anthropic-skills** (19) | De la app: documentos, hojas, PDF, presentaciones, navegador, computer use, investigación, memoria | Documentos y navegador del app |
+| **anthropic-skills** (19 en el disco) | De la app: documentos, hojas, PDF, presentaciones, navegador, computer use, investigación, memoria | Documentos y navegador del app. En esta sesión se ofrecen 17 con ese prefijo; `schedule` sale suelta y `setup-cowork` no se ofrece |
 | **coach-lo-de-hoy** | Skill personal de Franco: sesiones de gym y MMA | Cuando habla de su entrenamiento; nada que ver con Brunen |
 
 Familias de `ecc` que no calzan con el código de Brunen (las uso solo si Franco me da una tarea de eso): lenguajes y frameworks ajenos (Django, Laravel, Rails, Spring, Quarkus, Kotlin, Swift, Flutter, Go, Rust, C++, Perl, F#, C#, Godot), blockchain y mercados de predicción, salud (HIPAA, EMR), logística y manufactura, redes y homelab, video y contenido, marketing e inversionistas, ciencia (PubMed, OpenAlex, USPTO), OSINT y captación de leads.
@@ -213,3 +213,25 @@ Interpretación mía de "todo lo que está en Otros" (no veo esa pestaña en la 
 Los plugins se actualizan solos y la lista cambia. Para regenerar el catálogo, pídeme "actualiza el catálogo de comandos": recorro de nuevo la carpeta de plugins y reescribo `COMANDOS_CATALOGO.md`. Si algo falta o se rompió, `/reload-skills`, `/reload-plugins` y `/skill-doctor` (los escribes tú) ayudan a ver qué se cargó.
 
 **El recordatorio (D147).** Vive fuera de este repositorio, en `~/.claude/elegir-skill/`, para que sirva en todos los proyectos de este computador. Con cada mensaje lee del disco todas las skills instaladas (plugins, app de Claude, personales y del proyecto; una recién instalada aparece sola), elige las que calzan y me las muestra. La regla general está en `~/.claude/CLAUDE.md` y lo que voy aprendiendo de cada skill, en `~/.claude/elegir-skill/registro.md`. No guarda ni envía el mensaje. Para apagarlo, se borra `UserPromptSubmit` de `~/.claude/settings.json`.
+
+## 8. Cómo las uso de verdad (auditoría del 2026-12-08)
+
+Medido leyendo las transcripciones de este proyecto (27 de octubre a 8 de diciembre, sin duplicados). Solo cuenta llamadas a `Skill`; no lee el texto de los mensajes. Se repite con `node ~/.claude/elegir-skill/auditar-uso.mjs` y `auditar-pistas.mjs` (línea base para comparar).
+
+| Qué | Resultado | Lectura |
+|---|---|---|
+| Llamadas a `Skill` | 49 en 408 mensajes de Franco (24 distintas); solo 34 de 234 turnos de trabajo (15 %) llevan alguna | Poco y a rachas: ninguna del 2 al 7 de diciembre con unos 18 commits; 10 el 8 |
+| Las de uso habitual según `CLAUDE.md` | brainstorming 2, systematic-debugging 1, TDD 6, security-review 2, workers-best-practices 2, verification 3, code-review 11; **`wrangler` 0, `simplify` 0, `ecc:canary-watch` 0** | La guía pedía varias que nunca usé |
+| Pruebas primero | De 70 turnos que tocaron código o pruebas, 31 editaron la prueba antes que el código (29 con una corrida de pruebas en medio), 28 el código antes y 11 solo código; 69 corrieron pruebas después. La skill de TDD estaba llamada en ese turno o en los 10 anteriores en 18 | El hábito existe; la skill casi no se invoca |
+| Revisión antes de subir o publicar | 11 de 60 `git push` y 10 de 42 publicaciones, con `code-review`, `simplify` o `security-review` llamada desde el anterior; `deploy-checklist` en 2 de 42 | Lo más flojo: los 25 commits de la noche del 8 (unas 165 líneas nuevas en `src/`) se subieron y publicaron sin `code-review`. Se revisaron después (5 hallazgos menores, ver D149) |
+| Pistas del recordatorio (D147) | Llegaron en 13 mensajes; llamé alguna skill en 3. De 114 sugerencias, usé 4. En 8 de las 13 venían las de documentos (`docs`, `docx`, `pptx`, `google-workspace`), que aquí casi nunca aplican: los documentos son `.md` del repositorio | Las sigo poco, y el aviso trae ruido |
+| Cerrar diciendo cuáles usé | 2 de 10 turnos de trabajo desde que existe la regla | No lo hago |
+
+Lo que cambia por esto:
+
+1. Al empezar una **tarea** (no cada mensaje) elijo de las pistas las 1 a 3 que calzan y las llamo en el primer mensaje con herramientas. "Ninguna" solo para preguntas y ajustes de una línea.
+2. Código con lógica: `superpowers:test-driven-development` antes del primer cambio de la tarea, y la prueba primero con su corrida.
+3. Antes de pedirte permiso para subir o publicar código: `/code-review` (medio) sobre el diff del lote; no por commit.
+4. Antes de decir "listo": `superpowers:verification-before-completion` con `npm run check` en ese mismo mensaje.
+5. Al cerrar: una línea "Skills usadas: …".
+6. Repetir la auditoría hacia el 2026-12-22 y comparar con esta tabla.

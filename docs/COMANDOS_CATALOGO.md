@@ -1,6 +1,6 @@
 # Catálogo de comandos, skills y plugins (generado)
 
-Generado el 2026-12-07 recorriendo lo instalado en este computador: la carpeta de plugins de Claude Code, `~/.claude/skills` y los datos de la app de escritorio. **No se edita a mano**: cuando cambien los plugins, se pide "actualiza el catálogo de comandos" y se regenera. La explicación de cada comando integrado y la regla de cuándo uso cada herramienta están en [COMANDOS_Y_HERRAMIENTAS.md](COMANDOS_Y_HERRAMIENTAS.md).
+Generado el 2026-12-07 recorriendo lo instalado en este computador: la carpeta de plugins de Claude Code, `~/.claude/skills` y los datos de la app de escritorio. **No se edita a mano**: cuando cambien los plugins, se pide "actualiza el catálogo de comandos" y se regenera. Revisado el 2026-12-08 contra el disco (los recuentos coinciden), contra la lista de esta sesión y contra la página oficial de comandos (127 filas, sin diferencias); se corrigieron a mano dos cosas que una regeneración debe repetir: los nombres de `headroom` y la nota de `setup-cowork`. La explicación de cada comando integrado y la regla de cuándo uso cada herramienta están en [COMANDOS_Y_HERRAMIENTAS.md](COMANDOS_Y_HERRAMIENTAS.md).
 
 ## Resumen
 
@@ -10,7 +10,7 @@ Generado el 2026-12-07 recorriendo lo instalado en este computador: la carpeta d
 | Plugin `andrej-karpathy-skills` | 1 | 0 |
 | Plugin `cloudflare` | 22 | 0 |
 | Plugin `ecc` | 327 | 98 |
-| Plugin `headroom-large-file-and-log-reader` | 1 | 1 |
+| Plugin `headroom-large-file-and-log-reader` (se llama `headroom:`) | 1 | 1 |
 | Plugin `impeccable` | 1 | 0 |
 | Plugin `superpowers` | 15 | 0 |
 | App de escritorio y locales (sección 4) | 60 únicas | — |
@@ -19,7 +19,7 @@ Las skills de un plugin se invocan como `plugin:nombre` (por ejemplo `superpower
 
 ## 1. Comandos integrados (127)
 
-`/access`, `/add-dir`, `/advisor`, `/agents`, `/artifact-capabilities`, `/artifact-diagramming`, `/artifacts`, `/auto-mode-setup`, `/autocompact`, `/autofix-pr`, `/background`, `/batch`, `/branch`, `/btw`, `/bug`, `/cd`, `/chrome`, `/claude-api`, `/claude-approvals`, `/claude-in-chrome`, `/clear`, `/code-review`, `/color`, `/compact`, `/config`, `/context`, `/copy`, `/cost`, `/dataviz`, `/debug`, `/deep-research`, `/design`, `/design-login`, `/design-sync`, `/desktop`, `/diff`, `/doctor`, `/effort`, `/exit`, `/export`, `/fast`, `/feedback`, `/fewer-permission-prompts`, `/focus`, `/fork`, `/goal`, `/heapdump`, `/help`, `/hooks`, `/ide`, `/import`, `/init`, `/insights`, `/install-github-app`, `/install-slack-app`, `/keybindings`, `/list-agents`, `/login`, `/logout`, `/loop`, `/mcp`, `/memory`, `/mobile`, `/model`, `/motion`, `/output-style`, `/passes`, `/permissions`, `/plan`, `/plugin`, `/plugin-authoring`, `/powerup`, `/pr-comments`, `/privacy-settings`, `/radio`, `/rate-limit-options`, `/recap`, `/release-notes`, `/reload-plugins`, `/reload-skills`, `/remote-control`, `/remote-env`, `/rename`, `/restart`, `/resume`, `/review`, `/rewind`, `/run`, `/run-skill-generator`, `/sandbox`, `/schedule`, `/scroll-speed`, `/security-review`, `/setup-bedrock`, `/setup-vertex`, `/ship`, `/ship:review`, `/simplify`, `/skill-doctor`, `/skills`, `/slides`, `/stats`, `/status`, `/statusline`, `/steward`, `/stickers`, `/stop`, `/subtask`, `/tasks`, `/team-onboarding`, `/teleport`, `/terminal-setup`, `/theme`, `/tui`, `/ultraplan`, `/ultrareview`, `/update-config`, `/upgrade`, `/usage`, `/usage-credits`, `/verify`, `/vim`, `/voice`, `/web-setup`, `/whiteboard`, `/workflow-authoring`, `/workflows`
+`/access`, `/add-dir`, `/advisor`, `/agents`, `/artifact-capabilities`, `/artifact-diagramming`, `/artifacts`, `/auto-mode-setup`, `/autocompact`, `/autofix-pr`, `/background`, `/batch`, `/branch`, `/btw`, `/bug`, `/cd`, `/chrome`, `/claude-api`, `/claude-approvals`, `/claude-in-chrome`, `/clear`, `/code-review`, `/color`, `/compact`, `/config`, `/context`, `/copy`, `/cost`, `/dataviz`, `/debug`, `/deep-research`, `/design`, `/design-login`, `/design-sync`, `/desktop`, `/diff`, `/doctor`, `/effort`, `/exit`, `/export`, `/fast`, `/feedback`, `/fewer-permission-prompts`, `/focus`, `/fork`, `/goal`, `/heapdump`, `/help`, `/hooks`, `/ide`, `/import`, `/init`, `/insights`, `/install-github-app`, `/install-slack-app`, `/keybindings`, `/list-agents`, `/login`, `/logout`, `/loop`, `/mcp`, `/memory`, `/mobile`, `/model`, `/motion`, `/output-style`, `/passes`, `/permissions`, `/plan`, `/plugin`, `/plugin-authoring`, `/powerup`, `/pr-comments` (removido), `/privacy-settings`, `/radio`, `/rate-limit-options`, `/recap`, `/release-notes`, `/reload-plugins`, `/reload-skills`, `/remote-control`, `/remote-env`, `/rename`, `/restart`, `/resume`, `/review`, `/rewind`, `/run`, `/run-skill-generator`, `/sandbox`, `/schedule`, `/scroll-speed`, `/security-review`, `/setup-bedrock`, `/setup-vertex`, `/ship`, `/ship:review`, `/simplify`, `/skill-doctor`, `/skills`, `/slides`, `/stats`, `/status`, `/statusline`, `/steward`, `/stickers`, `/stop`, `/subtask`, `/tasks`, `/team-onboarding`, `/teleport`, `/terminal-setup`, `/theme`, `/tui`, `/ultraplan` (removido), `/ultrareview`, `/update-config`, `/upgrade`, `/usage`, `/usage-credits`, `/verify`, `/vim` (removido), `/voice`, `/web-setup`, `/whiteboard`, `/workflow-authoring`, `/workflows`
 
 ## 2. Plugins pequeños y medianos
 
@@ -76,12 +76,12 @@ Las skills de un plugin se invocan como `plugin:nombre` (por ejemplo `superpower
 |---|---|
 | `andrej-karpathy-skills:karpathy-guidelines` | Cambios mínimos y quirúrgicos, supuestos explícitos y metas verificables |
 
-### headroom-large-file-and-log-reader
+### headroom (carpeta `headroom-large-file-and-log-reader`)
 
 | Nombre | Qué hace |
 |---|---|
-| `headroom-large-file-and-log-reader:headroom` | Trabajar con documentos, logs o datos demasiado grandes para leerlos enteros |
-| `headroom-large-file-and-log-reader:peek` | Esquema de un archivo grande para leer solo las partes necesarias |
+| `headroom:headroom` | Trabajar con documentos, logs o datos demasiado grandes para leerlos enteros |
+| `headroom:peek` | Esquema de un archivo grande para leer solo las partes necesarias |
 
 ### impeccable
 
@@ -239,6 +239,8 @@ Sin familia clara; ninguna se usa en el proyecto.
 | `xlsx` | Hojas de cálculo |
 
 ### Skills de la app (`anthropic-skills`) (19)
+
+Las 19 están en el disco de la app. En esta sesión de Código se ofrecen 17 con el prefijo `anthropic-skills:`; `schedule` sale suelta (sin prefijo) y `setup-cowork` no se ofrece.
 
 | Nombre | Qué hace |
 |---|---|

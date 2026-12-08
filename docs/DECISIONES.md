@@ -1312,3 +1312,12 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - **Lo que no calza** entre el código y los documentos no se corrigió: quedó en la descripción del pull request para que Franco decida (por ejemplo, que D126 dice que la operadora puede deshacer un pedido confirmado por el bot "como antes", y el panel no tiene un botón para devolverlo a Por confirmar).
 - Sin cambios de código, pruebas, migraciones ni configuración.
 
+
+### D149 · 2026-12-08 · Auditoría del uso de skills y revisión del catálogo de comandos
+
+- **Pedido de Franco:** revisar `COMANDOS_CATALOGO.md` y si uso bien las skills. Método y números en [COMANDOS_Y_HERRAMIENTAS.md](COMANDOS_Y_HERRAMIENTAS.md) §8 (transcripciones del proyecto sin duplicados; el script no lee el texto de los mensajes).
+- **Catálogo:** los recuentos coinciden con el disco y los 127 comandos integrados con la página oficial (code.claude.com/docs/en/commands, leída el 2026-12-08). Se corrigieron los nombres de `headroom` (`headroom:headroom`, `headroom:peek`), la nota de `setup-cowork`/`schedule` y se marcaron `/pr-comments`, `/ultraplan` y `/vim` como removidos.
+- **Uso real:** 49 llamadas a `Skill` en 408 mensajes; 0 del 2 al 7 de diciembre; el recordatorio (D147) se siguió en 3 de 13 mensajes; `simplify`, `wrangler` y `ecc:canary-watch` nunca. La revisión antes de subir o publicar fue la más floja (11 de 60 push).
+- **Se decidió:** la regla pasa de "antes de cada commit" (inviable con ~250 commits) a "antes de pedir permiso para subir o publicar un lote"; `deploy-checklist` y `canary-watch` quedan como apoyo opcional porque la secuencia propia (`check`, `comprobar`, `wrangler tail`) ya cubre lo suyo; se cierra cada tarea con una línea de skills usadas.
+- **Los 25 commits de D147/D148 ya publicados se revisaron con `code-review` (medio):** 5 hallazgos menores, ninguno grave (falsos "otro lugar" con "al local", "N o M" de vacíos leído como cantidad por elegir, "dispensador" mencionado leído como pedido, pedido tras la frase de vacíos sin coma que se pierde, una lectura de ficha de más). No se corrigieron: decide Franco.
+- Sin cambios de código, migraciones ni configuración; el bot publicado sigue siendo `85e644ef`.
