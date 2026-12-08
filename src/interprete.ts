@@ -1341,10 +1341,11 @@ const COLA_DE_CORTESIA =
 const LUGAR_ANTES_DE_LA_CANTIDAD =
   /\bpara\s+([a-zñ]+(?: [a-zñ]+){0,5}?)(?= \d| (?:quiero|queremos|necesito|necesitamos|mandame|mandenme|enviame|envieme|traeme|traigame|me|nos|favor|porfa|porfis)\b)/g;
 
-// Un lugar nombrado sin "para" (D148): "a la oficina", "en la bodega", "al local", "a la casa de mi mamá". Solo una lista
-// cerrada de lugares (o "casa de" alguien): "en conserjería", "a las 5" o "a mi casa" son indicaciones, horas o su dirección.
+// Un lugar nombrado sin "para" (D148): "a la oficina", "en la bodega", "al local", "a la casa de mi mamá", "donde mi mamá".
+// Solo una lista cerrada de lugares, de parentescos o "casa de" alguien: "en conserjería", "a las 5", "a mi casa" o "donde
+// siempre" son indicaciones, horas o su propia dirección.
 const LUGAR_CON_PREPOSICION =
-  /\b(?:a|al|en)\s+(?:(?:la|el|mi|nuestra|nuestro|otra|otro) )?((?:(?:oficina|bodega|local|taller|sucursal|negocio|tienda|restaurante|restaurant|cafe|cafeteria|obra|galpon|fabrica)|(?:casa|depto|departamento) de)\b(?: [a-zñ]+){0,4}?)(?= \d|$| (?:quiero|queremos|necesito|necesitamos|mandame|mandenme|enviame|envieme|traeme|traigame|me|nos|favor|porfa|porfis|gracias|por|para)\b)/g;
+  /\b(?:a|al|en|donde)\s+(?:(?:la|el|mi|nuestra|nuestro|otra|otro) )?((?:(?:oficina|bodega|local|taller|sucursal|negocio|tienda|restaurante|restaurant|cafe|cafeteria|obra|galpon|fabrica|mama|papa|madre|padre|hermano|hermana|suegra|suegro|tia|tio|abuela|abuelo|hijo|hija|amiga|amigo|prima|primo|vecina|vecino|cunada|cunado|nuera|yerno)|(?:casa|depto|departamento) de)\b(?: [a-zñ]+){0,4}?)(?= \d|$| (?:quiero|queremos|necesito|necesitamos|mandame|mandenme|enviame|envieme|traeme|traigame|me|nos|favor|porfa|porfis|gracias|por|para)\b)/g;
 
 /**
  * `ampliado` en false mira solo el "para …" que cierra el mensaje: así "5 para retirar en la bodega" no se vuelve un pedido

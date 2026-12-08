@@ -201,6 +201,7 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       noConfirma(await confirmando().decir('2 de 20 para la casa de mi mamá'));
       noConfirma(await confirmando().decir('mándame 2 de 20 a la oficina'));
       noConfirma(await confirmando().decir('2 de 20 en la bodega'));
+      noConfirma(await confirmando().decir('2 de 20 donde mi mamá'));
     });
 
     it('con la hoja CLIENTES caída (se anota igual, sin ficha, y una persona lo revisa)', async () => {

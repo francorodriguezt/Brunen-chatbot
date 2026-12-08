@@ -120,6 +120,9 @@ describe('interpretar: pedidos para otro lugar (D137)', () => {
     expect(interpretar('a la oficina 3 de 20').lugar_mencionado).toBe('oficina');
     expect(interpretar('2 de 20 a la oficina por favor').lugar_mencionado).toBe('oficina');
     expect(interpretar('2 de 20 a la oficina de mi hermano para mañana').lugar_mencionado).toBe('oficina de mi hermano');
+    // La casa de un familiar o conocido, dicha con "donde" o con "a": la lista de parentescos es cerrada.
+    expect(interpretar('2 de 20 donde mi mamá').lugar_mencionado).toBe('mama');
+    expect(interpretar('mándaselos a mi hermana 2 de 20').lugar_mencionado).toBe('hermana');
   });
 
   it('una hora, un momento o una indicación de entrega no son otro lugar aunque lleven "a" o "en" (D148)', () => {
@@ -134,6 +137,10 @@ describe('interpretar: pedidos para otro lugar (D137)', () => {
       '2 de 20 en el estacionamiento',
       '2 de 20 al mediodía',
       '2 de 20 a domicilio',
+      '2 de 20 donde siempre',
+      '2 de 20 donde mismo',
+      '2 de 20 donde de costumbre',
+      '2 de 20 donde la vez pasada',
     ]) {
       expect(interpretar(texto).lugar_mencionado, texto).toBeUndefined();
     }
