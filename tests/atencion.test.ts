@@ -594,6 +594,21 @@ describe('lo que no es texto', () => {
     expect(avisosEn(env)).toEqual([]);
   });
 
+  it('un video, un contacto, un botón o un mensaje que WhatsApp no soporta: respuesta fija y un aviso con el tipo, sin pedido', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    const tipos = ['video', 'contacts', 'interactive', 'button', 'unsupported', 'order'];
+    for (const tipo of tipos) await enviarAviso(env, { id: `wamid.OTRO-${tipo}`, from: CLIENTE, timestamp: '1793000000', type: tipo });
+    expect(mundo.enviados.map((enviado) => enviado.texto)).toEqual(
+      tipos.map(() => 'Recibimos tu mensaje 🙌. Una persona del equipo te responderá en breve.'),
+    );
+    expect(avisosEn(env)).toEqual(tipos.map(() => ({ tipo: 'escalamiento', telefono: CLIENTE, estado: 'abierto' })));
+    expect(env.DB.sql('SELECT resumen FROM avisos ORDER BY id')).toEqual(
+      tipos.map((tipo) => ({ resumen: `Envió un mensaje de tipo "${tipo}"` })),
+    );
+    expect(pedidosEn(env)).toEqual([]);
+  });
+
   it('una ubicación de un cliente con dirección queda como el punto de esa dirección, sin aviso (D77)', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();
