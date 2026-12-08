@@ -1191,6 +1191,12 @@ describe('preguntas', () => {
       'tengo que tener bidones?',
       'y si no tengo bidones?',
       'que es la carga inicial?',
+      // Preguntar cuánto cuesta la carga inicial no es preguntar por la tabla de recarga, que no la incluye.
+      'cuanto cuesta la carga inicial?',
+      'cuanto sale la carga inicial?',
+      'cuanto es la carga inicial?',
+      'cual es el precio de la carga inicial?',
+      'hola, cual es el valor de la carga inicial?',
     ]) {
       const d = await conversacion().decir(texto);
       expect(d.respuesta, texto).toContain('Los bidones son retornables');
