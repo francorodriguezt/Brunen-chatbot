@@ -3,7 +3,7 @@ import { direccionEnElPedido } from '../src/datos';
 import {
   indicacionesDeEntrega,
   interpretar,
-  ofreceCantidadesAElegir,
+  cantidadSinDecidir,
   otroProductoPedido,
   preferenciaDeHorario,
   quiereCancelar,
@@ -61,7 +61,7 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => sinVaciosListos(texto),
       () => quiereCancelar(texto),
       () => direccionEnElPedido(texto),
-      () => ofreceCantidadesAElegir(texto),
+      () => cantidadSinDecidir(texto),
       () => otroProductoPedido(texto),
     ]) {
       f(); // calienta

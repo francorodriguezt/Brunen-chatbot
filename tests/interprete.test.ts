@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpretar, ofreceCantidadesAElegir, otroProductoPedido, preferenciaDeHorario } from '../src/interprete';
+import { interpretar, cantidadSinDecidir, otroProductoPedido, preferenciaDeHorario } from '../src/interprete';
 import mensajes from './mensajes.json';
 
 // Cada mensaje real que el bot entienda mal se agrega (anonimizado) a tests/mensajes.json.
@@ -379,7 +379,7 @@ describe('preferenciaDeHorario: el horario como lo escriben en los chats (P16)',
   });
 });
 
-describe('ofreceCantidadesAElegir: la cantidad que el cliente dejó por elegir (D148)', () => {
+describe('cantidadSinDecidir: la cantidad que el cliente dejó por elegir o corrigió (D148)', () => {
   it.each([
     '2 o 3 de 20',
     'dos o tres de 20',
@@ -390,11 +390,19 @@ describe('ofreceCantidadesAElegir: la cantidad que el cliente dejó por elegir (
     '2/3 de 20',
     'unos 3 o 4 de 20',
     '2 de 20 o 3 de 12',
+    // Corregida en el mismo mensaje.
+    'no quiero 2 de 20, quiero 3',
+    'no, 3 de 20',
+    '2 de 20, no 3',
+    'no son 2, son 3 de 20',
+    'quise decir 3 de 20',
+    'me equivoqué, son 3',
+    'perdón, me confundí: 3 de 20',
   ])('"%s"', (texto) => {
-    expect(ofreceCantidadesAElegir(texto)).toBe(true);
+    expect(cantidadSinDecidir(texto)).toBe(true);
   });
 
-  it('dos pedidos juntos, una hora, una fecha o una dirección no son cantidades a elegir', () => {
+  it('dos pedidos juntos, una hora, una fecha, una dirección o un "no" sin cantidad no son cantidades a elegir', () => {
     for (const texto of [
       '2 de 20 y 3 de 12',
       '2 de 20 3 de 12',
@@ -406,8 +414,12 @@ describe('ofreceCantidadesAElegir: la cantidad que el cliente dejó por elegir (
       '2 de 20 o más si hay',
       'mándame 2 de 20 a las 5',
       'son 2 de 20, gracias',
+      '2 de 20, no tengo efectivo',
+      'no es necesario que sea hoy, 2 de 20',
+      'no hay nadie en la tarde, 2 de 20',
+      'no tengo vacíos, 2 de 20',
     ]) {
-      expect(ofreceCantidadesAElegir(texto), texto).toBe(false);
+      expect(cantidadSinDecidir(texto), texto).toBe(false);
     }
   });
 });

@@ -204,7 +204,12 @@ const FECHA_VAGA = new RegExp(
     String.raw`semana (?:que viene|proxima|siguiente|entrante)`,
     String.raw`proxima semana`,
     String.raw`(?:la )?otra semana`,
-    String.raw`(?:a )?(?:fin|fines|finales|principios|comienzos|mediados) de (?:mes|semana|${MESES})`,
+    String.raw`(?:a )?(?:fin|fines|finales|principios|comienzos|mediados) de (?:mes|semana|ano|${MESES})`,
+    // "la semana del 14", "la semana del lunes 16", "la última semana de noviembre", "la quincena" (D148).
+    String.raw`semana del? (?:dia )?\d{1,2}`,
+    String.raw`semana del? (?:lunes|martes|miercoles|jueves|viernes|sabado)`,
+    String.raw`(?:primera|segunda|tercera|cuarta|ultima) semana de (?:mes|ano|${MESES})`,
+    String.raw`quincena`,
     String.raw`mes (?:que viene|proximo|siguiente)`,
     String.raw`proximo mes`,
     String.raw`(?:en|dentro de|de aqui a|de aca a) \d{1,2} (?:dias?|semanas?|meses|mes)`,
@@ -1245,17 +1250,22 @@ export function preferenciaDeHorario(texto: string): string | undefined {
     .replace(/\bdespues\b/g, 'después');
 }
 
-// Cantidades que el cliente dejó a elegir (D148): "2 o 3 de 20", "de 2 a 3 bidones", "entre 2 y 3", "2-3 de 20", "2/3 de 20" o dos
-// pedidos alternativos ("2 de 20 o 3 de 12"). El intérprete se queda con uno, pero elegir por el cliente es adivinar.
-// Sobre el texto ya con cifras ("dos o tres" → "2 o 3"). Cada pieza tiene largo acotado: no hay retroceso que se dispare.
+// Cantidades que el cliente dejó a elegir o corrigió en el mismo mensaje (D148): "2 o 3 de 20", "de 2 a 3 bidones", "entre 2 y 3",
+// "2-3 de 20", "2/3 de 20", dos pedidos alternativos ("2 de 20 o 3 de 12") o "no quiero 2, quiero 3". El intérprete se queda con
+// una, pero elegir por el cliente es adivinar. Sobre el texto ya con cifras ("dos o tres" → "2 o 3"). Cada pieza tiene largo
+// acotado: no hay retroceso que se dispare.
 const CANTIDADES_A_ELEGIR =
   /\b\d{1,3} o \d{1,3}\b|\b\d{1,3} a \d{1,3} (?:bidon\w*|de \d)|\bentre \d{1,3} y \d{1,3}\b|\b\d{1,3}\/\d{1,3} (?:bidon\w*|de \d)/;
+// "no quiero 2 de 20, quiero 3", "no, 3 de 20", "2 de 20, no 3", o avisos de que se corrige ("quise decir 3", "me equivoqué").
+const CANTIDAD_CORREGIDA =
+  /\bno (?:(?:quiero|queria|necesito|necesitaba|pedi|pido|dije|son|es|eran|era|seria|serian|me|manden|mandes|traigan|traigas) ){0,2}\d{1,3}\b|\b(?:quise decir|me equivoque|me confundi|corrijo|mejor dicho)\b/;
 // El guion ("2-3 de 20") se mira en el texto original: al normalizar se vuelve un espacio y "2 de 20 3 de 12" se confundiría con un rango.
 const RANGO_CON_GUION = /\b\d{1,3} ?[-–—] ?\d{1,3} (?:bidon\w*|de \d)/i;
 
-/** true si el mensaje deja una cantidad, o un pedido entero, por elegir entre dos. */
-export function ofreceCantidadesAElegir(texto: string): boolean {
-  return CANTIDADES_A_ELEGIR.test(preparar(texto)) || RANGO_CON_GUION.test(texto);
+/** true si el mensaje deja la cantidad (o un pedido entero) por elegir entre dos, o la corrige: el bot no adivina cuál vale. */
+export function cantidadSinDecidir(texto: string): boolean {
+  const t = preparar(texto);
+  return CANTIDADES_A_ELEGIR.test(t) || CANTIDAD_CORREGIDA.test(t) || RANGO_CON_GUION.test(texto);
 }
 
 // Lo que alguien puede pedir además de los bidones y el bot ni vende ni sabe tomar (D148). Lista cerrada y corta: una palabra que

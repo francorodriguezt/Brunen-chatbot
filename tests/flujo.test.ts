@@ -242,6 +242,18 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       }
     });
 
+    it('corrigió la cantidad en el mismo mensaje ("no quiero 2, quiero 3"): no se adivina cuál vale (D148)', async () => {
+      // ("me equivoqué, son 3 de 20" ni se lee como pedido: ya lo ve una persona.)
+      for (const texto of ['no quiero 2 de 20, quiero 3', 'no, 3 de 20', 'quise decir 3 de 20', '2 de 20, no 3']) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta, texto).toMatchObject({
+          tipo: 'pedido_revision',
+          motivos: expect.arrayContaining([expect.stringContaining('confirma cuántos')]),
+        });
+      }
+    });
+
     it('pidió además algo que no es un bidón (dispensador, tapas, vasos...): se anotan los bidones y una persona ve lo otro (D148)', async () => {
       for (const texto of ['2 de 20 y un dispensador', '2 de 20 y 2 tapas', '2 de 20 y vasos', '2 de 20 y una bomba', '2 de 20 y hielo']) {
         const d = await confirmando().decir(texto);
@@ -273,6 +285,7 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
         '2 de 20, dejo la llave en conserjería',
         '2 de 20 al depto 502',
         '2 de 20, mi dirección es Calle Falsa 123',
+        '2 de 20, no tengo efectivo',
       ]) {
         const d = await confirmando().decir(texto);
         expect(d.pedido, texto).toMatchObject({ confirmarSolo: true });
@@ -348,6 +361,12 @@ describe('lo que el bot ya no deja pasar (D127)', () => {
       '2 de 20 a principios de enero',
       '4 de 20 para el mes que viene',
       '2 de 20 para navidad',
+      // Otras formas de decir una fecha que el bot no calcula (D148).
+      '2 de 20 para la semana del 14',
+      '2 de 20 la semana del lunes 16',
+      '2 de 20 para la última semana de noviembre',
+      '2 de 20 a fines de año',
+      '2 de 20 para la quincena',
     ])('"%s"', async (texto) => {
       const d = await confirmando().decir(texto);
       expect(d.pedido).toBeDefined();

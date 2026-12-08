@@ -29,7 +29,7 @@ import {
   diceCuantos,
   dioElMotivo,
   indicacionDeEntrega,
-  ofreceCantidadesAElegir,
+  cantidadSinDecidir,
   otroProductoPedido,
   pideBidonChico,
   preferenciaDeHorario,
@@ -457,9 +457,11 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   const indicacion = indicacionDeEntrega(e.texto);
   if (horarioPedido) motivos.push(`Pidió horario «${horarioPedido}»: confirma si se puede (se despacha de 10:00 a 18:00).`);
   // Lo que dejó sin decidir o pidió fuera de los bidones (D148): se anota lo que se entendió y una persona confirma el resto.
-  if (ofreceCantidadesAElegir(e.texto)) {
+  if (cantidadSinDecidir(e.texto)) {
     precioSeguro = false;
-    motivos.push('Dejó la cantidad por elegir ("2 o 3", "entre 2 y 3"...): se anotó lo que se entendió; confirma cuántos quiere.');
+    motivos.push(
+      'Dejó la cantidad por elegir o la corrigió ("2 o 3", "no quiero 2, quiero 3"): se anotó lo que se entendió; confirma cuántos quiere.',
+    );
   }
   const otroProducto = otroProductoPedido(e.texto);
   if (otroProducto) {
