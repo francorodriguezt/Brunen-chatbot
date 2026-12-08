@@ -140,6 +140,17 @@ describe('direccionEnElPedido: la dirección que ya viene dentro del pedido (D12
     expect(direccionEnElPedido('Hola\n2 de 20\nAv. Grecia 1234 depto 5')).toBe('Av. Grecia 1234 depto 5');
   });
 
+  it('quita el "vivo en" o el "mi dirección es" que la precede (D148)', () => {
+    expect(direccionEnElPedido('hola quiero 2 de 20, soy Pedro, vivo en Calle Los Olmos 123, Ñuñoa')).toBe('Calle Los Olmos 123');
+    expect(direccionEnElPedido('2 de 20, mi dirección es Los Aromos 77, Macul')).toBe('Los Aromos 77');
+    expect(direccionEnElPedido('necesito 3 de 20, estoy en Av. Grecia 1234 depto 5, Peñalolén')).toBe('Av. Grecia 1234 depto 5');
+  });
+
+  it('un "vivo en" sin calle ni número no es una dirección (D148)', () => {
+    expect(direccionEnElPedido('quiero 2 de 20, vivo en 5')).toBeNull();
+    expect(direccionEnElPedido('quiero 2 de 20, vivo en Ñuñoa')).toBeNull();
+  });
+
   it('no confunde la cantidad, la fecha ni una comuna con una dirección', () => {
     for (const texto of [
       '7 para Las Condes',

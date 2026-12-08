@@ -541,6 +541,15 @@ describe('lo que dejó la medición con los chats reales (D128)', () => {
       expect(d.memoria).toEqual({ accion: 'borrar' });
     });
 
+    it('sin el "vivo en" que la precede: la respuesta y el pedido llevan solo la calle (D148)', async () => {
+      const d = await confirmando({ cliente: { estado: 'nuevo' } }).decir(
+        'hola quiero 2 de 20, soy Pedro, vivo en Calle Los Olmos 123, Ñuñoa',
+      );
+      expect(d.pedido).toMatchObject({ direccion: 'Calle Los Olmos 123, Ñuñoa', comuna: 'Ñuñoa' });
+      expect(d.respuesta).toContain('📍 Entrega en: Calle Los Olmos 123, Ñuñoa.');
+      expect(d.respuesta).not.toContain('vivo en');
+    });
+
     it('sin dirección con calle y número, o con la cantidad antes de la comuna, sigue pidiéndola', async () => {
       for (const texto of [
         'quiero 2 de 20, empresa Prueba, las condes',

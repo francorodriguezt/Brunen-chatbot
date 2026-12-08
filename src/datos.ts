@@ -177,7 +177,8 @@ export function leerDatosDelCliente(texto: string): DatosDelCliente | null {
 export function direccionEnElPedido(texto: string): string | null {
   if (texto.length > MAX_LARGO_DE_DATOS) return null;
   for (const segmento of texto.split(SEPARADORES)) {
-    const limpio = segmento.replace(/\s+/g, ' ').trim();
+    // Sin el "vivo en" o el "mi dirección es" que la precede (D148): se muestra y se anota solo la calle.
+    const limpio = segmento.replace(/\s+/g, ' ').trim().replace(RELLENO_DE_DIRECCION, '').trim();
     const n = normalizar(limpio);
     if (limpio === '' || /^\d/.test(n) || DE_OTRO_TEMA.test(n)) continue;
     if (/[a-z]{3,}[a-z .']* \d{1,5}\b/.test(n)) return limpio;
