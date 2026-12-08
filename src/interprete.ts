@@ -1329,29 +1329,39 @@ const NO_ES_LUGAR = new RegExp(
   String.raw`^(?:que|ver|saber|cuando|cuanto|hoy|manana|pasado|ahora|ya|despues|luego|mas|esta|este|estos|estas|semana|proxima|siguiente|dia|fin|tarde|noche|lunes|martes|miercoles|jueves|viernes|sabado|domingo|retirar|devolver|cambiar|pagar|repartidor|chofer|casa|depto|departamento|hogar|aca|aqui|alla|nosotros|mi|ti|usted|ustedes|mi casa|1|2|consumo|tomar|beber|el agua|agua|recargas?|bidones?)\b`,
 );
 // Momentos del día u ocasiones, no lugares (D125): "para temprano", "para el almuerzo", "para el asado".
+// También fechas que no empiezan con día ni "mañana": "para el próximo lunes", "para otro día", "para navidad", "para dentro de 2 días".
 const ES_UN_MOMENTO =
-  /^(?:antes|temprano|medio|mediodia|desayuno|almuerzo|colacion|once|onces|cena|primera|ultima|rato|momento|altiro|urgente|finde|asado|evento|fiesta|cumpleanos|celebracion)\b/;
+  /^(?:antes|temprano|medio|mediodia|desayuno|almuerzo|colacion|once|onces|cena|primera|ultima|rato|momento|altiro|urgente|finde|asado|evento|fiesta|cumpleanos|cumple|celebracion|proxim[oa]|otr[oa] (?:dia|semana|vez|lunes|martes|miercoles|jueves|viernes|sabado|domingo)|navidad|ano nuevo|dentro|despues)\b/;
 const INFINITIVO = /^[a-zñ]+(?:ar|er|ir)(?:lo|los|la|las|le|les|me|te|se|nos)?\b/;
 const ARTICULOS = /^(?:el|la|los|las|mi|mis|nuestro|nuestra|nuestros|nuestras|un|una) /;
 const COLA_DE_CORTESIA =
   /\s+(?:por favor|porfa|porfis|gracias|muchas gracias|de antemano|hoy|manana|pasado manana|cuando (?:se )?puedan?|si se puede)\b.*$/;
 
+// El lugar antes de la cantidad o del verbo: "para la oficina 2 de 20", "para la bodega quiero 3 de 20" (simulador, 46).
+const LUGAR_ANTES_DE_LA_CANTIDAD =
+  /\bpara\s+([a-zñ]+(?: [a-zñ]+){0,5}?)(?= \d| (?:quiero|queremos|necesito|necesitamos|mandame|mandenme|enviame|envieme|traeme|traigame|me|nos|favor|porfa|porfis)\b)/g;
+
 export function lugarMencionado(texto: string): string | null {
   const plano = texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   for (const parte of plano.split(/[,.;:!?\n¿¡]/)) {
-    const m = /\bpara\s+([a-zñ][a-zñ ]*)$/.exec(
-      parte
-        .replace(/[^a-zñ0-9 ]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim(),
-    );
-    if (!m?.[1]) continue;
-    const conCola = m[1].replace(COLA_DE_CORTESIA, '');
-    // Sin artículo, un verbo ("para devolverlos", "para consultar") no es un lugar; con artículo sí ("para el taller").
-    if (!ARTICULOS.test(conCola) && INFINITIVO.test(conCola)) continue;
-    const lugar = conCola.replace(ARTICULOS, '').trim();
-    if (lugar.length < 3 || NO_ES_LUGAR.test(lugar) || ES_UN_MOMENTO.test(lugar) || detectarComuna(lugar) !== null) continue;
-    return lugar.split(' ').slice(0, 6).join(' ');
+    const limpia = parte
+      .replace(/[^a-zñ0-9 ]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    // Primero lo que va al final ("2 de 20 para la oficina"); si no sirve, lo que va antes de la cantidad.
+    const candidatos = [
+      /\bpara\s+([a-zñ][a-zñ ]*)$/.exec(limpia)?.[1],
+      ...[...limpia.matchAll(LUGAR_ANTES_DE_LA_CANTIDAD)].map((m) => m[1]),
+    ];
+    for (const candidato of candidatos) {
+      if (!candidato) continue;
+      const conCola = candidato.replace(COLA_DE_CORTESIA, '');
+      // Sin artículo, un verbo ("para devolverlos", "para consultar") no es un lugar; con artículo sí ("para el taller").
+      if (!ARTICULOS.test(conCola) && INFINITIVO.test(conCola)) continue;
+      const lugar = conCola.replace(ARTICULOS, '').trim();
+      if (lugar.length < 3 || NO_ES_LUGAR.test(lugar) || ES_UN_MOMENTO.test(lugar) || detectarComuna(lugar) !== null) continue;
+      return lugar.split(' ').slice(0, 6).join(' ');
+    }
   }
   return null;
 }

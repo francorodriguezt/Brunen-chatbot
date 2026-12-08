@@ -39,6 +39,49 @@ describe('interpretar: pedidos para otro lugar (D137)', () => {
     expect(interpretar('5 para retirar').intencion).not.toBe('pedido');
     expect(interpretar('2 para el repartidor').intencion).not.toBe('pedido');
   });
+  it('el lugar también puede ir antes de la cantidad (46, simulador)', () => {
+    // Antes solo se miraba lo que venía al final del mensaje: "para la oficina 2 de 20" se confirmaba a la dirección de la ficha.
+    expect(interpretar('para la oficina 2 de 20').lugar_mencionado).toBe('oficina');
+    expect(interpretar('para el local del centro 5 de 20').lugar_mencionado).toBe('local del centro');
+    expect(interpretar('para la bodega quiero 3 de 20').lugar_mencionado).toBe('bodega');
+    expect(interpretar('Hola, para la oficina necesito 2 de 20 por favor').lugar_mencionado).toBe('oficina');
+    // Si además dice otra cosa con "para" al final, se sigue encontrando el lugar.
+    expect(interpretar('para la oficina 2 de 20 para mañana').lugar_mencionado).toBe('oficina');
+  });
+
+  it('una fecha o un momento antes de la cantidad no son un lugar', () => {
+    for (const texto of [
+      'para mañana 2 de 20',
+      'para hoy 3 de 20',
+      'para el viernes 3 de 20',
+      'para el próximo lunes 2 de 20',
+      'para mi casa 2 de 20',
+      'para Macul 2 de 20',
+      'para mañana a las 10 quiero 2 de 20',
+      'para esta semana 4 de 20',
+      'para dentro de 2 días 2 de 20',
+      'para el 15 de diciembre 3 de 20',
+      'para ver 2 de 20',
+      'para pedir 2 de 20',
+    ]) {
+      expect(interpretar(texto).lugar_mencionado, texto).toBeUndefined();
+    }
+  });
+
+  it('una fecha al final del mensaje tampoco es un lugar', () => {
+    for (const texto of [
+      '2 de 20 para el próximo lunes',
+      '2 de 20 para otro día',
+      '2 de 20 para la otra semana',
+      '2 de 20 para el otro lunes',
+      '2 de 20 para navidad',
+      '2 de 20 para año nuevo',
+      '2 de 20 para el cumple',
+    ]) {
+      expect(interpretar(texto).lugar_mencionado, texto).toBeUndefined();
+    }
+  });
+
   it('un momento del día o una ocasión no son un lugar (D125)', () => {
     // Si se tomaran como lugar, el bot no daría el precio ni diría dónde entrega.
     const momentos = [
