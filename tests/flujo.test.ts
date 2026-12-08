@@ -210,6 +210,16 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       noConfirma(await confirmando().decir('2 de 20 en la bodega de Ñuñoa'));
     });
 
+    it('un minimarket que pide "al local" no pidió para otro lugar: su ficha es el local; un hogar sí (revisión de D148)', async () => {
+      const minimarket = await conversacion({ cliente: conocido({ tipo: 'mayorista' }) }).decir('5 de 20 al local');
+      expect((minimarket.alerta?.motivos ?? []).join(' ')).not.toContain('Pidió para');
+      const hogar = await conversacion().decir('5 de 20 al local');
+      expect((hogar.alerta?.motivos ?? []).join(' ')).toContain('Pidió para "local"');
+      // El local de otra persona sigue siendo otro lugar, también para un minimarket.
+      const ajeno = await conversacion({ cliente: conocido({ tipo: 'mayorista' }) }).decir('5 de 20 al local de mi hermano');
+      expect((ajeno.alerta?.motivos ?? []).join(' ')).toContain('Pidió para');
+    });
+
     it('avisó que se mudó dentro del pedido: no se le promete la dirección vieja de su ficha (D148)', async () => {
       for (const texto of [
         '2 de 20, me cambié a Calle Nueva 456, Ñuñoa',

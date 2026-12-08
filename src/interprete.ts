@@ -1263,8 +1263,16 @@ export function preferenciaDeHorario(texto: string): string | undefined {
 // "2-3 de 20", "2/3 de 20", dos pedidos alternativos ("2 de 20 o 3 de 12") o "no quiero 2, quiero 3". El intérprete se queda con
 // una, pero elegir por el cliente es adivinar. Sobre el texto ya con cifras ("dos o tres" → "2 o 3"). Cada pieza tiene largo
 // acotado: no hay retroceso que se dispare.
-const CANTIDADES_A_ELEGIR =
-  /\b\d{1,3} o \d{1,3}\b|\b\d{1,3} a \d{1,3} (?:bidon\w*|de \d)|\bentre \d{1,3} y \d{1,3}\b|\b\d{1,3}\/\d{1,3} (?:bidon\w*|de \d)/;
+// "5 o 6" no es una cantidad a elegir si es el número de un departamento ("depto 12 o 13") o los vacíos que tiene ("tengo 5 o 6
+// vacíos"): lo primero se descarta mirando la palabra de antes, lo segundo la de después.
+const CANTIDADES_A_ELEGIR = new RegExp(
+  [
+    String.raw`(?<!\b(?:depto|dpto|departamento|depart|piso|casa|oficina|torre|block|bloque|parcela|lote|numero|nro) )\b\d{1,3} o \d{1,3}\b(?! (?:(?:bidones?|botellones?) )?(?:vacios|vacias|envases))`,
+    String.raw`\b\d{1,3} a \d{1,3} (?:bidon\w*|de \d)`,
+    String.raw`\bentre \d{1,3} y \d{1,3}\b`,
+    String.raw`\b\d{1,3}\/\d{1,3} (?:bidon\w*|de \d)`,
+  ].join('|'),
+);
 // "no quiero 2 de 20, quiero 3", "no, 3 de 20", "2 de 20, no 3", o avisos de que se corrige ("quise decir 3", "me equivoqué").
 const CANTIDAD_CORREGIDA =
   /\bno (?:(?:quiero|queria|necesito|necesitaba|pedi|pido|dije|son|es|eran|era|seria|serian|me|manden|mandes|traigan|traigas) ){0,2}\d{1,3}\b|\b(?:quise decir|me equivoque|me confundi|corrijo|mejor dicho)\b/;
@@ -1280,11 +1288,27 @@ export function cantidadSinDecidir(texto: string): boolean {
 // Lo que alguien puede pedir además de los bidones y el bot ni vende ni sabe tomar (D148). Lista cerrada y corta: una palabra que
 // también sea de otra cosa ("llave", "base", "botella") daría avisos de más.
 const OTRO_PRODUCTO =
-  /\b(?:dispensador(?:es|a|as)?|dispenser|despachador(?:es)?|surtidor(?:es)?|bombas?|grifos?|enfriador(?:es)?|vasos?|hielo|tapas?|sachets?)\b/;
+  /\b(?:dispensador(?:es|a|as)?|dispenser|despachador(?:es)?|surtidor(?:es)?|bombas?|grifos?|enfriador(?:es)?|vasos?|hielo|tapas?|sachets?)\b/g;
+// Lo que va justo antes de la palabra cuando la está pidiendo: "2 de 20 y un dispensador", "… con 3 vasos", "… más tapas".
+// El texto ya viene con "un" como "1", y sin comas.
+const SUMA_OTRO_PRODUCTO = /\b(?:y|con|mas|sumale|agrega)(?: (?:tambien|ademas))? (?:\d{1,3} )?$/;
 
-/** La palabra de lo que pidió además y no es un bidón ("dispensador", "tapas"); null si no hay. */
+/**
+ * La palabra de lo que pidió además y no es un bidón ("dispensador", "tapas"); null si no hay. Solo cuenta si lo pide: con un
+ * verbo de pedir en la misma frase o sumado a lo anterior con "y", "con" o "más". "El dispensador ya está instalado" o "tengo un
+ * dispensador" lo nombran sin pedirlo (revisión de D148).
+ */
 export function otroProductoPedido(texto: string): string | null {
-  return OTRO_PRODUCTO.exec(preparar(texto))?.[0] ?? null;
+  // Se mira frase por frase, como la de los vacíos: el texto ya preparado no tiene comas. Un mensaje largo no se separa (CPU).
+  const frases = texto.length <= MAXIMO_PARA_SEPARAR ? texto.split(/[,;.\n]+/) : [texto];
+  for (const frase of frases) {
+    const t = preparar(frase);
+    for (const m of t.matchAll(OTRO_PRODUCTO)) {
+      const antes = t.slice(Math.max(0, m.index - 80), m.index);
+      if (SUMA_OTRO_PRODUCTO.test(antes) || VERBO_PEDIDO.test(antes)) return m[0];
+    }
+  }
+  return null;
 }
 
 // Indicaciones para el repartidor dentro del pedido (D127): el timbre, la conserjería, llamar al llegar, el perro.
@@ -1340,8 +1364,12 @@ function itemsAparteDeLosVacios(texto: string): ItemInterpretado[] {
     const t = preparar(parte);
     // Sin coma ("hola 2 de 20 los vacíos los dejé en conserjería"), la parte de los vacíos empieza donde dice "los vacíos",
     // "tengo" o "dejo": lo que está antes es el pedido (D148).
-    const antes = t.slice(0, COMIENZO_DE_LOS_VACIOS.exec(t)?.index ?? t.length);
-    return !DEVOLUCION.test(antes) && !DE_LO_QUE_TIENE.test(antes) && extraerItems(antes).length > 0 ? [antes] : [];
+    const inicio = COMIENZO_DE_LOS_VACIOS.exec(t)?.index ?? t.length;
+    // Y si el pedido viene después ("hola tengo 3 vacíos mándame 3 de 20"), se busca desde el verbo de pedir (revisión de D148).
+    const verbo = VERBO_PEDIDO.exec(t.slice(inicio));
+    const candidatas = [t.slice(0, inicio), ...(verbo ? [t.slice(inicio + verbo.index)] : [])];
+    const pedido = candidatas.find((c) => !DEVOLUCION.test(c) && !DE_LO_QUE_TIENE.test(c) && extraerItems(c).length > 0);
+    return pedido === undefined ? [] : [pedido];
   });
   return partes.length > 0 ? extraerItems(partes.join(', ')) : [];
 }

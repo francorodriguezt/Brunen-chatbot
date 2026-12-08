@@ -388,7 +388,11 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   }
   const comuna = detectada?.nombre ?? conocido?.comuna ?? mencionada ?? '';
   // Pidió para otro de sus lugares (D137, Franco 2026-12-01): se anota igual y una persona elige la dirección.
-  const otroLugar = e.interpretacion.lugar_mencionado;
+  // Un minimarket que pide "al local" pide para su propio negocio, que es lo que dice su ficha: no es otro lugar (revisión de D148).
+  // "El local de mi hermano" sí lo es: no coincide con la palabra sola.
+  const esSuPropioLocal =
+    cliente?.tipo === 'mayorista' && /^(?:local|negocio|tienda|minimarket)$/.test(normalizar(e.interpretacion.lugar_mencionado ?? ''));
+  const otroLugar = esSuPropioLocal ? undefined : e.interpretacion.lugar_mencionado;
   if (otroLugar) {
     if (conocido) {
       precioSeguro = false;

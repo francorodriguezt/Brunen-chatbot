@@ -48,6 +48,9 @@ const HOSTILES: Array<[string, string]> = [
   ['los vacíos repetidos', '2 de 20 ' + 'los envases '.repeat(48)],
   ['los N sin terminar', '2 de 20 ' + 'los 2 bidones '.repeat(40) + 'vacios'],
   ['verbos de los vacíos', '2 de 20 ' + 'tengo dejo cambio '.repeat(30)],
+  ['vacíos y verbo de pedir sin coma', '2 de 20 ' + 'tengo 3 vacios mandame 3 de 20 '.repeat(18)],
+  ['"N o M" y departamento', 'depto 12 o 13 tengo 5 o 6 vacios '.repeat(30)],
+  ['otros productos separados por comas', 'quiero 2 de 20, vasos, '.repeat(24)],
 ];
 
 function milisegundos(f: () => unknown): number {

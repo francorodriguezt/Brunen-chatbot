@@ -310,6 +310,16 @@ describe('interpretar: mensajes con trampa (D121)', () => {
     }
   });
 
+  it('el pedido que viene después de la frase de los vacíos, sin coma, tampoco se pierde (revisión de D148)', () => {
+    for (const [texto, items] of [
+      ['hola tengo 3 vacios mandame 3 de 20', [{ tipo: '20L', cantidad: 3 }]],
+      ['los vacios quedaron en conserjeria quiero 2 de 20', [{ tipo: '20L', cantidad: 2 }]],
+      ['buenas dejo los vacios afuera necesito 4 de 20', [{ tipo: '20L', cantidad: 4 }]],
+    ] as const) {
+      expect(interpretar(texto), texto).toMatchObject({ intencion: 'pedido', items, menciona_vacios: true });
+    }
+  });
+
   it('lo que solo cuenta o devuelve los vacíos sigue siendo un aviso de envases (D148)', () => {
     for (const texto of [
       'tengo 2 bidones de 20 vacíos para devolver',
@@ -476,6 +486,17 @@ describe('cantidadSinDecidir: la cantidad que el cliente dejó por elegir o corr
       expect(cantidadSinDecidir(texto), texto).toBe(false);
     }
   });
+
+  it('los vacíos "5 o 6" o el número de un departamento "12 o 13" no son la cantidad del pedido (revisión de D148)', () => {
+    for (const texto of [
+      '2 de 20, tengo 5 o 6 vacíos',
+      '2 de 20 tengo 5 o 6 envases',
+      'depto 12 o 13, mándame 2 de 20',
+      'piso 4 o 5, 2 de 20',
+    ]) {
+      expect(cantidadSinDecidir(texto), texto).toBe(false);
+    }
+  });
 });
 
 describe('otroProductoPedido: lo que pidió además y no es un bidón (D148)', () => {
@@ -498,6 +519,22 @@ describe('otroProductoPedido: lo que pidió además y no es un bidón (D148)', (
     ]) {
       expect(otroProductoPedido(texto), texto).toBeNull();
     }
+  });
+
+  it('decir que ya tiene uno o que funciona no es pedirlo (revisión de D148)', () => {
+    for (const texto of [
+      '2 de 20, el dispensador ya está instalado',
+      '2 de 20, tengo un dispensador',
+      'mi dispensador está malo, 2 de 20',
+      '2 de 20, los vasos los tengo',
+    ]) {
+      expect(otroProductoPedido(texto), texto).toBeNull();
+    }
+  });
+
+  it('con un verbo de pedir sí cuenta, aunque haya palabras entre medio', () => {
+    expect(otroProductoPedido('mándame 2 de 20 con un dispensador')).toBe('dispensador');
+    expect(otroProductoPedido('quiero 2 de 20 y también 3 vasos')).toBe('vasos');
   });
 });
 
