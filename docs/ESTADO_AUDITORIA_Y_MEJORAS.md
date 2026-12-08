@@ -64,7 +64,7 @@ Para volver atrás un Worker: `wrangler rollback` a la versión anterior (el ín
 
 ## Comandos para retomar
 ```powershell
-cd C:\Users\Constanza\Documents\brunen-chatbot
+cd <carpeta del proyecto>
 git status -sb ; git log --oneline -5
 npm.cmd run check
 npm.cmd run probar-bot -- --hora 2026-12-08T10:00 "/cliente" "2 de 20"
