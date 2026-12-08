@@ -3,7 +3,7 @@ import type { BusquedaCliente, Cliente } from '../src/clientes';
 import { MemoriaConversaciones } from '../src/conversacion';
 import { proponerEntrega } from '../src/entrega';
 import { atenderTexto, type Puertos } from '../src/flujo';
-import { interpretar, type ItemInterpretado } from '../src/interprete';
+import { interpretar } from '../src/interprete';
 import type { DatosPrevios } from '../src/pedidos';
 import { TABLA_PRECIOS } from '../src/precios';
 import type { TablaPrecios } from '../src/preciosHoja';
