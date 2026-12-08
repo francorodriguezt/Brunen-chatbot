@@ -1,6 +1,6 @@
 # Comandos "/" y herramientas de Claude: qué hace cada uno y cuándo los uso
 
-Revisado el 2026-12-07 a pedido de Franco. Cubre los 127 comandos integrados que salen al escribir `/`, las skills y comandos de los plugins instalados, las skills locales y lo que cae en "Otros". La lista completa nombre por nombre está en [COMANDOS_CATALOGO.md](COMANDOS_CATALOGO.md) (se genera, no se edita a mano). Fuente de los comandos integrados: página "Commands" de la documentación oficial de Claude Code (code.claude.com/docs/en/commands, leída el 2026-12-07). Lo de los plugins sale de leer los archivos instalados en este computador.
+Revisado el 2026-12-07 y ampliado el 2026-12-08 (D147) a pedido de Franco. Cubre los 127 comandos integrados que salen al escribir `/`, las skills y comandos de los plugins instalados, las skills locales y lo que cae en "Otros". La lista completa nombre por nombre está en [COMANDOS_CATALOGO.md](COMANDOS_CATALOGO.md) (se genera, no se edita a mano). Fuente de los comandos integrados: página "Commands" de la documentación oficial de Claude Code (code.claude.com/docs/en/commands, leída el 2026-12-07). Lo de los plugins sale de leer los archivos instalados en este computador.
 
 ## 1. Cómo funciona el "/"
 
@@ -14,7 +14,7 @@ Al escribir `/` al comienzo de un mensaje aparecen tres clases de entradas:
 
 Reglas útiles: un comando solo se reconoce al **comienzo** del mensaje; se pueden encadenar hasta seis skills; `/skills` lista las disponibles, `/reload-skills` y `/reload-plugins` recargan lo que cambió en disco.
 
-**Qué significa "agregar a mis capacidades".** No puedo darme herramientas que la sesión no trae. Lo que sí hace diferencia, y lo dejé guardado: (1) esta guía, con la regla de cuándo uso cada herramienta; (2) un apartado en `CLAUDE.md`, que leo al empezar cada sesión; (3) una memoria con la misma regla. Desde ahora, ante una tarea reviso la sección 2 y llamo la skill que corresponda sin que Franco tenga que nombrarla.
+**Qué significa "agregar a mis capacidades".** No puedo darme herramientas que la sesión no trae. Lo que sí hace diferencia, y lo dejé guardado: (1) esta guía, con la regla de cuándo uso cada herramienta; (2) un apartado en `CLAUDE.md`, que leo al empezar cada sesión; (3) una memoria con la misma regla; (4) desde D147, un recordatorio automático: con cada mensaje de Franco, `scripts/elegir-skill.mjs` me sugiere las skills que calzan. Se agregó porque la regla escrita sola no bastó: entre el 1 y el 8 de diciembre no usé ninguna.
 
 ## 2. Regla de trabajo: cuándo uso cada una (Brunen)
 
@@ -26,13 +26,16 @@ Las instrucciones de Franco y de `CLAUDE.md` mandan sobre cualquier skill. Si un
 | Bug, prueba que falla, algo raro en producción | `superpowers:systematic-debugging` (y `engineering:debug` si hay que ordenar la investigación) |
 | Lógica de precios, fechas, intérprete, cualquier función de cálculo | `superpowers:test-driven-development`: la prueba primero (`CLAUDE.md` exige casos del documento de conocimiento) |
 | Antes de decir "listo", "arreglado" o "pasa" | `superpowers:verification-before-completion`: correr `npm run check` en ese mismo mensaje |
+| Un mensaje que el bot entiende mal | `ecc:regex-vs-llm-structured-text` (¿regla o LLM?) y la prueba primero |
 | Antes de un commit | `/simplify` y `/code-review` (nivel por defecto; `max` y `ultra` solo si Franco los pide) |
 | Webhook, endpoints, panel, secretos, entradas del usuario | `/security-review` y `ecc:security-review` (lista de comprobación) |
 | Código de un Worker | `cloudflare:workers-best-practices`; `cloudflare:wrangler` para comandos; `cloudflare:workers-profiling` para el CPU (límite de 10 ms) |
 | Verificar un límite, precio o requisito de Cloudflare | MCP de Cloudflare `docs`/`search`; registrar la fuente en `docs/DECISIONES.md` |
-| Migraciones de D1 | `ecc:database-migrations` (patrones reversibles) y `EXPLAIN QUERY PLAN` antes de agregar un índice |
+| Migraciones de D1 | `ecc:database-migrations` (patrones reversibles), `ecc:change-impact` (qué más se toca) y `EXPLAIN QUERY PLAN` antes de agregar un índice |
 | Antes de publicar | `engineering:deploy-checklist` como lista; publicar solo con el permiso de Franco |
-| Pantallas del panel o la app del repartidor | `impeccable` / `frontend-design`, `ecc:frontend-a11y`; probar en el navegador del app con `preview_start` |
+| Después de publicar | `npm run comprobar` y `ecc:canary-watch`; si algo se cae, `engineering:incident-response` |
+| Auditoría o "busca mejoras en todo" | `ecc:production-audit`, `ecc:error-handling`, `ecc:test-coverage` y `ecc:refactor-clean`, según lo que se busque |
+| Pantallas del panel o la app del repartidor | `impeccable` / `frontend-design`, `ecc:click-path-audit` (qué hace cada botón), `ecc:accessibility` (`ecc:frontend-a11y` es para React); probar en el navegador del app con `preview_start` |
 | Confirmar que un cambio funciona en la app real | `/run` y `/verify` (o el navegador del app) |
 | Investigar un dato externo (Meta, Groq, límites) | `anthropic-skills:deep-research` o `firecrawl_search`; nunca con datos de clientes en la consulta |
 | Documentos para compartir | `anthropic-skills:docs` por defecto; `xlsx`, `docx`, `pdf`, `pptx` si Franco nombra el formato; sin datos reales de clientes |
@@ -43,7 +46,10 @@ Las instrucciones de Franco y de `CLAUDE.md` mandan sobre cualquier skill. Si un
 | Decisión ambigua con varias salidas | `ecc:council` (cuatro voces) y después recomiendo una opción a Franco |
 | Antes de escribir una utilidad nueva | `ecc:search-first`: buscar primero en el repositorio y en npm |
 | Revisar un PR o un issue de GitHub | `/code-review <n>` o `ecc:issue-review`, con `gh` (el MCP de GitHub no sirve) |
-| Código de otro lenguaje o framework (Django, Rails, Kotlin…) | No aplica a este stack: no las invoco |
+| Universidad, textos largos, bibliografía | `ecc:article-writing`, `ecc:scientific-thinking-literature-review`, `anthropic-skills:docs` |
+| Gym o MMA ("lo de hoy") | `coach-lo-de-hoy` |
+| Nada de lo anterior calza | `ListSkills` con una o dos palabras en inglés: busca en todas, con su descripción |
+| Código de otro lenguaje o framework (Django, Rails, Kotlin…) | En Brunen no; sí, si la tarea es de ese lenguaje |
 
 ## 3. Comandos integrados (127)
 
@@ -174,14 +180,14 @@ Los nombres completos están en [COMANDOS_CATALOGO.md](COMANDOS_CATALOGO.md). Re
 | **superpowers** (15) | Método de trabajo: brainstorming, planes, TDD, depuración, verificación, revisión, worktrees, agentes en paralelo | Núcleo. Es la base de la sección 2 |
 | **cloudflare** (22 + MCP) | Wrangler, Workers, D1, Durable Objects, Access (`cloudflare-one`), rendimiento, Turnstile | Núcleo: es el stack. `execute` cambia recursos reales: se trata como un despliegue y pide permiso |
 | **engineering** (10) | Arquitectura, revisión, depuración, lista de despliegue, documentación, incidentes, deuda técnica | Apoyo: `deploy-checklist`, `incident-response`, `debug`, `testing-strategy` |
-| **ecc** (98 comandos, 327 skills) | Biblioteca enorme: calidad, seguridad, bases de datos, agentes, y decenas de lenguajes y rubros | Solo las pocas de la sección 2. El resto está ahí pero no corresponde al stack |
+| **ecc** (98 comandos, 327 skills) | Biblioteca enorme: calidad, seguridad, bases de datos, agentes, y decenas de lenguajes y rubros | Las de la sección 2 y cualquiera que `ListSkills` encuentre para la tarea |
 | **impeccable**, **frontend-design** | Diseño de interfaces | Panel y app del repartidor |
 | **karpathy-guidelines** | Cambios mínimos y quirúrgicos | Rige mi forma de editar |
 | **headroom** (`/peek`) | Ver un archivo grande por partes | Logs y diffs; nunca `datos/` |
 | **anthropic-skills** (19) | De la app: documentos, hojas, PDF, presentaciones, navegador, computer use, investigación, memoria | Documentos y navegador del app |
-| **coach-lo-de-hoy** | Skill personal de Franco: sesiones de gym y MMA | Nada que ver con Brunen: solo si él la nombra |
+| **coach-lo-de-hoy** | Skill personal de Franco: sesiones de gym y MMA | Cuando habla de su entrenamiento; nada que ver con Brunen |
 
-Familias de `ecc` que **no uso** en este proyecto: lenguajes y frameworks ajenos (Django, Laravel, Rails, Spring, Quarkus, Kotlin, Swift, Flutter, Go, Rust, C++, Perl, F#, C#, Godot), blockchain y mercados de predicción, salud (HIPAA, EMR), logística y manufactura, redes y homelab, video y contenido, marketing e inversionistas, ciencia (PubMed, OpenAlex, USPTO), OSINT y captación de leads.
+Familias de `ecc` que no calzan con el código de Brunen (las uso solo si Franco me da una tarea de eso): lenguajes y frameworks ajenos (Django, Laravel, Rails, Spring, Quarkus, Kotlin, Swift, Flutter, Go, Rust, C++, Perl, F#, C#, Godot), blockchain y mercados de predicción, salud (HIPAA, EMR), logística y manufactura, redes y homelab, video y contenido, marketing e inversionistas, ciencia (PubMed, OpenAlex, USPTO), OSINT y captación de leads.
 
 ## 5. "Otros" y skills locales
 
@@ -191,7 +197,7 @@ Interpretación mía de "todo lo que está en Otros" (no veo esa pestaña en la 
 - **Copia del plugin de Cloudflare registrada por el MCP** (`plugin_cloudflare_cloudflare:*`): repite las 22 skills de `cloudflare:*` y suma `artifacts` y `flagship`. Uso la versión `cloudflare:*`; la de `artifacts` solo si hace falta.
 - **De la app de escritorio** (`anthropic-skills`): `built-in-browser`, `chrome-browser`, `computer-use`, `docs`, `docx`, `xlsx`, `pdf`, `pptx`, `canvas-design`, `deep-research`, `google-workspace`, `schedule`, `consolidate-memory`, `import-memory`, `morning`, `explain-usage`, `setup-claude`, `setup-cowork`, `skill-creator`.
 - **Locales** en `~/.claude/skills`: `learned` está vacía (0 archivos) y `synced` trae 14 copias de las skills de la app (`built-in-browser`, `canvas-design`, `chrome-browser`, `computer-use`, `deep-research`, `docs`, `docx`, `google-workspace`, `import-memory`, `morning`, `pdf`, `pptx`, `skill-creator`, `xlsx`); son las mismas de `anthropic-skills`, así que cuentan una vez.
-- **Personal de Franco:** `coach-lo-de-hoy` (registro de sesiones de gym y MMA, "lo de hoy"). Es la única skill hecha a medida; no tiene relación con Brunen y solo la uso si él la nombra.
+- **Personal de Franco:** `coach-lo-de-hoy` (registro de sesiones de gym y MMA, "lo de hoy"). Es la única skill hecha a medida; no tiene relación con Brunen: la uso cuando habla de su entrenamiento.
 - **Herramientas MCP conectadas** (no son "/" pero las uso): navegador del app, Claude in Chrome, Playwright, computer use, Cloudflare (`docs`, `search`, `execute`, `whoami`), Firecrawl (búsqueda y raspado; nunca con datos de clientes en la consulta), artefactos y Claude Docs, terminal, tareas programadas, y el registro de conectores. Con autorización pendiente están asana, atlassian, datadog, github, linear, notion, pagerduty y slack del plugin `engineering` (no los necesitas ahora), y Firebase falló al conectar (sobra: el stack es D1).
 
 ## 6. Límites y permisos
@@ -205,3 +211,17 @@ Interpretación mía de "todo lo que está en Otros" (no veo esa pestaña en la 
 ## 7. Cómo se mantiene
 
 Los plugins se actualizan solos y la lista cambia. Para regenerar el catálogo, pídeme "actualiza el catálogo de comandos": recorro de nuevo la carpeta de plugins y reescribo `COMANDOS_CATALOGO.md`. Si algo falta o se rompió, `/reload-skills`, `/reload-plugins` y `/skill-doctor` (los escribes tú) ayudan a ver qué se cargó.
+
+**El recordatorio (D147).** Vive en `scripts/elegir-skill.mjs` (situación → skills, con pruebas en `tests/elegir-skill.test.mjs`) y lo lanza el hook `UserPromptSubmit` de `.claude/settings.local.json`, que no está en git: solo corre en este computador. No guarda ni envía el mensaje. Para apagarlo, se borra el bloque `hooks` de ese archivo.
+
+## 8. Qué skill ha resultado mejor
+
+Lo lleno yo, solo cuando una skill resulta mejor o peor de lo esperado; si algo cambia la elección, también ajusto la sección 2 y `scripts/elegir-skill.mjs`.
+
+| Skill | Para qué | Resultado |
+|---|---|---|
+| `superpowers:test-driven-development` | Escribir código | Sirve siempre: es la base del proyecto |
+| `update-config` | Hooks y permisos | Sirve, pero llena mucho contexto: una vez por tarea |
+| `ecc:skill-stocktake` | Revisar las skills instaladas | No sirve aquí: solo mira las locales y usa subagentes. Mejor `ListSkills` |
+| `ecc:frontend-a11y` | Accesibilidad del panel | No calza (es para React). Mejor `ecc:accessibility` |
+| `superpowers:requesting-code-review` | Revisar antes de un commit | Exige subagentes. Mejor `code-review` |

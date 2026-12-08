@@ -1260,6 +1260,13 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 - Pruebas: 8 nuevas (2.210 en total); se actualizaron 2 que dependían de confirmar hoy. El simulador lo refleja. Sin migración.
 - **Sigue pendiente (decisión de Franco, ítem 46e):** confirmar solo cuando el tamaño es el de siempre, varias direcciones por ficha (P18), "disculpen la demora" como cierre y un tope de pedidos por día.
 
+### D147 · 2026-12-08 · Claude elige una skill por tarea, con un recordatorio automático
+**Franco pidió que Claude use todas las skills instaladas en sus próximas tareas, eligiendo la mejor para cada una.**
+- **Por qué no pasaba:** hay casi 500 y Claude ve la mayoría solo por su nombre (Claude Code recorta las descripciones cuando no caben). La regla escrita el 2026-12-07 era pasiva: entre el 1 y el 8 de diciembre no se usó ninguna.
+- **Cambio:** con cada mensaje de Franco, `scripts/elegir-skill.mjs` sugiere hasta tres grupos de skills según lo que pide; lo lanza un hook de `.claude/settings.local.json` (solo en este computador). `CLAUDE.md` y la guía ya no limitan las skills a Brunen, y la guía lleva un registro de cuál resultó mejor (sección 8).
+- **Descartado:** mostrar siempre todas las descripciones (unos 33.000 tokens por sesión); se buscan con `ListSkills` cuando hacen falta.
+- No toca el bot ni el panel. Siguen iguales los permisos para publicar, subir, enviar o gastar.
+
 ### D146 · 2026-12-08 · Los errores de Meta se escriben en el registro y en la hoja con los números enmascarados
 **Franco pidió seguir revisando todo con las skills de seguridad y calidad.** Revisión de `src/`: ninguna consulta SQL arma texto con datos del usuario (las 4 con `${…}` usan constantes o marcadores `?n`), el panel no usa `innerHTML` propio (solo la librería de mapas) y `npm audit` da 0 vulnerabilidades.
 - **Hallazgo:** el cuerpo de un error de Meta (hasta 300 caracteres) puede repetir el teléfono del cliente, y `procesarLote` lo escribía tal cual en el registro de Workers y en la hoja ERRORES, contra la regla de `CLAUDE.md` ("teléfonos enmascarados").
