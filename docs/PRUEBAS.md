@@ -1,6 +1,6 @@
 # Cómo empezar a probar
 
-Foto al 2026-12-08, con todo publicado. Todo lo de aquí usa datos inventados o de prueba. Lo que pide permiso (publicar, aplicar migraciones, cargar secretos, tocar la planilla) lo dice cada paso.
+Foto al 2026-12-09, con todo publicado. Todo lo de aquí usa datos inventados o de prueba. Lo que pide permiso (publicar, aplicar migraciones, cargar secretos, tocar la planilla) lo dice cada paso.
 
 **En una línea:** sin nada se prueba con `npm run probar-bot`. Para probar por WhatsApp faltan dos cosas: escribir "hola" desde un número permitido y poner los datos de transferencia.
 
@@ -64,7 +64,7 @@ npx.cmd wrangler secret put NUMEROS_PERMITIDOS
 
 ### Guion por WhatsApp
 
-Las respuestas de la tabla son las de la versión publicada el 2026-12-08 (bot `61ea4cc7`, D148 y D149); las filas 29 a 33 son de D150, que está **subido a GitHub (0631c0a) pero sin publicar**: no funcionan en WhatsApp hasta que Franco autorice publicarlo. El bot tarda unos 10 segundos: espera por si llegan más mensajes seguidos y contesta una sola vez. Manda un mensaje y espera la respuesta antes del siguiente.
+Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `0cb57b60`, D148, D149 y D150; la anterior, `61ea4cc7`, es el punto de vuelta). El bot tarda unos 10 segundos: espera por si llegan más mensajes seguidos y contesta una sola vez. Manda un mensaje y espera la respuesta antes del siguiente.
 
 | # | Manda | Deberías recibir | En el panel |
 |---|---|---|---|
@@ -97,11 +97,11 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-08 (bot `
 | 26 | Con ficha: `cuanto cuesta la carga inicial?` | "Los bidones son retornables…" y "una persona te confirma el valor", sin precios ni la tabla de recarga (D110, D148) | Nada: no deja aviso (queda abierto si debería, ver D148) |
 | 27 | Con ficha: `2 de 20, si puedes 3` o `2 de 20 para el viernes o sábado` (D149, publicado el 2026-12-08) | "Anotamos tu pedido… Lo estamos revisando" (D149) | Un pedido **por confirmar** con el motivo "confirma cuántos quiere" o "Dejó el día por elegir". Con `si puedes, 2 de 20` sí se confirma solo |
 | 28 | Número de un minimarket con ficha `mayorista`: `5 de 20 al local` (D149, publicado el 2026-12-08) | Se confirma como cualquier pedido seguro: no lo toma por "otro lugar" (D149). Con `5 de 20 al local de mi hermano` sí queda en revisión | Sin el motivo "Pidió para …" |
-| 29 | Con ficha: `quiero 2 de 20 para mañana para el 15 de enero` (**D150, todavía sin publicar**) | "Anotamos tu pedido… Lo estamos revisando" | Un pedido **por confirmar** con el motivo "Mencionó más de una fecha". Con `para el viernes 11 de diciembre` (un solo día) sí se confirma solo |
-| 30 | Con ficha: `quiero 6 de 20 para el viernes para la casa de mi mamá` (**D150, todavía sin publicar**) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "Pidió para casa de mi mama": ya no pierde el lugar cuando va después de la fecha |
-| 31 | Con ficha: `quiero 3 de 20 y la vez pasada llegó menos de lo pedido` (**D150, todavía sin publicar**) | Se deriva como un reclamo: lo atiende una persona, no se anota un pedido confirmado | Un aviso de reclamo (y el de Telegram, si está configurado) |
-| 32 | Con ficha: `quiero 3 de 20, somos una empresa` o `no sé si pedir 3 de 20` (**D150, todavía sin publicar**) | "Anotamos tu pedido… Lo estamos revisando" | Un pedido **por confirmar** con el motivo "Dice que es una empresa…" o "Habló con duda" |
-| 33 | Con ficha: `pagué 3 de 20 ayer` o `ya recibí los 3 de 20` (**D150, todavía sin publicar**) | No anota un pedido nuevo: lo toma como pago o como cierre | Ningún pedido nuevo (un pago queda como aviso de pago) |
+| 29 | Con ficha: `quiero 2 de 20 para mañana para el 15 de enero` (D150, publicado el 2026-12-09) | "Anotamos tu pedido… Lo estamos revisando" | Un pedido **por confirmar** con el motivo "Mencionó más de una fecha". Con `para el viernes 11 de diciembre` (un solo día) sí se confirma solo |
+| 30 | Con ficha: `quiero 6 de 20 para el viernes para la casa de mi mamá` (D150, publicado el 2026-12-09) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "Pidió para casa de mi mama": ya no pierde el lugar cuando va después de la fecha |
+| 31 | Con ficha: `quiero 3 de 20 y la vez pasada llegó menos de lo pedido` (D150, publicado el 2026-12-09) | Se deriva como un reclamo: lo atiende una persona, no se anota un pedido confirmado | Un aviso de reclamo (y el de Telegram, si está configurado) |
+| 32 | Con ficha: `quiero 3 de 20, somos una empresa` o `no sé si pedir 3 de 20` (D150, publicado el 2026-12-09) | "Anotamos tu pedido… Lo estamos revisando" | Un pedido **por confirmar** con el motivo "Dice que es una empresa…" o "Habló con duda" |
+| 33 | Con ficha: `pagué 3 de 20 ayer` o `ya recibí los 3 de 20` (D150, publicado el 2026-12-09) | No anota un pedido nuevo: lo toma como pago o como cierre | Ningún pedido nuevo (un pago queda como aviso de pago) |
 
 Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 
