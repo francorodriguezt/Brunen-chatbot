@@ -16,7 +16,7 @@ El bot publicado es `0cb57b60` (D150, publicado esta noche con tu sí). Encima h
 6. **Otro hallazgo, corregido.** «Cambia el pedido a 4 de 20», «modifica mi pedido…» y «ya no lo necesito, 3 de 20» se leían como un pedido nuevo (y podían confirmarse solos). Ahora los ve una persona.
 7. **Otro hallazgo, corregido.** «Mándame 3 de 20 a Av Apoquindo 1234» o «a otra dirección» se confirmaban solos con la calle guardada en la ficha. Ahora los ve una persona; con la misma calle de la ficha se sigue confirmando.
 8. **Otro hallazgo, corregido.** «3 de 20 pal 15» (por «para el 15») perdía la fecha y se entregaba el próximo día de despacho; ahora se lee como el 15.
-9. **Panel con `impeccable`.** Auditoría de la pantalla de ingreso y de la portada en computador y a 375 px: detector sin hallazgos, contraste de 4,5:1 o más, sin texto menor de 12 px, sin desborde, y los controles ya suben a 44 px en pantallas táctiles. No hubo nada que corregir. No pude revisar la aplicación por dentro: la clave del archivo de credenciales de prueba local ya no coincide con esa base ficticia.
+9. **Panel con `impeccable`.** Auditoría de la pantalla de ingreso, la portada y seis pestañas de la aplicación (Hoy, Pedidos, Clientes, Reparto, Cobros, Avisos) en computador y a 375 px, con una base local nueva y datos ficticios: detector sin hallazgos, contraste de 4,5:1 o más, nada sin nombre ni etiqueta, sin desborde, controles táctiles de 40 px o más. No hubo nada que corregir. Quedaron sin medir la pestaña Equipo y la ficha del cliente.
 10. **Documenté** todo: `DECISIONES.md` (D151), `PRUEBAS.md` (filas 34 a 40), `PENDIENTES.md`, `TODO_LO_PENDIENTE.md` (fila 46g) y la memoria.
 
 Cifras al cierre: `npm run check` en 0, 82 archivos, **2.487 pruebas** (eran 2.397). El peor texto hostil tarda 0,7 ms por mensaje (límite 10 ms). Los exploradores de seguridad (confirmó solo algo riesgoso, limpio mal entendido, precios distintos del oráculo) dieron 0, 0 y 0 en 4 semillas nuevas.
@@ -47,7 +47,6 @@ Busqué qué de tu lista podía hacer sin tus cuentas. Casi todo exige algo que 
 - **Borrar los pedidos de prueba** de la base real: es borrar datos reales; no lo hice.
 - **Migraciones en D1 real, planilla definitiva, historial del Excel:** requieren la base real o los archivos de `datos/`, que no leo.
 - **Meta (verificación, app, Tech Provider), Telegram, Access, tarjeta, teléfono del repartidor, pruebas por WhatsApp real:** son tus cuentas y tus dispositivos.
-- **Entrar al panel por dentro con `impeccable`:** la clave de prueba local no sirve; hay que recrear la cuenta ficticia en `.wrangler/prueba`.
 
 Sí hice por ti: la exploración masiva (lo que antes harías probando a mano), la revisión de código y la documentación.
 
