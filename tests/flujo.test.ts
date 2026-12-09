@@ -316,6 +316,14 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       }
     });
 
+    it('un pedido que las reglas no entendieron y leyó la IA de respaldo no se confirma solo: lo ve una persona (revisión, D151)', async () => {
+      const conIa = confirmando({ puertos: { interpretar: async (texto) => ({ interpretacion: interpretar(texto), conIa: true }) } });
+      const d = await conIa.decir('quiero 2 de 20 para el viernes');
+      noConfirma(d);
+      expect(d.alerta?.motivos?.join(' ')).toContain('IA');
+      // Sin la IA, el mismo mensaje sigue confirmándose solo.
+      expect((await confirmando().decir('quiero 2 de 20 para el viernes')).pedido?.confirmarSolo).toBe(true);
+    });
     it('habla con duda ("no sé si", "tal vez", "estoy pensando"): no se confirma solo algo que ni él sabe si quiere (exploración, D149)', async () => {
       for (const texto of ['no sé si pedir 3 de 20', 'estoy pensando en pedir 3 de 20', 'creo que voy a necesitar 3 de 20 más adelante']) {
         const d = await confirmando().decir(texto);

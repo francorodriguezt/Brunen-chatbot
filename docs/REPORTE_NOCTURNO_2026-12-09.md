@@ -12,10 +12,11 @@ El bot publicado es `0cb57b60` (D150, publicado esta noche con tu sí). Encima h
 2. **D151, variantes de escritura.** Generé 6.000 mensajes por semilla con la misma orden escrita de mil maneras (faltas, abreviaturas, otro orden). El bot confirmaba con cantidad o tamaño equivocado 301 veces; ahora 0 a 2 (el que queda es «12 x10», que no se puede saber). Se entienden «3 bidones de agua de 20 litros», «3 de los de 20», «3 uds de 20», «bidoncitos», «garrafas» y «20 lit x3». «Bidón de 20: 3» antes se leía como 1 bidón y se confirmaba solo; ahora lo ve una persona.
 3. **D151, conversaciones de dos mensajes.** 4.500 por semilla: el bot pregunta el tamaño, la cantidad o los datos del cliente nuevo y el cliente contesta. Arreglé respuestas que no entendía («de a 12», «ah, de 12», «6 de esos», «5 y ya», «que sean 6», «mándame 4») y que «mándame 4 para mañana» perdiera el tamaño ya dicho. Quedó en 0 fallas en tres tipos de conversación (tamaño, cantidad y datos del cliente nuevo; la dirección y la comuna siempre salieron bien y nunca se guardó un nombre equivocado).
 4. **Revisión de código** (`code-review`) de lo de D150 y D151. Encontró dos fallas reales, ya corregidas: «no recibí los 3 de 20» y «recibí 2 pero pedí 3» se leían como pedido (anotaban 3 bidones) y D150 los dejó en silencio; ahora van a una persona como reclamo. Y mi guarda de «bidón de 20: 3» revisaba de más el pedido mixto «2 bidones de 20, 3 bidones de 12».
-5. **Panel con `impeccable`.** Auditoría de la pantalla de ingreso y de la portada en computador y a 375 px: detector sin hallazgos, contraste de 4,5:1 o más, sin texto menor de 12 px, sin desborde, y los controles ya suben a 44 px en pantallas táctiles. No hubo nada que corregir. No pude revisar la aplicación por dentro: la clave del archivo de credenciales de prueba local ya no coincide con esa base ficticia.
-6. **Documenté** todo: `DECISIONES.md` (D151), `PRUEBAS.md` (filas 34 a 37), `PENDIENTES.md`, `TODO_LO_PENDIENTE.md` (fila 46g) y la memoria.
+5. **Hallazgo extra, corregido.** Un pedido que las reglas no entendieron y leyó la IA de respaldo podía confirmarse solo (el motor no sabía de dónde venía la lectura). Ahora va a revisión con su motivo (prueba primero; `npm run check` en 0, 2.479 pruebas).
+6. **Panel con `impeccable`.** Auditoría de la pantalla de ingreso y de la portada en computador y a 375 px: detector sin hallazgos, contraste de 4,5:1 o más, sin texto menor de 12 px, sin desborde, y los controles ya suben a 44 px en pantallas táctiles. No hubo nada que corregir. No pude revisar la aplicación por dentro: la clave del archivo de credenciales de prueba local ya no coincide con esa base ficticia.
+7. **Documenté** todo: `DECISIONES.md` (D151), `PRUEBAS.md` (filas 34 a 37), `PENDIENTES.md`, `TODO_LO_PENDIENTE.md` (fila 46g) y la memoria.
 
-Cifras al cierre: `npm run check` en 0, 82 archivos, **2.478 pruebas** (eran 2.397). El peor texto hostil tarda 0,7 ms por mensaje (límite 10 ms). Los exploradores de seguridad (confirmó solo algo riesgoso, limpio mal entendido, precios distintos del oráculo) dieron 0, 0 y 0 en 4 semillas nuevas.
+Cifras al cierre: `npm run check` en 0, 82 archivos, **2.479 pruebas** (eran 2.397). El peor texto hostil tarda 0,7 ms por mensaje (límite 10 ms). Los exploradores de seguridad (confirmó solo algo riesgoso, limpio mal entendido, precios distintos del oráculo) dieron 0, 0 y 0 en 4 semillas nuevas.
 
 ## 3. Estado exacto del repositorio
 
@@ -23,7 +24,7 @@ Cifras al cierre: `npm run check` en 0, 82 archivos, **2.478 pruebas** (eran 2.3
 |---|---|
 | Bot publicado | `0cb57b60` (D150); la anterior `61ea4cc7` sirve para `wrangler rollback` |
 | `main` en GitHub | llega hasta `0631c0a` |
-| Commits locales sin subir | `7851d00` y `f7f68bd` (documentos), `8a7deb5`, `509fb40` y `85268ce` (código de D151), más el de documentos de esta noche |
+| Commits locales sin subir | `7851d00` y `f7f68bd` (documentos), `8a7deb5`, `509fb40`, `85268ce` y el de la IA de respaldo (código de D151), más los de documentos de esta noche |
 | Migraciones | ninguna nueva; siguen 0001 a 0025 |
 | Secretos y configuración | no toqué ninguno |
 
@@ -51,7 +52,7 @@ Sí hice por ti: la exploración masiva (lo que antes harías probando a mano), 
 
 La lista vigente completa está en `docs/TODO_LO_PENDIENTE.md`. Resumen por orden:
 
-1. **Probar por WhatsApp real** el guion de `PRUEBAS.md` (filas 18 a 37: D148, D149, D150 y D151). Anotar lo que el bot entienda mal y pasármelo para corregirlo con su prueba.
+1. **Probar por WhatsApp real** el guion de `PRUEBAS.md` (filas 18 a 38: D148, D149, D150 y D151). Anotar lo que el bot entienda mal y pasármelo para corregirlo con su prueba.
 2. **Antes de un piloto con clientes:** cargar los dos clientes con precio especial, el minimarket de $1.311 y todos los minimarkets; pedidos fijos de las empresas con plan mensual; `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION; avisos al teléfono; KV para las fotos de comprobantes; bot de Telegram (opcional); UptimeRobot.
 3. **Panel y reparto:** acceso de la operadora, crear al repartidor e instalar su app, prueba de ubicación de 10 minutos, un día de reparto real, dos semanas en paralelo con Optiroute y decidir cuándo cancelarlo, cargar el historial del Excel, pasar a la planilla definitiva.
 4. **Número real y Meta (lo más lento):** verificar la empresa en Meta, método de pago, app de Meta y `/privacidad`, Tech Provider y App Review con dos videos, día de la conexión (coexistencia), piloto de 5 a 10 clientes y abrir a todos (`NUMEROS_PERMITIDOS=TODOS`).

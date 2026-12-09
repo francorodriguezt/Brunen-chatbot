@@ -69,6 +69,8 @@ export interface EntradaMotor {
   interpretacion: Interpretacion;
   /** El cliente desistió del pedido a medias. */
   cancelo?: boolean;
+  /** Las reglas no entendieron el mensaje y lo leyó la IA de respaldo: lo que sacó no se confirma solo. */
+  leidoConIa?: boolean;
   /** Lo que escribió el cliente, para dar contexto a la operadora en las alertas. */
   texto: string;
   /** Teléfono en el formato de WhatsApp. */
@@ -471,6 +473,10 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     motivos.push(
       'Dejó la cantidad por elegir o la corrigió ("2 o 3", "no quiero 2, quiero 3"): se anotó lo que se entendió; confirma cuántos quiere.',
     );
+  }
+  if (e.leidoConIa) {
+    precioSeguro = false;
+    motivos.push('Las reglas no entendieron el mensaje y lo leyó la IA: confirma que la cantidad y el tamaño son los que quiere.');
   }
   if (cantidadDespuesDelTamano(e.texto)) {
     precioSeguro = false;

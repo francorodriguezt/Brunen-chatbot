@@ -263,6 +263,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   const decision = decidir({
     interpretacion,
     cancelo,
+    ...(conIa ? { leidoConIa: true } : {}),
     texto: entrada.texto,
     telefono: entrada.telefono,
     wamid: entrada.wamid,
