@@ -30,6 +30,7 @@ import {
   dioElMotivo,
   indicacionDeEntrega,
   alternativaCondicional,
+  cantidadAproximada,
   cantidadDespuesDelTamano,
   cantidadSinDecidir,
   diaPorElegir,
@@ -498,6 +499,12 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   if (e.leidoConIa) {
     precioSeguro = false;
     motivos.push('Las reglas no entendieron el mensaje y lo leyó la IA: confirma que la cantidad y el tamaño son los que quiere.');
+  }
+  if (cantidadAproximada(e.texto)) {
+    precioSeguro = false;
+    motivos.push(
+      'La cantidad es aproximada o un límite ("unos 3", "máximo 3", "aunque sea 2"): se anotó el número que dijo; confirma cuántos quiere.',
+    );
   }
   if (alternativaCondicional(e.texto)) {
     precioSeguro = false;

@@ -6,6 +6,7 @@ import {
   indicacionesDeEntrega,
   interpretar,
   alternativaCondicional,
+  cantidadAproximada,
   cantidadDespuesDelTamano,
   cantidadSinDecidir,
   diaPorElegir,
@@ -107,6 +108,7 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => habloConDuda(texto),
       () => cantidadDespuesDelTamano(texto),
       () => alternativaCondicional(texto),
+      () => cantidadAproximada(texto),
       () => refiereAOtroPedido(texto),
       ...ESTADOS.map((estado) => () => responderEnContexto(texto, estado)),
     ]) {

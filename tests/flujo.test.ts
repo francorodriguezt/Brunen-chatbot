@@ -361,6 +361,27 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       // Con «para» sí es la fecha pedida.
       expect((await confirmando().decir('3 de 20 como siempre para el lunes')).pedido?.confirmarSolo).toBe(true);
     });
+    it('una cantidad aproximada o con límite («unos 3», «máximo 3», «aunque sea 2») o un deseo («ojalá 2 de 12») no se confirma sola (revisión, D151)', async () => {
+      for (const texto of [
+        'unos 3 de 20',
+        'más o menos 3 de 20',
+        'hasta 3 de 20',
+        'por lo menos 3 de 20',
+        '3 de 20 aunque sea 2',
+        '3 de 20 como máximo',
+      ]) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta?.motivos?.join(' '), texto).toContain('aproximada');
+      }
+      const deseo = await confirmando().decir('3 de 20 y ojalá 2 de 12');
+      noConfirma(deseo);
+      expect(deseo.alerta?.motivos?.join(' ')).toContain('alternativa');
+      // Un pedido firme con «como siempre» o con una fecha no se toca.
+      for (const texto of ['3 de 20 como siempre', 'quiero 3 de 20 para el viernes']) {
+        expect((await confirmando().decir(texto)).pedido?.confirmarSolo, texto).toBe(true);
+      }
+    });
     it('un pedido que las reglas no entendieron y leyó la IA de respaldo no se confirma solo: lo ve una persona (revisión, D151)', async () => {
       const conIa = confirmando({ puertos: { interpretar: async (texto) => ({ interpretacion: interpretar(texto), conIa: true }) } });
       const d = await conIa.decir('quiero 2 de 20 para el viernes');

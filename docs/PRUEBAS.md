@@ -111,6 +111,7 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 40 | Con ficha: `mándame 3 de 20 a Av Apoquindo 1234` (una calle que no es la de tu ficha) o `quiero 3 de 20 pero a otra dirección` (D151, sin publicar) | "Anotamos tu pedido… Lo estamos revisando", sin decir «Entrega en» tu calle de siempre | El motivo "Escribió otra calle o dijo otra dirección"; no se confirma solo. Con la calle de tu ficha sí se confirma |
 | 41 | Escribe `el agua huele raro` o `llevo esperando 2 horas` (D151, sin publicar) | Se deriva como un reclamo: lo atiende una persona | Un aviso de reclamo (urgente) en el panel y, si Telegram está conectado, la alerta al grupo |
 | 42 | Con ficha: `3 de 20 y si no tienen 2 de 12`, o `3 de 20 igual que el pedido del lunes` (D151, sin publicar) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "alternativa condicional" o "Nombra un pedido anterior"; no se confirma solo ni se cobran los 2 de 12 como firmes |
+| 43 | Con ficha: `unos 3 de 20`, `hasta 3 de 20` o `3 de 20 y ojalá 2 de 12` (D151, sin publicar) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "La cantidad es aproximada…" o "alternativa condicional"; no se confirma solo |
 
 Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 

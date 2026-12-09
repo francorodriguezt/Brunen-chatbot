@@ -321,11 +321,23 @@ export function habloConDuda(texto: string): boolean {
 // Una alternativa que solo vale si falta lo primero ("y si no tienen 2 de 12", "en su defecto 2 de 12"): el bot la anotaría como otro
 // ítem firme y la cobraría. Exige un número cerca, para no confundirla con "si no hay problema" (revisión de D151).
 const ALTERNATIVA_CONDICIONAL =
-  /\b(?:(?:y |o )?si no (?:tienen|tiene|hay|queda|quedan|alcanza|alcanzan|pueden)|de no (?:haber|tener|tenerlos|tenerlas)|en caso de no (?:haber|tener)|en su defecto)\b(?: \S+){0,4}? \d/;
+  /\b(?:(?:y |o )?si no (?:tienen|tiene|hay|queda|quedan|alcanza|alcanzan|pueden)|de no (?:haber|tener|tenerlos|tenerlas)|en caso de no (?:haber|tener)|en su defecto|ojala)\b(?: \S+){0,4}? \d/;
 
 /** true si el mensaje deja un ítem solo para el caso de que falte otro ("y si no tienen 2 de 12"). */
 export function alternativaCondicional(texto: string): boolean {
   return ALTERNATIVA_CONDICIONAL.test(preparar(texto));
+}
+
+// Una cantidad aproximada o con límite ("unos 3", "más o menos 3", "hasta 3", "por lo menos 3", "aunque sea 2", "3 como máximo"): el
+// número no es firme y el bot lo confirmaría tal cual (revisión de D151). Exige el número pegado a la palabra, para no tocar
+// "hasta las 6" ni "como siempre".
+const CANTIDAD_APROXIMADA = new RegExp(
+  String.raw`\b(?:unos|unas|como|mas o menos|aprox(?:imadamente)?|alrededor de|cerca de|casi|maximo|minimo|hasta|por lo menos|a lo menos|a lo mas|aunque sea|como minimo|como maximo) (?:de )?\d|\d[a-z0-9 ]{0,20}?\b(?:como maximo|como minimo|maximo|minimo|aprox(?:imadamente)?|mas o menos)\b`,
+);
+
+/** true si la cantidad que dice el mensaje es aproximada o un límite ("unos 3", "máximo 3", "aunque sea 2"). */
+export function cantidadAproximada(texto: string): boolean {
+  return CANTIDAD_APROXIMADA.test(preparar(texto));
 }
 
 // "3 de 20 igual que el pedido del lunes", "como el del viernes", "lo mismo del martes": el día nombra un pedido anterior, no la fecha de
