@@ -264,11 +264,31 @@ interface FechaEncontrada {
   numerica: boolean;
 }
 
+// El día que se nombra para pagar ("pago el viernes", "te pago el lunes", "transfiero el lunes") no es la fecha de entrega: antes se
+// confirmaba la entrega para ese día (revisión de D151). Solo vale "verbo de pago + día", mirando unas pocas palabras antes de la
+// fecha y sin cruzar un "para" ni una forma de pago ("pago efectivo para el viernes" o "pago en efectivo el lunes" siguen siendo la
+// entrega). El día antes del verbo ("traer 3 el lunes, transfiero") es ambiguo y se deja como entrega.
+const PAGO_ANTES = new RegExp(
+  String.raw`\b(?:pago|pagar|pagare|paga|pagamos|pagaremos|abono|abonar|abonare|transfiero|transferir|transferire|transferimos|deposito|depositare)\b(?: (?!para\b|pal\b|efectivo|cash|contado|transferencia|tarjeta|debito|redcompra|webpay|cheque|entreg\w*|traig\w*|mand\w*|lleg\w*|necesit\w*|quier\w*)\S+){0,3} $`,
+);
+const PARA_ANTES = /\b(?:para|pal|pa)(?: (?:el|la|este|esta))? $/;
+
+function enContextoDePago(t: string, inicio: number): boolean {
+  // "Para el viernes, transfiero": con "para" delante, el día es de entrega.
+  if (PARA_ANTES.test(t.slice(0, inicio))) return false;
+  return PAGO_ANTES.test(t.slice(0, inicio));
+}
+
+/** El día que el cliente nombra para pagar ("pago el viernes"): no cuenta como fecha de entrega. */
+export function diaDePago(texto: string): string | undefined {
+  return fechasEncontradas(texto, preparar(texto), false, true)[0]?.fecha;
+}
+
 /**
  * Las fechas que dice el mensaje, en el orden en que aparecen. Por defecto, la primera coincidencia válida de cada patrón (con
  * eso `extraerFecha` se queda con la primera); con `todas`, cada coincidencia ("jueves … domingo" son dos del mismo patrón).
  */
-function fechasEncontradas(texto: string, t: string, todas = false): FechaEncontrada[] {
+function fechasEncontradas(texto: string, t: string, todas = false, dePago = false): FechaEncontrada[] {
   const candidatos: FechaEncontrada[] = [];
   const descartadas = fechasDescartadas(texto);
 
@@ -276,6 +296,8 @@ function fechasEncontradas(texto: string, t: string, todas = false): FechaEncont
   const agregar = (patron: RegExp, aFecha: (m: RegExpMatchArray) => string | null, numerica = false) => {
     for (const m of t.matchAll(patron)) {
       if (descartadas.has(m[0])) continue;
+      // Por defecto se ignoran los días de pago; con `dePago` se buscan solo esos.
+      if (enContextoDePago(t, m.index ?? 0) !== dePago) continue;
       const fecha = aFecha(m);
       if (fecha) {
         const posicion = m.index ?? 0;

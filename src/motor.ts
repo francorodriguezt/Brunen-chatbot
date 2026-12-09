@@ -32,6 +32,7 @@ import {
   alternativaCondicional,
   cantidadAproximada,
   cantidadDespuesDelTamano,
+  diaDePago,
   cantidadSinDecidir,
   diaPorElegir,
   diceSerEmpresa,
@@ -536,6 +537,13 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
       precioSeguro = false;
       motivos.push(`Mencionó más de una fecha (${fechas.map((f) => `"${f}"`).join(', ')}): se tomó la primera; confirma cuál quiere.`);
     }
+  }
+  // "Pago el viernes" sin otra fecha: ese día es de pago, no de entrega; se propone el siguiente día de despacho y lo ve una persona.
+  const diaPago = diaDePago(e.texto);
+  if (diaPago && !e.interpretacion.fecha_texto) {
+    motivos.push(
+      `Nombró un día de pago ("${diaPago}") y ninguna fecha de entrega: se propuso el siguiente día de despacho; confirma cuándo lo quiere.`,
+    );
   }
   // Una ficha de hogar o minimarket puede estar desactualizada, o ser un negocio nuevo: si dice que es empresa, lo ve una persona.
   if (cliente?.tipo !== 'empresa' && diceSerEmpresa(e.texto)) {

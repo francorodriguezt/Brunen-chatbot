@@ -9,6 +9,7 @@ import {
   cantidadAproximada,
   cantidadDespuesDelTamano,
   cantidadSinDecidir,
+  diaDePago,
   diaPorElegir,
   diceSerEmpresa,
   fechasPedidasDistintas,
@@ -111,6 +112,7 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => alternativaCondicional(texto),
       () => cantidadAproximada(texto),
       () => pideUrgencia(texto),
+      () => diaDePago(texto),
       () => refiereAOtroPedido(texto),
       ...ESTADOS.map((estado) => () => responderEnContexto(texto, estado)),
     ]) {

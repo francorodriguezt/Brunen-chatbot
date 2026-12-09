@@ -3,6 +3,7 @@ import {
   interpretar,
   cantidadDespuesDelTamano,
   cantidadSinDecidir,
+  diaDePago,
   diaPorElegir,
   diceSerEmpresa,
   fechasPedidasDistintas,
@@ -313,6 +314,33 @@ describe('interpretar: mensajes con trampa (D121)', () => {
     expect(interpretar('3 de 20 pal viernes').fecha_texto).toBe('viernes');
     expect(interpretar('quiero 3 pal 20 lts').fecha_texto).toBeUndefined();
     expect(interpretar('quiero 3 pal 20 de 12').fecha_texto).toBeUndefined();
+  });
+  it('el día que se nombra para pagar («pago el viernes», «transfiero el lunes») no es la fecha de entrega (revisión de D151)', () => {
+    for (const texto of ['3 de 20, pago el viernes', '3 de 20 y te pago el lunes', '3 de 20, transfiero el lunes', '3 de 20 pago el 15']) {
+      expect(interpretar(texto).fecha_texto, texto).toBeUndefined();
+      expect(diaDePago(texto), texto).toBeDefined();
+    }
+    // Si además dice cuándo quiere el pedido, esa es la fecha.
+    expect(interpretar('3 de 20 mañana, pago el viernes').fecha_texto).toBe('mañana');
+    expect(interpretar('para el lunes 3 de 20, y pago el viernes').fecha_texto).toBe('lunes');
+    // Lo que encontró el explorador: con «para» delante o la forma de pago en medio, el día es la entrega.
+    const entregas: Array<[string, string]> = [
+      ['quisiera 8x12 para el viernes transfiero', 'viernes'],
+      ['necesito 4 de 20 y pago por transferencia el lunes', 'lunes'],
+      ['envíame tres botellones de 20 para mañana, transfiero', 'mañana'],
+      ['ponme 3 de 20, pago en efectivo el lunes', 'lunes'],
+      ['me puede traer 3 bidones de 20 el lunes transfiero', 'lunes'],
+      ['3 de 20 y el viernes transfiero', 'viernes'],
+    ];
+    for (const [texto, dia] of entregas) {
+      expect(interpretar(texto).fecha_texto, texto).toBe(dia);
+      expect(diaDePago(texto), texto).toBeUndefined();
+    }
+    // «Para el viernes» sigue siendo la entrega, aunque hable de cómo paga.
+    for (const texto of ['3 de 20 para el viernes, pago en efectivo', '3 de 20 pago efectivo para el viernes', '3 de 20 el viernes']) {
+      expect(interpretar(texto).fecha_texto, texto).toBe('viernes');
+      expect(diaDePago(texto), texto).toBeUndefined();
+    }
   });
   it('«cuando llegue» hablando del pago o de un aviso no es la fecha del pedido; hablando de él, sí es vaga (revisión de D151)', () => {
     expect(interpretar('3 de 20, pago cuando llegue').fecha_texto).toBeUndefined();
