@@ -31,6 +31,9 @@ import {
   indicacionDeEntrega,
   cantidadSinDecidir,
   diaPorElegir,
+  diceSerEmpresa,
+  fechasPedidasDistintas,
+  habloConDuda,
   otroProductoPedido,
   pideBidonChico,
   preferenciaDeHorario,
@@ -471,6 +474,18 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   const diaAElegir = diaPorElegir(e.texto);
   if (diaAElegir) {
     motivos.push(`Dejó el día por elegir ("${diaAElegir}"): se tomó el primero; confirma cuál quiere.`);
+  } else {
+    // "para mañana para el 15 de enero": dos fechas distintas sin "o"; el bot toma la primera y no puede saber cuál vale.
+    const fechas = fechasPedidasDistintas(e.texto);
+    if (fechas)
+      motivos.push(`Mencionó más de una fecha (${fechas.map((f) => `"${f}"`).join(', ')}): se tomó la primera; confirma cuál quiere.`);
+  }
+  // Una ficha de hogar o minimarket puede estar desactualizada, o ser un negocio nuevo: si dice que es empresa, lo ve una persona.
+  if (cliente?.tipo !== 'empresa' && diceSerEmpresa(e.texto)) {
+    motivos.push('Dice que es una empresa o que tiene plan mensual: una persona confirma sus condiciones.');
+  }
+  if (habloConDuda(e.texto)) {
+    motivos.push('Habló con duda ("no sé si", "tal vez", "estoy pensando"…): confirma si de verdad es un pedido.');
   }
   const otroProducto = otroProductoPedido(e.texto);
   if (otroProducto) {

@@ -280,6 +280,53 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       expect((await confirmando().decir('2 de 20 para el viernes')).pedido).toMatchObject({ confirmarSolo: true });
     });
 
+    it('pidió dos fechas distintas con "para": el bot no se queda con la primera sin avisar (exploración, D149)', async () => {
+      for (const texto of ['quiero 2 de 20 para mañana para el 15 de enero', 'necesito 3 de 20 para el viernes para hoy']) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta, texto).toMatchObject({
+          tipo: 'pedido_revision',
+          motivos: expect.arrayContaining([expect.stringContaining('más de una fecha')]),
+        });
+      }
+      // El mismo día dicho con dos palabras ("viernes 11 de diciembre", "hoy lunes") no son dos fechas.
+      for (const texto of [
+        'quiero 2 de 20 para el viernes 11 de diciembre',
+        'quiero 2 de 20 para el viernes 11/12',
+        'necesito 2 de 20 para mañana jueves',
+      ]) {
+        const d = await confirmando().decir(texto);
+        expect(d.alerta?.motivos?.join(' ') ?? '', texto).not.toContain('más de una fecha');
+      }
+    });
+
+    it('dice que es una empresa o que tiene plan mensual: aunque su ficha sea de hogar, lo ve una persona (exploración, D149)', async () => {
+      for (const texto of ['quiero 3 de 20, somos una empresa', 'necesito 2 de 20 es para el plan mensual']) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta?.motivos?.join(' '), texto).toContain('empresa');
+      }
+    });
+
+    it('habla con duda ("no sé si", "tal vez", "estoy pensando"): no se confirma solo algo que ni él sabe si quiere (exploración, D149)', async () => {
+      for (const texto of ['no sé si pedir 3 de 20', 'estoy pensando en pedir 3 de 20', 'creo que voy a necesitar 3 de 20 más adelante']) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta?.motivos?.join(' '), texto).toContain('Habló con duda');
+      }
+    });
+
+    it('un lugar después de la fecha ("para el viernes para la oficina") también es otro lugar (exploración, D149)', async () => {
+      for (const texto of [
+        'quiero 6 de 20 para el viernes para la casa de mi mamá',
+        'quiero 6 bidones de 12 para mañana y para la oficina',
+      ]) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta?.motivos?.join(' '), texto).toContain('Pidió para');
+      }
+    });
+
     it('corrigió la cantidad en el mismo mensaje ("no quiero 2, quiero 3"): no se adivina cuál vale (D148)', async () => {
       // ("me equivoqué, son 3 de 20" ni se lee como pedido: ya lo ve una persona.)
       for (const texto of ['no quiero 2 de 20, quiero 3', 'no, 3 de 20', 'quise decir 3 de 20', '2 de 20, no 3']) {

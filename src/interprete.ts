@@ -230,17 +230,34 @@ export function extraerFecha(texto: string): string | undefined {
   // entrega queda "no entendida" y una persona la confirma. Antes se ignoraba y se prometía el día más próximo (D127).
   const vaga = FECHA_VAGA.exec(t);
   if (vaga) return vaga[0].trim();
-  const candidatos: Array<{ posicion: number; fecha: string }> = [];
+  return fechasEncontradas(texto, t)[0]?.fecha;
+}
+
+interface FechaEncontrada {
+  posicion: number;
+  fin: number;
+  fecha: string;
+  /** Un número de día ("15 de enero", "31/12", "el 15"), no una palabra ("mañana", "viernes"). */
+  numerica: boolean;
+}
+
+/**
+ * Las fechas que dice el mensaje, en el orden en que aparecen. Por defecto, la primera coincidencia válida de cada patrón (con
+ * eso `extraerFecha` se queda con la primera); con `todas`, cada coincidencia ("jueves … domingo" son dos del mismo patrón).
+ */
+function fechasEncontradas(texto: string, t: string, todas = false): FechaEncontrada[] {
+  const candidatos: FechaEncontrada[] = [];
   const descartadas = fechasDescartadas(texto);
 
   // Toma la primera coincidencia válida de cada patrón; después gana la que aparece antes en el texto.
-  const agregar = (patron: RegExp, aFecha: (m: RegExpMatchArray) => string | null) => {
+  const agregar = (patron: RegExp, aFecha: (m: RegExpMatchArray) => string | null, numerica = false) => {
     for (const m of t.matchAll(patron)) {
       if (descartadas.has(m[0])) continue;
       const fecha = aFecha(m);
       if (fecha) {
-        candidatos.push({ posicion: m.index ?? 0, fecha });
-        return;
+        const posicion = m.index ?? 0;
+        candidatos.push({ posicion, fin: posicion + m[0].length, fecha, numerica });
+        if (!todas) return;
       }
     }
   };
@@ -253,15 +270,65 @@ export function extraerFecha(texto: string): string | undefined {
   agregar(/\besta (?:tarde|noche)\b/g, () => 'hoy');
   agregar(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/g, (m) => DIAS_SEMANA[m[1] ?? ''] ?? null);
   // "Av. 10 de Julio 450" es una calle, no el 10 de julio.
-  agregar(DIA_Y_MES, (m) => {
-    const antes = t.slice(0, m.index ?? 0);
-    const despues = t.slice((m.index ?? 0) + m[0].length);
-    return /\b(?:av|avda|avenida|calle|pasaje|psje) $/.test(antes) || /^ \d{3,5}\b/.test(despues) ? null : m[0];
-  });
-  agregar(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, (m) => m[0]);
-  agregar(DIA_SUELTO, (m) => (Number(m[1]) >= 1 && Number(m[1]) <= 31 ? `el ${Number(m[1])}` : null));
+  agregar(
+    DIA_Y_MES,
+    (m) => {
+      const antes = t.slice(0, m.index ?? 0);
+      const despues = t.slice((m.index ?? 0) + m[0].length);
+      return /\b(?:av|avda|avenida|calle|pasaje|psje) $/.test(antes) || /^ \d{3,5}\b/.test(despues) ? null : m[0];
+    },
+    true,
+  );
+  agregar(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, (m) => m[0], true);
+  agregar(DIA_SUELTO, (m) => (Number(m[1]) >= 1 && Number(m[1]) <= 31 ? `el ${Number(m[1])}` : null), true);
 
-  return candidatos.sort((a, b) => a.posicion - b.posicion)[0]?.fecha;
+  return candidatos.sort((a, b) => a.posicion - b.posicion);
+}
+
+// Hablar con duda o a futuro ("no sé si pedir 3", "tal vez", "estoy pensando", "creo que voy a necesitar 3 más adelante"): el
+// bot no confirma solo algo que el cliente mismo no sabe si quiere; lo ve una persona (exploración con mensajes etiquetados, D149).
+const HABLA_CON_DUDA =
+  /\b(?:no se si|estoy pensando|estaba pensando|tal vez|talvez|quizas|quiza|capaz que|a lo mejor|puede que|creo que (?:voy a )?(?:necesitar|necesito|pedir|pido|quiero)|mas adelante)\b/;
+
+/** true si el cliente habla de pedir con duda o sin decidirse. */
+export function habloConDuda(texto: string): boolean {
+  return HABLA_CON_DUDA.test(preparar(texto));
+}
+
+// Que el cliente diga que es una empresa o que tiene plan mensual (la ficha puede estar desactualizada o ser un negocio nuevo):
+// las empresas con plan mensual siempre las ve una persona (CLAUDE.md, principio 3 y regla 14). No cuenta "la empresa del agua".
+// (El texto preparado ya cambió "una" por "1".)
+const DICE_SER_EMPRESA =
+  /\b(?:somos (?:(?:una|la|1) )?(?:empresa|pyme|compania)|(?:soy|somos) de (?:(?:una|la|1) )?empresa|plan mensual|(?:mi|nuestra) empresa|para (?:la|mi|nuestra) empresa)\b/;
+
+/** true si el mensaje dice que el cliente es una empresa o tiene plan mensual (exploración con mensajes etiquetados, D149). */
+export function diceSerEmpresa(texto: string): boolean {
+  return DICE_SER_EMPRESA.test(preparar(texto));
+}
+
+/**
+ * Los días distintos que pidió en un mismo mensaje ("para mañana para el 15 de enero", "para el viernes, para hoy"), en el orden
+ * en que aparecen, o null si dijo uno solo. El bot toma el primero; con dos distintos no sabe cuál vale y lo confirma una persona
+ * (exploración con mensajes etiquetados, D149). El mismo día dicho con dos palabras ("viernes 11 de diciembre", "hoy lunes") es uno.
+ */
+export function fechasPedidasDistintas(texto: string): string[] | null {
+  const t = preparar(texto);
+  // Una fecha vaga ya queda "no entendida" y la revisa una persona.
+  if (FECHA_VAGA.test(t)) return null;
+  const distintas: FechaEncontrada[] = [];
+  for (const c of fechasEncontradas(texto, t, true)) {
+    // El mismo día repetido ("para el viernes, repito, para el viernes") es uno solo.
+    if (distintas.some((d) => d.fecha === c.fecha)) continue;
+    const anterior = distintas[distintas.length - 1];
+    if (anterior) {
+      const entre = t.slice(anterior.fin, c.posicion);
+      // Un número de día pegado a un día o a una fecha dice lo mismo ("viernes 11 de diciembre", "viernes el 11"); dos palabras
+      // seguidas también ("hoy lunes", "mañana jueves"). Con algo más en medio ("para", "y", "o") son días distintos.
+      if (c.numerica ? /^\s+(?:(?:el|del|dia)\s+)?$/.test(entre) : /^\s+$/.test(entre)) continue;
+    }
+    distintas.push(c);
+  }
+  return distintas.length > 1 ? distintas.map((c) => c.fecha) : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -506,6 +573,31 @@ const RECLAMO = palabras(
   'llego abierta',
   'vino abierto',
   'vino abierta',
+  // Dichos a la chilena que aparecieron al mezclar pedidos con reclamos (exploración con mensajes etiquetados, D149): con el verbo
+  // delante, porque "tengo poca agua" o "me quedé sin agua" son pedidos, no reclamos.
+  '(?:venia|venian|llego|llegaron|vino|vinieron|traia|traian|trajo|trajeron) (?:con )?(?:poca|menos) agua',
+  'menos de lo (?:que )?(?:pedi|pedido|solicite|solicitado|encargue|encargado)',
+  'mal educado',
+  'mal educada',
+  'maleducado',
+  'maleducada',
+  'grosero',
+  'grosera',
+  'mal trato',
+  'me trato mal',
+  'me trataron mal',
+  'me hablo mal',
+  'me hablaron mal',
+  'falta de respeto',
+  // "Pedí 3 y nunca vino nadie": lo que nunca llegó es un reclamo (exploración con mensajes etiquetados, D149).
+  'nunca vino',
+  'nunca vinieron',
+  'nunca llego',
+  'nunca llegaron',
+  'nunca me llego',
+  'nunca me llegaron',
+  'nunca me trajeron',
+  'nunca trajeron',
 );
 // PENDIENTE (dueño): ¿el bot maneja boletas o también las deriva? Mientras tanto se derivan.
 const FACTURA = palabras(
@@ -646,6 +738,10 @@ const DEVOLUCION = palabras(
   'vacias',
   'devolver',
   'devolucion',
+  // "Devolví 3 de 20": contó lo que ya devolvió, no pide (exploración con mensajes etiquetados, D149).
+  'devolvi',
+  'devolvimos',
+  'devolvieron',
   'retirar',
   'retiran',
   'retiren',
@@ -664,9 +760,11 @@ const MAXIMO_PARA_SEPARAR = 600;
 const PUEDE_SER_LO_QUE_TIENE = /\b(?:tengo|tenemos|quedan|quedaron|deje|dejamos|dejo)\b/;
 // "Las 2 recargas recibidas", "ayer me dejaron 3 de 20" o "te debo las 2" cuentan lo que ya pasó, no piden (D121).
 const YA_ENTREGADO =
-  /\b(?:recibid[oa]s?|me llegaron|llegaron bien|ya llegaron|me dejaron|me trajeron|trajeron|dejaron|entregaron|estaban|de ayer|te debo|les debo|le debo)\b/;
+  /\b(?:recibid[oa]s?|recibi|me llegaron|llegaron (?:bien|perfecto|excelente|genial|a tiempo)|gracias por (?:los|las) \d{1,3}|ya llegaron|me dejaron|me trajeron|trajeron|dejaron|entregaron|estaban|de ayer|te debo|les debo|le debo)\b/;
 // "Acabo de transferir las 2 recargas", "paso a pagar las 3": pagan lo que ya pidieron (D121).
-const PAGA_LO_PEDIDO = /\b(?:las|los|de las|de los|por las|por los) \d{1,3} (?:recargas?|bidones|aguas|botellones|de)\b/;
+// También "pagué 3 de 20 ayer" y "te transferí por 3 de 20", con el verbo pegado a la cantidad (exploración, D149).
+const PAGA_LO_PEDIDO =
+  /\b(?:(?:las|los|de las|de los|por las|por los) \d{1,3} (?:recargas?|bidones|aguas|botellones|de)|(?:pague|pagamos|transferi|transferimos|deposite|abone) (?:por )?\d{1,3} (?:recargas?|bidones|aguas|botellones|de))\b/;
 const PAGO_DE_ALGO = /\b(?:pague|transferi|transferimos|transferir|deposite|abone|pago de|el pago|dejo pago|paso a pagar)\b/;
 // "Mándenme 2", "necesito 3 para mañana": cuántos, sin decir el tamaño. Solo de 1 a 9, para no leer "quiero 12" como doce.
 const CANTIDAD_SUELTA =
@@ -732,6 +830,11 @@ const CAMBIO = palabras(
   'no quiero el pedido',
   'no lo quiero',
   'no los quiero',
+  // "Mejor no, no quiero los 3 de 20", "no necesito 3 de 20": dejan sin efecto lo pedido; lo ve una persona (exploración, D149).
+  // ("Mejor no" solo no va: mientras el bot espera la dirección ya tiene su propio manejo.)
+  'no (?:quiero|necesito) (?:los |las )\\d{1,3}',
+  'no necesito \\d{1,3} (?:de \\d{1,2}|bidon\\w*)',
+  'ya no (?:deja|dejes|manden|mandes|traigan|traigas|envien|envies)',
   'cambiar el pedido',
   'cambiar mi pedido',
   'cambiar pedido',
@@ -943,6 +1046,19 @@ const PREGUNTA_PRECIO = palabras(
   'cuanto seria',
   'cuanto me sale',
   'cuanto cobran',
+  // "Me cotizas 3 de 20", "si pidiera 3 de 20 cuánto saldría": preguntan, no piden (exploración con mensajes etiquetados, D149).
+  'cotiza',
+  'cotizas',
+  'cotizar',
+  'cotizame',
+  'cotizacion',
+  'me cotizan',
+  'saldria',
+  'saldrian',
+  'costaria',
+  'costarian',
+  'valdria',
+  'valdrian',
   'precio',
   'precios',
   'valor',
@@ -986,6 +1102,20 @@ const PREGUNTA_HORARIO = palabras(
   'que dias llegan',
   'que dias despachan',
   'que dias atienden',
+  // "Qué hora llegan los 3 de 20" (sin "a"): pregunta por la llegada (exploración con mensajes etiquetados, D149).
+  'que hora llega',
+  'que hora llegan',
+  'que hora vienen',
+  'que hora pasan',
+  'que hora me traen',
+  // "¿Ya viene en camino lo de los 3 de 20?": pregunta por su pedido (en la lista de horario y no en la de entrega, que con
+  // bidones nombrados se lee como pedido).
+  'viene en camino',
+  'vienen en camino',
+  'va en camino',
+  'van en camino',
+  'esta en camino',
+  'estan en camino',
   'cuando llega',
   'cuando llegan',
   'cuando entregan',
@@ -1271,7 +1401,8 @@ const CANTIDADES_A_ELEGIR = new RegExp(
     String.raw`\b\d{1,3} a \d{1,3} (?:bidon\w*|de \d)`,
     // "2 de 20, si puedes 3": otro número "si se puede", después de una cantidad ya dicha (sin ella, "si puedes, 2 de 20" es solo
     // cortesía: el texto preparado ya no tiene la coma). No cuenta si el número es una hora o un tiempo ("si puedes 5 minutos antes").
-    String.raw`\b\d{1,3} (?:de \d{1,2}|bidon\w*)\b[a-z0-9 ]{0,40}?\bsi (?:puedes|pueden|se puede|alcanza|alcanzan) \d{1,3}\b(?! (?:min|minutos|hora|horas|hrs|hs|pm|am|de la|en la|a la|a las|en punto))`,
+    // La cantidad dicha puede ser "2 de 20", "2 bidones", "4x20", "8 recargas" o "6 botellones" (exploración con mensajes etiquetados).
+    String.raw`\b\d{1,3}(?: ?x ?\d{1,2}| (?:de \d{1,2}|(?:bidon|botellon|recarga|envase)\w*))\b[a-z0-9 ]{0,80}?\bsi (?:puedes|pueden|se puede|alcanza|alcanzan) \d{1,3}\b(?! (?:min|minutos|hora|horas|hrs|hs|pm|am|de la|en la|a la|a las|en punto))`,
     String.raw`\bentre \d{1,3} y \d{1,3}\b`,
     String.raw`\b\d{1,3}\/\d{1,3} (?:bidon\w*|de \d)`,
   ].join('|'),
@@ -1449,7 +1580,7 @@ const CABEZA_DE_LUGAR = String.raw`(?:(?:oficina|bodega|local|taller|sucursal|ne
 // ("para Ñuñoa") sí es la dirección de siempre.
 const LUGAR_CON_NOMBRE = new RegExp(String.raw`^(?:otr[oa] )?${CABEZA_DE_LUGAR}`);
 const LUGAR_CON_PREPOSICION = new RegExp(
-  String.raw`\b(?:a|al|en|donde)\s+(?:(?:la|el|mi|nuestra|nuestro|otra|otro) )?(${CABEZA_DE_LUGAR}(?: [a-zñ]+){0,4}?)(?= \d|$| (?:quiero|queremos|necesito|necesitamos|mandame|mandenme|enviame|envieme|traeme|traigame|me|nos|favor|porfa|porfis|gracias|por|para)\b)`,
+  String.raw`\b(?:a|al|en|donde)\s+(?:(?:la|el|mi|nuestra|nuestro|otra|otro) )?(${CABEZA_DE_LUGAR}(?: [a-zñ]+){0,4}?)(?= \d|$| (?:quiero|queremos|necesito|necesitamos|mandame|mandenme|enviame|envieme|traeme|traigame|me|nos|favor|porfa|porfis|gracias|por|para|pago|pagare|pagamos|pagar|transfiero|transferencia|efectivo|manana|hoy|pasado|antes|despues)\b)`,
   'g',
 );
 
@@ -1466,9 +1597,12 @@ export function lugarMencionado(texto: string, ampliado = true): string | null {
       .trim();
     // Primero lo que va al final ("2 de 20 para la oficina"); si no sirve, lo que va antes de la cantidad y, por último, el
     // lugar con "a" o "en".
-    const candidatos: Array<{ frase: string | undefined; puedeSerVerbo: boolean }> = [
-      { frase: /\bpara\s+([a-zñ][a-zñ ]*)$/.exec(limpia)?.[1], puedeSerVerbo: true },
-    ];
+    // El "para …" del final puede traer varios ("para el viernes para la oficina", "para mañana y para la bodega"): se miran uno
+    // por uno, porque una fecha primero no debe tapar el lugar que viene después (exploración con mensajes etiquetados, D149).
+    const cola = /\bpara\s+([a-zñ][a-zñ ]*)$/.exec(limpia)?.[1];
+    const candidatos: Array<{ frase: string | undefined; puedeSerVerbo: boolean }> = (cola?.split(/\s+para\s+/) ?? [undefined]).map(
+      (frase) => ({ frase, puedeSerVerbo: true }),
+    );
     if (ampliado) {
       for (const m of limpia.matchAll(LUGAR_ANTES_DE_LA_CANTIDAD)) candidatos.push({ frase: m[1], puedeSerVerbo: true });
       for (const m of limpia.matchAll(LUGAR_CON_PREPOSICION)) candidatos.push({ frase: m[1], puedeSerVerbo: false });
@@ -1622,7 +1756,7 @@ export function interpretar(texto: string): Interpretacion {
     return { ...resultado('pago'), items: [] };
   }
   if (items.length > 0 && !verbo && YA_ENTREGADO.test(t)) {
-    return { ...resultado(/\brecibid[oa]s?\b|\bgracias\b/.test(t) ? 'cierre' : 'desconocido'), items: [] };
+    return { ...resultado(/\brecibid[oa]s?\b|\brecibi\b|\bgracias\b/.test(t) ? 'cierre' : 'desconocido'), items: [] };
   }
 
   // Vacíos listos en conserjería: se anotan para el repartidor (D103).

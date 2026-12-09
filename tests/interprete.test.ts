@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { interpretar, cantidadSinDecidir, diaPorElegir, otroProductoPedido, preferenciaDeHorario } from '../src/interprete';
+import {
+  interpretar,
+  cantidadSinDecidir,
+  diaPorElegir,
+  diceSerEmpresa,
+  fechasPedidasDistintas,
+  habloConDuda,
+  otroProductoPedido,
+  preferenciaDeHorario,
+} from '../src/interprete';
 import mensajes from './mensajes.json';
 
 // Cada mensaje real que el bot entienda mal se agrega (anonimizado) a tests/mensajes.json.
@@ -139,6 +148,22 @@ describe('interpretar: pedidos para otro lugar (D137)', () => {
     // La casa de un familiar o conocido, dicha con "donde" o con "a": la lista de parentescos es cerrada.
     expect(interpretar('2 de 20 donde mi mamá').lugar_mencionado).toBe('mama');
     expect(interpretar('mándaselos a mi hermana 2 de 20').lugar_mencionado).toBe('hermana');
+  });
+
+  it('el lugar que viene después de una fecha con "para" tampoco se pierde (exploración con mensajes etiquetados, D149)', () => {
+    expect(interpretar('quiero 6 de 20 para el viernes para la casa de mi mamá').lugar_mencionado).toBe('casa de mi mama');
+    expect(interpretar('quiero 6 bidones de 12 para mañana y para la oficina').lugar_mencionado).toBe('oficina');
+    expect(interpretar('necesito 3 de 20 pago en efectivo para el jueves para la bodega').lugar_mencionado).toBe('bodega');
+    // Con el lugar primero sigue dando solo el lugar, sin arrastrar la fecha que viene después.
+    expect(interpretar('quiero 2 de 20 para la oficina para el viernes').lugar_mencionado).toBe('oficina');
+    // Una fecha o una cortesía con "para" no son un lugar.
+    for (const texto of [
+      'quiero 2 de 20 para el viernes para hoy',
+      '2 de 20 para mañana para el lunes',
+      '2 de 20 para el viernes para Ñuñoa',
+    ]) {
+      expect(interpretar(texto).lugar_mencionado, texto).toBeUndefined();
+    }
   });
 
   it('una hora, un momento o una indicación de entrega no son otro lugar aunque lleven "a" o "en" (D148)', () => {
@@ -458,6 +483,13 @@ describe('cantidadSinDecidir: la cantidad que el cliente dejó por elegir o corr
     '2 de 20, si puedes 3',
     '2 de 20 si pueden 3 mejor',
     '2 de 20, si se puede 3',
+    // Con otras formas de decir la cantidad, y con una fecha en medio (exploración con mensajes etiquetados, D149).
+    'quiero 4x20 si puedes 3',
+    'quiero 8 recargas de 20, para mañana, si puedes 3',
+    'necesito 6 botellones de 20 para el viernes, si puedes 8',
+    // Con otras cosas en medio (fecha, forma de pago, cortesía): el "si puedes N" sigue siendo otra cantidad.
+    'quiero 3 de 20 para el viernes, pago en efectivo, gracias de antemano por la ayuda, si puedes 4',
+    'oye me traes 10 bidones de 20 litros transfiero para el sábado y si puedes 3',
     // Corregida en el mismo mensaje.
     'no quiero 2 de 20, quiero 3',
     'no, 3 de 20',
@@ -531,6 +563,29 @@ describe('diaPorElegir: el día que el cliente dejó a elegir entre dos (hueco d
   });
 });
 
+describe('fechasPedidasDistintas: dos días distintos con "para" en el mismo mensaje (exploración, D149)', () => {
+  it.each([
+    ['2 de 20 para mañana para el 15 de enero', ['mañana', '15 de enero']],
+    ['necesito 3 de 20 para el viernes, para hoy', ['viernes', 'hoy']],
+    ['quiero 5 de 12 para el jueves y para el domingo', ['jueves', 'domingo']],
+    ['2 de 20 para el 31/12 para el lunes', ['31/12', 'lunes']],
+  ])('"%s"', (texto, dias) => {
+    expect(fechasPedidasDistintas(texto)).toEqual(dias);
+  });
+
+  it('un solo día (aunque se repita), o un "para" que no es una fecha, no son fechas distintas', () => {
+    for (const texto of [
+      '2 de 20 para el viernes',
+      '2 de 20 para el viernes, repito, para el viernes',
+      '2 de 20 para la oficina para el viernes',
+      '2 de 20 para mi mamá para mañana',
+      'hola 2 de 20 por favor',
+    ]) {
+      expect(fechasPedidasDistintas(texto), texto).toBeNull();
+    }
+  });
+});
+
 describe('otroProductoPedido: lo que pidió además y no es un bidón (D148)', () => {
   it.each([
     ['2 de 20 y un dispensador', 'dispensador'],
@@ -580,5 +635,145 @@ describe('interpretar: quién reparte no es un pedido (P16, chats reales)', () =
   it('"me trae el agua mañana?" y "me trae 2 de 20" siguen pidiendo', () => {
     expect(interpretar('me trae el agua mañana?').intencion).toBe('pedido');
     expect(interpretar('me trae 2 de 20')).toMatchObject({ intencion: 'pedido', items: [{ tipo: '20L', cantidad: 2 }] });
+  });
+});
+
+describe('reclamos que vienen junto con un pedido, o dichos a la chilena (exploración con mensajes etiquetados, D149)', () => {
+  it.each([
+    'quiero 3 de 20 y el bidón de la semana pasada venía con poca agua',
+    'quiero 3 de 20 y la vez pasada llegó menos de lo pedido',
+    'necesito 2 de 12 y el repartidor fue muy mal educado',
+    'mándame 4 de 20, el repartidor fue un grosero',
+    'quiero 3 de 20, la última vez me trataron mal',
+    'el bidón de la semana pasada venía con poca agua',
+    'llegó menos de lo que pedí',
+  ])('"%s" lo ve una persona', (texto) => {
+    expect(interpretar(texto)).toMatchObject({ intencion: 'reclamo', accion: 'escalar' });
+  });
+
+  it('tener poca agua en casa, o quedarse sin ella, sigue siendo un pedido y no un reclamo', () => {
+    for (const texto of [
+      'tengo poca agua, mándame 3 de 20',
+      'me quedé sin agua, quiero 2 de 20',
+      'quiero 3 de 20 para que no me falte agua',
+    ]) {
+      expect(interpretar(texto).intencion, texto).toBe('pedido');
+    }
+  });
+});
+
+describe('diceSerEmpresa: el cliente dice que es una empresa o que tiene plan mensual (exploración, D149)', () => {
+  it.each([
+    'somos una empresa',
+    'es para el plan mensual',
+    'tengo plan mensual',
+    'mi empresa necesita 3 de 20',
+    'quiero 3 de 20 para la empresa',
+    'soy de una empresa',
+    'necesitamos 4 de 20, somos una pyme',
+  ])('"%s"', (texto) => {
+    expect(diceSerEmpresa(texto)).toBe(true);
+  });
+
+  it('un pedido común, o la palabra "empresa" sin decir que lo es, no cuentan', () => {
+    for (const texto of [
+      'quiero 3 de 20',
+      'somos una familia de 5, quiero 3 de 20',
+      'la empresa del agua me dijo que llamara, quiero 2 de 20',
+      'quiero 2 de 20 para el mes de enero',
+    ]) {
+      expect(diceSerEmpresa(texto), texto).toBe(false);
+    }
+  });
+});
+
+describe('el lugar se reconoce aunque después sigan la forma de pago o la fecha, sin comas (exploración, D149)', () => {
+  it.each([
+    ['quiero 3 de 20 a la oficina pago por transferencia el lunes gracias', 'oficina'],
+    ['mándame 2 de 20 donde mi mamá pago en efectivo y transferencia el viernes', 'mama'],
+    ['quiero 3 de 20 a la oficina pago en efectivo transferencia el lunes antes de las 12', 'oficina'],
+    ['necesito 4 de 20 en la bodega pago por transferencia mañana en la tarde con el conserje', 'bodega'],
+    ['me traes 5 de 20 a la casa de mi hermana pago en efectivo mañana en la tarde porfa', 'casa de mi hermana'],
+  ])('"%s"', (texto, lugar) => {
+    expect(interpretar(texto).lugar_mencionado).toBe(lugar);
+  });
+});
+
+describe('mensajes con una cantidad que no son un pedido nuevo (exploración con mensajes etiquetados, D149)', () => {
+  it.each([
+    // Cotizar o preguntar cuánto saldría.
+    ['me cotizas 3 de 20', 'pregunta'],
+    ['si pidiera 3 de 20 cuánto saldría', 'pregunta'],
+    ['cuánto costaría 3 de 20', 'pregunta'],
+    // Contar algo que ya pasó: pagó, recibió, devolvió.
+    ['pagué 3 de 20 ayer', 'pago'],
+    ['te transferí por 3 de 20', 'pago'],
+    ['recibí 3 de 20 ayer, todo bien', 'cierre'],
+    ['ya recibí los 3 de 20', 'cierre'],
+    ['devolví 3 de 20', 'envases'],
+    // Un reclamo dicho de otra forma.
+    ['hice un pedido de 3 de 20 y nunca vino nadie', 'reclamo'],
+    ['pedí 3 de 20 y nunca me llegaron', 'reclamo'],
+    // Dejar sin efecto lo que pidió.
+    ['mejor no, no quiero los 3 de 20', 'cambio'],
+    ['no necesito 3 de 20', 'cambio'],
+    ['ya no, deja los 3 de 20', 'cambio'],
+  ])('"%s" no se anota como pedido', (texto, intencion) => {
+    expect(interpretar(texto).intencion).toBe(intencion);
+  });
+
+  it('un pedido de verdad que menciona algo pasado sigue siendo un pedido', () => {
+    for (const texto of [
+      'quiero 3 de 20, ya pagué lo de ayer',
+      'pagué ayer, necesito 3 de 20',
+      'recibí los de ayer, necesito 3 de 20 para mañana',
+      'ayer devolví los vacíos, mándame 3 de 20',
+      'cotízame y mándame 3 de 20 para mañana',
+    ]) {
+      expect(interpretar(texto), texto).toMatchObject({ intencion: 'pedido', items: [{ tipo: '20L', cantidad: 3 }] });
+    }
+  });
+});
+
+describe('agradecer, preguntar por la llegada o hablar con duda no es un pedido que se confirme solo (exploración, D149)', () => {
+  it.each([
+    ['muchas gracias por los 3 de 20', 'cierre'],
+    ['los 3 de 20 llegaron perfecto, gracias', 'cierre'],
+    ['qué hora llegan los 3 de 20 de mañana', 'pregunta'],
+    ['ya viene en camino lo de los 3 de 20?', 'pregunta'],
+  ])('"%s"', (texto, intencion) => {
+    expect(interpretar(texto).intencion).toBe(intencion);
+  });
+
+  it('un pedido de verdad que agradece o pregunta la hora sigue siendo un pedido', () => {
+    for (const texto of ['gracias, quiero 3 de 20 para mañana', 'quiero 3 de 20 para mañana, gracias por todo']) {
+      expect(interpretar(texto), texto).toMatchObject({ intencion: 'pedido', items: [{ tipo: '20L', cantidad: 3 }] });
+    }
+  });
+});
+
+describe('habloConDuda: "no sé si pedir", "tal vez", "estoy pensando" (exploración, D149)', () => {
+  it.each([
+    'no sé si pedir 3 de 20',
+    'estoy pensando en pedir 3 de 20',
+    'tal vez 3 de 20 mañana',
+    'quizás necesite 3 de 20',
+    'capaz que necesite 3 de 20',
+    'a lo mejor pido 3 de 20',
+    'puede que necesite 3 de 20',
+    'creo que voy a necesitar 3 de 20 más adelante',
+  ])('"%s"', (texto) => {
+    expect(habloConDuda(texto)).toBe(true);
+  });
+
+  it('un pedido directo no habla con duda', () => {
+    for (const texto of [
+      'quiero 3 de 20',
+      'mándame 3 de 20 por favor',
+      'necesito 3 de 20 para el viernes',
+      'no sé la hora, pero quiero 3 de 20',
+    ]) {
+      expect(habloConDuda(texto), texto).toBe(false);
+    }
   });
 });
