@@ -307,6 +307,13 @@ describe('interpretar: mensajes con trampa (D121)', () => {
     expect(interpretar('2 de 20 el 10 de julio').fecha_texto).toBe('10 de julio');
   });
 
+  it('«pal 15» (para el 15) es una fecha; los litros y las cantidades pegadas no (revisión de D151)', () => {
+    expect(interpretar('3 de 20 pal 15').fecha_texto).toBe('el 15');
+    expect(interpretar('necesito pal 20 tres de 20').fecha_texto).toBe('el 20');
+    expect(interpretar('3 de 20 pal viernes').fecha_texto).toBe('viernes');
+    expect(interpretar('quiero 3 pal 20 lts').fecha_texto).toBeUndefined();
+    expect(interpretar('quiero 3 pal 20 de 12').fecha_texto).toBeUndefined();
+  });
   it('un pedido sin vacíos no los menciona', () => {
     expect(interpretar('2 de 20 para mañana').menciona_vacios).toBeUndefined();
   });

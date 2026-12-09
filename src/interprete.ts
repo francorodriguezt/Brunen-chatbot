@@ -184,10 +184,10 @@ const DIAS_SEMANA: Readonly<Record<string, string>> = {
 
 const MESES = 'enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre';
 const DIA_Y_MES = new RegExp(String.raw`\b\d{1,2} de (?:${MESES})\b`, 'g');
-// "para el 20", "el dia 15", "2 de 20 el 15"; no cuando es parte de "15/11" o "15 de noviembre", ni cuando el número
+// "para el 20", "pal 15", "el dia 15", "2 de 20 el 15"; no cuando es parte de "15/11" o "15 de noviembre", ni cuando el número
 // son litros o bidones ("el 20 lts", "el 12 x 2").
 const DIA_SUELTO = new RegExp(
-  String.raw`\b(?:para el dia|para el|el dia|el)\s+(\d{1,2})(?![/\d])(?!\s+(?:de|l|lt|lts|ltr|ltrs|litros?|x)\b)(?!\s+${NOMBRE}\b)\b`,
+  String.raw`\b(?:para el dia|para el|pal dia|pal|el dia|el)\s+(\d{1,2})(?![/\d])(?!\s+(?:de|l|lt|lts|ltr|ltrs|litros?|x)\b)(?!\s+${NOMBRE}\b)\b`,
   'g',
 );
 // Días que el cliente descarta: "mañana no, el jueves" (mañana) y "el jueves, no el viernes" (viernes). Se buscan en el
