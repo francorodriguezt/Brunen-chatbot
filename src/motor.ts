@@ -38,10 +38,12 @@ import {
   diceSerEmpresa,
   fechasPedidasDistintas,
   habloConDuda,
+  nombraLoHabitual,
   otroProductoPedido,
   pideOtroPrecio,
   pideUrgencia,
   refiereAOtroPedido,
+  repiteConCambios,
   pideBidonChico,
   preferenciaDeHorario,
   quiereCancelar,
@@ -503,6 +505,10 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     precioSeguro = false;
     motivos.push('Las reglas no entendieron el mensaje y lo leyó la IA: confirma que la cantidad y el tamaño son los que quiere.');
   }
+  if (!repite && nombraLoHabitual(e.texto)) {
+    precioSeguro = false;
+    motivos.push('Dijo "lo habitual" y además pidió otros bidones: se anotó solo lo nuevo; súmale lo habitual o confirma qué quiere.');
+  }
   if (pideOtroPrecio(e.texto)) {
     precioSeguro = false;
     motivos.push(
@@ -739,6 +745,14 @@ function decidirBase(e: EntradaMotor): Decision {
     case 'pregunta':
       return responderPregunta(e);
     case 'repetir_pedido':
+      // "Lo de siempre pero 4": repetirlo tal cual ignoraría el cambio; lo ve una persona.
+      if (repiteConCambios(e.texto)) {
+        return escalar(
+          e,
+          'no_entendido',
+          'Pidió "lo de siempre" pero con un cambio ("pero 4", "agrega 2", "sin los vacíos"): confirma qué quiere antes de repetirle el pedido anterior',
+        );
+      }
       return e.ultimoPedido && e.ultimoPedido.length > 0
         ? decidirPedido(e, e.ultimoPedido, true)
         : preguntar(e, [], 'preguntar_pedido', textos.repetirSinHistorial());

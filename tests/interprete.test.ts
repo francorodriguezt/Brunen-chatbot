@@ -331,6 +331,7 @@ describe('interpretar: mensajes con trampa (D121)', () => {
       ['ponme 3 de 20, pago en efectivo el lunes', 'lunes'],
       ['me puede traer 3 bidones de 20 el lunes transfiero', 'lunes'],
       ['3 de 20 y el viernes transfiero', 'viernes'],
+      ['quisiera 6 recargas de 20, transfiero, el lunes', 'lunes'],
     ];
     for (const [texto, dia] of entregas) {
       expect(interpretar(texto).fecha_texto, texto).toBe(dia);

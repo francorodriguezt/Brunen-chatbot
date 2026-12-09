@@ -14,12 +14,14 @@ import {
   diceSerEmpresa,
   fechasPedidasDistintas,
   habloConDuda,
+  nombraLoHabitual,
   otroProductoPedido,
   pideOtroPrecio,
   pideUrgencia,
   preferenciaDeHorario,
   quiereCancelar,
   refiereAOtroPedido,
+  repiteConCambios,
   sinVaciosListos,
 } from '../src/interprete';
 
@@ -114,6 +116,8 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => cantidadAproximada(texto),
       () => pideUrgencia(texto),
       () => pideOtroPrecio(texto),
+      () => repiteConCambios(texto),
+      () => nombraLoHabitual(texto),
       () => diaDePago(texto),
       () => refiereAOtroPedido(texto),
       ...ESTADOS.map((estado) => () => responderEnContexto(texto, estado)),

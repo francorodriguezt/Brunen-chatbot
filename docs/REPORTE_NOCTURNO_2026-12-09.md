@@ -24,10 +24,11 @@ El bot publicado es `0cb57b60` (D150, publicado esta noche con tu sí). Encima h
 14. **Otro hallazgo, corregido.** «3 de 20 el lunes y 2 de 20 el jueves» mostraba el precio de 5 bidones juntos ($13.750) y no el de dos entregas ($16.500). Ahora no muestra precio y lo ve una persona, que lo divide.
 15. **Otro hallazgo, corregido.** «3 de 20, pago el viernes» se confirmaba para entregar el viernes (el día de pago se leía como fecha de entrega). Ahora el día de pago no cuenta y lo ve una persona.
 16. **Otro hallazgo, corregido.** «3 de 20 a 3000 cada uno» y «con descuento» se confirmaban al precio de lista como si se hubiera aceptado lo pedido. Ahora no muestran precio y los ve una persona (el bot no negocia precios).
-17. **Panel con `impeccable`.** Auditoría de la pantalla de ingreso, la portada y seis pestañas de la aplicación (Hoy, Pedidos, Clientes, Reparto, Cobros, Avisos) en computador y a 375 px, con una base local nueva y datos ficticios: detector sin hallazgos, contraste de 4,5:1 o más, nada sin nombre ni etiqueta, sin desborde, controles táctiles de 40 px o más. No hubo nada que corregir. Quedaron sin medir la pestaña Equipo y la ficha del cliente.
-18. **Documenté** todo: `DECISIONES.md` (D151), `PRUEBAS.md` (filas 34 a 47), `PENDIENTES.md`, `TODO_LO_PENDIENTE.md` (fila 46g) y la memoria.
+17. **Otro hallazgo, corregido.** Con un pedido anterior, «lo de siempre pero 4» o «agrega 2» se confirmaban repitiendo el pedido anterior e ignoraban el cambio, y «lo de siempre y 2 de 12 más» perdía lo habitual. Ahora los ve una persona.
+18. **Panel con `impeccable`.** Auditoría de la pantalla de ingreso, la portada y seis pestañas de la aplicación (Hoy, Pedidos, Clientes, Reparto, Cobros, Avisos) en computador y a 375 px, con una base local nueva y datos ficticios: detector sin hallazgos, contraste de 4,5:1 o más, nada sin nombre ni etiqueta, sin desborde, controles táctiles de 40 px o más. No hubo nada que corregir. Quedaron sin medir la pestaña Equipo y la ficha del cliente.
+19. **Documenté** todo: `DECISIONES.md` (D151), `PRUEBAS.md` (filas 34 a 48), `PENDIENTES.md`, `TODO_LO_PENDIENTE.md` (fila 46g) y la memoria.
 
-Cifras al cierre: `npm run check` en 0, 82 archivos, **2.505 pruebas** (eran 2.397). El peor texto hostil tarda 0,7 ms por mensaje (límite 10 ms). Los exploradores de seguridad (confirmó solo algo riesgoso, limpio mal entendido, precios distintos del oráculo) dieron 0, 0 y 0 en 4 semillas nuevas.
+Cifras al cierre: `npm run check` en 0, 82 archivos, **2.507 pruebas** (eran 2.397). El peor texto hostil tarda 0,7 ms por mensaje (límite 10 ms). Los exploradores de seguridad (confirmó solo algo riesgoso, limpio mal entendido, precios distintos del oráculo) dieron 0, 0 y 0 en 4 semillas nuevas.
 
 ## 3. Estado exacto del repositorio
 
@@ -62,7 +63,7 @@ Sí hice por ti: la exploración masiva (lo que antes harías probando a mano), 
 
 La lista vigente completa está en `docs/TODO_LO_PENDIENTE.md`. Resumen por orden:
 
-1. **Probar por WhatsApp real** el guion de `PRUEBAS.md` (filas 18 a 47: D148, D149, D150 y D151). Anotar lo que el bot entienda mal y pasármelo para corregirlo con su prueba.
+1. **Probar por WhatsApp real** el guion de `PRUEBAS.md` (filas 18 a 48: D148, D149, D150 y D151). Anotar lo que el bot entienda mal y pasármelo para corregirlo con su prueba.
 2. **Antes de un piloto con clientes:** cargar los dos clientes con precio especial, el minimarket de $1.311 y todos los minimarkets; pedidos fijos de las empresas con plan mensual; `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION; avisos al teléfono; KV para las fotos de comprobantes; bot de Telegram (opcional); UptimeRobot.
 3. **Panel y reparto:** acceso de la operadora, crear al repartidor e instalar su app, prueba de ubicación de 10 minutos, un día de reparto real, dos semanas en paralelo con Optiroute y decidir cuándo cancelarlo, cargar el historial del Excel, pasar a la planilla definitiva.
 4. **Número real y Meta (lo más lento):** verificar la empresa en Meta, método de pago, app de Meta y `/privacidad`, Tech Provider y App Review con dos videos, día de la conexión (coexistencia), piloto de 5 a 10 clientes y abrir a todos (`NUMEROS_PERMITIDOS=TODOS`).
@@ -73,7 +74,7 @@ La lista vigente completa está en `docs/TODO_LO_PENDIENTE.md`. Resumen por orde
 ## 6. Qué conviene hacer primero mañana
 
 1. Decirme «súbelo» (y «publícalo» si quieres) para D151.
-2. Escribir al número de prueba y seguir `PRUEBAS.md`, filas 34 a 47 primero.
+2. Escribir al número de prueba y seguir `PRUEBAS.md`, filas 34 a 48 primero.
 3. Elegir una de las tareas largas de la sección 5 (lo de Meta es lo más lento y conviene empezarlo ya).
 
 ## 7. Skills usadas

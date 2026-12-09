@@ -429,6 +429,46 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       // Un pedido normal, o que habla de cuánto es, no se toca.
       expect((await confirmando().decir('3 de 20 para el viernes')).pedido?.confirmarSolo).toBe(true);
     });
+    it('«lo de siempre» con un cambio («pero 4», «agrega 2», «sin los vacíos») no repite el pedido anterior: lo ve una persona (revisión, D151)', async () => {
+      for (const texto of [
+        'lo de siempre pero 4',
+        'lo de siempre pero de 12',
+        'lo de siempre, agrega 2',
+        'lo de siempre pero sin los vacíos',
+      ]) {
+        const c = confirmando();
+        await c.decir('quiero 3 de 20');
+        const d = await c.decir(texto);
+        expect(d.pedido, texto).toBeUndefined();
+        expect(d.respuesta, texto).not.toContain('confirmado');
+        expect(d.respuesta, texto).toContain('Una persona del equipo');
+        expect(d.alerta, texto).toBeDefined();
+      }
+      // Un repetir sin cambios, con o sin fecha, sigue confirmándose.
+      for (const texto of [
+        'lo de siempre',
+        'lo de siempre para el viernes',
+        'lo de siempre para el 30',
+        'lo de siempre por favor',
+        'lo de siempre pero mañana',
+      ]) {
+        const c = confirmando();
+        await c.decir('quiero 3 de 20');
+        expect((await c.decir(texto)).pedido?.confirmarSolo, texto).toBe(true);
+      }
+    });
+
+    it('«lo de siempre y 2 de 12 más» anota solo lo nuevo y lo ve una persona, que le suma lo habitual (revisión, D151)', async () => {
+      const c = confirmando();
+      await c.decir('quiero 3 de 20');
+      for (const texto of ['lo de siempre y 2 de 12 más', 'mándame lo habitual más 2 de 12']) {
+        const d = await c.decir(texto);
+        noConfirma(d);
+        expect(d.alerta?.motivos?.join(' '), texto).toContain('lo habitual');
+      }
+      // «Como siempre» con la cantidad dicha es un pedido normal.
+      expect((await c.decir('3 de 20 como siempre')).pedido?.confirmarSolo).toBe(true);
+    });
     it('un pedido que las reglas no entendieron y leyó la IA de respaldo no se confirma solo: lo ve una persona (revisión, D151)', async () => {
       const conIa = confirmando({ puertos: { interpretar: async (texto) => ({ interpretacion: interpretar(texto), conIa: true }) } });
       const d = await conIa.decir('quiero 2 de 20 para el viernes');

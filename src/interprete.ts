@@ -273,6 +273,20 @@ const PAGO_ANTES = new RegExp(
 );
 const PARA_ANTES = /\b(?:para|pal|pa)(?: (?:el|la|este|esta))? $/;
 
+// "Transfiero, el lunes": con una coma entre el verbo de pago y el día, el día es de entrega (se mira el texto con sus comas, porque
+// `preparar` las borra).
+const COMA_DESPUES_DEL_PAGO = new RegExp(
+  String.raw`\b(?:pago|pagar|pagare|paga|pagamos|pagaremos|abono|abonar|abonare|transfiero|transferir|transferire|transferimos|deposito|depositare)\b[^,;.]*[,;.]\s*(?:para |pal |pa )?(?:el |la )?(${PALABRA_FECHA})\b`,
+  'g',
+);
+
+function diasTrasUnaComaDePago(texto: string): Set<string> {
+  const conComas = texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ');
+  const dias = new Set<string>();
+  for (const m of conComas.matchAll(COMA_DESPUES_DEL_PAGO)) if (m[1]) dias.add(m[1]);
+  return dias;
+}
+
 function enContextoDePago(t: string, inicio: number): boolean {
   // "Para el viernes, transfiero": con "para" delante, el día es de entrega.
   if (PARA_ANTES.test(t.slice(0, inicio))) return false;
@@ -291,13 +305,14 @@ export function diaDePago(texto: string): string | undefined {
 function fechasEncontradas(texto: string, t: string, todas = false, dePago = false): FechaEncontrada[] {
   const candidatos: FechaEncontrada[] = [];
   const descartadas = fechasDescartadas(texto);
+  const trasComaDePago = diasTrasUnaComaDePago(texto);
 
   // Toma la primera coincidencia válida de cada patrón; después gana la que aparece antes en el texto.
   const agregar = (patron: RegExp, aFecha: (m: RegExpMatchArray) => string | null, numerica = false) => {
     for (const m of t.matchAll(patron)) {
       if (descartadas.has(m[0])) continue;
       // Por defecto se ignoran los días de pago; con `dePago` se buscan solo esos.
-      if (enContextoDePago(t, m.index ?? 0) !== dePago) continue;
+      if ((enContextoDePago(t, m.index ?? 0) && !trasComaDePago.has(m[0])) !== dePago) continue;
       const fecha = aFecha(m);
       if (fecha) {
         const posicion = m.index ?? 0;
@@ -764,6 +779,37 @@ const REPETIR = palabras(
   'como la vez pasada',
   'como la ultima vez',
 );
+// "Lo de siempre pero 4", "lo de siempre, agrega 2", "lo de siempre pero sin los vacíos": repetir el último pedido con un cambio. El bot
+// lo repetía tal cual e ignoraba el cambio (revisión de D151). Antes de mirar si hay cambio se quitan la frase de repetir y las fechas
+// ("para el viernes", "mañana", "el 15 de enero"), que sí se aceptan.
+const REPETIR_TODAS = new RegExp(REPETIR.source, 'g');
+const SOLO_FECHAS = new RegExp(
+  String.raw`\b(?:pasado manana|manana|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo|el \d{1,2}(?: de [a-z]+)?|\d{1,2}/\d{1,2}(?:/\d{2,4})?|esta (?:tarde|noche)|mas tarde)\b`,
+  'g',
+);
+const SOLO_PARA = /\b(?:para|pal|pa)\b(?: (?:el|la))?/g;
+const CAMBIO_AL_REPETIR = new RegExp(
+  String.raw`\d|\b(?:sin|agrega\w*|suma\w*|ademas|mas|menos|excepto|cambi\w*|en vez|en lugar|solo|solamente|otros?|otras?)\b|\bpero [a-z]`,
+);
+
+/** true si pide "lo de siempre" pero con un cambio ("pero 4", "agrega 2", "sin los vacíos"): repetirlo tal cual sería ignorarlo. */
+export function repiteConCambios(texto: string): boolean {
+  const t = preparar(texto);
+  if (!REPETIR.test(t)) return false;
+  const resto = t.replace(REPETIR_TODAS, ' ').replace(SOLO_FECHAS, ' ').replace(SOLO_PARA, ' ');
+  return CAMBIO_AL_REPETIR.test(resto);
+}
+
+// "Lo de siempre y 2 de 12 más": "lo de siempre" es un ítem más, no un adverbio ("3 de 20 como siempre"). Con otros bidones nombrados,
+// el bot anotaría solo los nuevos y perdería lo habitual (revisión de D151).
+const PIDE_LO_HABITUAL =
+  /\b(?:lo de siempre|lo mismo|lo habitual|lo de costumbre|el mismo pedido|mismo pedido|repite el pedido|repetir el pedido|repetir pedido)\b/;
+
+/** true si el mensaje nombra "lo de siempre" como un ítem del pedido (no como "3 de 20 como siempre"). */
+export function nombraLoHabitual(texto: string): boolean {
+  return PIDE_LO_HABITUAL.test(preparar(texto));
+}
+
 // "El que me trae el agua" (chats reales, P16) dice quién reparte, no pide: sin esa frase no queda ningún verbo de pedir.
 const QUIEN_LO_TRAE =
   /\b(?:el|la|los|las|quien|senor|senora|joven|chofer|repartidor)(?: que)? (?:me |nos )?(?:trae|traen|trajo|deja|dejo|dejan|entrega|entregan|lleva|llevan)\b/g;
