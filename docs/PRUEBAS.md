@@ -64,7 +64,7 @@ npx.cmd wrangler secret put NUMEROS_PERMITIDOS
 
 ### Guion por WhatsApp
 
-Las respuestas de la tabla son las de la versión publicada el 2026-12-08 (bot `61ea4cc7`, D148 y D149); las filas 29 a 33 son de D150, que está **solo en commits locales (32aa19c y b7fb29d), sin subir ni publicar**: no funcionan en WhatsApp hasta que Franco autorice publicarlo. El bot tarda unos 10 segundos: espera por si llegan más mensajes seguidos y contesta una sola vez. Manda un mensaje y espera la respuesta antes del siguiente.
+Las respuestas de la tabla son las de la versión publicada el 2026-12-08 (bot `61ea4cc7`, D148 y D149); las filas 29 a 33 son de D150, que está **subido a GitHub (0631c0a) pero sin publicar**: no funcionan en WhatsApp hasta que Franco autorice publicarlo. El bot tarda unos 10 segundos: espera por si llegan más mensajes seguidos y contesta una sola vez. Manda un mensaje y espera la respuesta antes del siguiente.
 
 | # | Manda | Deberías recibir | En el panel |
 |---|---|---|---|
