@@ -81,6 +81,61 @@ describe('responderEnContexto: respuestas como se escriben en Chile (D121)', () 
   });
 });
 
+describe('responderEnContexto: más formas de contestar el tamaño y la cantidad (exploración de conversaciones, D151)', () => {
+  it.each(['de a 12', 'ah, de 12', 'ahh de 12 litros', 'eh, los de 12'])('al preguntar el tamaño, "%s" son 12 litros', (texto) => {
+    expect(interpretacionDe(texto, SIN_TAMANO)?.items, texto).toEqual([{ tipo: '12L', cantidad: 4 }]);
+  });
+
+  it.each(['a las 12', 'a 12', 'ah, mañana', 'ah, a las 10'])('al preguntar el tamaño, "%s" no es un tamaño', (texto) => {
+    expect(responderEnContexto(texto, SIN_TAMANO), texto).toBeNull();
+  });
+
+  it.each([
+    ['6 de esos', 6],
+    ['5 y ya', 5],
+    ['que sean 6', 6],
+    ['mándame 4', 4],
+    ['tráeme 3', 3],
+    ['me traes 2 porfa', 2],
+    ['quisiera 5', 5],
+    ['3 y listo', 3],
+  ])('al preguntar la cantidad, "%s" son %i', (texto, cantidad) => {
+    expect(interpretacionDe(texto, SIN_CANTIDAD)?.items, texto).toEqual([{ tipo: '20L', cantidad }]);
+  });
+
+  it.each(['que sean las 5', 'mándame 4 para el lunes', 'a las 5', 'mándame los de 12'])(
+    'al preguntar la cantidad, "%s" no es solo una cantidad',
+    (texto) => {
+      expect(responderEnContexto(texto, SIN_CANTIDAD), texto).toBeNull();
+    },
+  );
+});
+
+describe('fusionarConEstado: la cantidad suelta conserva el tamaño que ya había dicho (exploración de conversaciones, D151)', () => {
+  it('"mándame 4 para mañana" a "¿cuántos?" son 4 del tamaño que ya dijo, para mañana', () => {
+    const r = fusionarConEstado(interpretar('mándame 4 para mañana'), SIN_CANTIDAD);
+    expect(r.items).toEqual([{ tipo: '20L', cantidad: 4 }]);
+    expect(r.fecha_texto).toBe('mañana');
+  });
+
+  it('no toca un pedido que ya trae tamaño y cantidad', () => {
+    const r = fusionarConEstado(interpretar('quiero 2 de 12'), SIN_CANTIDAD);
+    expect(r.items).toEqual([{ tipo: '12L', cantidad: 2 }]);
+  });
+
+  it('no adivina con dos tamaños sin cantidad ni sin estado', () => {
+    const dos: EstadoConversacion = {
+      espera: 'cantidad',
+      items: [
+        { tipo: '20L', cantidad: null },
+        { tipo: '12L', cantidad: null },
+      ],
+    };
+    expect(fusionarConEstado(interpretar('mándame 4 para mañana'), dos).items).toEqual([{ tipo: 'no_especificado', cantidad: 4 }]);
+    expect(fusionarConEstado(interpretar('mándame 4 para mañana'), null).items).toEqual([{ tipo: 'no_especificado', cantidad: 4 }]);
+  });
+});
+
 describe('responderEnContexto: el bot preguntó qué necesita (D121)', () => {
   it('solo la cantidad: pregunta después el tamaño', () => {
     for (const texto of ['3', 'tres', 'son 3 porfa']) {

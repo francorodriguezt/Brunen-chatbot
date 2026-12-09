@@ -44,10 +44,10 @@ const CANCELAR =
   /^(?:no|nada|nada mas|ya no|no gracias|no quiero|no necesito|mejor no|cancela|cancelar|cancelalo|olvidalo|olvida|dejalo|dejalo asi|no importa)$/;
 // "20", "de 20", "los de 20 litros", "quiero 12"...
 const SOLO_TIPO =
-  /^(?:(?:los|las|el|la|del|es|son|seria|serian|quiero|necesito|bidones|bidon|botellones|botellon|de) )*(10|12|20)(?: (?:l|lt|lts|ltr|ltrs|litros|litro))?$/;
+  /^(?:(?:ah+|eh+|mm+) )?(?:(?:los|las|el|la|del|es|son|seria|serian|quiero|necesito|bidones|bidon|botellones|botellon|de a|de) )*(10|12|20)(?: (?:l|lt|lts|ltr|ltrs|litros|litro))?$/;
 // "2", "son 3", "necesito 4 bidones", "unos 3", "con 3 está bien"...
 const SOLO_CANTIDAD =
-  /^(?:(?:son|seria|serian|necesito|quiero|dame|ponme|nomas|solo|solamente|y|de|unos|unas|con) )*(\d{1,3})(?: (?:bidones|bidon|botellones|botellon|unidades|unidad))?(?: (?:esta bien|estan bien|estaria bien|seria))?$/;
+  /^(?:(?:son|seria|serian|necesito|quiero|quisiera|queria|dame|ponme|mandame|mandeme|traeme|traigame|anotame|me das|me traes|me mandas|que sean|que sea|nomas|solo|solamente|y|de|unos|unas|con) )*(\d{1,3})(?: (?:bidones|bidon|botellones|botellon|unidades|unidad))?(?: (?:esta bien|estan bien|estaria bien|seria|de esos|de esas|y ya|y listo|y nada mas))?$/;
 // A "¿qué necesitas?": "de 12" o "20 litros" son un tamaño; un "20" a secas podría ser 20 bidones y no se adivina.
 const TAMANO_CLARO =
   /^(?:(?:los|las|el|la) )?(?:de (10|12|20)(?: (?:l|lt|lts|ltr|ltrs|litros|litro))?|(10|12|20) (?:l|lt|lts|ltr|ltrs|litros|litro))$/;
@@ -139,10 +139,27 @@ export function responderEnContexto(texto: string, estado: EstadoConversacion): 
  * Cuando el cliente manda un pedido completo en vez de contestar la pregunta, el pedido nuevo reemplaza
  * al viejo, pero conserva lo que ya había dicho y no repite: la fecha y la comuna.
  */
+/**
+ * "Mándame 4 para mañana" a "¿cuántos?": el intérprete lee 4 bidones sin tamaño, pero el tamaño ya lo había dicho. Solo se completa
+ * cuando no hay duda: el bot esperaba una cantidad, el cliente dio una sola cifra sin tamaño y un solo ítem la esperaba.
+ */
+function completarCantidad(interpretacion: Interpretacion, estado: EstadoConversacion): Interpretacion {
+  const [dicho] = interpretacion.items;
+  if (estado.espera !== 'cantidad' || interpretacion.items.length !== 1 || dicho?.tipo !== 'no_especificado' || dicho.cantidad === null) {
+    return interpretacion;
+  }
+  if (estado.items.filter((item) => item.cantidad === null).length !== 1) return interpretacion;
+  const items = validarItems(estado.items.map((item) => (item.cantidad === null ? { ...item, cantidad: dicho.cantidad } : item)));
+  if (!items) return interpretacion;
+  const { accion: _preguntaVieja, ...resto } = interpretacion;
+  const accion = accionDePedido(items);
+  return { ...resto, items, ...(accion && { accion }) };
+}
+
 export function fusionarConEstado(interpretacion: Interpretacion, estado: EstadoConversacion | null): Interpretacion {
   if (!estado || interpretacion.intencion !== 'pedido') return interpretacion;
   return {
-    ...interpretacion,
+    ...completarCantidad(interpretacion, estado),
     ...(interpretacion.fecha_texto === undefined && estado.fecha_texto && { fecha_texto: estado.fecha_texto }),
     ...(interpretacion.comuna_mencionada === undefined && estado.comuna_mencionada && { comuna_mencionada: estado.comuna_mencionada }),
   };

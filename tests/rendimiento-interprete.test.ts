@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { responderEnContexto } from '../src/contexto';
+import type { EstadoConversacion } from '../src/conversacion';
 import { direccionEnElPedido } from '../src/datos';
 import {
   indicacionesDeEntrega,
@@ -69,7 +71,15 @@ const HOSTILES: Array<[string, string]> = [
   ['número después del tamaño', 'bidon de 20, '.repeat(LARGO / 13)],
   ['nombre y liga encadenados', '3 bidones de agua de los de '.repeat(LARGO / 29)],
   ['unidades y diminutivos', '3 uds bidoncitos de agua del '.repeat(LARGO / 29)],
+  ['"de a" y saludos encadenados', 'ah de a de a de a de '.repeat(LARGO / 21)],
+  ['verbos de pedir encadenados', 'que sean me traes quisiera mandame dame '.repeat(LARGO / 41)],
   ['reclamo con verbo', 'venia con poca agua nunca llego '.repeat(LARGO / 31)],
+];
+
+const ESTADOS: EstadoConversacion[] = [
+  { espera: 'tipo', items: [{ tipo: 'no_especificado', cantidad: 4 }] },
+  { espera: 'cantidad', items: [{ tipo: '20L', cantidad: null }] },
+  { espera: 'pedido', items: [] },
 ];
 
 function milisegundos(f: () => unknown): number {
@@ -94,6 +104,7 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => diceSerEmpresa(texto),
       () => habloConDuda(texto),
       () => cantidadDespuesDelTamano(texto),
+      ...ESTADOS.map((estado) => () => responderEnContexto(texto, estado)),
     ]) {
       f(); // calienta
       expect(milisegundos(f)).toBeLessThan(MAXIMO_MS);
