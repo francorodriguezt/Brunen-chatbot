@@ -4,6 +4,10 @@ import {
   indicacionesDeEntrega,
   interpretar,
   cantidadSinDecidir,
+  diaPorElegir,
+  diceSerEmpresa,
+  fechasPedidasDistintas,
+  habloConDuda,
   otroProductoPedido,
   preferenciaDeHorario,
   quiereCancelar,
@@ -53,6 +57,15 @@ const HOSTILES: Array<[string, string]> = [
   ['otros productos separados por comas', 'quiero 2 de 20, vasos, '.repeat(24)],
   ['"si puedes" después de cada cantidad', '2 de 20 si puedes '.repeat(LARGO / 18)],
   ['días alternativos y descartes', 'no estoy lunes o martes sin el '.repeat(LARGO / 31)],
+  // Lo que agregó la exploración con mensajes etiquetados (D149).
+  ['fechas encadenadas con "para"', 'para el viernes para hoy para el 15 de enero '.repeat(LARGO / 45)],
+  ['días de la semana seguidos', 'lunes martes miercoles jueves viernes sabado domingo '.repeat(LARGO / 50)],
+  ['lugar, pago y fecha sin comas', 'a la oficina pago en efectivo el lunes '.repeat(LARGO / 38)],
+  ['"para" con lugares encadenados', 'para la oficina para la bodega para mi mama '.repeat(LARGO / 43)],
+  ['"si puedes" con hueco largo', '2 de 20 ' + 'para el viernes pago en efectivo '.repeat(25) + 'si puedes '.repeat(10)],
+  ['cantidad con "x"', '4x20 '.repeat(LARGO / 5)],
+  ['dudas y empresas', 'tal vez somos una empresa no se si '.repeat(LARGO / 34)],
+  ['reclamo con verbo', 'venia con poca agua nunca llego '.repeat(LARGO / 31)],
 ];
 
 function milisegundos(f: () => unknown): number {
@@ -72,6 +85,10 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => direccionEnElPedido(texto),
       () => cantidadSinDecidir(texto),
       () => otroProductoPedido(texto),
+      () => diaPorElegir(texto),
+      () => fechasPedidasDistintas(texto),
+      () => diceSerEmpresa(texto),
+      () => habloConDuda(texto),
     ]) {
       f(); // calienta
       expect(milisegundos(f)).toBeLessThan(MAXIMO_MS);
