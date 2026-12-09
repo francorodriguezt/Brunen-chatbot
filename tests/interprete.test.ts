@@ -314,6 +314,15 @@ describe('interpretar: mensajes con trampa (D121)', () => {
     expect(interpretar('quiero 3 pal 20 lts').fecha_texto).toBeUndefined();
     expect(interpretar('quiero 3 pal 20 de 12').fecha_texto).toBeUndefined();
   });
+  it('«cuando llegue» hablando del pago o de un aviso no es la fecha del pedido; hablando de él, sí es vaga (revisión de D151)', () => {
+    expect(interpretar('3 de 20, pago cuando llegue').fecha_texto).toBeUndefined();
+    expect(interpretar('mándame 3 de 20 para mañana y pago cuando llegue el repartidor').fecha_texto).toBe('mañana');
+    expect(interpretar('3 de 20, avísame cuando llegue').fecha_texto).toBeUndefined();
+    expect(interpretar('3 de 20 y te pago en efectivo cuando llegue').fecha_texto).toBeUndefined();
+    expect(interpretar('3 de 20 cuando pueda').fecha_texto).toBe('cuando pueda');
+    expect(interpretar('mándalos cuando regrese de viaje, 3 de 20').fecha_texto).toBe('cuando regrese');
+    expect(interpretar('pago el viernes, mándame 3 de 20 cuando pueda').fecha_texto).toBe('cuando pueda');
+  });
   it('un pedido sin vacíos no los menciona', () => {
     expect(interpretar('2 de 20 para mañana').menciona_vacios).toBeUndefined();
   });

@@ -227,6 +227,22 @@ const FECHA_VAGA = new RegExp(
   ].join('|')})\b`,
 );
 
+// "Cuando llegue" o "cuando pueda" hablando del pago o de un aviso ("pago cuando llegue el repartidor", "avísame cuando llegue")
+// no es la fecha del pedido: antes tapaba el "mañana" y mandaba el pedido a revisión (revisión de D151). Solo mira unas pocas
+// palabras antes, para que "pago el viernes, mándame 3 cuando pueda" siga siendo una fecha vaga.
+const CUANDO_DE_PAGO_O_AVISO =
+  /\b(?:pago|pagar|pagare|paga|pagamos|abono|abonar|transfiero|transferir|transferire|avisa\w*|avisen|aviso|llama\w*|llamen|escribe\w*)\b(?:\s+\S+){0,3}\s*$/;
+
+const FECHA_VAGA_TODAS = new RegExp(FECHA_VAGA.source, 'g');
+
+function fechaVaga(t: string): RegExpMatchArray | null {
+  for (const m of t.matchAll(FECHA_VAGA_TODAS)) {
+    if (m[0].startsWith('cuando') && CUANDO_DE_PAGO_O_AVISO.test(t.slice(0, m.index))) continue;
+    return m;
+  }
+  return null;
+}
+
 /**
  * Cuándo quiere el pedido, como texto ("mañana", "viernes", "15 de noviembre"). No calcula la
  * fecha de entrega. "en la mañana" es una hora del día, no el día siguiente.
@@ -235,7 +251,7 @@ export function extraerFecha(texto: string): string | undefined {
   const t = preparar(texto);
   // Una fecha que el bot no sabe calcular ("la semana que viene", "fin de mes", "en dos semanas") se devuelve tal cual: la
   // entrega queda "no entendida" y una persona la confirma. Antes se ignoraba y se prometía el día más próximo (D127).
-  const vaga = FECHA_VAGA.exec(t);
+  const vaga = fechaVaga(t);
   if (vaga) return vaga[0].trim();
   return fechasEncontradas(texto, t)[0]?.fecha;
 }
@@ -321,7 +337,7 @@ export function diceSerEmpresa(texto: string): boolean {
 export function fechasPedidasDistintas(texto: string): string[] | null {
   const t = preparar(texto);
   // Una fecha vaga ya queda "no entendida" y la revisa una persona.
-  if (FECHA_VAGA.test(t)) return null;
+  if (fechaVaga(t)) return null;
   const distintas: FechaEncontrada[] = [];
   for (const c of fechasEncontradas(texto, t, true)) {
     // El mismo día repetido ("para el viernes, repito, para el viernes") es uno solo.

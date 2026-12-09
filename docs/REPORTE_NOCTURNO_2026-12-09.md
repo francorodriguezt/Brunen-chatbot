@@ -17,10 +17,11 @@ El bot publicado es `0cb57b60` (D150, publicado esta noche con tu sí). Encima h
 7. **Otro hallazgo, corregido.** «Mándame 3 de 20 a Av Apoquindo 1234» o «a otra dirección» se confirmaban solos con la calle guardada en la ficha. Ahora los ve una persona; con la misma calle de la ficha se sigue confirmando.
 8. **Otro hallazgo, corregido.** «3 de 20 pal 15» (por «para el 15») perdía la fecha y se entregaba el próximo día de despacho; ahora se lee como el 15.
 9. **Otro hallazgo, corregido.** Quejas de calidad, espera y vuelto («el agua huele raro», «el bidón tiene gotera», «llevo esperando 2 horas», «no me dieron vuelto») iban a «no entendido», sin la alerta de un reclamo. Ahora son reclamo.
-10. **Panel con `impeccable`.** Auditoría de la pantalla de ingreso, la portada y seis pestañas de la aplicación (Hoy, Pedidos, Clientes, Reparto, Cobros, Avisos) en computador y a 375 px, con una base local nueva y datos ficticios: detector sin hallazgos, contraste de 4,5:1 o más, nada sin nombre ni etiqueta, sin desborde, controles táctiles de 40 px o más. No hubo nada que corregir. Quedaron sin medir la pestaña Equipo y la ficha del cliente.
-11. **Documenté** todo: `DECISIONES.md` (D151), `PRUEBAS.md` (filas 34 a 41), `PENDIENTES.md`, `TODO_LO_PENDIENTE.md` (fila 46g) y la memoria.
+10. **Otro hallazgo, corregido.** «Mándame 3 de 20 para mañana y pago cuando llegue el repartidor» perdía el «mañana» y se mandaba a revisión por una «fecha no entendida». Ahora el «cuando llegue» del pago no cuenta como fecha.
+11. **Panel con `impeccable`.** Auditoría de la pantalla de ingreso, la portada y seis pestañas de la aplicación (Hoy, Pedidos, Clientes, Reparto, Cobros, Avisos) en computador y a 375 px, con una base local nueva y datos ficticios: detector sin hallazgos, contraste de 4,5:1 o más, nada sin nombre ni etiqueta, sin desborde, controles táctiles de 40 px o más. No hubo nada que corregir. Quedaron sin medir la pestaña Equipo y la ficha del cliente.
+12. **Documenté** todo: `DECISIONES.md` (D151), `PRUEBAS.md` (filas 34 a 41), `PENDIENTES.md`, `TODO_LO_PENDIENTE.md` (fila 46g) y la memoria.
 
-Cifras al cierre: `npm run check` en 0, 82 archivos, **2.496 pruebas** (eran 2.397). El peor texto hostil tarda 0,7 ms por mensaje (límite 10 ms). Los exploradores de seguridad (confirmó solo algo riesgoso, limpio mal entendido, precios distintos del oráculo) dieron 0, 0 y 0 en 4 semillas nuevas.
+Cifras al cierre: `npm run check` en 0, 82 archivos, **2.497 pruebas** (eran 2.397). El peor texto hostil tarda 0,7 ms por mensaje (límite 10 ms). Los exploradores de seguridad (confirmó solo algo riesgoso, limpio mal entendido, precios distintos del oráculo) dieron 0, 0 y 0 en 4 semillas nuevas.
 
 ## 3. Estado exacto del repositorio
 
