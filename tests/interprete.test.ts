@@ -832,9 +832,37 @@ describe('cantidadDespuesDelTamano: «bidón de 20: 3» no son 3 bidones leídos
     'bidones de 20, 3 de 12',
     'bidón de 20',
     'bidón de 20: 1',
+    'quiero 2 bidones de 20, 3 bidones de 12',
+    'necesito 2 bidones de 20, 3 recargas de 12',
+    '2 bidones de 20, 3 botellones de 12',
     'bidón de 20, 3.5 kilos',
     'bidón de 20, uno',
   ])('"%s" no se marca', (texto) => {
     expect(cantidadDespuesDelTamano(texto)).toBe(false);
+  });
+});
+
+describe('«no recibí», «recibí menos» o «faltó» son reclamos y no un pedido ni un agradecimiento (revisión de D150, D151)', () => {
+  it.each([
+    'no recibí los 3 de 20',
+    'no recibimos los 3 de 20',
+    'no he recibido los 3 de 20',
+    'recibí solo 2 de 20, faltó 1',
+    'recibí 2 de 20 pero pedí 3',
+    'me faltaron 2 de 20',
+    'me faltó 1 de 20',
+  ])('"%s" es un reclamo', (texto) => {
+    expect(interpretar(texto).intencion).toBe('reclamo');
+  });
+
+  it.each(['gracias, recibí los 3 de 20', 'muchas gracias por los 3 de 20', 'ya llegaron los 3 de 20 gracias'])(
+    '"%s" sigue siendo un agradecimiento',
+    (texto) => {
+      expect(interpretar(texto).intencion).toBe('cierre');
+    },
+  );
+
+  it.each(['me faltan 3 de 20, mándame', 'quiero 3 de 20 que ya no me quedan'])('"%s" sigue siendo un pedido', (texto) => {
+    expect(interpretar(texto).intencion).toBe('pedido');
   });
 });

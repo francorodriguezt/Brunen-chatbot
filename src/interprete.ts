@@ -605,6 +605,15 @@ const RECLAMO = palabras(
   'nunca me llegaron',
   'nunca me trajeron',
   'nunca trajeron',
+  // "No recibí los 3 de 20", "recibí 2 pero pedí 3", "me faltó 1": lo que no llegó completo es un reclamo (revisión de D150).
+  'no recibi',
+  'no recibimos',
+  'no he recibido',
+  'no hemos recibido',
+  'recibi (?:solo|solamente|menos|apenas)',
+  'solo recibi',
+  'recibi [a-z0-9 ]{0,25}pero (?:pedi|solicite)',
+  '(?:me|nos) (?:falto|faltaron)',
 );
 // PENDIENTE (dueño): ¿el bot maneja boletas o también las deriva? Mientras tanto se derivan.
 const FACTURA = palabras(
@@ -1422,9 +1431,10 @@ const RANGO_CON_GUION = /\b\d{1,3} ?[-–—] ?\d{1,3} (?:bidon\w*|de \d)/i;
 
 // "Bidón de 20: 3", "bidones de 20 litros, 4": el número que sigue al tamaño son los bidones, pero el intérprete lee "bidón de 20"
 // como uno y se confirmaría con la cantidad equivocada (exploración con variantes de escritura, D151). Se mira con su puntuación
-// (al normalizar se pierde). No cuenta si ese número es de otra cosa: una fecha, una hora, un piso, los vacíos u otro pedido.
+// (al normalizar se pierde). No cuenta si ese número es de otra cosa: una fecha, una hora, un piso, los vacíos u otro pedido
+// ("2 bidones de 20, 3 bidones de 12" son dos ítems, no una cantidad después del tamaño).
 const NUMERO_TRAS_EL_TAMANO =
-  /\b(?:bidon|botellon|recarga|garrafa|garrafon|agua)\w* (?:de )?(?:10|12|20)(?: ?(?:l|lt|lts|lit|lits|ltr|ltrs|litros?)\b\.?)? ?[:;,-] ?(?:[2-9]|\d{2,3}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b(?! ?(?:de |pm|am|hrs?\b|horas?\b|min|minutos|\/|\.\d|:)| (?:\w+ )?(?:vacios|vacias|envases))/;
+  /\b(?:bidon|botellon|recarga|garrafa|garrafon|agua)\w* (?:de )?(?:10|12|20)(?: ?(?:l|lt|lts|lit|lits|ltr|ltrs|litros?)\b\.?)? ?[:;,-] ?(?:[2-9]|\d{2,3}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b(?! ?(?:de |pm|am|hrs?\b|horas?\b|min|minutos|\/|\.\d|:)| (?:\w+ )?(?:vacios|vacias|envases)| (?:bidon|botellon|recarga|garrafa|garrafon|agua|unidad|ud)\w*)/;
 
 /** true si un número viene justo después del tamaño ("bidón de 20: 3"): el bot no sabe si son 3 bidones, así que lo ve una persona. */
 export function cantidadDespuesDelTamano(texto: string): boolean {
