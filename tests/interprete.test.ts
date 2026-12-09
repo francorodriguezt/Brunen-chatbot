@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   interpretar,
+  cantidadDespuesDelTamano,
   cantidadSinDecidir,
   diaPorElegir,
   diceSerEmpresa,
@@ -775,5 +776,65 @@ describe('habloConDuda: "no sé si pedir", "tal vez", "estoy pensando" (explorac
     ]) {
       expect(habloConDuda(texto), texto).toBe(false);
     }
+  });
+});
+
+describe('más formas de decir cantidad y tamaño (exploración con variantes de escritura, D151)', () => {
+  it.each([
+    ['3 bidones de agua de 20 litros', 3, '20L'],
+    ['3 bidones de agua de 20', 3, '20L'],
+    ['3 bidones de agua 20L', 3, '20L'],
+    ['2 botellones de agua de 12 litros', 2, '12L'],
+    ['3 de los de 20', 3, '20L'],
+    ['3 bidones de los de 12', 3, '12L'],
+    ['3 bidones del 20', 3, '20L'],
+    ['3 unidades de 20 L', 3, '20L'],
+    ['4 uds de 20', 4, '20L'],
+    ['2 bidoncitos de 20', 2, '20L'],
+    ['3 garrafas de agua de 20', 3, '20L'],
+    ['2 garrafas de 12', 2, '12L'],
+    ['2 bidones de 20 lit', 2, '20L'],
+    ['botellón de 20 lit x3', 3, '20L'],
+  ])('"quiero %s" son %i de %s', (texto, cantidad, tipo) => {
+    expect(interpretar(`quiero ${texto}`)).toMatchObject({ intencion: 'pedido', items: [{ tipo, cantidad }] });
+  });
+
+  it('"bidón de agua de 20" es uno, y "2 de los grandes" sigue siendo un tamaño por preguntar', () => {
+    expect(interpretar('quiero bidón de agua de 20').items).toEqual([{ tipo: '20L', cantidad: 1 }]);
+    expect(interpretar('quiero 2 de los grandes').items).toEqual([{ tipo: 'no_especificado', cantidad: 2 }]);
+  });
+});
+
+describe('cantidadDespuesDelTamano: «bidón de 20: 3» no son 3 bidones leídos como 1 (exploración, D151)', () => {
+  it.each([
+    'quiero bidón de 20: 3',
+    'bidones de 20, 3',
+    'bidón de 20 litros: 3',
+    'botellón de 12 lts: 2',
+    'Bidones de 20 lts - 4',
+    'hola, recarga de 20, 6, porfa',
+    'quiero bidón de 20, ocho',
+    'me mandan bidoncito de 10: 6 .',
+    'ponme bidón de 20, 10.',
+    'necesito bidon de 20: seis porfa',
+  ])('"%s" deja la cantidad por confirmar', (texto) => {
+    expect(cantidadDespuesDelTamano(texto)).toBe(true);
+  });
+
+  it.each([
+    'quiero 3 bidones de 20',
+    'quiero 1 bidón de 20, para mañana',
+    'un bidón de 20, 3er piso',
+    'un bidón de 20, 15 de enero',
+    'un bidón de 20, 3 pm',
+    'un bidón de 20, 3 vacíos',
+    'un bidón de 20, 3 bidones vacíos',
+    'bidones de 20, 3 de 12',
+    'bidón de 20',
+    'bidón de 20: 1',
+    'bidón de 20, 3.5 kilos',
+    'bidón de 20, uno',
+  ])('"%s" no se marca', (texto) => {
+    expect(cantidadDespuesDelTamano(texto)).toBe(false);
   });
 });

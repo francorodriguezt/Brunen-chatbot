@@ -21,14 +21,21 @@ export interface ItemInterpretado {
 
 // "bidoness", "bidonez": se tolera la letra repetida del final, frecuente al escribir rápido. En Chile al bidón también se
 // le dice "recarga" o "agua" ("2 recargas de 20", D121).
-const NOMBRE = /(?:[bv]idon(?:e?[sz]+)?|botellon(?:e?s+)?|garrafon(?:e?s+)?|recargas?|aguas?)/.source;
+// "bidoncitos": el diminutivo también (exploración con variantes de escritura, D151).
+const NOMBRE = /(?:[bv]idon(?:e?[sz]+|[cs]?it[oa]s?)?|botellon(?:e?s+)?|garrafon(?:e?s+)?|garrafas?|recargas?|aguas?)/.source;
+const UNIDADES = /(?:unidad(?:es)?|unids?|uds?)/.source;
 const TIPO = /(?:10|12|20)/.source;
-const UNIDAD = /(?:\s+(?:l|lt|lts|ltr|ltrs|litros?))?/.source;
+const UNIDAD = /(?:\s+(?:l|lt|lts|lit|lits|ltr|ltrs|litros?))?/.source;
+// Lo que se dice entre el nombre y los litros: "de", "del", "de los de" o "de agua de" ("3 bidones de agua de 20 litros", D151).
+const LIGA = /(?:de\s+los\s+de\s+|de\s+agua\s+de\s+|de\s+agua\s+|agua\s+de\s+|del\s+|de\s+)?/.source;
 
-// "2 bidones de 20", "2 de 20", "2 bidones de 20 litros"
-const CANTIDAD_Y_TIPO = new RegExp(String.raw`\b(\d{1,3})\s+(?:${NOMBRE}\s+(?:de\s+)?|de\s+)(${TIPO})${UNIDAD}\b`, 'g');
+// "2 bidones de 20", "2 de 20", "2 bidones de 20 litros", "2 de los de 20", "2 unidades de 20"
+const CANTIDAD_Y_TIPO = new RegExp(
+  String.raw`\b(\d{1,3})\s+(?:(?:${NOMBRE}|${UNIDADES})\s+${LIGA}|de\s+(?:los\s+de\s+)?)(${TIPO})${UNIDAD}\b`,
+  'g',
+);
 // "bidon de 20 x 3"
-const TIPO_POR_CANTIDAD = new RegExp(String.raw`\b(?:${NOMBRE}\s+(?:de\s+)?|de\s+)(${TIPO})${UNIDAD}\s+x\s+(\d{1,3})\b`, 'g');
+const TIPO_POR_CANTIDAD = new RegExp(String.raw`\b(?:${NOMBRE}\s+${LIGA}|de\s+)(${TIPO})${UNIDAD}\s+x\s+(\d{1,3})\b`, 'g');
 // "2 x 20", "2x20 lts" (el texto ya viene como "2 x 20"): primero la cantidad, después los litros.
 const CANTIDAD_POR_TIPO = new RegExp(String.raw`\b(\d{1,3})\s+x\s+(${TIPO})${UNIDAD}\b`, 'g');
 // "20 lts x 3": los litros llevan su unidad, así que la cantidad es la otra.
@@ -38,7 +45,7 @@ const TIPO_SUELTO_POR_CANTIDAD = new RegExp(String.raw`\b(${TIPO})\s+x\s+(\d{1,3
 // "4 bidones" (sin tipo)
 const SOLO_CANTIDAD = new RegExp(String.raw`\b(\d{1,3})\s+${NOMBRE}\b`, 'g');
 // "bidon de 20", "bidones de 12 litros" (sin cantidad)
-const NOMBRE_Y_TIPO = new RegExp(String.raw`\b(${NOMBRE})\s+(?:de\s+)?(${TIPO})${UNIDAD}\b`, 'g');
+const NOMBRE_Y_TIPO = new RegExp(String.raw`\b(${NOMBRE})\s+${LIGA}(${TIPO})${UNIDAD}\b`, 'g');
 // "20 litros" (sin cantidad ni nombre)
 const SOLO_TIPO_CON_UNIDAD = new RegExp(String.raw`\b(${TIPO})\s+(?:l|lt|lts|ltr|ltrs|litros?)\b`, 'g');
 // "2 de los grandes": dice cuántos, no cuántos litros (D121).
@@ -1412,6 +1419,17 @@ const CANTIDAD_CORREGIDA =
   /\bno (?:(?:quiero|queria|necesito|necesitaba|pedi|pido|dije|son|es|eran|era|seria|serian|me|manden|mandes|traigan|traigas) ){0,2}\d{1,3}\b|\b(?:quise decir|me equivoque|me confundi|corrijo|mejor dicho)\b/;
 // El guion ("2-3 de 20") se mira en el texto original: al normalizar se vuelve un espacio y "2 de 20 3 de 12" se confundiría con un rango.
 const RANGO_CON_GUION = /\b\d{1,3} ?[-–—] ?\d{1,3} (?:bidon\w*|de \d)/i;
+
+// "Bidón de 20: 3", "bidones de 20 litros, 4": el número que sigue al tamaño son los bidones, pero el intérprete lee "bidón de 20"
+// como uno y se confirmaría con la cantidad equivocada (exploración con variantes de escritura, D151). Se mira con su puntuación
+// (al normalizar se pierde). No cuenta si ese número es de otra cosa: una fecha, una hora, un piso, los vacíos u otro pedido.
+const NUMERO_TRAS_EL_TAMANO =
+  /\b(?:bidon|botellon|recarga|garrafa|garrafon|agua)\w* (?:de )?(?:10|12|20)(?: ?(?:l|lt|lts|lit|lits|ltr|ltrs|litros?)\b\.?)? ?[:;,-] ?(?:[2-9]|\d{2,3}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b(?! ?(?:de |pm|am|hrs?\b|horas?\b|min|minutos|\/|\.\d|:)| (?:\w+ )?(?:vacios|vacias|envases))/;
+
+/** true si un número viene justo después del tamaño ("bidón de 20: 3"): el bot no sabe si son 3 bidones, así que lo ve una persona. */
+export function cantidadDespuesDelTamano(texto: string): boolean {
+  return NUMERO_TRAS_EL_TAMANO.test(texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase());
+}
 
 /** true si el mensaje deja la cantidad (o un pedido entero) por elegir entre dos, o la corrige: el bot no adivina cuál vale. */
 export function cantidadSinDecidir(texto: string): boolean {

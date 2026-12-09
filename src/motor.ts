@@ -29,6 +29,7 @@ import {
   diceCuantos,
   dioElMotivo,
   indicacionDeEntrega,
+  cantidadDespuesDelTamano,
   cantidadSinDecidir,
   diaPorElegir,
   diceSerEmpresa,
@@ -470,6 +471,10 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     motivos.push(
       'Dejó la cantidad por elegir o la corrigió ("2 o 3", "no quiero 2, quiero 3"): se anotó lo que se entendió; confirma cuántos quiere.',
     );
+  }
+  if (cantidadDespuesDelTamano(e.texto)) {
+    precioSeguro = false;
+    motivos.push('Puso un número después del tamaño ("bidón de 20: 3"): se anotó con la cantidad que se leyó; confirma cuántos quiere.');
   }
   const diaAElegir = diaPorElegir(e.texto);
   if (diaAElegir) {

@@ -3,6 +3,7 @@ import { direccionEnElPedido } from '../src/datos';
 import {
   indicacionesDeEntrega,
   interpretar,
+  cantidadDespuesDelTamano,
   cantidadSinDecidir,
   diaPorElegir,
   diceSerEmpresa,
@@ -65,6 +66,9 @@ const HOSTILES: Array<[string, string]> = [
   ['"si puedes" con hueco largo', '2 de 20 ' + 'para el viernes pago en efectivo '.repeat(25) + 'si puedes '.repeat(10)],
   ['cantidad con "x"', '4x20 '.repeat(LARGO / 5)],
   ['dudas y empresas', 'tal vez somos una empresa no se si '.repeat(LARGO / 34)],
+  ['número después del tamaño', 'bidon de 20, '.repeat(LARGO / 13)],
+  ['nombre y liga encadenados', '3 bidones de agua de los de '.repeat(LARGO / 29)],
+  ['unidades y diminutivos', '3 uds bidoncitos de agua del '.repeat(LARGO / 29)],
   ['reclamo con verbo', 'venia con poca agua nunca llego '.repeat(LARGO / 31)],
 ];
 
@@ -89,6 +93,7 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => fechasPedidasDistintas(texto),
       () => diceSerEmpresa(texto),
       () => habloConDuda(texto),
+      () => cantidadDespuesDelTamano(texto),
     ]) {
       f(); // calienta
       expect(milisegundos(f)).toBeLessThan(MAXIMO_MS);

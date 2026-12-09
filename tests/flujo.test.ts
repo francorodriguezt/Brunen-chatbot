@@ -308,6 +308,14 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       }
     });
 
+    it('un número después del tamaño («bidón de 20: 3») no se lee como un bidón: se anota y lo ve una persona (exploración, D151)', async () => {
+      for (const texto of ['quiero bidón de 20: 3', 'quiero botellón de 12 lts: 2']) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta?.motivos?.join(' '), texto).toContain('número después del tamaño');
+      }
+    });
+
     it('habla con duda ("no sé si", "tal vez", "estoy pensando"): no se confirma solo algo que ni él sabe si quiere (exploración, D149)', async () => {
       for (const texto of ['no sé si pedir 3 de 20', 'estoy pensando en pedir 3 de 20', 'creo que voy a necesitar 3 de 20 más adelante']) {
         const d = await confirmando().decir(texto);
