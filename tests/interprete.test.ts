@@ -655,12 +655,24 @@ describe('reclamos que vienen junto con un pedido, o dichos a la chilena (explor
     'quiero 3 de 20, la última vez me trataron mal',
     'el bidón de la semana pasada venía con poca agua',
     'llegó menos de lo que pedí',
+    // Calidad, espera y vuelto (sonda de reclamos, revisión de D151): iban a «no entendido», sin la alerta de un reclamo.
+    'el agua huele raro',
+    'el bidón huele mal',
+    'el agua tiene olor a cloro',
+    'el bidón está con gotera',
+    'el bidón gotea',
+    'llevo esperando 2 horas',
+    'llevamos esperando desde la mañana',
+    'nunca llega el repartidor',
+    'no me dieron vuelto',
   ])('"%s" lo ve una persona', (texto) => {
     expect(interpretar(texto)).toMatchObject({ intencion: 'reclamo', accion: 'escalar' });
   });
 
   it('tener poca agua en casa, o quedarse sin ella, sigue siendo un pedido y no un reclamo', () => {
     for (const texto of [
+      'mándame 3 de 20, el agua de ustedes es la que mejor sabe y huele a nuevo',
+      'estoy esperando los 3 de 20, ¿llegan hoy?',
       'tengo poca agua, mándame 3 de 20',
       'me quedé sin agua, quiero 2 de 20',
       'quiero 3 de 20 para que no me falte agua',

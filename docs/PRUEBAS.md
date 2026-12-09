@@ -109,6 +109,7 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 38 | Con ficha: un mensaje que las reglas no entienden pero la IA sí, por ejemplo `necesito aguita pal finde, 2 de las grandes` (D151, sin publicar) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "Las reglas no entendieron el mensaje y lo leyó la IA"; no se confirma solo |
 | 39 | Con un pedido ya hecho: `cambia el pedido a 4 de 20` o `ya no lo necesito, 3 de 20` (D151, sin publicar) | Lo atiende una persona: no se anota otro pedido encima | Un aviso de cambio en el panel y ningún pedido nuevo |
 | 40 | Con ficha: `mándame 3 de 20 a Av Apoquindo 1234` (una calle que no es la de tu ficha) o `quiero 3 de 20 pero a otra dirección` (D151, sin publicar) | "Anotamos tu pedido… Lo estamos revisando", sin decir «Entrega en» tu calle de siempre | El motivo "Escribió otra calle o dijo otra dirección"; no se confirma solo. Con la calle de tu ficha sí se confirma |
+| 41 | Escribe `el agua huele raro` o `llevo esperando 2 horas` (D151, sin publicar) | Se deriva como un reclamo: lo atiende una persona | Un aviso de reclamo (urgente) en el panel y, si Telegram está conectado, la alerta al grupo |
 
 Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 
