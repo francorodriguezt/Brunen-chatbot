@@ -14,10 +14,11 @@ El bot publicado es `0cb57b60` (D150, publicado esta noche con tu sí). Encima h
 4. **Revisión de código** (`code-review`) de lo de D150 y D151. Encontró dos fallas reales, ya corregidas: «no recibí los 3 de 20» y «recibí 2 pero pedí 3» se leían como pedido (anotaban 3 bidones) y D150 los dejó en silencio; ahora van a una persona como reclamo. Y mi guarda de «bidón de 20: 3» revisaba de más el pedido mixto «2 bidones de 20, 3 bidones de 12».
 5. **Hallazgo extra, corregido.** Un pedido que las reglas no entendieron y leyó la IA de respaldo podía confirmarse solo (el motor no sabía de dónde venía la lectura). Ahora va a revisión con su motivo (prueba primero; `npm run check` en 0, 2.479 pruebas).
 6. **Otro hallazgo, corregido.** «Cambia el pedido a 4 de 20», «modifica mi pedido…» y «ya no lo necesito, 3 de 20» se leían como un pedido nuevo (y podían confirmarse solos). Ahora los ve una persona.
-7. **Panel con `impeccable`.** Auditoría de la pantalla de ingreso y de la portada en computador y a 375 px: detector sin hallazgos, contraste de 4,5:1 o más, sin texto menor de 12 px, sin desborde, y los controles ya suben a 44 px en pantallas táctiles. No hubo nada que corregir. No pude revisar la aplicación por dentro: la clave del archivo de credenciales de prueba local ya no coincide con esa base ficticia.
-8. **Documenté** todo: `DECISIONES.md` (D151), `PRUEBAS.md` (filas 34 a 39), `PENDIENTES.md`, `TODO_LO_PENDIENTE.md` (fila 46g) y la memoria.
+7. **Otro hallazgo, corregido.** «Mándame 3 de 20 a Av Apoquindo 1234» o «a otra dirección» se confirmaban solos con la calle guardada en la ficha. Ahora los ve una persona; con la misma calle de la ficha se sigue confirmando.
+8. **Panel con `impeccable`.** Auditoría de la pantalla de ingreso y de la portada en computador y a 375 px: detector sin hallazgos, contraste de 4,5:1 o más, sin texto menor de 12 px, sin desborde, y los controles ya suben a 44 px en pantallas táctiles. No hubo nada que corregir. No pude revisar la aplicación por dentro: la clave del archivo de credenciales de prueba local ya no coincide con esa base ficticia.
+9. **Documenté** todo: `DECISIONES.md` (D151), `PRUEBAS.md` (filas 34 a 40), `PENDIENTES.md`, `TODO_LO_PENDIENTE.md` (fila 46g) y la memoria.
 
-Cifras al cierre: `npm run check` en 0, 82 archivos, **2.484 pruebas** (eran 2.397). El peor texto hostil tarda 0,7 ms por mensaje (límite 10 ms). Los exploradores de seguridad (confirmó solo algo riesgoso, limpio mal entendido, precios distintos del oráculo) dieron 0, 0 y 0 en 4 semillas nuevas.
+Cifras al cierre: `npm run check` en 0, 82 archivos, **2.486 pruebas** (eran 2.397). El peor texto hostil tarda 0,7 ms por mensaje (límite 10 ms). Los exploradores de seguridad (confirmó solo algo riesgoso, limpio mal entendido, precios distintos del oráculo) dieron 0, 0 y 0 en 4 semillas nuevas.
 
 ## 3. Estado exacto del repositorio
 
@@ -53,7 +54,7 @@ Sí hice por ti: la exploración masiva (lo que antes harías probando a mano), 
 
 La lista vigente completa está en `docs/TODO_LO_PENDIENTE.md`. Resumen por orden:
 
-1. **Probar por WhatsApp real** el guion de `PRUEBAS.md` (filas 18 a 39: D148, D149, D150 y D151). Anotar lo que el bot entienda mal y pasármelo para corregirlo con su prueba.
+1. **Probar por WhatsApp real** el guion de `PRUEBAS.md` (filas 18 a 40: D148, D149, D150 y D151). Anotar lo que el bot entienda mal y pasármelo para corregirlo con su prueba.
 2. **Antes de un piloto con clientes:** cargar los dos clientes con precio especial, el minimarket de $1.311 y todos los minimarkets; pedidos fijos de las empresas con plan mensual; `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION; avisos al teléfono; KV para las fotos de comprobantes; bot de Telegram (opcional); UptimeRobot.
 3. **Panel y reparto:** acceso de la operadora, crear al repartidor e instalar su app, prueba de ubicación de 10 minutos, un día de reparto real, dos semanas en paralelo con Optiroute y decidir cuándo cancelarlo, cargar el historial del Excel, pasar a la planilla definitiva.
 4. **Número real y Meta (lo más lento):** verificar la empresa en Meta, método de pago, app de Meta y `/privacidad`, Tech Provider y App Review con dos videos, día de la conexión (coexistencia), piloto de 5 a 10 clientes y abrir a todos (`NUMEROS_PERMITIDOS=TODOS`).
@@ -64,7 +65,7 @@ La lista vigente completa está en `docs/TODO_LO_PENDIENTE.md`. Resumen por orde
 ## 6. Qué conviene hacer primero mañana
 
 1. Decirme «súbelo» (y «publícalo» si quieres) para D151.
-2. Escribir al número de prueba y seguir `PRUEBAS.md`, filas 34 a 39 primero.
+2. Escribir al número de prueba y seguir `PRUEBAS.md`, filas 34 a 40 primero.
 3. Elegir una de las tareas largas de la sección 5 (lo de Meta es lo más lento y conviene empezarlo ya).
 
 ## 7. Skills usadas

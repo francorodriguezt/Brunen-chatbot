@@ -316,6 +316,26 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       }
     });
 
+    it('un cliente conocido que escribe otra calle con número, o «otra dirección», no se confirma solo con la dirección de su ficha (revisión, D151)', async () => {
+      for (const texto of [
+        'necesito 3 de 20 pero en otra dirección, Av Apoquindo 1234',
+        'mándame 3 de 20 a Av Apoquindo 1234',
+        'quiero 3 de 20 para Pasaje Los Olmos 55',
+        'quiero 3 de 20 pero a otra dirección',
+      ]) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta?.motivos?.join(' '), texto).toMatch(/otra dirección|Pidió para/);
+        expect(d.respuesta, texto).not.toContain('Entrega en');
+      }
+    });
+
+    it('si escribe la misma calle de su ficha, o solo un departamento, el pedido sigue confirmándose solo (revisión, D151)', async () => {
+      for (const texto of ['mándame 3 de 20 a Calle Falsa 123', 'quiero 3 de 20 para el depto 502']) {
+        const d = await confirmando().decir(texto);
+        expect(d.pedido?.confirmarSolo, texto).toBe(true);
+      }
+    });
     it('un pedido que las reglas no entendieron y leyó la IA de respaldo no se confirma solo: lo ve una persona (revisión, D151)', async () => {
       const conIa = confirmando({ puertos: { interpretar: async (texto) => ({ interpretacion: interpretar(texto), conIa: true }) } });
       const d = await conIa.decir('quiero 2 de 20 para el viernes');

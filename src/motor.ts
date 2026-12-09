@@ -126,6 +126,19 @@ const DESISTE = /^(?:no|ya no|mejor no|no gracias|no quiero|no necesito|olvidalo
 const CAMBIO_DE_DIRECCION =
   /me cambi[eé]|cambi[eé] de (casa|direcci[oó]n|depto|departamento)|(?:cambiar (?:(?:la|mi|de) )?|cambio de )direcci[oó]n|nueva direcci[oó]n|direcci[oó]n nueva|direcci[oó]n (?:ahora|actual) es|la nueva es|ahora vivo|vivo ahora|ya no vivo|ahora estoy en|me mud[eé]|nos mudamos|nos cambiamos|me fui a vivir|nos fuimos a vivir/i;
 
+// Un cliente conocido que escribe una calle con número ("Av Apoquindo 1234", "pasaje Los Olmos 55") o dice "otra dirección" dentro del
+// pedido: la dirección de su ficha puede no ser la de este pedido (revisión de D151). Con la misma calle de su ficha no cuenta.
+const CALLE_CON_NUMERO = /\b(?:av|avda|avenida|calle|pasaje|pje|psje|camino|diagonal)\.? [a-zñ ]{1,30}?(\d{1,5})\b/;
+const OTRA_DIRECCION = /\b(?:otra|nueva|distinta|diferente) (?:direccion|dir|domicilio)\b/;
+
+function otraDireccionQueLaDeLaFicha(texto: string, guardada: string | undefined): boolean {
+  const t = normalizar(texto);
+  if (OTRA_DIRECCION.test(t)) return true;
+  const numero = CALLE_CON_NUMERO.exec(t)?.[1];
+  if (numero === undefined) return false;
+  return !new RegExp(String.raw`\b${numero}\b`).test(normalizar(guardada ?? ''));
+}
+
 const MANTENER: AccionMemoria = { accion: 'mantener' };
 const BORRAR: AccionMemoria = { accion: 'borrar' };
 
@@ -413,8 +426,14 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   // Avisó que se mudó dentro del pedido (D148): la dirección de su ficha ya no vale. Se anota igual y una persona la corrige.
   const seMudo = Boolean(conocido) && CAMBIO_DE_DIRECCION.test(e.texto);
   if (seMudo) motivos.push('Avisa que cambió de dirección: corrígela en este pedido y en su ficha de cliente antes de confirmarlo.');
-  // Con otro lugar, otra comuna o una mudanza, la respuesta no promete la dirección de siempre.
-  const direccionDistinta = Boolean(otroLugar) || seMudo || Boolean(conocido && mencionada && detectada && mencionada !== detectada.nombre);
+  const otraCalle = Boolean(conocido) && !seMudo && !otroLugar && otraDireccionQueLaDeLaFicha(e.texto, conocido?.direccion);
+  if (otraCalle) {
+    precioSeguro = false;
+    motivos.push('Escribió otra calle o dijo "otra dirección": puede no ser la de su ficha; confirma dónde se entrega.');
+  }
+  // Con otro lugar, otra calle, otra comuna o una mudanza, la respuesta no promete la dirección de siempre.
+  const direccionDistinta =
+    Boolean(otroLugar) || otraCalle || seMudo || Boolean(conocido && mencionada && detectada && mencionada !== detectada.nombre);
   // Un cliente nuevo que ya escribió su dirección dentro del pedido (D128) no tiene que repetirla: se anota y se le confirma.
   const direccionDada = !conocido && !fueraDeZona && mencionada && esComunaAtendida(mencionada) ? direccionEnElPedido(e.texto) : null;
   const direccionNueva = direccionDada
