@@ -115,6 +115,7 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 44 | Con ficha: `3 de 20 ahora mismo`, `necesito urgente 3 de 20` o `3 de 20 lo antes posible` (D151, sin publicar) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "Lo pidió urgente…"; no se confirma solo y la fecha propuesta es el siguiente día de despacho |
 | 45 | Con ficha: `3 de 20 el lunes y 2 de 20 el jueves` (D151, sin publicar) | "Anotamos tu pedido… El valor te lo confirmamos" (sin precio) | El motivo "Mencionó más de una fecha"; no se confirma solo y no muestra el precio de 5 bidones |
 | 46 | Con ficha: `3 de 20, pago el viernes` o `3 de 20 y te pago el lunes` (D151, sin publicar) | "Anotamos tu pedido… Entrega estimada: <siguiente día de despacho>" | El motivo "Nombró un día de pago"; no se confirma solo y la entrega no cae en el día de pago |
+| 47 | Con ficha: `3 de 20 a 3000 cada uno` o `3 de 20 con descuento` (D151, sin publicar) | "Anotamos tu pedido… El valor te lo confirmamos" (sin precio) | El motivo "Pidió otro precio o un descuento"; no se confirma solo y el bot no promete el precio pedido |
 
 Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 

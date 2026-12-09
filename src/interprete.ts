@@ -372,6 +372,17 @@ export function pideUrgencia(texto: string): boolean {
   return PIDE_URGENCIA.test(preparar(texto));
 }
 
+// Un pedido que pide otro precio o un descuento ("a 3000 cada uno", "con descuento", "más barato", "me hacen un precio"): el bot no
+// negocia precios (los decide el dueño) y confirmaría al de lista como si lo pedido se hubiera aceptado (revisión de D151).
+const PIDE_OTRO_PRECIO = new RegExp(
+  String.raw`\b(?:descuentos?|rebajas?|cupon|mas barat[oa]s?|me (?:hacen|hace|dejan|dan|pueden hacer|pueden dejar) (?:un |el )?(?:precio|descuento|rebaja)|a \$? ?\d{1,2}[. ]?\d{3} (?:cada|c/u|pesos|el bidon|por bidon)|\$ ?\d{1,2}[. ]?\d{3} (?:cada|c/u|el bidon|por bidon))`,
+);
+
+/** true si el cliente pide otro precio, un descuento o algo más barato: el bot no lo negocia. */
+export function pideOtroPrecio(texto: string): boolean {
+  return PIDE_OTRO_PRECIO.test(preparar(texto));
+}
+
 // "3 de 20 igual que el pedido del lunes", "como el del viernes", "lo mismo del martes": el día nombra un pedido anterior, no la fecha de
 // entrega. Con "para" o "siempre" en medio ("como siempre para el lunes") sí es la fecha pedida (revisión de D151).
 const REFERENCIA_A_OTRO_PEDIDO = new RegExp(

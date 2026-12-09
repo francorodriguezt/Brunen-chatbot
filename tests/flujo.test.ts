@@ -413,6 +413,22 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       // Con la fecha de entrega dicha, el día de pago no molesta.
       expect((await confirmando().decir('3 de 20 para el viernes, pago el lunes')).pedido?.confirmarSolo).toBe(true);
     });
+    it('un pedido que pide otro precio o un descuento («a 3000 cada uno», «con descuento») no se confirma al precio de lista: lo ve una persona (revisión, D151)', async () => {
+      for (const texto of [
+        '3 de 20 a 3000 cada uno',
+        '3 de 20 con descuento',
+        'mándame 3 de 20 a $3.000 c/u',
+        '3 de 20 pero más barato',
+        '3 de 20, ¿me hacen un descuento?',
+      ]) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.respuesta, texto).not.toContain('$');
+        expect(d.alerta?.motivos?.join(' '), texto).toContain('precio');
+      }
+      // Un pedido normal, o que habla de cuánto es, no se toca.
+      expect((await confirmando().decir('3 de 20 para el viernes')).pedido?.confirmarSolo).toBe(true);
+    });
     it('un pedido que las reglas no entendieron y leyó la IA de respaldo no se confirma solo: lo ve una persona (revisión, D151)', async () => {
       const conIa = confirmando({ puertos: { interpretar: async (texto) => ({ interpretacion: interpretar(texto), conIa: true }) } });
       const d = await conIa.decir('quiero 2 de 20 para el viernes');

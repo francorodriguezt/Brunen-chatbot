@@ -39,6 +39,7 @@ import {
   fechasPedidasDistintas,
   habloConDuda,
   otroProductoPedido,
+  pideOtroPrecio,
   pideUrgencia,
   refiereAOtroPedido,
   pideBidonChico,
@@ -501,6 +502,12 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   if (e.leidoConIa) {
     precioSeguro = false;
     motivos.push('Las reglas no entendieron el mensaje y lo leyó la IA: confirma que la cantidad y el tamaño son los que quiere.');
+  }
+  if (pideOtroPrecio(e.texto)) {
+    precioSeguro = false;
+    motivos.push(
+      'Pidió otro precio o un descuento ("a 3000 cada uno", "con descuento"): el bot no negocia precios; una persona le responde.',
+    );
   }
   if (pideUrgencia(e.texto)) {
     precioSeguro = false;
