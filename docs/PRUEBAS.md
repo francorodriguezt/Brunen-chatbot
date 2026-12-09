@@ -102,6 +102,10 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 31 | Con ficha: `quiero 3 de 20 y la vez pasada llegó menos de lo pedido` (D150, publicado el 2026-12-09) | Se deriva como un reclamo: lo atiende una persona, no se anota un pedido confirmado | Un aviso de reclamo (y el de Telegram, si está configurado) |
 | 32 | Con ficha: `quiero 3 de 20, somos una empresa` o `no sé si pedir 3 de 20` (D150, publicado el 2026-12-09) | "Anotamos tu pedido… Lo estamos revisando" | Un pedido **por confirmar** con el motivo "Dice que es una empresa…" o "Habló con duda" |
 | 33 | Con ficha: `pagué 3 de 20 ayer` o `ya recibí los 3 de 20` (D150, publicado el 2026-12-09) | No anota un pedido nuevo: lo toma como pago o como cierre | Ningún pedido nuevo (un pago queda como aviso de pago) |
+| 34 | Con ficha: `quiero 3 bidones de agua de 20 litros`, `3 de los de 20` o `quiero 3 uds de 20` (D151, sin publicar) | "Anotamos tu pedido de 3 bidones de 20 L" | Un pedido de 3 de 20 L, que se confirma solo si todo lo demás es seguro |
+| 35 | Con ficha: `quiero bidón de 20: 3` (D151, sin publicar) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "Puso un número después del tamaño"; no se confirma solo con 1 bidón |
+| 36 | Con ficha: `quiero 3 bidones` y contestar `de a 12`; después `quiero bidones de 12` y contestar `mándame 4 para mañana` (D151, sin publicar) | Pregunta el tamaño o la cantidad una sola vez y anota 3 de 12 L y 4 de 12 L | La respuesta no vuelve a preguntar el tamaño que ya dijiste |
+| 37 | Con ficha: `no recibí los 3 de 20` o `recibí 2 de 20 pero pedí 3` (D151, sin publicar) | Se deriva como un reclamo: lo atiende una persona | Ningún pedido nuevo; un aviso de reclamo en el panel |
 
 Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 
@@ -139,6 +143,7 @@ El plan acordado es un piloto de 5 a 10 clientes antes de abrir a todos. Dos cos
 - Cargar antes los dos clientes con precio especial y los minimarkets (precio mayorista), o el bot les cotizará el precio normal.
 
 ---
+
 
 ## Cuando algo falle
 
