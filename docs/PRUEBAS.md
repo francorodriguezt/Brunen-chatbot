@@ -113,6 +113,7 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 42 | Con ficha: `3 de 20 y si no tienen 2 de 12`, o `3 de 20 igual que el pedido del lunes` (D151, sin publicar) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "alternativa condicional" o "Nombra un pedido anterior"; no se confirma solo ni se cobran los 2 de 12 como firmes |
 | 43 | Con ficha: `unos 3 de 20`, `hasta 3 de 20` o `3 de 20 y ojalá 2 de 12` (D151, sin publicar) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "La cantidad es aproximada…" o "alternativa condicional"; no se confirma solo |
 | 44 | Con ficha: `3 de 20 ahora mismo`, `necesito urgente 3 de 20` o `3 de 20 lo antes posible` (D151, sin publicar) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "Lo pidió urgente…"; no se confirma solo y la fecha propuesta es el siguiente día de despacho |
+| 45 | Con ficha: `3 de 20 el lunes y 2 de 20 el jueves` (D151, sin publicar) | "Anotamos tu pedido… El valor te lo confirmamos" (sin precio) | El motivo "Mencionó más de una fecha"; no se confirma solo y no muestra el precio de 5 bidones |
 
 Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 

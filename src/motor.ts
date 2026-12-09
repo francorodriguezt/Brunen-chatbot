@@ -531,8 +531,11 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   } else {
     // "para mañana para el 15 de enero": dos fechas distintas sin "o"; el bot toma la primera y no puede saber cuál vale.
     const fechas = fechasPedidasDistintas(e.texto);
-    if (fechas)
+    if (fechas) {
+      // Con cantidades en días distintos ("3 el lunes y 2 el jueves") el pedido se junta en un solo tramo y el precio sería menor al real: no se muestra.
+      precioSeguro = false;
       motivos.push(`Mencionó más de una fecha (${fechas.map((f) => `"${f}"`).join(', ')}): se tomó la primera; confirma cuál quiere.`);
+    }
   }
   // Una ficha de hogar o minimarket puede estar desactualizada, o ser un negocio nuevo: si dice que es empresa, lo ve una persona.
   if (cliente?.tipo !== 'empresa' && diceSerEmpresa(e.texto)) {

@@ -396,6 +396,14 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       }
       expect((await confirmando().decir('3 de 20 para el viernes')).pedido?.confirmarSolo).toBe(true);
     });
+    it('cantidades en dos días distintos («3 el lunes y 2 el jueves») no se juntan con precio de tramo: se anota sin precio y lo ve una persona (revisión, D151)', async () => {
+      for (const texto of ['3 de 20 el lunes y 2 de 20 el jueves', 'mándame 3 de 20 mañana y otros 2 de 20 el viernes']) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.respuesta, texto).not.toContain('$');
+        expect(d.alerta?.motivos?.join(' '), texto).toContain('más de una fecha');
+      }
+    });
     it('un pedido que las reglas no entendieron y leyó la IA de respaldo no se confirma solo: lo ve una persona (revisión, D151)', async () => {
       const conIa = confirmando({ puertos: { interpretar: async (texto) => ({ interpretacion: interpretar(texto), conIa: true }) } });
       const d = await conIa.decir('quiero 2 de 20 para el viernes');
