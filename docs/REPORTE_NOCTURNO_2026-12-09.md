@@ -4,7 +4,7 @@ Para Franco. Qué se hizo, en qué estado quedó todo, qué no pude hacer yo y q
 
 ## 1. En una línea
 
-El bot publicado es `0cb57b60` (D150, publicado esta noche con tu sí). Encima hay **21 commits locales sin subir** (D151 y documentos; `git log --oneline 0631c0a..HEAD` los lista). Nada de lo nuevo está en GitHub ni en producción: necesito tu sí para subirlo y otro para publicarlo.
+**Actualización de la mañana: con tu «sube y publica, y tienes el sí para todo» quedó todo subido a GitHub (`0631c0a..7b4f1a5`, más un commit de documentos) y publicado: bot `af7d6b78-3d0f-4a92-bd2a-e3b2c442ed51`, `npm run comprobar` 9 de 9, sin migración. El punto de vuelta es `0cb57b60` (D150).** Lo que sigue describe la noche, cuando todavía estaba sin subir.
 
 ## 2. Lo que hice, en orden
 
@@ -34,13 +34,13 @@ Cifras al cierre: `npm run check` en 0, 82 archivos, **2.507 pruebas** (eran 2.3
 
 | Qué | Estado |
 |---|---|
-| Bot publicado | `0cb57b60` (D150); la anterior `61ea4cc7` sirve para `wrangler rollback` |
-| `main` en GitHub | llega hasta `0631c0a` |
-| Commits locales sin subir | 21 desde `0631c0a` (`git log --oneline 0631c0a..HEAD`): casi todos son un hallazgo corregido con su prueba, más los de documentos |
+| Bot publicado | `af7d6b78-3d0f-4a92-bd2a-e3b2c442ed51` (D150 y D151, publicado con tu sí); la anterior `0cb57b60` sirve para `wrangler rollback` |
+| `main` en GitHub | (al amanecer: hasta `0631c0a`) ahora al día con todo lo de la noche |
+| Commits locales sin subir | ninguno: los 21 de la noche ya están en GitHub (`git log --oneline 0631c0a..HEAD`); casi todos son un hallazgo corregido con su prueba |
 | Migraciones | ninguna nueva; siguen 0001 a 0025 |
 | Secretos y configuración | no toqué ninguno |
 
-Para subir y publicar, cuando quieras (cada paso con tu sí):
+Esto ya se hizo con tu «sube y publica» (se deja como referencia para la próxima vez, cada paso con tu sí):
 
 ```powershell
 git push origin main
@@ -73,7 +73,7 @@ La lista vigente completa está en `docs/TODO_LO_PENDIENTE.md`. Resumen por orde
 
 ## 6. Qué conviene hacer primero mañana
 
-1. Decirme «súbelo» (y «publícalo» si quieres) para D151.
+1. ~~Decirme «súbelo» y «publícalo» para D151~~ (hecho).
 2. Escribir al número de prueba y seguir `PRUEBAS.md`, filas 34 a 48 primero.
 3. Elegir una de las tareas largas de la sección 5 (lo de Meta es lo más lento y conviene empezarlo ya).
 
