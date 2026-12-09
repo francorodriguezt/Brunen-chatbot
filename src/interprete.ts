@@ -340,6 +340,16 @@ export function cantidadAproximada(texto: string): boolean {
   return CANTIDAD_APROXIMADA.test(preparar(texto));
 }
 
+// Un pedido urgente ("urgente", "ahora mismo", "de inmediato", "lo antes posible", "me urge"): el bot no puede entregar antes del
+// siguiente día de despacho y lo anotaría como uno normal; una persona ve si se puede antes (revisión de D151).
+const PIDE_URGENCIA =
+  /\b(?:urgente|urgentemente|con urgencia|me urge|nos urge|ahora mismo|de inmediato|inmediatamente|lo antes posible|cuanto antes)\b/;
+
+/** true si el cliente pide el pedido con urgencia ("urgente", "ahora mismo", "lo antes posible"). */
+export function pideUrgencia(texto: string): boolean {
+  return PIDE_URGENCIA.test(preparar(texto));
+}
+
 // "3 de 20 igual que el pedido del lunes", "como el del viernes", "lo mismo del martes": el día nombra un pedido anterior, no la fecha de
 // entrega. Con "para" o "siempre" en medio ("como siempre para el lunes") sí es la fecha pedida (revisión de D151).
 const REFERENCIA_A_OTRO_PEDIDO = new RegExp(

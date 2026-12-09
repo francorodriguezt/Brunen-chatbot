@@ -38,6 +38,7 @@ import {
   fechasPedidasDistintas,
   habloConDuda,
   otroProductoPedido,
+  pideUrgencia,
   refiereAOtroPedido,
   pideBidonChico,
   preferenciaDeHorario,
@@ -499,6 +500,12 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   if (e.leidoConIa) {
     precioSeguro = false;
     motivos.push('Las reglas no entendieron el mensaje y lo leyó la IA: confirma que la cantidad y el tamaño son los que quiere.');
+  }
+  if (pideUrgencia(e.texto)) {
+    precioSeguro = false;
+    motivos.push(
+      'Lo pidió urgente ("ahora mismo", "de inmediato", "lo antes posible"): una persona ve si se puede entregar antes del día propuesto.',
+    );
   }
   if (cantidadAproximada(e.texto)) {
     precioSeguro = false;

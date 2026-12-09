@@ -14,6 +14,7 @@ import {
   fechasPedidasDistintas,
   habloConDuda,
   otroProductoPedido,
+  pideUrgencia,
   preferenciaDeHorario,
   quiereCancelar,
   refiereAOtroPedido,
@@ -109,6 +110,7 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => cantidadDespuesDelTamano(texto),
       () => alternativaCondicional(texto),
       () => cantidadAproximada(texto),
+      () => pideUrgencia(texto),
       () => refiereAOtroPedido(texto),
       ...ESTADOS.map((estado) => () => responderEnContexto(texto, estado)),
     ]) {

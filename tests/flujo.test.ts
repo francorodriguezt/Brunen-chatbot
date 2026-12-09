@@ -382,6 +382,20 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
         expect((await confirmando().decir(texto)).pedido?.confirmarSolo, texto).toBe(true);
       }
     });
+    it('un pedido urgente («ahora mismo», «de inmediato», «lo antes posible») se anota y lo ve una persona, que sabe si alcanza antes (revisión, D151)', async () => {
+      for (const texto of [
+        '3 de 20 ahora mismo',
+        '3 de 20 de inmediato',
+        'necesito urgente 3 de 20',
+        '3 de 20 lo antes posible',
+        'me urge 3 de 20',
+      ]) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta?.motivos?.join(' '), texto).toContain('urgente');
+      }
+      expect((await confirmando().decir('3 de 20 para el viernes')).pedido?.confirmarSolo).toBe(true);
+    });
     it('un pedido que las reglas no entendieron y leyó la IA de respaldo no se confirma solo: lo ve una persona (revisión, D151)', async () => {
       const conIa = confirmando({ puertos: { interpretar: async (texto) => ({ interpretacion: interpretar(texto), conIa: true }) } });
       const d = await conIa.decir('quiero 2 de 20 para el viernes');
