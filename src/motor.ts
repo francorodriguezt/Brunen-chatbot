@@ -29,6 +29,7 @@ import {
   diceCuantos,
   dioElMotivo,
   indicacionDeEntrega,
+  alternativaCondicional,
   cantidadDespuesDelTamano,
   cantidadSinDecidir,
   diaPorElegir,
@@ -36,6 +37,7 @@ import {
   fechasPedidasDistintas,
   habloConDuda,
   otroProductoPedido,
+  refiereAOtroPedido,
   pideBidonChico,
   preferenciaDeHorario,
   quiereCancelar,
@@ -496,6 +498,14 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   if (e.leidoConIa) {
     precioSeguro = false;
     motivos.push('Las reglas no entendieron el mensaje y lo leyó la IA: confirma que la cantidad y el tamaño son los que quiere.');
+  }
+  if (alternativaCondicional(e.texto)) {
+    precioSeguro = false;
+    motivos.push('Dejó una alternativa condicional ("y si no tienen 2 de 12"): se anotó todo como pedido; confirma qué quiere.');
+  }
+  if (refiereAOtroPedido(e.texto)) {
+    precioSeguro = false;
+    motivos.push('Nombra un pedido anterior ("igual que el del lunes"): ese día no es la fecha de entrega; confirma cuándo lo quiere.');
   }
   if (cantidadDespuesDelTamano(e.texto)) {
     precioSeguro = false;

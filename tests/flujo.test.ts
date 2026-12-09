@@ -336,6 +336,31 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
         expect(d.pedido?.confirmarSolo, texto).toBe(true);
       }
     });
+    it('una alternativa condicional («y si no tienen 2 de 12») no se cobra como firme: se anota y lo ve una persona (revisión, D151)', async () => {
+      for (const texto of [
+        '3 de 20 y si no tienen 2 de 12',
+        'quiero 3 de 20, si no hay 2 de 12',
+        'mándame 3 de 20 o en su defecto 2 de 12',
+      ]) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta?.motivos?.join(' '), texto).toContain('alternativa');
+      }
+    });
+
+    it('«igual que el pedido del lunes» nombra un pedido anterior, no la fecha de entrega: se anota y lo ve una persona (revisión, D151)', async () => {
+      for (const texto of [
+        '3 de 20 igual que el pedido del lunes',
+        '3 de 20 como el del viernes',
+        'mándame lo mismo del martes, 3 de 20',
+      ]) {
+        const d = await confirmando().decir(texto);
+        noConfirma(d);
+        expect(d.alerta?.motivos?.join(' '), texto).toContain('pedido anterior');
+      }
+      // Con «para» sí es la fecha pedida.
+      expect((await confirmando().decir('3 de 20 como siempre para el lunes')).pedido?.confirmarSolo).toBe(true);
+    });
     it('un pedido que las reglas no entendieron y leyó la IA de respaldo no se confirma solo: lo ve una persona (revisión, D151)', async () => {
       const conIa = confirmando({ puertos: { interpretar: async (texto) => ({ interpretacion: interpretar(texto), conIa: true }) } });
       const d = await conIa.decir('quiero 2 de 20 para el viernes');

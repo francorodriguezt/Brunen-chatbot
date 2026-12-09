@@ -318,6 +318,27 @@ export function habloConDuda(texto: string): boolean {
   return HABLA_CON_DUDA.test(preparar(texto));
 }
 
+// Una alternativa que solo vale si falta lo primero ("y si no tienen 2 de 12", "en su defecto 2 de 12"): el bot la anotaría como otro
+// ítem firme y la cobraría. Exige un número cerca, para no confundirla con "si no hay problema" (revisión de D151).
+const ALTERNATIVA_CONDICIONAL =
+  /\b(?:(?:y |o )?si no (?:tienen|tiene|hay|queda|quedan|alcanza|alcanzan|pueden)|de no (?:haber|tener|tenerlos|tenerlas)|en caso de no (?:haber|tener)|en su defecto)\b(?: \S+){0,4}? \d/;
+
+/** true si el mensaje deja un ítem solo para el caso de que falte otro ("y si no tienen 2 de 12"). */
+export function alternativaCondicional(texto: string): boolean {
+  return ALTERNATIVA_CONDICIONAL.test(preparar(texto));
+}
+
+// "3 de 20 igual que el pedido del lunes", "como el del viernes", "lo mismo del martes": el día nombra un pedido anterior, no la fecha de
+// entrega. Con "para" o "siempre" en medio ("como siempre para el lunes") sí es la fecha pedida (revisión de D151).
+const REFERENCIA_A_OTRO_PEDIDO = new RegExp(
+  String.raw`\b(?:igual|lo mismo|mismo|como)(?: (?!para\b|pal\b|siempre\b)\S+){0,5} (?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|semana pasada)\b`,
+);
+
+/** true si el mensaje compara con un pedido de otro día ("igual que el del lunes"): ese día no es la fecha que pide. */
+export function refiereAOtroPedido(texto: string): boolean {
+  return REFERENCIA_A_OTRO_PEDIDO.test(preparar(texto));
+}
+
 // Que el cliente diga que es una empresa o que tiene plan mensual (la ficha puede estar desactualizada o ser un negocio nuevo):
 // las empresas con plan mensual siempre las ve una persona (CLAUDE.md, principio 3 y regla 14). No cuenta "la empresa del agua".
 // (El texto preparado ya cambió "una" por "1".)

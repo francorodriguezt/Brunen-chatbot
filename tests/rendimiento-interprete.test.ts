@@ -5,6 +5,7 @@ import { direccionEnElPedido } from '../src/datos';
 import {
   indicacionesDeEntrega,
   interpretar,
+  alternativaCondicional,
   cantidadDespuesDelTamano,
   cantidadSinDecidir,
   diaPorElegir,
@@ -14,6 +15,7 @@ import {
   otroProductoPedido,
   preferenciaDeHorario,
   quiereCancelar,
+  refiereAOtroPedido,
   sinVaciosListos,
 } from '../src/interprete';
 
@@ -104,6 +106,8 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => diceSerEmpresa(texto),
       () => habloConDuda(texto),
       () => cantidadDespuesDelTamano(texto),
+      () => alternativaCondicional(texto),
+      () => refiereAOtroPedido(texto),
       ...ESTADOS.map((estado) => () => responderEnContexto(texto, estado)),
     ]) {
       f(); // calienta
