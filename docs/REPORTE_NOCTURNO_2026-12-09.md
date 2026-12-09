@@ -4,7 +4,7 @@ Para Franco. Qué se hizo, en qué estado quedó todo, qué no pude hacer yo y q
 
 ## 1. En una línea
 
-El bot publicado es `0cb57b60` (D150, publicado esta noche con tu sí). Encima hay **5 commits locales sin subir** (D151 y documentos). Nada de lo nuevo está en GitHub ni en producción: necesito tu sí para subirlo y otro para publicarlo.
+El bot publicado es `0cb57b60` (D150, publicado esta noche con tu sí). Encima hay **21 commits locales sin subir** (D151 y documentos; `git log --oneline 0631c0a..HEAD` los lista). Nada de lo nuevo está en GitHub ni en producción: necesito tu sí para subirlo y otro para publicarlo.
 
 ## 2. Lo que hice, en orden
 
@@ -28,7 +28,7 @@ El bot publicado es `0cb57b60` (D150, publicado esta noche con tu sí). Encima h
 18. **Panel con `impeccable`.** Auditoría de la pantalla de ingreso, la portada y seis pestañas de la aplicación (Hoy, Pedidos, Clientes, Reparto, Cobros, Avisos) en computador y a 375 px, con una base local nueva y datos ficticios: detector sin hallazgos, contraste de 4,5:1 o más, nada sin nombre ni etiqueta, sin desborde, controles táctiles de 40 px o más. No hubo nada que corregir. Quedaron sin medir la pestaña Equipo y la ficha del cliente.
 19. **Documenté** todo: `DECISIONES.md` (D151), `PRUEBAS.md` (filas 34 a 48), `PENDIENTES.md`, `TODO_LO_PENDIENTE.md` (fila 46g) y la memoria.
 
-Cifras al cierre: `npm run check` en 0, 82 archivos, **2.507 pruebas** (eran 2.397). El peor texto hostil tarda 0,7 ms por mensaje (límite 10 ms). Los exploradores de seguridad (confirmó solo algo riesgoso, limpio mal entendido, precios distintos del oráculo) dieron 0, 0 y 0 en 4 semillas nuevas.
+Cifras al cierre: `npm run check` en 0, 82 archivos, **2.507 pruebas** (eran 2.397). El peor texto hostil tarda 0,7 ms por mensaje (límite 10 ms). Los exploradores de seguridad (confirmó solo algo riesgoso, limpio mal entendido, precios distintos del oráculo) dieron 0, 0 y 0 en las semillas 401 a 418 (cada una con 3.000 mensajes).
 
 ## 3. Estado exacto del repositorio
 
@@ -36,7 +36,7 @@ Cifras al cierre: `npm run check` en 0, 82 archivos, **2.507 pruebas** (eran 2.3
 |---|---|
 | Bot publicado | `0cb57b60` (D150); la anterior `61ea4cc7` sirve para `wrangler rollback` |
 | `main` en GitHub | llega hasta `0631c0a` |
-| Commits locales sin subir | `7851d00` y `f7f68bd` (documentos), `8a7deb5`, `509fb40`, `85268ce` y el de la IA de respaldo (código de D151), más los de documentos de esta noche |
+| Commits locales sin subir | 21 desde `0631c0a` (`git log --oneline 0631c0a..HEAD`): casi todos son un hallazgo corregido con su prueba, más los de documentos |
 | Migraciones | ninguna nueva; siguen 0001 a 0025 |
 | Secretos y configuración | no toqué ninguno |
 
