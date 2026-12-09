@@ -861,6 +861,9 @@ const CAMBIO = palabras(
   'modificar pedido',
   'corregir el pedido',
   'corregir mi pedido',
+  // El mismo cambio con el verbo en imperativo, y "ya no lo necesito" (revisión de D151): sin esto se anotaba otro pedido encima.
+  '(?:cambia|cambien|cambiame|modifica|modifiquen|modificame|corrige|corrijan|corrigeme) (?:el|mi) pedido',
+  'ya no (?:lo|la|los|las) (?:necesito|necesitamos|quiero|queremos)',
   'mejor que sean',
   'mejor que sea',
   'en vez de',

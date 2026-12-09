@@ -107,6 +107,7 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 36 | Con ficha: `quiero 3 bidones` y contestar `de a 12`; después `quiero bidones de 12` y contestar `mándame 4 para mañana` (D151, sin publicar) | Pregunta el tamaño o la cantidad una sola vez y anota 3 de 12 L y 4 de 12 L | La respuesta no vuelve a preguntar el tamaño que ya dijiste |
 | 37 | Con ficha: `no recibí los 3 de 20` o `recibí 2 de 20 pero pedí 3` (D151, sin publicar) | Se deriva como un reclamo: lo atiende una persona | Ningún pedido nuevo; un aviso de reclamo en el panel |
 | 38 | Con ficha: un mensaje que las reglas no entienden pero la IA sí, por ejemplo `necesito aguita pal finde, 2 de las grandes` (D151, sin publicar) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "Las reglas no entendieron el mensaje y lo leyó la IA"; no se confirma solo |
+| 39 | Con un pedido ya hecho: `cambia el pedido a 4 de 20` o `ya no lo necesito, 3 de 20` (D151, sin publicar) | Lo atiende una persona: no se anota otro pedido encima | Un aviso de cambio en el panel y ningún pedido nuevo |
 
 Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 

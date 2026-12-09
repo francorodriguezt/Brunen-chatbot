@@ -719,12 +719,20 @@ describe('mensajes con una cantidad que no son un pedido nuevo (exploración con
     ['mejor no, no quiero los 3 de 20', 'cambio'],
     ['no necesito 3 de 20', 'cambio'],
     ['ya no, deja los 3 de 20', 'cambio'],
+    // Cambiar o dejar sin efecto el pedido con el verbo en imperativo (revisión de D151).
+    ['cambia el pedido a 4 de 20', 'cambio'],
+    ['modifica mi pedido, que sean 5 de 20', 'cambio'],
+    ['corrige el pedido: 3 de 12', 'cambio'],
+    ['ya no lo necesito, 3 de 20', 'cambio'],
+    ['ya no los necesito, los 3 de 20', 'cambio'],
   ])('"%s" no se anota como pedido', (texto, intencion) => {
     expect(interpretar(texto).intencion).toBe(intencion);
   });
 
   it('un pedido de verdad que menciona algo pasado sigue siendo un pedido', () => {
     for (const texto of [
+      'quiero 3 de 20 y el cambio del vacío por uno lleno',
+      'necesito 3 de 20, no lo necesito para hoy sino para mañana',
       'quiero 3 de 20, ya pagué lo de ayer',
       'pagué ayer, necesito 3 de 20',
       'recibí los de ayer, necesito 3 de 20 para mañana',
