@@ -926,7 +926,9 @@ const DEVOLUCION = palabras(
 // "Tengo los vacíos", "me quedan 2": cuentan qué hay, no qué se pide.
 const DE_LO_QUE_TIENE = /^(?:y )?(?:hola )?(?:ya )?(?:tengo|tenemos|me quedan|quedan|quedaron|deje|dejamos|dejo|te dejo|les dejo)\b/;
 /** Dónde se separan las ideas de un mensaje, para mirar cada parte por separado. */
-const SEPARADORES = /[,;.?!\n]|\s+y\s+/i;
+// La "y" se corta sin tragarse sus espacios (cada parte se normaliza después): con `\s+y\s+`, muchos espacios seguidos lo hacían
+// cuadrático (alerta de CodeQL; el tope de MAXIMO_PARA_SEPARAR lo acotaba, pero así ya no depende de él).
+const SEPARADORES = /[,;.?!\n]|(?<=\s)y(?=\s)/i;
 /** Más largo que esto no se separa por partes: cada parte se vuelve a normalizar y el plan gratis da 10 ms de CPU. */
 const MAXIMO_PARA_SEPARAR = 600;
 const PUEDE_SER_LO_QUE_TIENE = /\b(?:tengo|tenemos|quedan|quedaron|deje|dejamos|dejo)\b/;

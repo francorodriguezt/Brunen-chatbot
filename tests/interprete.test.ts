@@ -391,6 +391,17 @@ describe('interpretar: mensajes con trampa (D121)', () => {
     }
   });
 
+  it('separa por la "y" aunque venga rodeada de varios espacios o de un salto de línea (alerta de CodeQL)', () => {
+    // El separador ya no se traga los espacios de la "y" (era cuadrático con muchos espacios); cada parte se normaliza sola.
+    for (const texto of ['2 de 20     y     tengo 3 vacios', '2 de 20\ny tengo 3 vacios', 'tengo 3 vacios Y 2 de 20']) {
+      expect(interpretar(texto), texto).toMatchObject({
+        intencion: 'pedido',
+        items: [{ tipo: '20L', cantidad: 2 }],
+        menciona_vacios: true,
+      });
+    }
+  });
+
   it('lo que solo cuenta o devuelve los vacíos sigue siendo un aviso de envases (D148)', () => {
     for (const texto of [
       'tengo 2 bidones de 20 vacíos para devolver',
