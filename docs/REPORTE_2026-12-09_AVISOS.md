@@ -47,8 +47,19 @@ Subido y publicado (bot `04a9ba44`, administración `c306aab0`, pública `4c9434
 - `wrangler` 4.172.1 (subida menor, la puede proponer Dependabot) y la `compatibility_date` (después del lanzamiento).
 
 ## Si hay que volver atrás
-Para deshacer solo lo de la madrugada: bot `7c992758`, administración `f78c6b64`, pública `202863c4`. Para volver a antes de todos estos avisos, los comandos de abajo.
-Bot, administración y pública, en ese orden. Vuelven al código de antes de estos cambios con los secretos de hoy (volver más atrás desharía también los números permitidos que agregamos).
+Para deshacer solo lo de la madrugada (bot, administración y pública):
+
+```powershell
+npx.cmd wrangler rollback 7c992758-d884-425d-8f6d-20d799c60e73
+```
+```powershell
+npx.cmd wrangler rollback f78c6b64-cfb9-4858-8319-e4ea986689f0 -c wrangler.panel.toml --env admin
+```
+```powershell
+npx.cmd wrangler rollback 202863c4-5729-4820-9b4d-197e05cc3532 -c wrangler.panel.toml --env=""
+```
+
+Para volver a antes de todos estos avisos, estos otros. Bot, administración y pública, en ese orden. Vuelven al código de antes de estos cambios con los secretos de hoy (volver más atrás desharía también los números permitidos que agregamos).
 
 ```powershell
 npx.cmd wrangler rollback d14e3983-06ed-4c72-96ed-7114bea85de1
