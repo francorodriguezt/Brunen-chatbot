@@ -25,7 +25,7 @@ import { programarSondeo, sondear } from '/admin/modulos/hoy.js';
 import { cargarOpciones, llenarListasDePago, revisarFechaDelEditor } from '/admin/modulos/opciones.js';
 import { instalarPanel } from '/admin/modulos/instalar.js';
 import { confirmarPedidos, elegidos, elegirTodos, pedidosALaVista } from '/admin/modulos/por-confirmar.js';
-import { activarPush, desactivarPush, mostrarBotonDeAvisos, probarPush } from '/admin/modulos/push.js';
+import { activarPush, desactivarPush, elegirAvisos, mostrarBotonDeAvisos, probarPush } from '/admin/modulos/push.js';
 import { elegirDiaDelReparto, rutaDelDia } from '/admin/modulos/reparto.js';
 import { abrirDialogoDeUsuario, descargarRespaldo, guardarUsuario, salirDelPanel } from '/admin/modulos/respaldo.js';
 import { api } from '/admin/modulos/servidor.js';
@@ -134,6 +134,7 @@ function iniciar() {
   $('activar-push').addEventListener('click', () => void activarPush());
   $('desactivar-push').addEventListener('click', () => void desactivarPush());
   $('probar-push').addEventListener('click', () => void probarPush());
+  $('push-todos').addEventListener('change', () => void elegirAvisos());
   $('instalar-panel').addEventListener('click', () => void instalarPanel());
   $('formulario-editar').addEventListener('submit', (evento) => void guardarEdicion(evento));
   $('cancelar-editar').addEventListener('click', () => $('dialogo-editar').close());

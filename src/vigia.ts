@@ -22,6 +22,7 @@ import type { Alerta } from './alertas';
 import { UMBRALES_POR_DEFECTO, hayAlgoQueRevisar, vigilarReparto } from './alertasReparto';
 import { AlmacenD1, type BaseDatos } from './almacen';
 import { FALLA_DEL_TOKEN, avisarFalla, avisarUrgente, type EntornoAtencion } from './atencion';
+import { avisarPorPush } from './push';
 import { leerConfiguracion } from './configuracion';
 import { fechaHoraLocal } from './despacho';
 import { RepositorioClientes } from './fichas';
@@ -138,7 +139,8 @@ export async function vigilar(env: EntornoAtencion, ahora: Date = new Date()): P
 
 /**
  * Cierra las pausas que ya terminaron (`relevo.ts`) y deja un aviso por cada cliente que escribió durante la pausa y
- * no recibió respuesta de nadie. No es urgente (no sale por Telegram): es un recordatorio en el panel. Nunca lanza errores.
+ * no recibió respuesta de nadie. No es urgente (no sale por Telegram): es un recordatorio en el panel y, para quien pidió
+ * todos los avisos, en el teléfono (uno por corrida). Nunca lanza errores.
  */
 export async function avisarClientesEnEspera(env: EntornoAtencion, ahora: Date = new Date()): Promise<number> {
   const db = env.DB;
@@ -147,6 +149,7 @@ export async function avisarClientesEnEspera(env: EntornoAtencion, ahora: Date =
   try {
     const repositorio = new RepositorioD1(db);
     let avisos = 0;
+    let ultimo: Alerta | undefined;
     for (const { telefono, esperaDesde } of await cerrarPausasVencidas(db, ahoraSegundos)) {
       const local = fechaHoraLocal(new Date(esperaDesde * 1000));
       const alerta: Alerta = {
@@ -155,8 +158,12 @@ export async function avisarClientesEnEspera(env: EntornoAtencion, ahora: Date =
         resumen: `Escribió a las ${dosDigitos(local.hora)}:${dosDigitos(local.minuto)} mientras una persona atendía su conversación, y después nadie le respondió. Revisa su chat.`,
         motivos: [],
       };
-      if (await repositorio.guardarAviso(alerta, `en-espera:${telefono}:${esperaDesde}`, ahoraSegundos)) avisos += 1;
+      if (await repositorio.guardarAviso(alerta, `en-espera:${telefono}:${esperaDesde}`, ahoraSegundos)) {
+        avisos += 1;
+        ultimo = alerta;
+      }
     }
+    if (ultimo) await avisarPorPush(env, ultimo, ahoraSegundos);
     return avisos;
   } catch (error) {
     console.error('El vigía no pudo revisar las conversaciones que atendía una persona:', error instanceof Error ? error.message : error);
@@ -318,7 +325,11 @@ export async function tareaProgramada(env: EntornoAtencion, ahora: Date): Promis
           fechaHoraLocal(ahora).fecha,
           Math.floor(ahora.getTime() / 1000),
         );
-        if (creados > 0) console.log(`Se crearon ${creados} pedido(s) fijo(s) para confirmar.`);
+        if (creados > 0) {
+          console.log(`Se crearon ${creados} pedido(s) fijo(s) para confirmar.`);
+          const aviso: Alerta = { tipo: 'pedido_revision', telefono: '', resumen: 'Pedidos fijos por confirmar', motivos: [] };
+          await avisarPorPush(env, aviso, Math.floor(ahora.getTime() / 1000));
+        }
       } catch (falla) {
         console.error('No se pudieron crear los pedidos fijos:', falla instanceof Error ? falla.message : falla);
       }

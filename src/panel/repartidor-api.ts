@@ -15,6 +15,7 @@
  * futuro; y se anota con la hora del teléfono solo si llegó con atraso. Sin esos datos, vale hoy, como antes.
  */
 
+import type { Alerta } from '../alertas';
 import { fechaHoraLocal, sumarDias } from '../despacho';
 import { MOTIVOS_NO_ENTREGA, type EstadoDeEntrega, type RepositorioEntregas } from '../entregas';
 import { COORDENADAS_DE_DEPOSITO, depositoQueDesviaMenos, enlacesDeMaps } from '../navegacion';
@@ -37,6 +38,8 @@ export interface ContextoRepartidor {
   /** Su id: el consentimiento, la jornada y las posiciones son de él (fase E, D80). */
   usuarioId: number;
   seguimiento: RepositorioSeguimiento;
+  /** Aviso al teléfono del equipo (D152). */
+  avisarAlTelefono?: (alerta: Alerta) => Promise<unknown>;
 }
 
 const MENSAJES_DE_ERROR = {
@@ -289,6 +292,8 @@ export async function manejarRepartidor(request: Request, url: URL, ctx: Context
         );
   if (resultado.ok) {
     if (accion[2] === 'entregado') await aprenderPunto(ctx, id, cuerpo);
+    // Quien está en la oficina tiene que enterarse de una entrega que no se pudo hacer sin mirar el panel.
+    else await ctx.avisarAlTelefono?.({ tipo: 'escalamiento', telefono: '', resumen: '', motivos: [], idPedido: id });
     return json({ ok: true });
   }
   const [estado, mensaje] = MENSAJES_DE_ERROR[resultado.error];

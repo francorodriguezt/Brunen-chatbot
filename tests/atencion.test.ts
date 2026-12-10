@@ -6,7 +6,7 @@ import { olvidarTokens } from '../src/google';
 import { olvidarHojas } from '../src/hojas';
 import worker, { procesarMensaje, type Contexto, type Env } from '../src/index';
 import { RepositorioD1 } from '../src/repositorio';
-import { FERIADOS_2026_2027, crearBaseSqlite, entornoGoogle, kvFalso, stubMundo } from './ayudas';
+import { FERIADOS_2026_2027, crearBaseSqlite, entornoGoogle, kvFalso, stubMundo, telefonoConAvisos } from './ayudas';
 
 // Miércoles 28 de octubre de 2026, 10:00 en Chile. Solo se falsea la fecha: las esperas siguen siendo reales (de 0 ms).
 const HORA = new Date('2026-10-28T10:00:00-03:00');
@@ -244,6 +244,35 @@ describe('el flujo de pedido conectado al Worker', () => {
     // Va cifrado: lo que escribió el cliente no se puede leer en lo que viaja.
     expect(new TextDecoder('latin1').decode(enviadosAlTelefono[0]?.cuerpo)).not.toContain('sello');
     expect(mundo.telegram).toHaveLength(0); // sin Telegram configurado, solo el teléfono
+  });
+
+  it('un pedido por revisar y un cliente que espera llegan al teléfono; a Telegram, solo lo urgente (D152)', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    const telefono = await telefonoConAvisos(env.DB);
+    Object.assign(env, telefono.variables);
+    telefono.escuchar();
+
+    await enviarAviso(env, texto('quiero 2 de 20 para el viernes')); // se confirma solo: nadie tiene que hacer nada
+    expect(telefono.avisos).toHaveLength(0);
+    await enviarAviso(env, texto('quiero 1 de 20 para el viernes')); // otro pedido ese día: lo revisa una persona
+    expect(avisosEn(env).map((a) => a.tipo)).toEqual(['pedido', 'pedido_revision']);
+    expect(telefono.avisos).toHaveLength(1);
+    await enviarAviso(env, texto('mmm qsy')); // no se entiende: lo contesta una persona
+    expect(telefono.avisos).toHaveLength(2);
+    expect(mundo.enviados).toHaveLength(3);
+    expect(mundo.telegram).toEqual([]);
+  });
+
+  it('con CONFIRMAR_SOLO apagado, un pedido normal también avisa al teléfono: lo confirma una persona (D152)', async () => {
+    stubMundo({ hojas: { ...HOJAS, CONFIGURACION: [...HOJAS.CONFIGURACION, ['CONFIRMAR_SOLO', 'NO']] } });
+    const env = await entorno();
+    const telefono = await telefonoConAvisos(env.DB);
+    Object.assign(env, telefono.variables);
+    telefono.escuchar();
+    await enviarAviso(env, texto('quiero 2 de 20 para el viernes'));
+    expect(avisosEn(env).map((a) => a.tipo)).toEqual(['pedido']);
+    expect(telefono.avisos).toHaveLength(1);
   });
 
   it('si Meta desconecta el número de la API, deja un aviso urgente una sola vez, aunque reintente (D116)', async () => {

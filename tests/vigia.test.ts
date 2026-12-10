@@ -6,7 +6,7 @@ import { olvidarHojas } from '../src/hojas';
 import worker, { type Contexto, type Env } from '../src/index';
 import { RepositorioD1 } from '../src/repositorio';
 import { mensajesSinAtender, revisionDiaria, tareaProgramada, vigilar } from '../src/vigia';
-import { crearBaseSqlite, entornoGoogle, lecturasDe, stubGoogle, stubMundo } from './ayudas';
+import { crearBaseSqlite, entornoGoogle, lecturasDe, stubGoogle, stubMundo, telefonoConAvisos } from './ayudas';
 
 // Martes 10 de noviembre de 2026, 10:00 en Chile. Los teléfonos son ficticios.
 const AHORA = new Date('2026-11-10T10:00:00-03:00');
@@ -120,6 +120,29 @@ describe('la tarea programada y la hoja CONFIGURACION (D119)', () => {
 
     await correr(env, '11:05');
     expect(lecturas(llamadas)).toBe(2);
+  });
+});
+
+describe('los pedidos fijos que se crean avisan al teléfono (D152)', () => {
+  it('un solo aviso por corrida, aunque se creen varios; si no se crea ninguno, nada', async () => {
+    stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    const telefono = await telefonoConAvisos(env.DB);
+    Object.assign(env, telefono.variables);
+    telefono.escuchar();
+    for (const [n, fono] of [ANA, PEDRO].entries()) {
+      env.DB.sql("INSERT INTO clientes (id, nombre, creado_en, actualizado_en) VALUES (?1, 'Prueba', 1, 1)", n + 1);
+      env.DB.sql(
+        'INSERT INTO pedidos_fijos (cliente_id, telefono, lineas, cada_dias, proxima_fecha, activo, notas, creado_en, actualizado_en) VALUES (?1, ?2, \'[{"tipo":"20L","cantidad":2}]\', 7, \'2026-11-12\', 1, \'\', 1, 1)',
+        n + 1,
+        fono,
+      );
+    }
+    await tareaProgramada(env, AHORA);
+    expect(env.DB.sql('SELECT estado FROM pedidos')).toEqual([{ estado: 'Pendiente_Confirmacion' }, { estado: 'Pendiente_Confirmacion' }]);
+    expect(telefono.avisos).toHaveLength(1);
+    await tareaProgramada(env, AHORA);
+    expect(telefono.avisos).toHaveLength(1);
   });
 });
 

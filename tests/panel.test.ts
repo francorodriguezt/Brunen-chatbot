@@ -1479,6 +1479,22 @@ describe('la API: avisos en el teléfono (D115)', () => {
     expect(db.sql('SELECT endpoint FROM suscripciones_push')).toEqual([]);
   });
 
+  it('cada dispositivo guarda si quiere todos los avisos o solo los urgentes; por defecto, todos (D152)', async () => {
+    const { env, db, claves } = await entornoConPush();
+    const alta = (todos?: boolean) =>
+      pedir(env, '/api/push/suscribir', {
+        metodo: 'POST',
+        cuerpo: { endpoint: ENDPOINT, keys: claves, ...(todos === undefined ? {} : { todos }) },
+      });
+    const preferencia = () => db.sql('SELECT todos_los_avisos FROM suscripciones_push');
+    await alta();
+    expect(preferencia()).toEqual([{ todos_los_avisos: 1 }]);
+    await alta(false);
+    expect(preferencia()).toEqual([{ todos_los_avisos: 0 }]);
+    await alta(true);
+    expect(preferencia()).toEqual([{ todos_los_avisos: 1 }]);
+  });
+
   it('rechaza direcciones que no son de un servicio de envío y claves mal formadas', async () => {
     const { env, db, claves } = await entornoConPush();
     for (const cuerpo of [

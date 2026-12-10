@@ -342,3 +342,93 @@ describe('avisarPorPush y el texto del aviso', () => {
     expect(await avisarPorPush(env, { tipo: 'reclamo', telefono: '5691', resumen: 'x', motivos: [] }, AHORA)).toBe(1);
   });
 });
+
+describe('avisos que no son urgentes: pedidos por confirmar y clientes esperando (D152)', () => {
+  const base = { telefono: '56911111111', nombre: 'Ana Prueba', resumen: 'Calle Falsa 123', motivos: [] };
+
+  it('el texto dice de qué tipo es, sin datos del cliente', () => {
+    const casos = [
+      [{ ...base, tipo: 'pedido_revision' as const }, 'pedido por confirmar'],
+      [{ ...base, tipo: 'cliente_nuevo' as const }, 'pedido por confirmar'],
+      [{ ...base, tipo: 'pago' as const }, 'pago por revisar'],
+      [{ ...base, tipo: 'no_entendido' as const }, 'cliente espera respuesta'],
+      [{ ...base, tipo: 'escalamiento' as const }, 'cliente espera respuesta'],
+      [{ ...base, tipo: 'escalamiento' as const, idPedido: 'P261113-AAAAA' }, 'pedido necesita atención'],
+    ] as const;
+    for (const [alerta, esperado] of casos) {
+      const aviso = avisoDeAlerta(alerta);
+      expect(aviso.titulo).toContain(esperado);
+      for (const dato of ['Ana', '56911111111', 'Calle Falsa', 'P261113']) expect(JSON.stringify(aviso)).not.toContain(dato);
+    }
+  });
+
+  async function dosDispositivos() {
+    const db = crearBaseSqlite();
+    const v = await claveVapid();
+    const todos = await claveDeTelefono();
+    const soloUrgentes = await claveDeTelefono();
+    const repo = new RepositorioPush(db);
+    await repo.guardar({ ...todos.suscripcion, endpoint: 'https://web.push.apple.com/todos' }, 'ana@ejemplo.test', AHORA);
+    await repo.guardar({ ...soloUrgentes.suscripcion, endpoint: 'https://web.push.apple.com/urgentes' }, 'luis@ejemplo.test', AHORA, false);
+    const env = { DB: db, VAPID_PUBLIC_KEY: v.clavePublica, VAPID_PRIVATE_KEY: v.clavePrivada, VAPID_SUBJECT: v.sujeto };
+    const llamadas: Array<{ url: string; cuerpo: Uint8Array<ArrayBuffer> }> = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      llamadas.push({ url, cuerpo: init?.body as Uint8Array<ArrayBuffer> });
+      return new Response(null, { status: 201 });
+    });
+    return { db, env, llamadas, todos };
+  }
+
+  it('lo que no es urgente solo llega a quien pidió todos los avisos; lo urgente, a todos', async () => {
+    const { env, llamadas } = await dosDispositivos();
+    expect(await avisarPorPush(env, { ...base, tipo: 'pedido_revision' }, AHORA)).toBe(1);
+    expect(llamadas.map((l) => l.url)).toEqual(['https://web.push.apple.com/todos']);
+    llamadas.length = 0;
+    expect(await avisarPorPush(env, { ...base, tipo: 'reclamo' }, AHORA)).toBe(2);
+  });
+
+  it('un aviso de envases o de fuera de zona no manda nada: nadie está esperando', async () => {
+    const { env, llamadas } = await dosDispositivos();
+    expect(await avisarPorPush(env, { ...base, tipo: 'envases' }, AHORA)).toBe(0);
+    expect(await avisarPorPush(env, { ...base, tipo: 'fuera_de_zona' }, AHORA)).toBe(0);
+    expect(llamadas).toEqual([]);
+  });
+
+  it('lleva cuántas cosas esperan a una persona, para el número en el ícono', async () => {
+    const { db, env, llamadas, todos } = await dosDispositivos();
+    db.sql(
+      "INSERT INTO avisos (creado_en, tipo, telefono, resumen) VALUES (1, 'no_entendido', '5691', 'x'), (1, 'pedido_revision', '5691', 'x')",
+    );
+    db.sql(
+      "INSERT INTO pedidos (id, creado_en, telefono, fecha_entrega, estado, lineas, actualizado_en) VALUES ('P1', 1, '5691', '2026-11-13', 'Pendiente_Confirmacion', '[]', 1)",
+    );
+    await avisarPorPush(env, { ...base, tipo: 'no_entendido' }, AHORA);
+    const aviso = JSON.parse(await descifrar(llamadas[0]?.cuerpo as Uint8Array<ArrayBuffer>, todos)) as { pendientes?: number };
+    expect(aviso.pendientes).toBe(2); // el pedido por confirmar y el mensaje sin entender (el aviso del pedido no cuenta dos veces)
+  });
+});
+
+/** El lado del teléfono: descifra el cuerpo de un envío (RFC 8291). */
+async function descifrar(cuerpo: Uint8Array<ArrayBuffer>, telefono: Awaited<ReturnType<typeof claveDeTelefono>>): Promise<string> {
+  const sal = cuerpo.slice(0, 16);
+  const publicaServidor = cuerpo.slice(21, 86);
+  const servidor = await crypto.subtle.importKey('raw', publicaServidor, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const compartido = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: servidor }, telefono.privada, 256));
+  const hkdf = async (salt: Uint8Array<ArrayBuffer>, ikm: Uint8Array<ArrayBuffer>, info: Uint8Array<ArrayBuffer>, bytes: number) =>
+    new Uint8Array(
+      await crypto.subtle.deriveBits(
+        { name: 'HKDF', hash: 'SHA-256', salt, info },
+        await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']),
+        bytes * 8,
+      ),
+    );
+  const texto = (s: string) => new TextEncoder().encode(s);
+  const infoClave = new Uint8Array([...texto('WebPush: info\0'), ...deBase64Url(telefono.suscripcion.p256dh), ...publicaServidor]);
+  const ikm = await hkdf(deBase64Url(telefono.suscripcion.auth), compartido, infoClave, 32);
+  const clave = await crypto.subtle.importKey('raw', await hkdf(sal, ikm, texto('Content-Encoding: aes128gcm\0'), 16), 'AES-GCM', false, [
+    'decrypt',
+  ]);
+  const nonce = await hkdf(sal, ikm, texto('Content-Encoding: nonce\0'), 12);
+  const claro = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, clave, cuerpo.slice(86)));
+  return new TextDecoder().decode(claro.slice(0, -1));
+}

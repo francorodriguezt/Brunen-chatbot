@@ -30,6 +30,9 @@ export type TipoAlerta =
  */
 export const TIPOS_DE_AVISO_DE_PEDIDO: readonly TipoAlerta[] = ['pedido', 'pedido_revision', 'cliente_nuevo', 'fuera_de_zona'];
 
+/** Avisos que no dejan a un cliente esperando a una persona. */
+export const SIN_ESPERA_HUMANA: ReadonlySet<TipoAlerta> = new Set<TipoAlerta>(['pedido', 'envases', 'fuera_de_zona']);
+
 export interface Alerta {
   tipo: TipoAlerta;
   /** Teléfono completo del cliente, en el formato de WhatsApp: la operadora lo necesita para contactarlo. */

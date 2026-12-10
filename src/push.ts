@@ -1,6 +1,8 @@
 /**
- * Notificaciones push del panel (D115, respuesta 3): los avisos urgentes llegan al teléfono de la operadora y del dueño
- * aunque el panel esté cerrado. En un iPhone (iOS 16.4 o más) funciona con el panel agregado a la pantalla de inicio.
+ * Notificaciones push del panel (D115, D152): los avisos llegan al teléfono de la operadora y del dueño aunque el panel
+ * esté cerrado. Los urgentes (reclamos y fallas) van a todos; lo que espera a una persona (un pedido por confirmar, un
+ * cliente sin respuesta, una entrega que no se pudo hacer), solo a quien dejó marcado "todos los avisos". En un iPhone
+ * (iOS 16.4 o más) funciona con el panel agregado a la pantalla de inicio.
  *
  * Es el estándar Web Push, sin servicio de terceros ni costo:
  *  - El teléfono se suscribe y el panel guarda su dirección de envío y sus claves públicas (`suscripciones_push`).
@@ -12,8 +14,10 @@
  * un aviso que no sale no debe romper la atención al cliente.
  */
 
-import type { Alerta } from './alertas';
+import { SIN_ESPERA_HUMANA, type Alerta } from './alertas';
 import type { BaseDatos } from './almacen';
+import { RepositorioD1 } from './repositorio';
+import { esUrgente } from './telegram';
 
 export interface EntornoPush {
   /** Clave pública VAPID (base64url, 65 bytes). No es secreta, pero va junto a la privada. */
@@ -43,6 +47,8 @@ export interface AvisoPush {
   etiqueta: string;
   /** Qué abrir al tocarlo. */
   url: string;
+  /** Cuántas cosas esperan a una persona: el número en el ícono del panel. */
+  pendientes?: number;
 }
 
 const MAXIMO_FALLAS = 10;
@@ -263,14 +269,19 @@ export class RepositorioPush {
     ).results ?? []) as Array<Record<string, unknown>>;
   }
 
-  /** Guarda (o actualiza) el dispositivo. Cada correo conserva como mucho `MAXIMO_POR_CORREO`: se borran los más viejos. */
-  async guardar(s: SuscripcionPush, correo: string, ahoraSegundos: number): Promise<void> {
+  /**
+   * Guarda (o actualiza) el dispositivo. Cada correo conserva como mucho `MAXIMO_POR_CORREO`: se borran los más viejos.
+   * Sin `todos`, un dispositivo conocido conserva su elección (el panel se vuelve a suscribir solo) y uno nuevo recibe todos.
+   */
+  async guardar(s: SuscripcionPush, correo: string, ahoraSegundos: number, todos?: boolean): Promise<void> {
+    const eleccion = todos === undefined ? null : todos ? 1 : 0;
     await this.db
       .prepare(
-        `INSERT INTO suscripciones_push (endpoint, p256dh, auth, correo, creado_en) VALUES (?1, ?2, ?3, ?4, ?5)
-         ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, correo = excluded.correo, fallas = 0`,
+        `INSERT INTO suscripciones_push (endpoint, p256dh, auth, correo, creado_en, todos_los_avisos) VALUES (?1, ?2, ?3, ?4, ?5, COALESCE(?6, 1))
+         ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, correo = excluded.correo, fallas = 0,
+           todos_los_avisos = COALESCE(?6, suscripciones_push.todos_los_avisos)`,
       )
-      .bind(s.endpoint, s.p256dh, s.auth, correo, ahoraSegundos)
+      .bind(s.endpoint, s.p256dh, s.auth, correo, ahoraSegundos, eleccion)
       .run();
     await this.db
       .prepare(
@@ -285,12 +296,24 @@ export class RepositorioPush {
     else await this.db.prepare('DELETE FROM suscripciones_push WHERE endpoint = ?1 AND correo = ?2').bind(endpoint, correo).run();
   }
 
-  async todas(correo?: string): Promise<SuscripcionPush[]> {
+  /** Los dispositivos de un correo o de todos; con `soloDeTodos`, solo los que piden todos los avisos. */
+  async todas(correo?: string, soloDeTodos = false): Promise<SuscripcionPush[]> {
+    const filtro = soloDeTodos ? ' AND todos_los_avisos = 1' : '';
     const filas =
       correo === undefined
-        ? await this.filas('SELECT endpoint, p256dh, auth FROM suscripciones_push ORDER BY id')
-        : await this.filas('SELECT endpoint, p256dh, auth FROM suscripciones_push WHERE correo = ?1 ORDER BY id', correo);
+        ? await this.filas(`SELECT endpoint, p256dh, auth FROM suscripciones_push WHERE 1 = 1${filtro} ORDER BY id`)
+        : await this.filas(`SELECT endpoint, p256dh, auth FROM suscripciones_push WHERE correo = ?1${filtro} ORDER BY id`, correo);
     return filas.map((f) => ({ endpoint: String(f.endpoint), p256dh: String(f.p256dh), auth: String(f.auth) }));
+  }
+
+  /** Qué eligió este dispositivo; `null` si no está suscrito. */
+  async eleccion(endpoint: string, correo: string): Promise<boolean | null> {
+    const [fila] = await this.filas(
+      'SELECT todos_los_avisos FROM suscripciones_push WHERE endpoint = ?1 AND correo = ?2',
+      endpoint,
+      correo,
+    );
+    return fila ? Number(fila.todos_los_avisos) === 1 : null;
   }
 
   async existe(endpoint: string, correo: string): Promise<boolean> {
@@ -311,17 +334,18 @@ export class RepositorioPush {
   }
 }
 
-/** Manda el aviso a todos los dispositivos (o a los de un correo) y limpia los que ya no existen. Devuelve cuántos recibieron. */
+/** Manda el aviso a los dispositivos (todos o los de un correo) y limpia los que ya no existen. Devuelve cuántos recibieron. */
 export async function enviarAvisoPush(
   db: BaseDatos,
   config: ConfigPush,
   aviso: AvisoPush,
   ahoraSegundos: number,
   correo?: string,
+  soloDeTodos = false,
 ): Promise<number> {
   const repositorio = new RepositorioPush(db);
   let enviados = 0;
-  for (const suscripcion of await repositorio.todas(correo)) {
+  for (const suscripcion of await repositorio.todas(correo, soloDeTodos)) {
     const resultado = await enviarPush(config, suscripcion, aviso, ahoraSegundos);
     await repositorio.anotarResultado(suscripcion.endpoint, resultado, ahoraSegundos);
     if (resultado === 'ok') enviados += 1;
@@ -331,33 +355,65 @@ export async function enviarAvisoPush(
 
 // ---- qué se avisa ----
 
-/** El texto de un aviso urgente en la pantalla del teléfono: por tipo, sin ningún dato del cliente. */
-export function avisoDeAlerta(alerta: Alerta): AvisoPush {
-  if (alerta.tipo === 'reclamo')
-    return {
-      titulo: 'Brunen: reclamo de un cliente',
-      cuerpo: 'Ábrelo en el panel y respóndele.',
-      etiqueta: 'brunen-reclamo',
-      url: '/admin/',
-    };
-  return {
-    titulo: 'Brunen: hay un aviso urgente',
-    cuerpo: 'Algo necesita atención. Ábrelo en el panel.',
-    etiqueta: 'brunen-urgente',
-    url: '/admin/',
-  };
+type TextoDeAviso = Pick<AvisoPush, 'titulo' | 'cuerpo' | 'etiqueta'>;
+
+/** Un pedido que no quedó confirmado solo, venga del bot, de una ficha nueva o de un pedido fijo. */
+const PEDIDO_POR_CONFIRMAR: TextoDeAviso = {
+  titulo: 'Brunen: pedido por confirmar',
+  cuerpo: 'Revísalo y confírmalo en el panel.',
+  etiqueta: 'brunen-pedido',
+};
+
+function textoDeAlerta(alerta: Alerta): TextoDeAviso {
+  switch (alerta.tipo) {
+    case 'reclamo':
+      return { titulo: 'Brunen: reclamo de un cliente', cuerpo: 'Ábrelo en el panel y respóndele.', etiqueta: 'brunen-reclamo' };
+    case 'error':
+      return { titulo: 'Brunen: hay un aviso urgente', cuerpo: 'Algo necesita atención. Ábrelo en el panel.', etiqueta: 'brunen-urgente' };
+    case 'pedido':
+    case 'pedido_revision':
+    case 'cliente_nuevo':
+      return PEDIDO_POR_CONFIRMAR;
+    case 'pago':
+      return { titulo: 'Brunen: pago por revisar', cuerpo: 'Revísalo en el panel.', etiqueta: 'brunen-pago' };
+  }
+  // Un escalamiento con pedido es una entrega que no se pudo hacer (o algo de ese pedido); sin él, un cliente que espera.
+  if (alerta.tipo === 'escalamiento' && alerta.idPedido)
+    return { titulo: 'Brunen: un pedido necesita atención', cuerpo: 'Ábrelo en el panel.', etiqueta: 'brunen-entrega' };
+  return { titulo: 'Brunen: un cliente espera respuesta', cuerpo: 'Ábrelo en el panel y respóndele.', etiqueta: 'brunen-espera' };
 }
 
-/** Avisa por push una alerta urgente. Nunca lanza errores. Devuelve cuántos dispositivos lo recibieron. */
+/** El texto de un aviso en la pantalla del teléfono: por tipo, sin ningún dato del cliente. */
+export function avisoDeAlerta(alerta: Alerta): AvisoPush {
+  return { ...textoDeAlerta(alerta), url: '/admin/' };
+}
+
+/** Lo que el panel muestra en el título: pedidos por confirmar y avisos abiertos. `undefined` si no se pudo contar. */
+async function pendientesDelPanel(db: BaseDatos): Promise<number | undefined> {
+  try {
+    const resumen = await new RepositorioD1(db).resumen();
+    return resumen.porConfirmar + resumen.avisosAbiertos;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Avisa por push una alerta: las urgentes a todos los dispositivos y las que esperan a una persona a quienes piden todos
+ * los avisos; lo demás no se manda. Nunca lanza errores. Devuelve cuántos dispositivos la recibieron.
+ */
 export async function avisarPorPush(
   env: EntornoPush & { DB?: BaseDatos },
   alerta: Alerta,
   ahoraSegundos: number = Math.floor(Date.now() / 1000),
 ): Promise<number> {
+  const urgente = esUrgente(alerta);
+  if (!urgente && SIN_ESPERA_HUMANA.has(alerta.tipo)) return 0;
   const config = configPush(env);
   if (!config || !env.DB) return 0;
   try {
-    return await enviarAvisoPush(env.DB, config, avisoDeAlerta(alerta), ahoraSegundos);
+    const aviso = { ...avisoDeAlerta(alerta), pendientes: await pendientesDelPanel(env.DB) };
+    return await enviarAvisoPush(env.DB, config, aviso, ahoraSegundos, undefined, !urgente);
   } catch (error) {
     console.error('Aviso push: falló:', error instanceof Error ? error.name : 'error');
     return 0;

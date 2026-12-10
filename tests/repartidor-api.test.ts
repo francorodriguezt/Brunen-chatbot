@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import panel, { type EntornoPanel } from '../src/panel';
+import { aBase64Url } from '../src/push';
 import { Cuentas } from '../src/panel/cuentas';
 import type { PedidoARegistrar } from '../src/pedidos';
 import { RepositorioPuntos } from '../src/puntos';
@@ -195,6 +196,29 @@ describe('lo que marca el repartidor', () => {
     expect((await pedir(env, "/api/repartidor/pedidos/P261113-AAAAA'--/entregado", repartidor, { vacios: 0, cobrado: false })).status).toBe(
       404,
     );
+  });
+
+  it('«No se pudo» avisa al teléfono del equipo; «Entregado» no (D152)', async () => {
+    const { env, db, repartidor } = await entorno();
+    const par = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair;
+    const telefono = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair;
+    Object.assign(env, {
+      VAPID_PUBLIC_KEY: aBase64Url(new Uint8Array((await crypto.subtle.exportKey('raw', par.publicKey)) as ArrayBuffer)),
+      VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey('jwk', par.privateKey)).d as string,
+      VAPID_SUBJECT: 'mailto:avisos@brunen.test',
+    });
+    db.sql(
+      "INSERT INTO suscripciones_push (endpoint, p256dh, auth, correo, creado_en) VALUES ('https://web.push.apple.com/tel', ?1, ?2, 'operadora@brunen.test', 1)",
+      aBase64Url(new Uint8Array((await crypto.subtle.exportKey('raw', telefono.publicKey)) as ArrayBuffer)),
+      aBase64Url(crypto.getRandomValues(new Uint8Array(16))),
+    );
+    const f = vi.fn(async () => new Response(null, { status: 201 }));
+    vi.stubGlobal('fetch', f);
+    await pedir(env, '/api/repartidor/pedidos/P261113-AAAAA/entregado', repartidor, { vacios: 2, cobrado: false });
+    expect(f).not.toHaveBeenCalled();
+    await pedir(env, '/api/repartidor/pedidos/P261113-BBBBB/no-se-pudo', repartidor, { motivo: 'no_estaba', detalle: '' });
+    expect(f).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 
   it('un administrador no marca entregas por esta puerta', async () => {

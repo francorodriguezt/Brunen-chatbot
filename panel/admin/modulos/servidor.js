@@ -89,6 +89,8 @@ export function actualizarTitulo() {
   if (estado.sesionVencida) document.title = '⚠ Vuelve a entrar · Brunen · Panel';
   else if (estado.sinConexion) document.title = '⚠ Sin conexión · Brunen · Panel';
   else document.title = pendientes > 0 ? `(${pendientes}) Brunen · Panel` : 'Brunen · Panel';
+  // El mismo número en el ícono del panel instalado (D152). Sin datos frescos se deja el último.
+  if (estado.resumen && !estado.sesionVencida && !estado.sinConexion) void navigator.setAppBadge?.(pendientes).catch(() => {});
 }
 
 /**

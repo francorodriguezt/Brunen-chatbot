@@ -4,7 +4,9 @@
  *
  *  GET  /api/push            { disponible, clavePublica, dispositivos, equipoConAvisos }   si el servidor puede avisar, cuántos
  *                            teléfonos tiene este correo y cuántos de todo el equipo reciben los urgentes (D131)
- *  POST /api/push/suscribir  { endpoint, keys: { p256dh, auth } }          activa los avisos en este dispositivo
+ *  POST /api/push/suscribir  { endpoint, keys: { p256dh, auth }, todos? }  activa los avisos en este dispositivo; `todos`
+ *                            (D152) pide además lo que no es urgente
+ *  POST /api/push/estado     { endpoint }  → { todos }                     qué eligió este dispositivo (null si no está)
  *  POST /api/push/baja       { endpoint }                                  los desactiva
  *  POST /api/push/prueba     {}                                            manda un aviso de prueba a los teléfonos de este correo
  */
@@ -51,8 +53,16 @@ export async function manejarPush(request: Request, url: URL, ctx: ContextoPush)
       { endpoint: cuerpo.endpoint, p256dh: claves.p256dh as string, auth: claves.auth as string },
       ctx.correo,
       ctx.ahoraSegundos,
+      typeof cuerpo.todos === 'boolean' ? cuerpo.todos : undefined,
     );
     return json({ ok: true, dispositivos: (await repositorio.todas(ctx.correo)).length }, 201);
+  }
+
+  if (ruta === '/api/push/estado') {
+    // Por POST: la dirección del dispositivo no debe quedar en una URL ni en sus registros.
+    const cuerpo = await leerCuerpo(request);
+    if (!cuerpo || typeof cuerpo.endpoint !== 'string') return error(400, 'Solicitud no válida.');
+    return json({ todos: await repositorio.eleccion(cuerpo.endpoint, ctx.correo) });
   }
 
   if (ruta === '/api/push/baja') {
@@ -69,7 +79,7 @@ export async function manejarPush(request: Request, url: URL, ctx: ContextoPush)
       config,
       {
         titulo: 'Brunen: prueba de avisos',
-        cuerpo: 'Si ves esto, los avisos urgentes van a llegar a este teléfono.',
+        cuerpo: 'Si ves esto, los avisos van a llegar a este teléfono.',
         etiqueta: 'brunen-prueba',
         url: '/admin/',
       },

@@ -9,6 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { vi } from 'vitest';
 import type { BaseDatos } from '../src/almacen';
 import { copiarTanda, type HojasDeRespaldo } from '../src/respaldo';
+import { aBase64Url } from '../src/push';
 
 let clave: Promise<string> | undefined;
 
@@ -225,4 +226,34 @@ export function kvFalso(opciones: { fallar?: boolean } = {}) {
       valores.delete(clave);
     },
   };
+}
+
+/**
+ * Claves VAPID de prueba y un teléfono suscrito a los avisos. `variables` va al entorno; `avisos` cuenta lo que llega
+ * al teléfono (lo demás que se pida por red pasa al `fetch` que ya había).
+ */
+export async function telefonoConAvisos(db: BaseDatos & { sql(sentencia: string, ...valores: unknown[]): unknown[] }) {
+  const base64url = (b: ArrayBuffer | Uint8Array) => aBase64Url(b instanceof Uint8Array ? b : new Uint8Array(b));
+  const par = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair;
+  const telefono = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair;
+  const variables = {
+    VAPID_PUBLIC_KEY: base64url(await crypto.subtle.exportKey('raw', par.publicKey)),
+    VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey('jwk', par.privateKey)).d as string,
+    VAPID_SUBJECT: 'mailto:avisos@brunen.test',
+  };
+  db.sql(
+    "INSERT INTO suscripciones_push (endpoint, p256dh, auth, correo, creado_en) VALUES ('https://web.push.apple.com/tel', ?1, ?2, 'ana@brunen.test', 1)",
+    base64url(await crypto.subtle.exportKey('raw', telefono.publicKey)),
+    base64url(crypto.getRandomValues(new Uint8Array(16))),
+  );
+  const avisos: Uint8Array[] = [];
+  const escuchar = () => {
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (!String(url).startsWith('https://web.push.apple.com')) return base(url, init);
+      avisos.push(init?.body as Uint8Array);
+      return new Response(null, { status: 201 });
+    });
+  };
+  return { variables, avisos, escuchar };
 }

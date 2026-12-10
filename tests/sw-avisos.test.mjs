@@ -9,7 +9,9 @@ function cargar() {
   const mostradas = [];
   const abiertas = [];
   let ventanas = [];
+  const numeros = [];
   const self = {
+    navigator: { setAppBadge: async (n) => numeros.push(n) },
     location: { origin: 'https://admin.ejemplo.test' },
     skipWaiting: () => {},
     clients: { claim: async () => {}, matchAll: async () => ventanas, openWindow: async (url) => abiertas.push(url) },
@@ -21,7 +23,7 @@ function cargar() {
     const pendientes = [];
     return { waitUntil: (p) => pendientes.push(p), pendientes, ...extra };
   };
-  return { escuchas, mostradas, abiertas, evento, ponerVentanas: (v) => (ventanas = v) };
+  return { escuchas, mostradas, abiertas, numeros, evento, ponerVentanas: (v) => (ventanas = v) };
 }
 
 describe('sw.js de los avisos', () => {
@@ -66,6 +68,17 @@ describe('sw.js de los avisos', () => {
     }
     expect(mostradas).toHaveLength(2);
     expect(mostradas[0].titulo).toBe('Brunen: hay un aviso');
+  });
+
+  it('pone en el ícono cuántas cosas esperan, y si el aviso no lo dice no toca el número (D152)', async () => {
+    const { escuchas, mostradas, evento, numeros } = cargar();
+    for (const datos of [{ titulo: 'x', pendientes: 3 }, { titulo: 'y' }]) {
+      const e = evento({ data: { json: () => datos } });
+      escuchas.push(e);
+      await Promise.all(e.pendientes);
+    }
+    expect(mostradas).toHaveLength(2);
+    expect(numeros).toEqual([3]);
   });
 
   it('una dirección que no es de /admin/ se ignora', async () => {

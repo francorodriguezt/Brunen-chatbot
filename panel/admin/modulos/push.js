@@ -28,7 +28,8 @@ export async function suscripcionDeEsteDispositivo() {
 export async function pintarPush() {
   const texto = $('estado-push');
   const botones = { activar: $('activar-push'), probar: $('probar-push'), desactivar: $('desactivar-push') };
-  for (const boton of Object.values(botones)) boton.hidden = true;
+  const opcion = $('opcion-push-todos');
+  for (const elemento of [...Object.values(botones), opcion]) elemento.hidden = true;
   if (!SOPORTA_PUSH) {
     texto.textContent = 'Este navegador no puede recibir notificaciones. En iPhone, abre el panel desde el ícono de la pantalla de inicio.';
     return;
@@ -47,7 +48,18 @@ export async function pintarPush() {
     texto.textContent = 'Bloqueaste las notificaciones de este panel. Actívalas en los ajustes del teléfono o del navegador y vuelve aquí.';
     return;
   }
-  const suscripcion = await suscripcionDeEsteDispositivo();
+  let suscripcion = await suscripcionDeEsteDispositivo();
+  if (suscripcion) {
+    try {
+      const { todos } = await api('/api/push/estado', { endpoint: suscripcion.endpoint });
+      // Si el servidor ya no la tiene (se borró o es de otra cuenta), se ofrece activar de nuevo.
+      if (todos === null) suscripcion = null;
+      else $('push-todos').checked = todos;
+    } catch {
+      /* sin saber su elección se deja la casilla como está */
+    }
+  }
+  opcion.hidden = false;
   if (suscripcion) {
     texto.textContent = `Activados en este dispositivo. Tu correo tiene ${infoPush.dispositivos} ${infoPush.dispositivos === 1 ? 'dispositivo' : 'dispositivos'} con avisos.`;
     botones.probar.hidden = false;
@@ -72,12 +84,28 @@ export async function activarPush({ silencioso = false } = {}) {
     const suscripcion =
       (await registro.pushManager.getSubscription()) ??
       (await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytesDeBase64Url(infoPush.clavePublica) }));
-    await api('/api/push/suscribir', suscripcion.toJSON());
+    // Al activarlos a mano vale la casilla; al renovarse solos, el servidor conserva lo que se había elegido.
+    await api('/api/push/suscribir', { ...suscripcion.toJSON(), ...(!silencioso && { todos: $('push-todos').checked }) });
     infoPush = null;
     olvidarEquipoConAvisos(); // que la pestaña Avisos vuelva a preguntar
     await pintarPush();
   } catch (falla) {
     if (!silencioso) texto.textContent = falla.message || 'No se pudieron activar los avisos en este dispositivo.';
+  }
+}
+
+export async function elegirAvisos() {
+  const suscripcion = await suscripcionDeEsteDispositivo();
+  if (!suscripcion) return; // se usa al activar
+  const casilla = $('push-todos');
+  try {
+    await api('/api/push/suscribir', { ...suscripcion.toJSON(), todos: casilla.checked });
+    $('estado-push').textContent = casilla.checked
+      ? 'Listo: este dispositivo recibe todos los avisos.'
+      : 'Listo: este dispositivo solo recibe los reclamos y las fallas.';
+  } catch (falla) {
+    casilla.checked = !casilla.checked;
+    $('estado-push').textContent = falla.message;
   }
 }
 

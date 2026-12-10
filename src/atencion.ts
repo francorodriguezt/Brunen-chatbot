@@ -154,15 +154,26 @@ async function asociarComprobante(repositorio: RepositorioD1, alerta: Alerta, ah
   }
 }
 
-/** Guarda, avisa y devuelve lo que finalmente se le debe responder al cliente (null = nada). */
-async function aplicarEfectos(env: EntornoAtencion, mensaje: MensajeEntrante, efectos: Efectos, ahora: Date): Promise<string | null> {
+interface Aplicado {
+  /** Lo que finalmente se le debe responder al cliente (null = nada). */
+  respuesta: string | null;
+  /** Aviso que no es urgente y va al teléfono después de responder (D152), para no demorar al cliente. */
+  paraElTelefono?: Alerta;
+}
+
+/** Guarda y avisa lo urgente; devuelve la respuesta y lo que falta avisar. */
+async function aplicarEfectos(env: EntornoAtencion, mensaje: MensajeEntrante, efectos: Efectos, ahora: Date): Promise<Aplicado> {
   const ahoraSegundos = Math.floor(ahora.getTime() / 1000);
   let { respuesta, alerta } = efectos;
+  // Un pedido que no quedó confirmado solo (por ejemplo, con CONFIRMAR_SOLO apagado) lo tiene que mirar una persona.
+  let porConfirmar = false;
+  let avisoNuevo = false;
   if (env.DB) {
     const repositorio = new RepositorioD1(env.DB);
     try {
       if (efectos.pedido) {
         const guardado = await repositorio.guardarPedidoDelBot(efectos.pedido, ahoraSegundos);
+        porConfirmar = guardado.nuevo && !guardado.confirmado;
         // El motor ya le dijo "confirmado", pero al guardar resultó que tiene otro pedido ese día (D76): queda por revisar y
         // al cliente se le dice la verdad (D126).
         if (guardado.nuevo && efectos.pedido.confirmarSolo && !guardado.confirmado) {
@@ -191,7 +202,7 @@ async function aplicarEfectos(env: EntornoAtencion, mensaje: MensajeEntrante, ef
         throw new Error('El pedido que se estaba completando ya no existe o está cerrado');
       }
       if (alerta && efectos.esComprobante && !alerta.idPedido) alerta = await asociarComprobante(repositorio, alerta, ahoraSegundos);
-      if (alerta) await repositorio.guardarAviso(alerta, mensaje.id, ahoraSegundos);
+      if (alerta) avisoNuevo = await repositorio.guardarAviso(alerta, mensaje.id, ahoraSegundos);
     } catch (error) {
       const detalle = error instanceof Error ? error.message : String(error);
       console.error('No se pudo guardar el pedido o el aviso en D1:', detalle);
@@ -211,8 +222,22 @@ async function aplicarEfectos(env: EntornoAtencion, mensaje: MensajeEntrante, ef
       console.error('No se pudo limpiar los avisos viejos:', error instanceof Error ? error.message : error);
     }
   }
-  if (alerta && esUrgente(alerta)) await avisarUrgente(env, alerta, ahora);
-  return respuesta;
+  if (!alerta) return { respuesta };
+  if (esUrgente(alerta)) {
+    await avisarUrgente(env, alerta, ahora);
+    return { respuesta };
+  }
+  if (!avisoNuevo) return { respuesta };
+  return { respuesta, paraElTelefono: porConfirmar && alerta.tipo === 'pedido' ? { ...alerta, tipo: 'pedido_revision' } : alerta };
+}
+
+/** Responde al cliente (si hay qué) y después avisa al teléfono, aunque el envío falle. */
+async function responderYAvisar(env: EntornoAtencion, para: string, aplicado: Aplicado, ahora: Date): Promise<void> {
+  try {
+    if (aplicado.respuesta !== null) await responderAlCliente(env, para, aplicado.respuesta, ahora);
+  } finally {
+    if (aplicado.paraElTelefono) await avisarPorPush(env, aplicado.paraElTelefono, Math.floor(ahora.getTime() / 1000));
+  }
 }
 
 /** Texto del cliente (si mandó varios mensajes seguidos, ya juntos): decide, guarda, avisa y responde. */
@@ -225,7 +250,7 @@ export async function atenderTextoConFlujo(
   // Un mensaje por renglón: así el nombre y la dirección que llegan en mensajes seguidos se pueden separar (D37).
   const texto = textosDelGrupo.join('\n');
   const { decision } = await atenderTexto({ texto, telefono: mensaje.de, wamid: mensaje.id, ahora }, puertosReales(env, ahora));
-  const respuesta = await aplicarEfectos(
+  const aplicado = await aplicarEfectos(
     env,
     mensaje,
     {
@@ -239,8 +264,8 @@ export async function atenderTextoConFlujo(
     },
     ahora,
   );
-  if (respuesta !== null) await responderAlCliente(env, mensaje.de, respuesta, ahora);
-  return { resultado: respuesta === null ? 'sin_respuesta' : 'respondido', intencion: decision.intencion };
+  await responderYAvisar(env, mensaje.de, aplicado, ahora);
+  return { resultado: aplicado.respuesta === null ? 'sin_respuesta' : 'respondido', intencion: decision.intencion };
 }
 
 /**
@@ -384,9 +409,9 @@ export async function atenderNoTexto(mensaje: MensajeEntrante, env: EntornoAtenc
       textoDelCliente: '',
     };
   }
-  const respuesta = await aplicarEfectos(env, mensaje, efectos, ahora);
-  if (respuesta !== null) await responderAlCliente(env, mensaje.de, respuesta, ahora);
-  return { resultado: respuesta === null ? 'sin_respuesta' : 'respondido', intencion: mensaje.tipo };
+  const aplicado = await aplicarEfectos(env, mensaje, efectos, ahora);
+  await responderYAvisar(env, mensaje.de, aplicado, ahora);
+  return { resultado: aplicado.respuesta === null ? 'sin_respuesta' : 'respondido', intencion: mensaje.tipo };
 }
 
 /**

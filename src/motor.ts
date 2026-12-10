@@ -17,7 +17,7 @@
  * Los supuestos pendientes del dueño están en `POLITICAS` y en docs/PENDIENTES.md.
  */
 
-import type { Alerta, TipoAlerta } from './alertas';
+import { SIN_ESPERA_HUMANA, type Alerta, type TipoAlerta } from './alertas';
 import type { BusquedaCliente } from './clientes';
 import { detectarComuna, esComunaAtendida } from './comunas';
 import type { EstadoConversacion } from './conversacion';
@@ -125,7 +125,6 @@ export interface Decision {
 }
 
 /** Avisos informativos: el cliente ya tiene su respuesta y la operadora no tiene que contestarle. */
-const SIN_ESPERA_HUMANA: ReadonlySet<TipoAlerta> = new Set<TipoAlerta>(['pedido', 'envases', 'fuera_de_zona']);
 
 /** Desistir del pedido con pocas palabras ("mejor no", "ya no", "no gracias"). */
 const DESISTE = /^(?:no|ya no|mejor no|no gracias|no quiero|no necesito|olvidalo|olvida|dejalo|dejalo asi|no importa)$/;

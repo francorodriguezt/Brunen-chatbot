@@ -25,7 +25,7 @@ import { manejarCobros } from './cobros-api';
 import { manejarPush } from './push-api';
 import { manejarComprobantes } from './comprobantes-api';
 import type { EntornoComprobantes } from '../comprobantes';
-import type { EntornoPush } from '../push';
+import { avisarPorPush, type EntornoPush } from '../push';
 import { RepositorioCobros } from '../cobros';
 import { RepositorioEntregas } from '../entregas';
 import { manejarRepartidor } from './repartidor-api';
@@ -136,7 +136,16 @@ function contexto(request: Request, env: EntornoPanel, ahoraSegundos: number): C
   };
 }
 
-async function apiPublica(request: Request, url: URL, env: EntornoPanel, ahoraSegundos: number): Promise<Response> {
+/** Deja correr algo después de responder (`waitUntil`); sin él, se espera. */
+type SegundoPlano = ((tarea: Promise<unknown>) => void) | undefined;
+
+async function apiPublica(
+  request: Request,
+  url: URL,
+  env: EntornoPanel,
+  ahoraSegundos: number,
+  segundoPlano: SegundoPlano,
+): Promise<Response> {
   const ctx = contexto(request, env, ahoraSegundos);
   if (ctx instanceof Response) return ctx;
   try {
@@ -155,6 +164,11 @@ async function apiPublica(request: Request, url: URL, env: EntornoPanel, ahoraSe
         nombre: sesion.usuario.nombre,
         usuarioId: sesion.usuario.id,
         seguimiento: new RepositorioSeguimiento(env.DB as BaseDatos),
+        avisarAlTelefono: async (alerta) => {
+          const envio = avisarPorPush(env, alerta, ahoraSegundos);
+          if (segundoPlano) segundoPlano(envio);
+          else await envio;
+        },
       });
       if (respuesta && sesion.renovada && token) respuesta.headers.append('set-cookie', cookieDeSesion(token, true, ctx.cookieSegura));
       return respuesta ?? error(404, 'No encontrado.');
@@ -262,7 +276,7 @@ async function paginaDeConexion(url: URL, env: EntornoPanel): Promise<Response> 
   return new Response(pintarConexion(await plantilla.text(), datos), { headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 
-async function atender(request: Request, env: EntornoPanel): Promise<Response> {
+async function atender(request: Request, env: EntornoPanel, segundoPlano: SegundoPlano): Promise<Response> {
   const url = new URL(request.url);
   const ruta = url.pathname;
   if (ruta === '/salud') return texto(200, 'ok');
@@ -282,7 +296,7 @@ async function atender(request: Request, env: EntornoPanel): Promise<Response> {
     return env.ASSETS.fetch(request);
   }
 
-  if (ruta.startsWith('/api/')) return apiPublica(request, url, env, ahoraSegundos);
+  if (ruta.startsWith('/api/')) return apiPublica(request, url, env, ahoraSegundos, segundoPlano);
   if (!esLectura(request)) return texto(405, 'Método no permitido.');
   if (ESTATICOS_PUBLICOS.has(ruta) || ES_ICONO.test(ruta)) return env.ASSETS.fetch(request);
   if (ruta === '/privacidad') return paginaDePrivacidad(url, env);
@@ -291,7 +305,8 @@ async function atender(request: Request, env: EntornoPanel): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: EntornoPanel): Promise<Response> {
-    return conCabeceras(await atender(request, env), new URL(request.url).pathname);
+  async fetch(request: Request, env: EntornoPanel, ctx?: { waitUntil(tarea: Promise<unknown>): void }): Promise<Response> {
+    const segundoPlano = ctx && ((tarea: Promise<unknown>) => ctx.waitUntil(tarea));
+    return conCabeceras(await atender(request, env, segundoPlano), new URL(request.url).pathname);
   },
 };

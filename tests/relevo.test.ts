@@ -8,7 +8,7 @@ import worker, { type Contexto, type Env } from '../src/index';
 import { anotarEsperaDelCliente, cerrarPausasVencidas, conversacionTomada, pausaPorPersona, registrarEcos } from '../src/relevo';
 import { tareaProgramada } from '../src/vigia';
 import { extraerEcos, extraerMensajes } from '../src/whatsapp';
-import { FERIADOS_2026_2027, crearBaseSqlite, entornoGoogle, stubMundo } from './ayudas';
+import { FERIADOS_2026_2027, crearBaseSqlite, entornoGoogle, stubMundo, telefonoConAvisos } from './ayudas';
 
 // Martes 10 de noviembre de 2026, 10:00 en Chile. Todos los teléfonos son ficticios.
 const HORA = new Date('2026-11-10T10:00:00-03:00');
@@ -491,6 +491,19 @@ describe('el vigía y las pausas', () => {
       },
     ]);
     expect(mundo.telegram).toEqual([]);
+  });
+
+  it('el cliente que quedó esperando llega una vez al teléfono (D152)', async () => {
+    stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    const telefono = await telefonoConAvisos(env.DB);
+    Object.assign(env, telefono.variables);
+    telefono.escuchar();
+    await registrarEcos(env.DB, [eco(ANA, T)], UNA_HORA, T);
+    await anotarEsperaDelCliente(env.DB, ANA, T + 600);
+    await tareaProgramada(env, new Date((T + UNA_HORA + 60) * 1000));
+    await tareaProgramada(env, new Date((T + UNA_HORA + 360) * 1000));
+    expect(telefono.avisos).toHaveLength(1);
   });
 
   it('no repite el aviso en la corrida siguiente', async () => {
