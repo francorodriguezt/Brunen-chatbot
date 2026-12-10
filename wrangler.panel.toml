@@ -33,6 +33,10 @@ CONECTAR_ACTIVO = ""
 GRAPH_API_VERSION = "v25.0"
 META_APP_ID = ""
 META_CONFIG_ID = ""
+# Avisos al teléfono (D115, D152): la dirección pública los manda cuando el repartidor marca «No se pudo». Los mismos
+# valores que en wrangler.toml; la clave privada es un secreto: `wrangler secret put VAPID_PRIVATE_KEY -c wrangler.panel.toml`.
+VAPID_PUBLIC_KEY = "BMb6IrSN27QcSh4JKupuAQrcL2Qm_MpJThbe8uqt_ZTnjDueswlONHVUMsvDWPLI5zZpra0V-vB2nYO4SlR1A3Q"
+VAPID_SUBJECT = "https://www.brunen.cl"
 # Opcional, segunda barrera con los correos autorizados (PANEL_CORREOS, separados por coma): se carga con
 # `wrangler secret put PANEL_CORREOS -c wrangler.panel.toml`, no aquí. Son correos de personas y este repositorio es público.
 
@@ -64,8 +68,8 @@ ACCESS_AUD = "1278cea26a8dfd094c03e4445a3138554f7ced1f25e7bd97836f19072bd91ce6"
 PANEL_ADMIN_URL = ""
 # Avisos urgentes al teléfono (D115): los mismos valores que en wrangler.toml. La clave privada es un secreto:
 # `wrangler secret put VAPID_PRIVATE_KEY -c wrangler.panel.toml --env admin`.
-VAPID_PUBLIC_KEY = ""
-VAPID_SUBJECT = ""
+VAPID_PUBLIC_KEY = "BMb6IrSN27QcSh4JKupuAQrcL2Qm_MpJThbe8uqt_ZTnjDueswlONHVUMsvDWPLI5zZpra0V-vB2nYO4SlR1A3Q"
+VAPID_SUBJECT = "https://www.brunen.cl"
 
 [[env.admin.d1_databases]]
 binding = "DB"

@@ -15,8 +15,8 @@ GRAPH_API_VERSION = "v25.0"
 BOT_ACTIVO = "SI"
 # Avisos urgentes al teléfono (D115). Vacíos = apagado. Se llenan con `npm run generar-vapid` (la clave privada va como secreto:
 # `wrangler secret put VAPID_PRIVATE_KEY`). El contacto es un correo del negocio, no personal.
-VAPID_PUBLIC_KEY = ""
-VAPID_SUBJECT = ""
+VAPID_PUBLIC_KEY = "BMb6IrSN27QcSh4JKupuAQrcL2Qm_MpJThbe8uqt_ZTnjDueswlONHVUMsvDWPLI5zZpra0V-vB2nYO4SlR1A3Q"
+VAPID_SUBJECT = "https://www.brunen.cl"
 # Flujo de pedido completo (D33): ficha, precio, entrega y pedido guardado en D1 para el panel. Apagado, el bot responde
 # en modo prueba. Encendido el 2026-10-30, con las migraciones 0003 y 0004 ya aplicadas en D1 (pasos en docs/ETAPAS.md):
 # solo atiende a los números de NUMEROS_PERMITIDOS (secreto), los demás se ignoran. Con NUMEROS_PERMITIDOS = TODOS atiende a
