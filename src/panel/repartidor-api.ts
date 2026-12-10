@@ -293,7 +293,8 @@ export async function manejarRepartidor(request: Request, url: URL, ctx: Context
   if (resultado.ok) {
     if (accion[2] === 'entregado') await aprenderPunto(ctx, id, cuerpo);
     // Quien está en la oficina tiene que enterarse de una entrega que no se pudo hacer sin mirar el panel.
-    else await ctx.avisarAlTelefono?.({ tipo: 'escalamiento', telefono: '', resumen: '', motivos: [], idPedido: id });
+    else if (!resultado.sinNovedad)
+      await ctx.avisarAlTelefono?.({ tipo: 'escalamiento', telefono: '', resumen: '', motivos: [], idPedido: id });
     return json({ ok: true });
   }
   const [estado, mensaje] = MENSAJES_DE_ERROR[resultado.error];

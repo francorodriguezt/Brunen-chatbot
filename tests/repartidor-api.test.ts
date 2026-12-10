@@ -218,6 +218,11 @@ describe('lo que marca el repartidor', () => {
     expect(f).not.toHaveBeenCalled();
     await pedir(env, '/api/repartidor/pedidos/P261113-BBBBB/no-se-pudo', repartidor, { motivo: 'no_estaba', detalle: '' });
     expect(f).toHaveBeenCalledTimes(1);
+    // La cola sin señal puede reenviar la misma marca: no vuelve a sonar (D154). Cambiar el motivo sí avisa.
+    await pedir(env, '/api/repartidor/pedidos/P261113-BBBBB/no-se-pudo', repartidor, { motivo: 'no_estaba', detalle: '' });
+    expect(f).toHaveBeenCalledTimes(1);
+    await pedir(env, '/api/repartidor/pedidos/P261113-BBBBB/no-se-pudo', repartidor, { motivo: 'cerrado', detalle: '' });
+    expect(f).toHaveBeenCalledTimes(2);
     vi.unstubAllGlobals();
   });
 

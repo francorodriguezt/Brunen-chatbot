@@ -25,7 +25,8 @@ export const MOTIVOS_NO_ENTREGA = {
 export type MotivoNoEntrega = keyof typeof MOTIVOS_NO_ENTREGA;
 
 export type ErrorDeEntrega = 'no_existe' | 'no_es_de_hoy' | 'no_disponible' | 'datos_invalidos';
-export type ResultadoDeEntrega = { ok: true } | { ok: false; error: ErrorDeEntrega };
+/** `sinNovedad`: la misma marca de «No se pudo» otra vez (un reintento de la cola): no hay que volver a avisar (D154). */
+export type ResultadoDeEntrega = { ok: true; sinNovedad?: true } | { ok: false; error: ErrorDeEntrega };
 
 export interface EstadoDeEntrega {
   vaciosRetirados: number | null;
@@ -203,6 +204,9 @@ export class RepositorioEntregas {
     await this.historial(id, o, 'no_entregado', atraso ? `${texto}.${atraso}` : texto);
     const resumen = `No se pudo entregar: ${texto}. Reagenda el pedido o llama al cliente.`;
     const origen = `no-entregado:${id}:${o.fecha}`;
+    const [anterior] = ((await this.db.prepare('SELECT resumen FROM avisos WHERE origen = ?1').bind(origen).run()).results ?? []) as Array<{
+      resumen: string;
+    }>;
     const nuevo = await this.repositorio.guardarAviso(
       { tipo: 'escalamiento', telefono: pedido.telefono, nombre: pedido.nombre, resumen, motivos: [], idPedido: id },
       origen,
@@ -215,7 +219,7 @@ export class RepositorioEntregas {
         origen,
         resumen,
       );
-    return { ok: true };
+    return anterior?.resumen === resumen ? { ok: true, sinNovedad: true } : { ok: true };
   }
 
   /** Lo anotado en las paradas de ese día, por pedido. */
