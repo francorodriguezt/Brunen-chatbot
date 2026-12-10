@@ -385,7 +385,9 @@ function textoDeAlerta(alerta: Alerta): TextoDeAviso {
 
 /** El texto de un aviso en la pantalla del teléfono: por tipo, sin ningún dato del cliente. */
 export function avisoDeAlerta(alerta: Alerta): AvisoPush {
-  return { ...textoDeAlerta(alerta), url: '/admin/' };
+  // Al tocarlo se llega a la pestaña donde está lo que avisa: los pedidos por confirmar, o la lista de avisos.
+  const vista = alerta.tipo === 'pedido' || alerta.tipo === 'pedido_revision' || alerta.tipo === 'cliente_nuevo' ? 'pedidos' : 'avisos';
+  return { ...textoDeAlerta(alerta), url: `/admin/#${vista}` };
 }
 
 /** Lo que el panel muestra en el título: pedidos por confirmar y avisos abiertos. `undefined` si no se pudo contar. */

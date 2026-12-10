@@ -362,6 +362,13 @@ describe('avisos que no son urgentes: pedidos por confirmar y clientes esperando
     }
   });
 
+  it('al tocarlo se llega a la pestaña donde está lo que avisa', () => {
+    for (const tipo of ['pedido', 'pedido_revision', 'cliente_nuevo'] as const)
+      expect(avisoDeAlerta({ ...base, tipo }).url, tipo).toBe('/admin/#pedidos');
+    for (const tipo of ['reclamo', 'error', 'pago', 'escalamiento', 'no_entendido'] as const)
+      expect(avisoDeAlerta({ ...base, tipo }).url, tipo).toBe('/admin/#avisos');
+  });
+
   async function dosDispositivos() {
     const db = crearBaseSqlite();
     const v = await claveVapid();

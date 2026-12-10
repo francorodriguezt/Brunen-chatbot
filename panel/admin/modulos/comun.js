@@ -10,6 +10,12 @@ export const MAX_LINEAS = 5; // el mismo tope que impone el servidor
 
 export const PESTANAS = ['hoy', 'pedidos', 'clientes', 'reparto', 'cobros', 'avisos'];
 export const VISTAS = [...PESTANAS, 'equipo']; // Equipo se abre desde la barra de arriba: se usa poco y así caben las pestañas en el celular
+
+/** La pestaña que pide una dirección del panel ("/admin/#pedidos"), o null si no pide ninguna (D152). */
+export const vistaDeLaDireccion = (direccion) => {
+  const ancla = String(direccion).split('#')[1] ?? '';
+  return PESTANAS.includes(ancla) ? ancla : null;
+};
 export const DESHACER_MS = 10_000; // lo que dura el aviso con "Deshacer"
 export const ESPERA_AL_BUSCAR_MS = 350; // se busca cuando la persona deja de escribir, no en cada letra
 

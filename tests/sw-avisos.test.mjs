@@ -89,20 +89,24 @@ describe('sw.js de los avisos', () => {
     expect(mostradas[0].data.url).toBe('/admin/');
   });
 
-  it('al tocar la notificación, enfoca el panel si está abierto y si no lo abre', async () => {
+  it('al tocar la notificación, enfoca el panel si está abierto y le pide la pestaña; si no, lo abre en ella', async () => {
     const { escuchas, abiertas, evento, ponerVentanas } = cargar();
     let enfocada = false;
-    ponerVentanas([{ url: 'https://admin.ejemplo.test/admin/', focus: async () => (enfocada = true) }]);
-    const a = evento({ notification: { close: () => {}, data: { url: '/admin/' } } });
+    const mensajes = [];
+    ponerVentanas([
+      { url: 'https://admin.ejemplo.test/admin/', focus: async () => (enfocada = true), postMessage: (m) => mensajes.push(m) },
+    ]);
+    const a = evento({ notification: { close: () => {}, data: { url: '/admin/#avisos' } } });
     escuchas.notificationclick(a);
     await Promise.all(a.pendientes);
     expect(enfocada).toBe(true);
     expect(abiertas).toEqual([]);
+    expect(mensajes).toEqual([{ tipo: 'abrir', url: 'https://admin.ejemplo.test/admin/#avisos' }]);
 
     ponerVentanas([]);
-    const b = evento({ notification: { close: () => {}, data: { url: '/admin/' } } });
+    const b = evento({ notification: { close: () => {}, data: { url: '/admin/#pedidos' } } });
     escuchas.notificationclick(b);
     await Promise.all(b.pendientes);
-    expect(abiertas).toEqual(['https://admin.ejemplo.test/admin/']);
+    expect(abiertas).toEqual(['https://admin.ejemplo.test/admin/#pedidos']);
   });
 });

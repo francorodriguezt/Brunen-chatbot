@@ -41,7 +41,9 @@ self.addEventListener('notificationclick', (evento) => {
   evento.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
       const abierta = ventanas.find((v) => new URL(v.url).pathname.startsWith('/admin/'));
-      return abierta ? abierta.focus() : self.clients.openWindow(url);
+      if (!abierta) return self.clients.openWindow(url);
+      abierta.postMessage({ tipo: 'abrir', url }); // el panel ya abierto cambia de pestaña sin recargarse
+      return abierta.focus();
     }),
   );
 });

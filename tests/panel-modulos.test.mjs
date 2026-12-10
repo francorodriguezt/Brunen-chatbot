@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fechaLarga, humanizarEstados, quienHizo, sumarDias, telefonoLegible, totalDe } from '../panel/admin/modulos/formatos.js';
 import { esIPhone, textoDeInstalacion } from '../panel/admin/modulos/instalar.js';
+import { vistaDeLaDireccion } from '../panel/admin/modulos/comun.js';
 
 // La pantalla de administración separada en módulos (D139). Lo que se ve se comprueba con `npm run pantallas`; aquí, que
 // los módulos calcen entre sí y que los formatos sigan dando lo mismo.
@@ -100,5 +101,13 @@ describe('instalar el panel en el celular (D141)', () => {
     expect(esIPhone('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5)).toBe(true);
     expect(esIPhone('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0)).toBe(false);
     expect(esIPhone('Mozilla/5.0 (Linux; Android 14; Pixel 8)', 5)).toBe(false);
+  });
+});
+
+describe('llegar desde una notificación (D152)', () => {
+  it('la dirección dice qué pestaña abrir, y cualquier otra cosa no cambia nada', () => {
+    expect(vistaDeLaDireccion('https://admin.ejemplo.test/admin/#pedidos')).toBe('pedidos');
+    expect(vistaDeLaDireccion('#avisos')).toBe('avisos');
+    for (const otra of ['', '/admin/', '#', '#equipo', '#<script>', '#pedidos2']) expect(vistaDeLaDireccion(otra), otra).toBeNull();
   });
 });

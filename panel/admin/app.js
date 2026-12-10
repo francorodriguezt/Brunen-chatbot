@@ -7,7 +7,7 @@
 import { crearMapaDeClientes } from '/admin/mapa-clientes.js';
 import { alBuscarClientes, cargarPorPedir, guardarCliente } from '/admin/modulos/clientes.js';
 import { anotarPago, cargarCobros } from '/admin/modulos/cobros.js';
-import { $, FORMAS_DE_UN_PAGO, PESTANAS, boton, estado, h } from '/admin/modulos/comun.js';
+import { $, FORMAS_DE_UN_PAGO, PESTANAS, boton, estado, h, vistaDeLaDireccion } from '/admin/modulos/comun.js';
 import { cargarDiasSinReparto, cargarEstadisticas, marcarDiaSinReparto, olvidarEstadisticas } from '/admin/modulos/dias-sin-reparto.js';
 import {
   abrirNuevoPedido,
@@ -154,7 +154,19 @@ function iniciar() {
     if (!document.hidden) void sondear();
   });
 
+  // Al tocar una notificación se llega a la pestaña del aviso (D152): el panel se abre con "#pedidos" o, si ya estaba
+  // abierto, el service worker se la pide por mensaje.
+  const irA = (direccion) => {
+    const vista = vistaDeLaDireccion(direccion);
+    if (vista) void activarVista(vista);
+  };
+  navigator.serviceWorker?.addEventListener('message', (evento) => {
+    if (evento.data?.tipo === 'abrir') irA(evento.data.url);
+  });
+
   $('lista-pedidos').replaceChildren(h('p', { clase: 'vacio' }, 'Cargando…'));
+  irA(location.hash);
+  if (location.hash) history.replaceState(null, '', location.pathname); // para que al recargar no vuelva a saltar
   void sondear();
   programarSondeo();
 }
