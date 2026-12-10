@@ -95,6 +95,8 @@ export async function activarPush({ silencioso = false } = {}) {
 }
 
 export async function elegirAvisos() {
+  // Mientras se ofrece "Activar", la casilla es solo la elección para cuando se active: no registra nada (D154).
+  if (!$('activar-push').hidden) return;
   const suscripcion = await suscripcionDeEsteDispositivo();
   if (!suscripcion) return; // se usa al activar
   const casilla = $('push-todos');
