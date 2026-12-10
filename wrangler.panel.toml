@@ -78,6 +78,6 @@ database_id = "9d7c66b0-679b-47d3-8d38-a0223b3eab63"
 
 # Fotos de los comprobantes (D132): solo la administración las ve. Mismo id que en wrangler.toml; ver los pasos ahí.
 # El Worker público no lleva este enlace a propósito.
-# [[env.admin.kv_namespaces]]
-# binding = "COMPROBANTES"
-# id = "<id que entrega el comando>"
+[[env.admin.kv_namespaces]]
+binding = "COMPROBANTES"
+id = "768baf3dcdf94f78a63469c210a2d3e3"
