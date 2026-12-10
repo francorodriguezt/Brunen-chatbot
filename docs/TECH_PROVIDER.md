@@ -2,7 +2,7 @@
 
 **Decisión de Franco (2026-11-27):** el número actual se conecta a la API manteniendo la app WhatsApp Business (coexistencia), y Brunen hace de su propio Tech Provider. Meta exige ser Tech Provider o Solution Partner para esto ([documentación](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users)). Costo de Meta: USD 0; el trabajo es de Franco y los trámites de la empresa son de Felipe.
 
-> Verificado en la documentación oficial de Meta el 2026-11-27. Meta cambia estas páginas seguido: si algo no coincide con lo que ves en pantalla, manda la pantalla y se corrige aquí.
+> Verificado en la documentación oficial de Meta el 2026-11-27 y revisado el 2026-12-10 (D155: `/conectar` sigue siendo válida). Meta cambia estas páginas seguido: si algo no coincide con lo que ves en pantalla, manda la pantalla y se corrige aquí.
 
 ## Qué ya está construido (este cambio)
 | Pieza | Para qué | Cómo se activa |
@@ -17,7 +17,7 @@ El secreto de la app y el token del número **nunca pasan por el Worker ni por l
 ## Pasos, en orden
 **Los hace Felipe (la empresa)**
 1. **Verificar la empresa en Meta** (Administrador de negocios → Seguridad → Verificación). Piden nombre, dirección, teléfono, correo, sitio web y, si no la encuentran, documentos. Es lo más lento (días) y **no se puede pedir la revisión de la app sin esto**.
-2. **Agregar un medio de pago** en el Administrador de WhatsApp (Resumen → Agregar método de pago). Meta lo pide para cobrar los mensajes que pasen de los 1.000 gratis (CLAUDE.md, §14).
+2. **Agregar un medio de pago** en el Administrador de WhatsApp (Resumen → Agregar método de pago). Sin él, Meta entrega los 1.000 mensajes de servicio gratis del mes y no los siguientes (D155): conviene tenerlo antes de abrir a todos.
 3. **Aprobar el texto de la política de privacidad** ([AVISO_PRIVACIDAD.md](AVISO_PRIVACIDAD.md)) y dar el RUT y el correo de contacto.
 
 **Los hace Franco**

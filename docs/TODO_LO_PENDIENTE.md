@@ -47,8 +47,8 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 |---|---|---|
 | 21 | Saber si usan listas de difusión o grupos en el número (la coexistencia desactiva las listas y no sincroniza los grupos) | Dueño |
 | 22 | En brunen.cl: razón social, dirección y política de privacidad | Dueño / Tú |
-| 23 | Verificar la empresa en Meta (12). Antes, confirmar en la documentación oficial los datos que hoy vienen de fuentes secundarias (requisitos y plazos) | Dueño / Tú / Aquí |
-| 24 | Método de pago en Meta | Dueño |
+| 23 | Verificar la empresa en Meta (12). Los datos de fuentes secundarias ya se confirmaron en la documentación oficial (D155) | Dueño / Tú |
+| 24 | Método de pago en Meta, antes de abrir a todos: sin él solo se entregan los 1.000 mensajes gratis del mes (D155) | Dueño |
 | 25 | App de Meta, publicar `/privacidad`, Tech Provider y App Review con dos videos | Tú → Aquí |
 | 26 | Día de la conexión: activar `/conectar`, conectar y apagarlo; confirmar que la coexistencia funciona en Chile | Tú → Aquí |
 | 27 | Piloto de 5 a 10 clientes (necesita el número real: el de prueba admite 5) | Tú |

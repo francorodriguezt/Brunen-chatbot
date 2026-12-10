@@ -121,7 +121,7 @@ Respondió el cuestionario el 2026-10-29 (D36). Marcadas las que quedaron resuel
 - [x] 12. Sí, quiere los avisos urgentes por Telegram (D36). Falta crear el bot y que abra el chat.
 
 ## Acciones del dueño
-- [ ] Registrar un método de pago en Meta (lo exige aunque no se cobre dentro del cupo gratis).
+- [ ] Registrar un método de pago en Meta antes de abrir a todos: sin él se entregan los 1.000 mensajes gratis del mes, pero no los siguientes (D155).
 - [ ] Verificar la empresa en Meta con los documentos de Brunen SpA (puede tardar de días a semanas).
 - [ ] Pasar a Franco el Excel de clientes, los teléfonos de los dos clientes con precio especial y la lista de mayoristas. No subirlos al repositorio.
 - [ ] Decir qué app de rutas usan (¿OptimoRoute?) y mandar un archivo de importación de ejemplo.
@@ -171,7 +171,7 @@ Respondió el cuestionario el 2026-10-29 (D36). Marcadas las que quedaron resuel
 Datos de Meta tomados de fuentes secundarias el 2026-10-28: confirmar todo en la documentación oficial de Meta antes de actuar.
 - [ ] **No abrir a clientes reales hasta que el panel y Telegram estén activos:** hoy el bot le dice a quien reclama «ya avisamos al equipo», pero el aviso queda en la base y nadie lo ve ni lo recibe (no hay panel desplegado ni bot de Telegram). Con los números de prueba no importa.
 - [x] (Decidido: el actual, con coexistencia y Tech Provider propio, D116) Número definitivo. Lo más simple es un número nuevo solo para la API. La "coexistencia" (usar el mismo número en la app de WhatsApp Business y en la API) parece estar disponible en Chile, pero su alta pasa por un flujo de registro ("Embedded Signup") pensado para proveedores de tecnología: verificar si Franco puede hacerlo directo.
-- [ ] Verificación de empresa en Meta y aprobación del nombre visible. Sin verificar, el límite es de unos 250 contactos nuevos por día iniciados por la empresa (los clientes que escriben primero no cuentan); con verificación sube. Puede tardar de días a semanas.
+- [ ] Verificación de empresa en Meta y aprobación del nombre visible. Sin verificar, el límite es de unos 250 contactos nuevos por día iniciados por la empresa (los clientes que escriben primero no cuentan); con verificación sube. Puede tardar de días a semanas. (Límite confirmado en la documentación oficial el 2026-12-10, D155.)
 - [ ] Mensajes que inicia la empresa fuera de las 24 horas (por ejemplo, avisar la hora aproximada a los clientes con `Aviso_Hora`) exigen plantillas aprobadas por Meta y pueden cobrarse: decidir si se hacen.
 - [x] (D153) Monitoreo desde GitHub cada media hora, con correo si falla. UptimeRobot (o similar) queda como opcional.
 - [ ] Datos personales: la Ley 21.719 (rige desde el 15-oct-2027; la Ley 21.855 la movió al 15-oct-2027, D82) pide informar al cliente qué datos se guardan y para qué. Redactar un aviso breve de privacidad (qué se guarda, cuánto tiempo, que parte del texto pasa por Groq en EE. UU. con retención cero) y decidir cuándo se le muestra al cliente. El panel muestra datos personales: acceso solo para personas autorizadas.
@@ -243,7 +243,7 @@ Segunda ronda: lo que falta después del cuestionario respondido y de los audios
 - [ ] Permisos del panel: hoy todos los que pasan por Access ven y cambian todo. El repartidor va a usar la plataforma propia (D38), así que hay que separar roles: él solo debería ver su ruta del día.
 - [x] (Hecho, D99) Qué se le dice al cliente cuando la operadora cambia o cancela un pedido en el panel (hoy no se le escribe y cada mensaje cuenta en el cupo gratis).
 - [x] (Hecho, D100) Comprobantes: a qué pedido se asocia la imagen cuando el cliente tiene varios sin pagar.
-- [ ] Datos de Meta que vienen de fuentes secundarias (límite de unos 250 contactos nuevos al día, costos, países de la coexistencia): confirmarlos en la documentación oficial.
+- [x] (Hecho el 2026-12-10, D155) Datos de Meta que venían de fuentes secundarias (límite de 250 contactos sin verificar, cupo gratis, países de la coexistencia): revisados en la documentación oficial.
 
 ## Mejoras posibles
 Ninguna bloquea la salida a prueba; van de más a menos útiles para el piloto.

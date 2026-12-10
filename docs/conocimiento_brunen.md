@@ -139,7 +139,7 @@ Ver borradores en la sección 12 del documento del proyecto. Regla: una sola res
 Lo que el dueño quiere ver en el panel (2026-10-29): pedidos por confirmar (confirmarlos o cambiarlos con un toque), lista del día para el repartidor ordenada por comuna y lista para copiar, clientes por comuna y en un mapa, bidones entregados por día, semana y mes, envases pendientes de retiro por cliente y comprobantes de pago por revisar. No pidió ventas en pesos, clientes que dejaron de pedir ni reclamos abiertos. Usarán el panel la operadora y el dueño, más Franco para mantenerlo; el dueño también quiere los avisos urgentes por Telegram.
 
 ## 14. Costos verificados (2026-10-27; fuentes en DECISIONES.md)
-- WhatsApp: 1.000 mensajes de servicio gratis por número al mes; luego USD 0,02 c/u en Chile. Marketing USD 0,0889. Exige método de pago registrado en Meta.
+- WhatsApp: 1.000 mensajes de servicio gratis por número al mes; luego USD 0,02 c/u en Chile. Marketing USD 0,0889. Sin método de pago en Meta, los 1.000 gratis se entregan igual y los siguientes no (confirmado el 2026-12-10, D155).
 - Con ~520 pedidos/mes y 1 mensaje por pedido: USD 0. Peor caso (50 pedidos diarios todos los días, ~1.300/mes): ~USD 6/mes.
 - Cloudflare Workers gratis: 100.000 solicitudes/día, 10 ms de CPU por invocación.
 - Groq gratis: no entrena ni retiene datos por defecto.
