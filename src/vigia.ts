@@ -340,7 +340,8 @@ export async function tareaProgramada(env: EntornoAtencion, ahora: Date): Promis
       // Sin planilla (o si no se puede leer) valen los umbrales por defecto: 20 minutos y 10:30.
       const hayPlanilla = Boolean(env.GOOGLE_SERVICE_ACCOUNT_JSON && env.GOOGLE_SHEET_ID);
       const umbrales = (hayPlanilla ? (await leerConfiguracion(env))?.reparto : undefined) ?? UMBRALES_POR_DEFECTO;
-      await vigilarReparto(env.DB, umbrales, local, Math.floor(ahora.getTime() / 1000));
+      const segundos = Math.floor(ahora.getTime() / 1000);
+      await vigilarReparto(env.DB, umbrales, local, segundos, (alerta) => avisarPorPush(env, alerta, segundos));
     }
     await respaldar(env, ahora, local);
     if (local.hora === 7 && local.minuto >= 30 && local.minuto < 35) await revisionDiaria(env, ahora);

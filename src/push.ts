@@ -377,6 +377,12 @@ function textoDeAlerta(alerta: Alerta): TextoDeAviso {
     case 'pago':
       return { titulo: 'Brunen: pago por revisar', cuerpo: 'Revísalo en el panel.', etiqueta: 'brunen-pago' };
   }
+  if (alerta.delReparto)
+    return {
+      titulo: 'Brunen: revisa el reparto',
+      cuerpo: 'Ábrelo en el panel y llama al repartidor si hace falta.',
+      etiqueta: 'brunen-reparto',
+    };
   // Un escalamiento con pedido es una entrega que no se pudo hacer (o algo de ese pedido); sin él, un cliente que espera.
   if (alerta.tipo === 'escalamiento' && alerta.idPedido)
     return { titulo: 'Brunen: un pedido necesita atención', cuerpo: 'Ábrelo en el panel.', etiqueta: 'brunen-entrega' };

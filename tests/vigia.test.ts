@@ -5,6 +5,7 @@ import { olvidarTokens } from '../src/google';
 import { olvidarHojas } from '../src/hojas';
 import worker, { type Contexto, type Env } from '../src/index';
 import { RepositorioD1 } from '../src/repositorio';
+import { RepositorioSeguimiento } from '../src/seguimiento';
 import { mensajesSinAtender, revisionDiaria, tareaProgramada, vigilar } from '../src/vigia';
 import { crearBaseSqlite, entornoGoogle, lecturasDe, stubGoogle, stubMundo, telefonoConAvisos } from './ayudas';
 
@@ -142,6 +143,45 @@ describe('los pedidos fijos que se crean avisan al teléfono (D152)', () => {
     expect(env.DB.sql('SELECT estado FROM pedidos')).toEqual([{ estado: 'Pendiente_Confirmacion' }, { estado: 'Pendiente_Confirmacion' }]);
     expect(telefono.avisos).toHaveLength(1);
     await tareaProgramada(env, AHORA);
+    expect(telefono.avisos).toHaveLength(1);
+  });
+});
+
+describe('los avisos del reparto llegan al teléfono (D154)', () => {
+  it('«ruta no iniciada» suena una vez, aunque la tarea pase de nuevo', async () => {
+    stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    const telefono = await telefonoConAvisos(env.DB);
+    Object.assign(env, telefono.variables);
+    telefono.escuchar();
+    env.DB.sql(
+      "INSERT INTO usuarios (id, rut, nombre, rol, clave_sal, clave_hash, creado_en, actualizado_en) VALUES (7, '222222222', 'Repartidor Prueba', 'repartidor', 's', 'h', 1, 1)",
+    );
+    const seguimiento = new RepositorioSeguimiento(env.DB, () => 1);
+    const ayer = await seguimiento.iniciar(7, '2026-11-09', T - 86400); // la app se usó esta semana
+    await seguimiento.terminar(7, ayer.fecha, T - 80000);
+    const pedidos = new RepositorioD1(env.DB);
+    await pedidos.guardarPedido(
+      {
+        idPedido: 'P261110-AAAAA',
+        telefono: ANA,
+        nombre: 'Cliente Prueba',
+        lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: 3300, subtotal: 6600 }],
+        fechaEntrega: '2026-11-10',
+        estado: 'Pendiente_Confirmacion',
+        comuna: 'Ñuñoa',
+        direccion: 'Calle Uno 1',
+        notasRepartidor: '',
+        envasesARetirar: 0,
+        observaciones: '',
+      },
+      T - 3600,
+    );
+    await pedidos.cambiarEstado('P261110-AAAAA', 'Confirmado', 'prueba', T - 3000);
+
+    await tareaProgramada(env, new Date('2026-11-10T10:35:00-03:00'));
+    expect(telefono.avisos).toHaveLength(1);
+    await tareaProgramada(env, new Date('2026-11-10T10:40:00-03:00'));
     expect(telefono.avisos).toHaveLength(1);
   });
 });

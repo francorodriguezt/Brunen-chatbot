@@ -102,7 +102,7 @@ export function revisarSinSenal(
         : `No llega la ubicación de ${quien} hace ${callado} minutos, con la jornada abierta. Puede estar sin señal, con la app cerrada o con el teléfono apagado: llámalo.`;
     // Un aviso por cada corte: si vuelve la señal y se corta de nuevo, es otro aviso.
     avisos.push({
-      alerta: { tipo: 'escalamiento', telefono: '', nombre: jornada.nombre, resumen, motivos: [] },
+      alerta: { tipo: 'escalamiento', telefono: '', nombre: jornada.nombre, resumen, motivos: [], delReparto: true },
       origen: `sin-senal:${jornada.id}:${desde}`,
     });
   }
@@ -137,6 +137,7 @@ export function revisarRutaNoIniciada(
       telefono: '',
       resumen: `Son las ${dos(local.hora)}:${dos(local.minuto)}, hay ${entregas} para hoy y nadie tocó "Iniciar ruta" en la app del repartidor. Confírmale la ruta o pregúntale si ya salió.`,
       motivos: [],
+      delReparto: true,
     },
     origen: `ruta-no-iniciada:${dia.fecha}`,
   };
@@ -260,13 +261,15 @@ export async function hayAlgoQueRevisar(
 
 /**
  * Revisa las dos alertas y guarda las nuevas en el panel. Devuelve cuántos avisos nuevos quedaron. Nunca lanza
- * errores: sin las tablas de seguimiento (antes de la migración 0015) simplemente no avisa.
+ * errores: sin las tablas de seguimiento (antes de la migración 0015) simplemente no avisa. `avisar` recibe el último
+ * aviso nuevo de la vuelta (uno por vuelta, para no hacer sonar el teléfono dos veces seguidas, D154).
  */
 export async function vigilarReparto(
   db: BaseDatos,
   umbrales: UmbralesReparto,
   local: { fecha: string; hora: number; minuto: number },
   ahoraSegundos: number,
+  avisar?: (alerta: Alerta) => Promise<unknown>,
 ): Promise<number> {
   try {
     const jornadas = await jornadasAbiertas(db, local.fecha);
@@ -282,7 +285,13 @@ export async function vigilarReparto(
     }
     const repositorio = new RepositorioD1(db);
     let nuevos = 0;
-    for (const { alerta, origen } of avisos) if (await repositorio.guardarAviso(alerta, origen, ahoraSegundos)) nuevos += 1;
+    let ultimo: Alerta | undefined;
+    for (const { alerta, origen } of avisos)
+      if (await repositorio.guardarAviso(alerta, origen, ahoraSegundos)) {
+        nuevos += 1;
+        ultimo = alerta;
+      }
+    if (ultimo) await avisar?.(ultimo);
     return nuevos;
   } catch (falla) {
     console.error('El vigía no pudo revisar el reparto:', falla instanceof Error ? falla.message : falla);

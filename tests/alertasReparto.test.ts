@@ -9,6 +9,7 @@ import {
   vigilarReparto,
   type JornadaAbierta,
 } from '../src/alertasReparto';
+import type { Alerta } from '../src/alertas';
 import { parsearConfiguracion } from '../src/configuracion';
 import type { PedidoARegistrar } from '../src/pedidos';
 import { RepositorioD1 } from '../src/repositorio';
@@ -170,6 +171,17 @@ describe('vigilarReparto con la base', () => {
     }>;
     expect(aviso?.estado).toBe('resuelto');
     expect(aviso?.resumen).toContain('Volvió la señal a las 09:40.');
+  });
+
+  it('entrega a quien llama el aviso nuevo, una vez; en las vueltas siguientes no hay nada que entregar (D154)', async () => {
+    const { db, s } = await base();
+    const ayer = await s.iniciar(7, '2026-11-17', a('09:00') - 86400);
+    await s.terminar(7, ayer.fecha, a('17:00') - 86400);
+    const entregados: Alerta[] = [];
+    const avisar = async (alerta: Alerta) => entregados.push(alerta);
+    await vigilarReparto(db, UMBRALES_POR_DEFECTO, local(10, 30), a('10:30'), avisar);
+    await vigilarReparto(db, UMBRALES_POR_DEFECTO, local(10, 35), a('10:35'), avisar);
+    expect(entregados).toEqual([expect.objectContaining({ tipo: 'escalamiento', delReparto: true })]);
   });
 
   it('con la jornada terminada no avisa sin señal ni ruta no iniciada', async () => {

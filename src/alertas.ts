@@ -48,4 +48,6 @@ export interface Alerta {
   texto?: string;
   /** Hasta cuándo (segundos Unix) está guardada la foto del comprobante en el panel (D132). */
   comprobanteHasta?: number;
+  /** Es del reparto (sin señal, ruta sin iniciar): el teléfono lo dice así, no como un cliente que espera (D154). */
+  delReparto?: boolean;
 }

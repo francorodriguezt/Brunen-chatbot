@@ -354,6 +354,7 @@ describe('avisos que no son urgentes: pedidos por confirmar y clientes esperando
       [{ ...base, tipo: 'no_entendido' as const }, 'cliente espera respuesta'],
       [{ ...base, tipo: 'escalamiento' as const }, 'cliente espera respuesta'],
       [{ ...base, tipo: 'escalamiento' as const, idPedido: 'P261113-AAAAA' }, 'pedido necesita atención'],
+      [{ ...base, tipo: 'escalamiento' as const, delReparto: true }, 'revisa el reparto'],
     ] as const;
     for (const [alerta, esperado] of casos) {
       const aviso = avisoDeAlerta(alerta);
