@@ -5,7 +5,7 @@ import { Cuentas, MAX_INTENTOS } from '../src/panel/cuentas';
 import { dispositivoDe } from '../src/panel/ingreso';
 import { RepositorioD1 } from '../src/repositorio';
 import { AUD, DOMINIO, crearAccesoFalso, type AccesoFalso } from './acceso-falso';
-import { crearBaseSqlite } from './ayudas';
+import { crearBaseSqlite, telefonoConAvisos } from './ayudas';
 
 const AHORA = 1793000000;
 const SECRETO = 'secreto-de-prueba-con-mas-de-32-caracteres';
@@ -227,8 +227,12 @@ describe('entrar como repartidor', () => {
   });
 
   it(`al intento fallido número ${MAX_INTENTOS} se bloquea, lo dice, y deja un aviso para los administradores (una sola vez)`, async () => {
-    const { env, repositorio } = await entorno();
+    const { env, repositorio, db } = await entorno();
+    const telefono = await telefonoConAvisos(db);
+    Object.assign(env, telefono.variables);
+    telefono.escuchar();
     for (let i = 1; i < MAX_INTENTOS; i++) expect((await entrarComoRepartidor(env, { clave: '9041' })).status).toBe(401);
+    expect(telefono.avisos).toHaveLength(0);
     const bloqueo = await entrarComoRepartidor(env, { clave: '9041' });
     expect(bloqueo.status).toBe(429);
     expect(((await bloqueo.json()) as { error: string }).error).toContain('15 minutos');
@@ -236,6 +240,7 @@ describe('entrar como repartidor', () => {
     const avisos = await repositorio.listarAvisos('abierto');
     expect(avisos.filter((a) => a.resumen.includes('Repartidor Demo'))).toHaveLength(1);
     expect(JSON.stringify(avisos)).not.toContain('22222222');
+    expect(telefono.avisos).toHaveLength(1); // es urgente: suena en el teléfono, una sola vez (D154)
   });
 
   it('un formulario de otra página no puede iniciar sesión por la persona', async () => {

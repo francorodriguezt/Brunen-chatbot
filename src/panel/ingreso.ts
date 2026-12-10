@@ -8,6 +8,7 @@
  *    la clave, el usuario tiene que ser el dueño del correo de esa sesión de Access.
  */
 
+import type { Alerta } from '../alertas';
 import type { RepositorioD1 } from '../repositorio';
 import type { RepositorioSeguimiento } from '../seguimiento';
 import { error, esperadoComoEscritura, json, leerCuerpo } from './api';
@@ -24,6 +25,8 @@ export interface ContextoDeIngreso {
   cookieSegura: boolean;
   /** Para borrar el seguimiento de un repartidor al desactivarlo (D84). */
   seguimiento?: RepositorioSeguimiento;
+  /** Aviso al teléfono del equipo: un ingreso bloqueado es urgente (D154). No lanza errores. */
+  avisarAlTelefono?: (alerta: Alerta) => Promise<unknown>;
 }
 
 export function tokenDeCookie(request: Request): string | null {
@@ -120,20 +123,18 @@ async function responderIngreso(resultado: ResultadoDeIngreso, ctx: ContextoDeIn
 
   if (resultado.recien) {
     // Que un administrador se entere: puede ser alguien que olvidó su clave o alguien probando claves ajenas.
+    const alerta: Alerta = {
+      tipo: 'error',
+      telefono: '',
+      resumen: `Se bloqueó el ingreso de ${resultado.nombre} por varios intentos con una clave equivocada. Si no fue esa persona, cámbiale la clave en "Equipo".`,
+      motivos: [],
+    };
     try {
-      await ctx.repositorio.guardarAviso(
-        {
-          tipo: 'error',
-          telefono: '',
-          resumen: `Se bloqueó el ingreso de ${resultado.nombre} por varios intentos con una clave equivocada. Si no fue esa persona, cámbiale la clave en "Equipo".`,
-          motivos: [],
-        },
-        `ingreso-bloqueado:${resultado.usuarioId}:${resultado.hasta}`,
-        ctx.ahoraSegundos,
-      );
+      await ctx.repositorio.guardarAviso(alerta, `ingreso-bloqueado:${resultado.usuarioId}:${resultado.hasta}`, ctx.ahoraSegundos);
     } catch (falla) {
       console.error('No se pudo dejar el aviso del bloqueo:', falla instanceof Error ? falla.message : falla);
     }
+    await ctx.avisarAlTelefono?.(alerta);
   }
   return error(
     429,

@@ -133,6 +133,7 @@ function contexto(request: Request, env: EntornoPanel, ahoraSegundos: number): C
     ahoraSegundos,
     cookieSegura: !esLocal(new URL(request.url).hostname),
     seguimiento: new RepositorioSeguimiento(env.DB as BaseDatos),
+    avisarAlTelefono: (alerta) => avisarPorPush(env, alerta, ahoraSegundos),
   };
 }
 
