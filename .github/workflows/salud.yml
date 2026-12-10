@@ -1,0 +1,29 @@
+# Vigila desde fuera que las tres direcciones publicadas respondan como deben (D153). Si el Worker o la base se caen, el
+# vigía (que vive dentro del mismo Worker) no puede avisar; GitHub sí: manda un correo cuando esta tarea falla.
+# Es `npm run comprobar`: no usa secretos, no cambia nada y es gratis en repos públicos. Los horarios de GitHub se pueden
+# atrasar varios minutos, y GitHub apaga las tareas programadas tras 60 días sin cambios en el repositorio (avisa antes).
+# Para apagarlo: pestaña Actions ▸ salud ▸ "Disable workflow".
+name: salud
+
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  salud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Fijadas a un commit exacto, como en check.yml (D124).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+      # Un tropiezo de red no es una caída: se reintenta un minuto después antes de avisar.
+      - run: node scripts/comprobar.mjs || (sleep 60 && node scripts/comprobar.mjs)
