@@ -1404,3 +1404,9 @@ Revisado hoy en developers.facebook.com. No cambió código.
 - **Coexistencia:** pide la app WhatsApp Business 2.24.17 o más nueva y ser Tech Provider o Solution Partner; desactiva las listas de difusión. La página no menciona países excluidos; que funcione en Chile se comprueba el día de la conexión ([registro de usuarios de la app](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users), actualizada el 7-dic-2026).
 - **Registro integrado (`/conectar`):** las versiones 2 y 3 dejaron de existir el 15-oct-2026. La página no pide versión, así que Meta la atiende como v4, que sigue vigente; sus datos (`featureType`, `sessionInfoVersion` "3" y el evento `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`) son los del ejemplo oficial. La v5 existe desde el 20-oct-2026 y se puede probar el día de la conexión si la v4 falla ([versiones](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/versions)).
 - **Graph API:** usamos v25.0, vigente hasta el 29-jul-2028; la última es v26.0 ([versiones de la API](https://developers.facebook.com/docs/graph-api/changelog/versions)).
+
+### D156 · 2026-12-10 · Los dos feriados de 2027 que faltaban confirmar salen de la ley
+No hay que esperar un calendario oficial:
+- **Lunes 21 de junio de 2027:** la [Ley 21.357](https://www.bcn.cl/leychile/navegar?idLey=21357) fija el feriado el día del solsticio de invierno, que en 2027 es el 21 de junio a las 10:11 de Chile (14:11 UTC, [Observatorio Naval de EE. UU.](https://aa.usno.navy.mil/api/seasons?year=2027)).
+- **Viernes 17 de septiembre de 2027:** la [Ley 20.983](https://www.bcn.cl/leychile/navegar?idLey=20983) lo declara feriado cuando el 18 y el 19 caen sábado y domingo, como en 2027.
+Los dos ya estaban en la lista que se cargó en la hoja FERIADOS (no se tocó la hoja). Queda cargar 2028 antes del 31-12-2027.

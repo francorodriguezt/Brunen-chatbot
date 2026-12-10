@@ -136,7 +136,7 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 | 54 | `npm run comparar-ia` (Workers AI contra Groq) (66) | Tú |
 | 55 | Después de cada publicación, `npm run comprobar` (118); al cambiar PRECIOS, igualar `src/precios.ts` (119) | Aquí |
 | 56 | Con coexistencia, abrir WhatsApp Business cada 14 días (121); renovar el token si el vigía avisa (122); mirar que `RESPALDO_PEDIDOS` se llene (123) | Tú |
-| 57 | Feriados 2028 antes del 31-12-2027 y confirmar el 21-06-2027 (120) | Tú / Aquí |
+| 57 | Feriados 2028 antes del 31-12-2027 (120). El 21-06 y el 17-09 de 2027 ya están confirmados por ley (D156) | Tú / Aquí |
 
 ## Para el Proyecto
 El mensaje para copiar está al final de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).

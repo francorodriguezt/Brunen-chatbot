@@ -184,7 +184,7 @@ Y además, del diseño de la plataforma ([DISENO_PLATAFORMA.md](DISENO_PLATAFORM
 
 118. **Después de cada publicación**: `npm run comprobar`. — Aquí.
 119. **Cuando cambie la hoja PRECIOS**: igualar `TABLA_PRECIOS` en `src/precios.ts` (el precio sugerido del panel sale de ahí; el vigía avisa si son distintos). — Claude.
-120. **Feriados**: cargar los de 2028 en la hoja FERIADOS antes del 31 de diciembre de 2027, y confirmar el 21 de junio de 2027 cuando salga el calendario oficial. — Franco o Claude.
+120. **Feriados**: cargar los de 2028 en la hoja FERIADOS antes del 31 de diciembre de 2027 (el 21 de junio de 2027 ya está confirmado, D156). — Franco o Claude.
 121. **Con coexistencia**: abrir la app de WhatsApp Business al menos cada 14 días. — la operadora o Felipe.
 122. **Token de WhatsApp**: el vigía lo revisa cada mañana y avisa si vence; renovarlo si pasa. — Franco.
 123. **Respaldos**: se hacen solos (pedidos cada 30 minutos, fichas cada noche, Time Travel de 7 días). Basta confirmar de vez en cuando que la hoja RESPALDO_PEDIDOS se sigue llenando. — Franco.
