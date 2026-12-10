@@ -1394,7 +1394,8 @@ Revisión de los avisos publicados el 2026-12-09. Cuatro correcciones:
 - **La casilla de avisos** ya no registra el teléfono mientras la pantalla ofrece «Activar».
 
 Las tres primeras tienen pruebas que fallaban antes del cambio; la casilla se comprobó ejecutando el módulo con reemplazos (el repo no tiene pruebas de esa pantalla).
-Queda por medir en Cloudflare el consumo de CPU con varios teléfonos suscritos (unos 1,4 ms cada uno, medido en Node; el plan gratis da 10 ms por mensaje).
+Publicado el 2026-12-10 (bot `04a9ba44`, administración `c306aab0`, pública `4c94341c`; punto de vuelta: `7c992758`, `f78c6b64` y `202863c4`; sin migración).
+Queda por medir en Cloudflare el consumo de CPU con varios teléfonos suscritos (unos 1,4 ms cada uno, medido en Node; el plan gratis da 10 ms por mensaje). La analítica de los 3 días anteriores no muestra ejecuciones cortadas (bot: mitad bajo 6,4 ms, 1 de cada 100 sobre 16 ms).
 
 ### D155 · 2026-12-10 · Datos de Meta confirmados en la documentación oficial
 Revisado hoy en developers.facebook.com. No cambió código.

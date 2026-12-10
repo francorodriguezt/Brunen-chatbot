@@ -2,7 +2,7 @@
 
 Al 2026-12-09, después de publicar. **Esta es la lista vigente.** Reúne lo que seguía abierto en `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md`, `MEJORAS.md`, `ETAPAS.md`, `AVISO_PRIVACIDAD.md`, `REGISTRO_TRATAMIENTOS.md`, `TECH_PROVIDER.md` y `LO_QUE_DICEN_LOS_CHATS.md`; lo que esos documentos antiguos marcan como pendiente y no está aquí, ya está hecho. Entre paréntesis, el número de `LO_QUE_FALTA.md`.
 
-**Estado:** publicado todo hasta D153 (2026-12-09), con las migraciones 0001 a 0026 (bot `7c992758`, administración `f78c6b64`, pública `202863c4`). `npm run comprobar` 9 de 9 y GitHub la repite cada media hora. La base real tiene solo 4 pedidos de prueba. El bot contesta solo a números de prueba. Fase: **7, producción y piloto**; avance estimado hacia usarlo con clientes: cerca del 55 %.
+**Estado:** publicado todo hasta D156 (2026-12-10), con las migraciones 0001 a 0026 (bot `04a9ba44`, administración `c306aab0`, pública `4c94341c`). `npm run comprobar` 9 de 9; falta ver que GitHub la repita sola (fila 10). La base real tiene solo 4 pedidos de prueba. El bot contesta solo a números de prueba. Fase: **7, producción y piloto**; avance estimado hacia usarlo con clientes: cerca del 55 %.
 
 Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este computador (Claude, con tu permiso) · **Proyecto** = pull requests.
 
@@ -24,7 +24,7 @@ Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este comp
 | 7 | Avisos al teléfono (D152): ✅ claves cargadas y publicado. **Falta en cada teléfono:** Equipo ▸ Activar en este dispositivo ▸ Mandar una prueba (iPhone: primero el panel en la pantalla de inicio) y las filas de PRUEBAS.md "Avisos al teléfono" (86) | Tú / Operadora |
 | 8 | Foto de los comprobantes en el panel: ✅ activada el 2026-12-09. Falta mandar una foto al número de prueba y abrirla con "Ver comprobante" | Tú |
 | 9 | Bot de Telegram (opcional, segundo canal de avisos) (PASOS_FRANCO, 2) | Tú |
-| 10 | Monitoreo: ✅ GitHub revisa cada media hora y manda correo si falla (D153). Revisar que lleguen los correos de GitHub Actions; UptimeRobot es opcional (5) | Tú |
+| 10 | Monitoreo: ✅ GitHub revisa cada media hora y manda correo si falla (D153). **Pendiente:** al 2026-12-10 01:31 aún no había corrido sola (Actions ▸ salud). Revisar además que lleguen los correos de GitHub Actions; UptimeRobot es opcional (5) | Tú / Aquí |
 | 11 | Borrar los pedidos de prueba antes de abrir (6) | Aquí con permiso |
 
 ## 3. Usar el panel y la app (reparto)
@@ -130,7 +130,7 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 ## 9. Vigilar y mantener
 | # | Qué | Quién |
 |---|---|---|
-| 51 | ✅ 2026-12-09: las 6 copias al día y sin error. CPU: en 3 días, 66 ejecuciones pasaron de 10 ms (64 de la tarea programada y 2 mensajes, máximo 30 ms), todas terminaron bien; en las últimas 24 horas, 1. Cloudflare tolera excesos ocasionales y corta los constantes: **volver a mirar con clientes reales** | Aquí |
+| 51 | ✅ 2026-12-09: las 6 copias al día y sin error. CPU: en 3 días, 66 ejecuciones pasaron de 10 ms (64 de la tarea programada y 2 mensajes, máximo 30 ms), todas terminaron bien; en las últimas 24 horas, 1. Cloudflare tolera excesos ocasionales y corta los constantes: **volver a mirar con clientes reales**. Revisado otra vez el 2026-12-10: ninguna cortada; cada teléfono avisado suma unos 1,4 ms (D154) | Aquí |
 | 52 | Con el historial cargado: revisar cuánto leen las pestañas Clientes y Cobros (90) | Aquí |
 | 53 | ✅ Ensayada el 2026-12-09 con datos ficticios: de las hojas a una D1 local con `npm run restaurar-respaldo` y `wrangler`, todo volvió igual | Aquí |
 | 54 | `npm run comparar-ia` (Workers AI contra Groq) (66) | Tú |

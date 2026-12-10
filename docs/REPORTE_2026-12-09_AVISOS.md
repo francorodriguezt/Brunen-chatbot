@@ -34,7 +34,20 @@ Probado en un navegador de este computador, con el servicio real de notificacion
 ## Lo que más acerca el lanzamiento
 No es código: probar por WhatsApp y en teléfonos reales, cargar los precios especiales y minimarkets, e iniciar la verificación de Meta (es lo más lento).
 
+## Después, de madrugada (2026-12-10)
+Subido y publicado (bot `04a9ba44`, administración `c306aab0`, pública `4c94341c`; `npm run comprobar` 9 de 9, 2.523 pruebas, CI en verde, 0 alertas de código).
+- **Revisión de los avisos (D154):** el reparto (ruta sin iniciar, repartidor sin señal) y el bloqueo de ingreso no sonaban en el teléfono; ahora sí. «No se pudo» repetido ya no suena dos veces, y tocar la casilla ya no activa los avisos.
+- **Meta (D155):** confirmado en su documentación. El método de pago solo hace falta al pasar los 1.000 mensajes gratis del mes (antes teníamos que era obligatorio). `/conectar` sigue siendo válida.
+- **Feriados (D156):** el 21 de junio y el 17 de septiembre de 2027 quedan confirmados por ley.
+- **Seguridad:** cerrada la alerta de CodeQL sobre textos con muchos espacios.
+
+**Quedó para después**
+- **Monitoreo:** al 2026-12-10 01:31 (hora de Chile) GitHub todavía no había corrido solo la revisión de cada media hora. Mirar en Actions ▸ salud; si sigue sin correr, usar UptimeRobot o revisar el flujo.
+- **CPU:** en los últimos 3 días ninguna ejecución del bot se cortó (mitad bajo 6,4 ms; 1 de cada 100 sobre 16 ms, el límite gratis es 10). Cada teléfono avisado suma cerca de 1,4 ms: volver a mirar con clientes reales y más teléfonos.
+- `wrangler` 4.172.1 (subida menor, la puede proponer Dependabot) y la `compatibility_date` (después del lanzamiento).
+
 ## Si hay que volver atrás
+Para deshacer solo lo de la madrugada: bot `7c992758`, administración `f78c6b64`, pública `202863c4`. Para volver a antes de todos estos avisos, los comandos de abajo.
 Bot, administración y pública, en ese orden. Vuelven al código de antes de estos cambios con los secretos de hoy (volver más atrás desharía también los números permitidos que agregamos).
 
 ```powershell

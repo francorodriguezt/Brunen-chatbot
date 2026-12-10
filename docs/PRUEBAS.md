@@ -158,6 +158,7 @@ En el teléfono de quien va a recibirlos. En iPhone, primero agrega el panel a l
 | A3 | Con un número sin ficha, escribir `3 de 20` | Llega "Brunen: pedido por confirmar"; al tocarla abre **Pedidos**, y el ícono muestra un número |
 | A4 | Mandar al bot una foto cualquiera | Llega "Brunen: pago por revisar"; en Avisos, "Ver comprobante" muestra la foto |
 | A5 | Desmarcar la casilla "Avisarme también…" y repetir A3 | No llega nada; un reclamo (A2) sí llega |
+| A6 | En un día de reparto real, con la casilla marcada: que a las 10:30 nadie haya tocado "Iniciar ruta" (D154) | Llega "Brunen: revisa el reparto", una sola vez; al tocarla abre **Avisos** |
 
 Si no llega: revisa que el teléfono no tenga silenciadas las notificaciones del panel y anota qué dice el recuadro "Avisos en este teléfono".
 
