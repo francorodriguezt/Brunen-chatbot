@@ -62,7 +62,15 @@ Para tener el panel como una aplicación más del celular, con su ícono y sin l
 - Sin internet no muestra nada guardado: el panel siempre muestra los datos del momento.
 
 ### Avisos en este teléfono
-Ver **Avisos** más abajo.
+Las novedades llegan como notificación aunque el panel esté cerrado (D115, D152). En cada teléfono, una sola vez:
+1. **iPhone:** primero agrega el panel a la pantalla de inicio (ver arriba) y ábrelo desde ese ícono; necesita iOS 16.4 o más.
+2. Entra a **Equipo ▸ Avisos en este teléfono** y toca **Activar en este dispositivo**. Responde **Permitir**.
+3. Toca **Mandar una prueba**: debe llegar "Brunen: prueba de avisos".
+
+- Los **reclamos y las fallas** llegan siempre.
+- Con la casilla **"Avisarme también…"** marcada llegan además los pedidos por confirmar, los clientes que esperan respuesta, los comprobantes por revisar y las entregas que no se pudieron hacer. Desmárcala si solo quieres lo urgente.
+- La notificación dice solo el tipo de aviso, sin nombres ni teléfonos. Al tocarla se abre **Pedidos** o **Avisos**. El número en el ícono es lo que está esperando.
+- Si dijiste "No permitir" por error, actívalas en los ajustes de notificaciones del teléfono y vuelve a Equipo.
 
 ## Pedidos
 - **Por confirmar**: cada pedido nuevo en una tarjeta corta, con quién es, los bidones, el total, la fecha de entrega que propuso el bot y lo que escribió. El teléfono, el pago, el historial y "Cancelar pedido" están en **Más datos**.
@@ -147,7 +155,7 @@ Una pestaña con tres cosas, de arriba abajo (D107):
 - En cada pedido, el botón **Pagos** muestra lo que se ha pagado y deja anotar otro (un abono, una transferencia). Un pedido puede quedar *Pendiente*, *Abonado* (pagó una parte), *Por verificar* (pagó todo y falta ver el dinero) o *Pagado*.
 
 ## Avisos
-Lo que el bot no resuelve solo y deja para una persona: reclamos, facturas, comprobantes de pago, audios, mensajes que no entendió y fallas del sistema. Atiende el caso por WhatsApp y toca "Marcar resuelto". Si te equivocaste, toca "Deshacer" en el momento, o "Reabrir" en el aviso ya resuelto (D117). Los de borde rojo son urgentes. **Hoy solo se ven aquí** hasta que actives los avisos en tu teléfono (D115); si nadie del equipo los tiene activados, la pestaña Avisos lo dice (D131). Telegram todavía no está configurado. Para activarlos: en **Equipo ▸ Avisos en este teléfono** toca "Activar en este dispositivo" y luego "Mandar una prueba". En iPhone, primero agrega el panel a la pantalla de inicio y ábrelo desde ese ícono. La notificación solo dice el tipo de aviso; el detalle lo ves aquí.
+Lo que el bot no resuelve solo y deja para una persona: reclamos, facturas, comprobantes de pago, audios, mensajes que no entendió y fallas del sistema. Atiende el caso por WhatsApp y toca "Marcar resuelto". Si te equivocaste, toca "Deshacer" en el momento, o "Reabrir" en el aviso ya resuelto (D117). Los de borde rojo son urgentes. Para que lleguen al teléfono, actívalos en **Equipo ▸ Avisos en este teléfono** (ver arriba); si nadie del equipo los tiene activados, la pestaña Avisos lo dice (D131). Telegram todavía no está configurado.
 
 **Ver comprobante (D132).** Cuando un cliente manda una foto o un PDF, el bot le responde que una persona lo revisará y deja un aviso de pago con el botón **Ver comprobante**:
 1. Toca **Ver comprobante**: se abre la foto, o se descarga el PDF, tal como la mandó el cliente.
@@ -155,7 +163,7 @@ Lo que el bot no resuelve solo y deja para una persona: reclamos, facturas, comp
 3. Si el cliente tiene un solo pedido sin pagar, el aviso ya viene con ese pedido. Si tiene varios, el aviso dice cuáles: marca pagado el que corresponda (botón **Pagos** del pedido).
 4. Toca "Marcar resuelto".
 
-La foto se borra sola a los 60 días (el aviso dice la fecha exacta); después de eso queda solo en el chat del cliente. Si el botón no aparece y el aviso dice "míralo en su chat", la foto no quedó guardada (por ejemplo, mientras Franco no active el espacio para las fotos): búscala en el chat de WhatsApp.
+La foto se borra sola a los 60 días (el aviso dice la fecha exacta); después de eso queda solo en el chat del cliente. Si el botón no aparece y el aviso dice "míralo en su chat", la foto no quedó guardada (por ejemplo, si llegó antes del 9 de diciembre o si falló la descarga): búscala en el chat de WhatsApp.
 
 ## Si algo falla
 Si el bot, el panel o la app del repartidor no funcionan, sigue el [Plan B](PLAN_B.md): cómo atender y repartir a mano mientras se arregla.

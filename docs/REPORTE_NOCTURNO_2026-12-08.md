@@ -52,7 +52,7 @@ Tres detalles que vi (el primero se arregló a las 11:05, commit `9079e37`; los 
 - **No subí a GitHub ni publiqué**: se acabó el uso, y `git push` y `wrangler deploy` piden tu OK (CLAUDE.md y tus instrucciones).
 - **No toqué** secretos, VAPID, Telegram, KV, Meta, la planilla real ni D1 real. No envié mensajes a clientes. No agregué ningún costo.
 - **No construí "confirmar solo si pide su tamaño habitual" (46e, ítem 5):** habría que inventar una regla de negocio. Memo abajo.
-- **No tomé P18** (varias direcciones por ficha, migración 0026): necesita tu decisión.
+- **No tomé P18** (varias direcciones por ficha, migración 0026, hoy 0027 porque la 0026 quedó para D152): necesita tu decisión.
 - **`npm run paquete`** no lo corrí (la documentación de los últimos cambios quedó al día a las 11:10).
 
 ## Memo para decidir (46e, ítem 5): confirmar solo con el tamaño habitual

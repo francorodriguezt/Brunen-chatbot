@@ -79,6 +79,8 @@ escriben encima y sus condiciones hay que ponerlas a mano.
 Lo que en la base está más nuevo que en el respaldo no se toca, y aplicarlo dos veces no duplica nada. Los archivos
 `restaurar-….sql` y los `.csv` tienen datos de clientes: bórralos después y nunca los subas al repositorio.
 
+**Ensayado el 2026-12-09** con datos ficticios, de punta a punta (CSV de las hojas, `npm run restaurar-respaldo` y `wrangler d1 execute` en una D1 local vacía): fichas, teléfonos, direcciones, pedidos, pagos, rendiciones, fijos y días volvieron iguales, incluidos saltos de línea, comillas y textos que parecen fórmulas.
+
 ## Qué no se respalda
 - Las cuentas del panel y sus claves: por seguridad. Si se pierden, el administrador entra de nuevo con Cloudflare
   Access y crea las cuentas.

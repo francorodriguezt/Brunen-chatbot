@@ -147,6 +147,22 @@ Antes de abrir a clientes, borrar los pedidos de prueba (con permiso).
 
 ---
 
+## Avisos al teléfono y foto del comprobante (D152, D132)
+
+En el teléfono de quien va a recibirlos. En iPhone, primero agrega el panel a la pantalla de inicio y ábrelo desde ese ícono.
+
+| # | Qué hacer | Qué debe pasar |
+|---|---|---|
+| A1 | Equipo ▸ "Activar en este dispositivo" ▸ Permitir ▸ "Mandar una prueba" | Llega "Brunen: prueba de avisos" |
+| A2 | Con el panel cerrado, escribir al bot `el agua huele raro` | Llega "Brunen: reclamo de un cliente"; al tocarla abre **Avisos** |
+| A3 | Con un número sin ficha, escribir `3 de 20` | Llega "Brunen: pedido por confirmar"; al tocarla abre **Pedidos**, y el ícono muestra un número |
+| A4 | Mandar al bot una foto cualquiera | Llega "Brunen: pago por revisar"; en Avisos, "Ver comprobante" muestra la foto |
+| A5 | Desmarcar la casilla "Avisarme también…" y repetir A3 | No llega nada; un reclamo (A2) sí llega |
+
+Si no llega: revisa que el teléfono no tenga silenciadas las notificaciones del panel y anota qué dice el recuadro "Avisos en este teléfono".
+
+---
+
 ## Antes del piloto con clientes reales
 
 El plan acordado es un piloto de 5 a 10 clientes antes de abrir a todos. Dos cosas:
