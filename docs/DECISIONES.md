@@ -1385,3 +1385,13 @@ Franco activó Zero Trust y autorizó hacer el resto en Cloudflare.
 ### D153 · 2026-12-09 · Monitoreo desde GitHub, sin cuentas nuevas
 - Si un Worker o la base se caen, el vigía (que vive dentro del mismo Worker) no puede avisar. `.github/workflows/salud.yml` corre `scripts/comprobar.mjs` (9 comprobaciones, sin secretos) en los minutos 17 y 47 de cada hora y a mano; si falla dos veces seguidas con un minuto de diferencia, GitHub manda un correo. Gratis en repos públicos. Primera corrida a mano: 9 de 9.
 - Límites: GitHub puede atrasar los horarios, y apaga las tareas programadas de un repositorio público tras 60 días sin actividad (avisa antes). UptimeRobot (pendiente 10) queda como opcional: revisa más seguido, pero pide crear una cuenta. Para apagarlo: pestaña Actions ▸ salud ▸ "Disable workflow".
+
+### D154 · 2026-12-10 · Revisión de código de D152 y D153: lo que faltaba avisar al teléfono
+Revisión de los avisos publicados el 2026-12-09. Cuatro correcciones:
+- **El reparto no avisaba.** «Ruta sin iniciar» y «repartidor sin señal» quedaban solo en el panel, y son los que piden actuar al momento. Ahora llegan a quien pide todos los avisos, como «Brunen: revisa el reparto», uno por vuelta de la tarea.
+- **El bloqueo de ingreso** por claves equivocadas (aviso urgente) ahora suena en el teléfono.
+- **«No se pudo» repetido** (la cola sin señal puede reenviar la marca) ya no vuelve a sonar; si cambia el motivo, sí.
+- **La casilla de avisos** ya no registra el teléfono mientras la pantalla ofrece «Activar».
+
+Las tres primeras tienen pruebas que fallaban antes del cambio; la casilla se comprobó ejecutando el módulo con reemplazos (el repo no tiene pruebas de esa pantalla).
+Queda por medir en Cloudflare el consumo de CPU con varios teléfonos suscritos (unos 1,4 ms cada uno, medido en Node; el plan gratis da 10 ms por mensaje).
