@@ -118,7 +118,7 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 47 | Con ficha: `3 de 20 a 3000 cada uno` o `3 de 20 con descuento` (D151, publicado) | "Anotamos tu pedido… El valor te lo confirmamos" (sin precio) | El motivo "Pidió otro precio o un descuento"; no se confirma solo y el bot no promete el precio pedido |
 | 48 | Con un pedido anterior: `lo de siempre pero 4` o `lo de siempre y 2 de 12 más` (D151, publicado) | "Recibimos tu mensaje. Una persona del equipo te responderá" / "Anotamos tu pedido… Lo estamos revisando" | No repite el pedido anterior ignorando el cambio; `lo de siempre` a secas o `para el viernes` sí se confirma solo |
 
-Después de un rato, tu número ya tiene ficha: repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
+Después de un rato, tu número ya tiene ficha, pero sin tipo de cliente: el bot todavía lo trata como nuevo. En **Pedidos ▸ Por confirmar**, toca "Hogar" en la tarjeta (D159). Repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 
 ### Si el bot no contesta
 

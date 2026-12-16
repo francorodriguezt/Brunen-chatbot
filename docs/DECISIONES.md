@@ -1436,3 +1436,16 @@ Lo pidió el dueño el 2026-10-29: "saca 60, sobran 5, al día siguiente saca 55
 - En Reparto, al terminar el día se anota cuántos llenos quedaron en el furgón, por tamaño. El siguiente día con reparto dice **"Sacar de la planta: 55 de 20 L"**, también en la lista que se copia para el repartidor.
 - Si lo anotado no calza con las entregas marcadas, lo dice. Un día sin anotar no se toma como cero.
 - Migración 0028 (`sobrantes`). **Falta que el dueño confirme** (D10): si los sobrantes siempre quedan en el furgón y si la carga lleva un margen.
+
+### D161 · 2026-12-16 · Resumen del día para mandarle al dueño
+Estaba en la visión de largo plazo como "resumen diario por Telegram" (106). Telegram no está configurado y el dueño usa WhatsApp, así que se hizo para copiar y pegar.
+- En Reparto, desde la primera entrega, "Copiar resumen del día": entregas, bidones, efectivo, vacíos, llenos que quedaron y el próximo reparto con lo que falta confirmar.
+- No lleva nombres, teléfonos ni direcciones, porque sale del panel. El texto lo arma el servidor (`src/resumenDelDia.ts`) solo al tocar el botón: no suma lecturas.
+- No se manda solo: por WhatsApp gastaría un mensaje al día y exigiría una plantilla de Meta.
+
+### D162 · 2026-12-16 · Limpiar los datos de prueba sin riesgo
+Antes de abrir hay que borrar los pedidos de prueba (fila 11). `npm run limpiar-pruebas` **no borra**: cuenta las filas de la base real y deja el SQL en `.wrangler/`, con los comandos para ejecutarlo y para volver atrás.
+- **Seguro:** cada borrado comprueba, al ejecutarse, que el bot siga atendiendo solo a los números de prueba (lo dice el latido, D158). Si ya está abierto o en modo copiloto, no borra nada. Hay una prueba para cada modo.
+- Se conservan las cuentas, los avisos activados, los topes y los mensajes ya vistos. Las fichas solo se borran con `--fichas`.
+- Una tabla nueva que nadie clasificó detiene la herramienta, y una prueba falla.
+- Borrar de verdad sigue pidiendo el sí de Franco.

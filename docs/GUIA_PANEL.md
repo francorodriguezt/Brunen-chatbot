@@ -28,6 +28,9 @@ Mientras quedan entregas, Hoy también dice dónde está el repartidor ("en vivo
 
 Si dice "Sin ubicación del repartidor hoy" con la nota "Ya inició la ruta en su app, sin compartir su ubicación", el reparto va andando, pero su teléfono no está mandando dónde está (no dio permiso o cerró la app): las horas aproximadas no aparecen hasta que la comparta. Si cambiaste la ruta y el repartidor todavía no lo vio en su app, aparece una fila para avisarle por WhatsApp (D94). Al tocarlas te lleva a esa parada en Reparto.
 
+### Cómo contesta el bot
+En **Hoy** hay una fila del bot: dice si está andando y a cuántos atiende. Al tocarla se ve cada mensaje con lo que contestó. Marca **Bien** o **Mal**, y en los malos escribe qué debió pasar. "Copiar los mal atendidos" los deja listos para mandárselos a Franco, con los teléfonos tapados. Los mensajes se borran solos a los 30 días.
+
 ## Clientes
 - Cada cliente reúne sus teléfonos, sus direcciones y sus pedidos. Las fichas se crean solas con los pedidos que llegan (por teléfono).
 - **Buscar**: por nombre, parte del teléfono, dirección o comuna. La lista muestra las fichas que pidieron hace menos y dice cuántas hay en total ("50 de N"); para las demás, usa el buscador.
@@ -88,6 +91,9 @@ Las novedades llegan como notificación aunque el panel esté cerrado (D115, D15
 - **Cerrados** y **Todos** muestran los pedidos cambiados en los últimos 30 días. Para uno más antiguo, elige su día en "Entrega del día" o búscalo.
 - Si aparece "Otra persona cambió este pedido hace un momento", no se perdió nada: la página se recarga con lo último y lo vuelves a intentar.
 
+### "¿Qué cliente es?"
+Si nadie ha dicho si el cliente es hogar, minimarket o empresa, la tarjeta lo pregunta. Un toque lo deja en el pedido y en su ficha. Mientras falte, el bot lo trata como cliente nuevo: no le da precio ni le confirma solo.
+
 ### Pedidos que confirmó el bot
 Desde el 1 de diciembre (D126), el bot confirma solo un pedido cuando **todo es seguro**: el cliente tiene ficha, su dirección está en una comuna que se atiende, el precio y la fecha son seguros y no hay nada que revisar. Al cliente le dice "¡Listo! ✅ Tu pedido quedó confirmado", con el día y el horario de despacho. Lo demás (cliente nuevo, empresa, otra dirección, una hora pedida, una fecha que no entendió, un pedido para hoy, un tamaño supuesto, vacíos que mencionó, otro pedido del mismo cliente ese día) queda en **Por confirmar** como siempre, con la razón en Observaciones.
 
@@ -137,6 +143,8 @@ Para una llamada, un audio o una empresa con plan mensual. Toca "+ Nuevo pedido"
 - Muestra las entregas confirmadas de **Hoy**, de **Mañana** o del día que elijas, ordenadas por comuna y dirección, con lo que hay que cargar en el furgón (por viaje; el límite de 65 cuenta solo los de 20 L, D111), lo que se cobra en cada parada y los vacíos extra.
 - Si dice "Hay pedidos de este día sin confirmar", todavía no están en la lista: toca "Verlos".
 - **Ruta eficiente y mapa**: el orden que recorre menos kilómetros, desde la planta y de vuelta. Puedes subir o bajar paradas, ubicar en el mapa una dirección que sale "aproximada" y tocar **Publicar ruta**: el repartidor ve ese orden en su teléfono.
+- **Furgón**: al terminar el día, anota cuántos bidones llenos quedaron, por tamaño. El siguiente día con reparto dice **"Sacar de la planta: 55 de 20 L"**, ya descontados, y lo mismo sale en la lista que se copia para el repartidor. Si lo anotado no calza con las entregas marcadas, el panel lo dice.
+- **Copiar resumen del día**: aparece desde la primera entrega. Es un texto corto para mandar por WhatsApp, con entregas, bidones, efectivo, vacíos, lo que quedó en el furgón y el próximo reparto. No lleva datos de clientes.
 - **Cierre del día**: cuánto efectivo cobró el repartidor contra lo que debía, las entregas sin cobrar, los vacíos que retiró y las paradas que no se pudieron entregar. Lo que sale en color hay que preguntárselo.
 - **Bidones entregados y vacíos por retirar**: arriba, los mensajes de WhatsApp que envió el bot este mes contra los 1.000 gratis (en rojo desde los 800, D113); después, los bidones del día, la semana y el mes, un gráfico de los últimos 14 días y los clientes a los que les quedaron vacíos sin retirar.
 - **Copiar mensaje** (el botón azul de cada parada): el mensaje de esa parada, igual al que hoy se le escribe al repartidor, para pegarlo en su chat en el orden de la ruta. "Entregado" lo marca el repartidor desde su teléfono; aquí queda para cuando avisa por llamada.

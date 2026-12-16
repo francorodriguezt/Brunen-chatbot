@@ -1,5 +1,7 @@
 # Próxima sesión (escrito el 2026-12-01, después de publicar)
 
+**Actualización (2026-12-16, madrugada):** publicado todo hasta D162, con las migraciones 0027 y 0028. **Empezar por** [REPORTE_2026-12-16.md](REPORTE_2026-12-16.md). Lo de abajo son estados anteriores.
+
 **Actualización (2026-12-10, madrugada):** publicado todo hasta D156 (bot `04a9ba44`, administración `c306aab0`, pública `4c94341c`; `npm run comprobar` 9 de 9). **Empezar por** [REPORTE_2026-12-09_AVISOS.md](REPORTE_2026-12-09_AVISOS.md): qué falta que hagas tú (activar y probar los avisos, probar el bot por WhatsApp, iniciar la verificación en Meta) y qué quedó para revisar (que GitHub corra solo el monitoreo). Lo de abajo son estados anteriores.
 
 **Actualización (2026-12-08, tarde):** el pulido del bot de la noche (D148, con D146) se subió a GitHub (25 commits, `11075b4..77b90ea`) y el bot se **publicó**: versión `85e644ef` (la anterior, `51fe6f72`, es el punto de vuelta con `wrangler rollback`); sin migración; `npm run comprobar` 9 de 9. La administración (`2c766a5e`) y la pública (`e6ce56e6`) no cambiaron. Sigue: **probar por WhatsApp real** las filas 18 a 26 de [PRUEBAS.md](PRUEBAS.md) y tus decisiones del ítem 46e de TODO_LO_PENDIENTE. Informe de la noche: [REPORTE_NOCTURNO_2026-12-08.md](REPORTE_NOCTURNO_2026-12-08.md).

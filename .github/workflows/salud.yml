@@ -1,7 +1,7 @@
 # Vigila desde fuera que las tres direcciones publicadas respondan como deben (D153). Si el Worker o la base se caen, el
 # vigía (que vive dentro del mismo Worker) no puede avisar; GitHub sí: manda un correo cuando esta tarea falla.
-# Es `npm run comprobar`: no usa secretos, no cambia nada y es gratis en repos públicos. Los horarios de GitHub se pueden
-# atrasar varios minutos, y GitHub apaga las tareas programadas tras 60 días sin cambios en el repositorio (avisa antes).
+# Es `npm run comprobar`: no usa secretos, no cambia nada y es gratis en repos públicos. Aunque pide cada media hora, GitHub
+# lo corre una o dos veces al día (visto del 2026-12-10 al 2026-12-16): lo frecuente lo vigila `src/latido.ts` (D158). GitHub apaga las tareas programadas tras 60 días sin cambios en el repositorio (avisa antes).
 # Para apagarlo: pestaña Actions ▸ salud ▸ "Disable workflow".
 name: salud
 

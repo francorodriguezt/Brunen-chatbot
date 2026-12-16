@@ -81,7 +81,13 @@ Lo que en la base está más nuevo que en el respaldo no se toca, y aplicarlo do
 
 **Ensayado el 2026-12-09** con datos ficticios, de punta a punta (CSV de las hojas, `npm run restaurar-respaldo` y `wrangler d1 execute` en una D1 local vacía): fichas, teléfonos, direcciones, pedidos, pagos, rendiciones, fijos y días volvieron iguales, incluidos saltos de línea, comillas y textos que parecen fórmulas.
 
+## Después de limpiar los datos de prueba (D162)
+
+`npm run limpiar-pruebas` prepara el borrado de la base, pero no toca la planilla. Las hojas `RESPALDO_…` conservan las filas de prueba: bórralas a mano y deja el encabezado. Si no, una restauración futura las traería de vuelta.
+
 ## Qué no se respalda
+
+Los sobrantes del furgón (D160) y la bitácora del bot (D157) solo están en la base y en Time Travel (7 días).
 - Las cuentas del panel y sus claves: por seguridad. Si se pierden, el administrador entra de nuevo con Cloudflare
   Access y crea las cuentas.
 - Los avisos y el historial de cambios de cada pedido: sirven para el día a día, no para reconstruir.

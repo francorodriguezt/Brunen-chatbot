@@ -175,6 +175,18 @@ Cómo conversa: [CONVERSACIONES.md](CONVERSACIONES.md) (generados con el motor; 
 
 ---
 
+## Encender el modo copiloto (D157)
+
+Sirve para medir el bot con clientes reales sin riesgo: lee, anota los pedidos por confirmar y **no le escribe a nadie** fuera de `NUMEROS_PERMITIDOS`. Necesita el número real conectado.
+
+1. El sí del dueño: se guardan mensajes de clientes durante 30 días.
+2. El aviso de privacidad publicado en `/privacidad` (D116).
+3. En `wrangler.toml`, quitar el `#` de `MODO_COPILOTO = "SI"` y publicar el bot.
+4. Comprobar en la fila del bot, en Hoy, que diga "El bot lee y anota, sin contestarles a los clientes". Luego escribir desde un teléfono que no esté en la lista: no debe llegar respuesta y debe aparecer en la pantalla Bot.
+5. Una o dos semanas marcando bien o mal. Con 9 de cada 10 bien (propuesta, la confirma el dueño), abrir a un piloto.
+
+Para apagarlo: volver a poner el `#` y publicar. Lo ya anotado queda.
+
 ## Plataforma de administración y reparto (D49)
 
 **Actualización (2026-11-25, D86):** los viajes quedan guardados al publicar la ruta (migración 0016 aplicada en la base real y publicado).
