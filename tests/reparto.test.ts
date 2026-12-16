@@ -38,6 +38,7 @@ function pedido(id: string, cambios: Partial<PedidoGuardado> = {}): PedidoGuarda
     documento: '',
     numeroDocumento: '',
     tipoCliente: '',
+    tipoDeFicha: '',
     ordenRuta: null,
     montoPagado: 0,
     montoVerificado: 0,

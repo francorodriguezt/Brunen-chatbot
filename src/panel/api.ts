@@ -474,6 +474,14 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
             console.error('No se pudo anotar la dirección en la ficha del cliente:', falla instanceof Error ? falla.message : falla);
           }
         }
+        if (editado.ok && ctx.clientes && cambios.tipoCliente) {
+          // Igual que la dirección: el pedido ya está guardado, y la ficha se completa si se puede (D159).
+          try {
+            await ctx.clientes.completarTipoDePedido(id, ahoraSegundos);
+          } catch (falla) {
+            console.error('No se pudo anotar el tipo en la ficha del cliente:', falla instanceof Error ? falla.message : falla);
+          }
+        }
         // Cambió el total: el estado de pago sale otra vez de sus pagos (D107). Sin esto, un pedido pagado al que se le
         // agrega un bidón seguiría "pagado" y la diferencia no se cobraría.
         if (editado.ok && ctx.cobros && cambios.lineas !== undefined) {

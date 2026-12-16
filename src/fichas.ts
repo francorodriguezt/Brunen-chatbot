@@ -266,6 +266,21 @@ export class RepositorioClientes {
   }
 
   /**
+   * El tipo que la oficina eligió en un pedido pasa a la ficha de su cliente, si la ficha no tenía uno (D159). Con eso el
+   * bot lo reconoce la próxima vez: una ficha sin tipo cuenta como cliente nuevo. Devuelve si la ficha cambió.
+   */
+  async completarTipoDePedido(pedidoId: string, ahora: number): Promise<boolean> {
+    return (
+      (await this.cambios(
+        `UPDATE clientes SET tipo_cliente = (SELECT p.tipo_cliente FROM pedidos p WHERE p.id = ?1), actualizado_en = ?2
+         WHERE tipo_cliente = '' AND id = (SELECT p.cliente_id FROM pedidos p WHERE p.id = ?1 AND p.tipo_cliente != '')`,
+        pedidoId,
+        ahora,
+      )) > 0
+    );
+  }
+
+  /**
    * Asocia a su cliente los pedidos que todavía no tienen uno, de los más antiguos a los más nuevos. Un pedido sin
    * teléfono (anotado a mano) no se asocia solo: lo hace una persona. Devuelve cuántos asoció.
    */

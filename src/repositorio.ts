@@ -64,6 +64,8 @@ export interface PedidoGuardado {
   documento: Documento | '';
   numeroDocumento: string;
   tipoCliente: TipoDeCliente | '';
+  /** El tipo que dice la ficha de ese teléfono (D159): si ya lo tiene, la tarjeta no lo pregunta. */
+  tipoDeFicha: TipoDeCliente | '';
   /** Posición de la parada en la ruta publicada de su día (fase C, D63); null = sin publicar. */
   ordenRuta: number | null;
   /** Lo pagado (informado o verificado) y lo verificado, en pesos (D107). Sin pagos anotados, 0. */
@@ -270,6 +272,7 @@ function aPedido(fila: Record<string, unknown>): PedidoGuardado {
     documento: texto(fila.documento) as Documento | '',
     numeroDocumento: texto(fila.numero_documento),
     tipoCliente: texto(fila.tipo_cliente) as TipoDeCliente | '',
+    tipoDeFicha: texto(fila.ficha_tipo) as TipoDeCliente | '',
     ordenRuta: typeof fila.orden_ruta === 'number' ? fila.orden_ruta : null,
     montoPagado: numero(fila.monto_pagado),
     montoVerificado: numero(fila.monto_verificado),
@@ -306,6 +309,7 @@ const TIPOS_DE_PEDIDO_SQL = TIPOS_DE_AVISO_DE_PEDIDO.map((tipo) => `'${tipo}'`).
 // `mensaje_cliente`: lo que escribió al hacer el pedido, del aviso que nació con él (no de un reclamo o pago posterior).
 const COLUMNAS_PEDIDO = `id, creado_en, telefono, nombre, comuna, direccion, fecha_entrega, fecha_confirmada, estado, lineas, total, notas_repartidor, envases_a_retirar, observaciones, confirmado_por, actualizado_en,
   forma_pago, estado_pago, documento, numero_documento, tipo_cliente, orden_ruta, monto_pagado, monto_verificado,
+  (SELECT c.tipo_cliente FROM telefonos_cliente t JOIN clientes c ON c.id = t.cliente_id WHERE t.telefono = pedidos.telefono) AS ficha_tipo,
   (SELECT texto FROM avisos WHERE avisos.id_pedido = pedidos.id AND avisos.tipo IN (${TIPOS_DE_PEDIDO_SQL}) AND avisos.texto != '' ORDER BY avisos.id LIMIT 1) AS mensaje_cliente`;
 
 export interface FiltroDePedidos {

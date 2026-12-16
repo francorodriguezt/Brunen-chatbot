@@ -92,6 +92,7 @@ describe('guardar lo que decide el bot', () => {
       documento: '',
       numeroDocumento: '',
       tipoCliente: '',
+      tipoDeFicha: '',
       ordenRuta: null,
       montoPagado: 0,
       montoVerificado: 0,

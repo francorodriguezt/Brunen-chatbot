@@ -1,3 +1,15 @@
+/* Tipo de cliente a un toque en "Por confirmar" (D159). */
+.elegir-tipo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+  font-size: 0.9rem;
+}
+.elegir-tipo span {
+  color: var(--suave);
+}
+
 /* Pantalla "Bot" (D157): lo que contestó en cada mensaje, para marcarlo bien o mal. */
 .estado-bot {
   margin: 0.35rem 0 0.5rem;

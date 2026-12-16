@@ -1,7 +1,7 @@
 /** Por confirmar: tarjetas cortas, elegir varios y deshacer (D70). Parte de la pantalla de administración (D139). */
 
 import { cancelarPedido } from '/admin/modulos/avisar.js';
-import { $, ESTADOS, TIPOS_BIDON, VACIO_DE_PEDIDOS, boton, estado, h } from '/admin/modulos/comun.js';
+import { $, ESTADOS, ETIQUETAS, TIPOS_BIDON, VACIO_DE_PEDIDOS, boton, estado, h } from '/admin/modulos/comun.js';
 import { abrirEditor } from '/admin/modulos/editor.js';
 import { cuando, enlaceWhatsApp, fechaLarga, pesos, telefonoLegible } from '/admin/modulos/formatos.js';
 import { refrescar } from '/admin/modulos/hoy.js';
@@ -21,6 +21,38 @@ export const nombreDe = (pedido) => pedido.nombre || telefonoLegible(pedido.tele
 /** "3 de 20 L + 2 de 12 L": como lo dicen en Brunen ("15 de 20lts"). */
 export function bidonesEnCorto(pedido) {
   return pedido.lineas.map((linea) => `${linea.cantidad} de ${TEXTO_BIDON[linea.tipo] ?? linea.tipo}`).join(' + ') || 'Sin productos';
+}
+
+const AL_ELEGIR_TIPO = {
+  hogar: 'Anotado: hogar. La próxima vez el bot le da precio y fecha.',
+  minimarket: 'Anotado: minimarket. La próxima vez el bot le da el precio de mayorista.',
+  empresa: 'Anotado: empresa. Sus pedidos siempre los revisa una persona.',
+};
+
+/**
+ * Sin tipo, el bot trata al cliente como nuevo en cada pedido: no le da precio ni confirma solo (D159). Un toque aquí lo
+ * deja en el pedido y en su ficha, sin abrir nada.
+ */
+function preguntaDeTipo(pedido) {
+  if (pedido.tipoCliente || pedido.tipoDeFicha || !pedido.telefono) return null;
+  const elegir = async (tipo) => {
+    bloquearTarjeta(pedido.id, true);
+    try {
+      await api(`/api/pedidos/${encodeURIComponent(pedido.id)}/editar`, { tipoCliente: tipo, ...versionDe(pedido) });
+      // Sin dirección la ficha todavía no le sirve al bot: no se promete lo que no va a pasar.
+      avisar(pedido.direccion ? AL_ELEGIR_TIPO[tipo] : `Anotado: ${tipo}. Falta su dirección para que el bot lo reconozca.`);
+    } catch (falla) {
+      bloquearTarjeta(pedido.id, false);
+      avisar(falla.message, true);
+    }
+    await refrescar();
+  };
+  return h(
+    'div',
+    { clase: 'elegir-tipo', role: 'group', 'aria-label': `Tipo de cliente de ${nombreDe(pedido)}` },
+    h('span', {}, '¿Qué cliente es?'),
+    ...Object.keys(AL_ELEGIR_TIPO).map((tipo) => boton(ETIQUETAS.tipoCliente[tipo], 'boton boton-chico', () => void elegir(tipo))),
+  );
 }
 
 /**
@@ -99,6 +131,7 @@ export function tarjetaPorConfirmar(pedido) {
           ),
         )
       : null,
+    preguntaDeTipo(pedido),
     h('div', { clase: 'acciones' }, acciones),
     h(
       'details',

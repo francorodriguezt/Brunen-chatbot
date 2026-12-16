@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RepositorioClientes, VINCULAR_POR_PASADA, claveDeDireccion } from '../src/fichas';
+import { manejarApi } from '../src/panel/api';
 import type { PedidoARegistrar } from '../src/pedidos';
 import { RepositorioD1 } from '../src/repositorio';
 import { crearBaseSqlite } from './ayudas';
@@ -46,6 +47,60 @@ describe('dirección: la misma escrita distinto cuenta una vez', () => {
     ['  PASAJE  UNO  #9 ', 'pasaje uno 9'],
   ])('%s', (direccion, esperado) => {
     expect(claveDeDireccion(direccion, 'Ñuñoa')).toBe(`${esperado}|nunoa`);
+  });
+});
+
+describe('el tipo de cliente que se elige en un pedido (D159)', () => {
+  it('llega a la ficha aunque la ficha se haya creado antes, y no pisa el que ya tenía', async () => {
+    const { pedidos, clientes } = await base();
+    await pedidos.guardarPedido(pedido('P1'), AHORA);
+    await vincularTodo(clientes);
+    const [ficha] = await clientes.listar();
+    const id = (ficha as { id: number }).id;
+    expect((await clientes.paraBot('56911111111'))?.tipoCliente).toBe('');
+    expect((await pedidos.listarPedidos())[0]).toMatchObject({ tipoCliente: '', tipoDeFicha: '' });
+
+    expect((await pedidos.editarPedido('P1', { tipoCliente: 'hogar' }, 'operadora@brunen.test', AHORA + 60)).ok).toBe(true);
+    expect(await clientes.completarTipoDePedido('P1', AHORA + 60)).toBe(true);
+    expect((await clientes.paraBot('56911111111'))?.tipoCliente).toBe('hogar');
+
+    // El siguiente pedido ya sabe el tipo por la ficha: la tarjeta no lo vuelve a preguntar.
+    await pedidos.guardarPedido(pedido('P2'), AHORA + DIA);
+    expect((await pedidos.obtenerPedido('P2'))?.tipoDeFicha).toBe('hogar');
+
+    await clientes.editar(id, { tipoCliente: 'minimarket' }, AHORA + DIA);
+    expect(await clientes.completarTipoDePedido('P1', AHORA + DIA)).toBe(false);
+    expect((await clientes.paraBot('56911111111'))?.tipoCliente).toBe('minimarket');
+  });
+
+  it('editar el tipo desde el panel lo deja en la ficha', async () => {
+    const { pedidos, clientes } = await base();
+    const id = 'P261028-AAAAA';
+    await pedidos.guardarPedido(pedido(id), AHORA);
+    await vincularTodo(clientes);
+    const url = new URL(`https://panel.example/api/pedidos/${id}/editar`);
+    const solicitud = new Request(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-panel': '1', origin: url.origin },
+      body: JSON.stringify({ tipoCliente: 'hogar' }),
+    });
+    const r = await manejarApi(solicitud, url, {
+      repositorio: pedidos,
+      clientes,
+      correo: 'operadora@brunen.test',
+      ahoraSegundos: AHORA + 60,
+    });
+    expect(r?.status).toBe(200);
+    expect((await clientes.paraBot('56911111111'))?.tipoCliente).toBe('hogar');
+  });
+
+  it('sin ficha todavía no falla: el vigía la crea después con ese tipo', async () => {
+    const { pedidos, clientes } = await base();
+    await pedidos.guardarPedido(pedido('P1'), AHORA);
+    await pedidos.editarPedido('P1', { tipoCliente: 'empresa' }, 'operadora@brunen.test', AHORA + 60);
+    expect(await clientes.completarTipoDePedido('P1', AHORA + 60)).toBe(false);
+    await vincularTodo(clientes);
+    expect((await clientes.paraBot('56911111111'))?.tipoCliente).toBe('empresa');
   });
 });
 
