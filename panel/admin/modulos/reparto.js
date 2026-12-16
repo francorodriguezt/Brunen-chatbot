@@ -5,6 +5,7 @@ import { entregarPedido } from '/admin/modulos/avisar.js';
 import { verPedido } from '/admin/modulos/avisos.js';
 import { $, ESTADOS, TAMANOS_DE_MAYOR_A_MENOR, boton, estado, h } from '/admin/modulos/comun.js';
 import { cargarEstadisticas, verPorConfirmarDelDia } from '/admin/modulos/dias-sin-reparto.js';
+import { bloqueDelFurgon } from '/admin/modulos/furgon.js';
 import { enlaceWhatsApp, fechaLarga, formatoHora, hoyEnSantiago, pesos, sumarDias } from '/admin/modulos/formatos.js';
 import { recargarVistaActual, textoDeCarga } from '/admin/modulos/hoy.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
@@ -229,6 +230,7 @@ export function pintarReparto({
   seguimiento = null,
   publicacion = null,
   cambiosSinPublicar = null,
+  furgon = null,
 }) {
   const resumen = $('resumen-reparto');
   const lista = $('lista-reparto');
@@ -294,6 +296,7 @@ export function pintarReparto({
     lineaDeCambiosSinPublicar(cambiosSinPublicar) ?? '',
     sinConfirmar ?? '',
     lineaDelRepartidor(seguimiento) ?? '',
+    bloqueDelFurgon(furgon, reparto) ?? '',
     cierreDelDia(caja) ?? '',
     h(
       'div',

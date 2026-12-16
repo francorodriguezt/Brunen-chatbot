@@ -21,6 +21,7 @@ import {
   resumirMasDatos,
 } from '/admin/modulos/editor.js';
 import { hoyEnSantiago, sumarDias } from '/admin/modulos/formatos.js';
+import { guardarSobrantes } from '/admin/modulos/furgon.js';
 import { programarSondeo, sondear } from '/admin/modulos/hoy.js';
 import { cargarOpciones, llenarListasDePago, revisarFechaDelEditor } from '/admin/modulos/opciones.js';
 import { instalarPanel } from '/admin/modulos/instalar.js';
@@ -80,6 +81,8 @@ function iniciar() {
   $('formulario-cliente').addEventListener('submit', (evento) => void guardarCliente(evento));
   $('formulario-pago').addEventListener('submit', (evento) => void anotarPago(evento));
   $('cerrar-pagos').addEventListener('click', () => $('dialogo-pagos').close());
+  $('formulario-sobrantes').addEventListener('submit', (evento) => void guardarSobrantes(evento));
+  $('cerrar-sobrantes').addEventListener('click', () => $('dialogo-sobrantes').close());
   $('formulario-pago').elements.forma.replaceChildren(...FORMAS_DE_UN_PAGO.map(([valor, texto]) => h('option', { value: valor }, texto)));
   $('fecha-cobros').addEventListener('change', (evento) => {
     estado.fechaCobros = evento.currentTarget.value || hoyEnSantiago();

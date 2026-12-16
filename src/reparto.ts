@@ -300,8 +300,11 @@ export function mensajeDeParada(p: ParadaDeReparto): string {
     .join('\n');
 }
 
-/** Texto para copiar y mandar al repartidor: el día, la carga y una línea por parada. */
-export function textoDeReparto(reparto: RepartoDelDia): string {
+/**
+ * Texto para copiar y mandar al repartidor: el día, la carga y una línea por parada. Con `sacar` (D160) dice además cuántos
+ * sacar de la planta, descontados los llenos que ya están en el furgón.
+ */
+export function textoDeReparto(reparto: RepartoDelDia, sacar: Record<TipoBidon, number> | null = null): string {
   const titulo = `Reparto del ${fechaEnPalabras(reparto.fecha)}`;
   if (reparto.paradas.length === 0) return `${titulo}\nSin entregas confirmadas para este día.`;
 
@@ -340,7 +343,17 @@ export function textoDeReparto(reparto: RepartoDelDia): string {
         .join(' · '),
     ];
   });
-  return [titulo, resumen.join(' · '), '', ...lineas].join('\n');
+  const quedaron = sacar !== null && TAMANOS.some((tipo) => sacar[tipo] < reparto.carga[tipo]);
+  const deLaPlanta = quedaron
+    ? [
+        `Sacar de la planta: ${
+          TAMANOS.filter((tipo) => sacar[tipo] > 0)
+            .map((tipo) => `${sacar[tipo]} de ${litros(tipo)}`)
+            .join(', ') || 'nada'
+        } (el resto ya está en el furgón)`,
+      ]
+    : [];
+  return [titulo, resumen.join(' · '), ...deLaPlanta, '', ...lineas].join('\n');
 }
 
 const ENCABEZADO = [

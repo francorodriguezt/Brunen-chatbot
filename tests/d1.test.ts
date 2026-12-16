@@ -104,6 +104,7 @@ describe('migraciones', () => {
       { name: 'respaldos' },
       { name: 'rutas_publicadas' },
       { name: 'sesiones' },
+      { name: 'sobrantes' },
       { name: 'suscripciones_push' },
       { name: 'telefonos_cliente' },
       { name: 'ultimos_pedidos' },

@@ -24,6 +24,7 @@ import { manejarClientes } from './clientes-api';
 import { manejarCobros } from './cobros-api';
 import { manejarPush } from './push-api';
 import { manejarBot } from './bot-api';
+import { RepositorioSobrantes } from '../sobrantes';
 import { manejarComprobantes } from './comprobantes-api';
 import type { EntornoComprobantes } from '../comprobantes';
 import { avisarPorPush, type EntornoPush } from '../push';
@@ -246,6 +247,7 @@ async function apiDeAdministracion(
         entregas: new RepositorioEntregas(env.DB as BaseDatos),
         respaldo: new RepositorioRespaldo(env.DB as BaseDatos),
         dias: new RepositorioDiasSinReparto(env.DB as BaseDatos),
+        sobrantes: new RepositorioSobrantes(env.DB as BaseDatos),
         seguimiento: new RepositorioSeguimiento(env.DB as BaseDatos),
         baseDeMensajes: env.DB as BaseDatos,
       }));

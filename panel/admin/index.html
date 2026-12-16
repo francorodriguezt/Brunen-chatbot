@@ -348,6 +348,23 @@
       </form>
     </dialog>
 
+    <dialog id="dialogo-sobrantes" aria-labelledby="titulo-sobrantes">
+      <form method="dialog" id="formulario-sobrantes" novalidate>
+        <h2 id="titulo-sobrantes">Llenos que quedaron</h2>
+        <p class="suave">Los bidones con agua que siguen en el furgón al terminar. Vacío cuenta como cero.</p>
+        <div class="campos">
+          <label>De 20 L <input type="number" name="20L" min="0" max="500" step="1" inputmode="numeric" autocomplete="off" /></label>
+          <label>De 12 L <input type="number" name="12L" min="0" max="500" step="1" inputmode="numeric" autocomplete="off" /></label>
+          <label>De 10 L <input type="number" name="10L" min="0" max="500" step="1" inputmode="numeric" autocomplete="off" /></label>
+        </div>
+        <p class="error-formulario" id="error-sobrantes" role="alert" hidden></p>
+        <div class="acciones-dialogo">
+          <button type="button" class="boton" id="cerrar-sobrantes">Cerrar</button>
+          <button type="submit" class="boton boton-principal" id="guardar-sobrantes">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="dialogo-cliente" aria-labelledby="titulo-cliente">
       <form method="dialog" id="formulario-cliente" novalidate>
         <h2 id="titulo-cliente">Cliente</h2>

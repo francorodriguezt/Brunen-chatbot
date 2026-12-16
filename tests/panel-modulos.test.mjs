@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fechaLarga, humanizarEstados, quienHizo, sumarDias, telefonoLegible, totalDe } from '../panel/admin/modulos/formatos.js';
 import { esIPhone, textoDeInstalacion } from '../panel/admin/modulos/instalar.js';
 import { vistaDeLaDireccion } from '../panel/admin/modulos/comun.js';
+import { bidonesEnTexto } from '../panel/admin/modulos/furgon.js';
 import { aciertoDelBot, frasesDelBot } from '../panel/admin/modulos/bot.js';
 
 // La pantalla de administración separada en módulos (D139). Lo que se ve se comprueba con `npm run pantallas`; aquí, que
@@ -50,6 +51,14 @@ describe('módulos de la administración (D139)', () => {
 
   it('la pantalla sigue cargando un solo archivo, como módulo', () => {
     expect(readFileSync(new URL('index.html', CARPETA), 'utf8')).toContain('<script src="/admin/app.js" type="module"></script>');
+  });
+});
+
+describe('furgón (D160)', () => {
+  it('dice los bidones como se hablan', () => {
+    expect(bidonesEnTexto({ '20L': 55, '12L': 0, '10L': 0 })).toBe('55 de 20 L');
+    expect(bidonesEnTexto({ '20L': 55, '12L': 2, '10L': 1 })).toBe('55 de 20 L, 2 de 12 L y 1 de 10 L');
+    expect(bidonesEnTexto({ '20L': 0, '12L': 0, '10L': 0 })).toBe('ninguno');
   });
 });
 

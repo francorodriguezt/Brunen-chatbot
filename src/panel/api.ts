@@ -29,6 +29,7 @@ import {
   nombrarCambios,
   textoDeReparto,
   tsvDeReparto,
+  type RepartoDelDia,
 } from '../reparto';
 import {
   ESTADOS_DE_PEDIDO,
@@ -52,7 +53,8 @@ import {
 } from '../diasSinReparto';
 import { leerPedidoPegado } from '../pegado';
 import { POSICION_EN_VIVO_S, estimarElDia, type RepositorioSeguimiento } from '../seguimiento';
-import { TABLA_PRECIOS } from '../precios';
+import { TABLA_PRECIOS, type TipoBidon } from '../precios';
+import { MAX_SOBRANTES, aBidones, cuantosSacar, deberianQuedar, type Bidones, type RepositorioSobrantes } from '../sobrantes';
 import { normalizarTelefono } from '../whatsapp';
 
 export interface ContextoApi {
@@ -70,6 +72,8 @@ export interface ContextoApi {
   respaldo?: RepositorioRespaldo;
   /** Días sin reparto (D74): los marca una persona y el bot los salta. */
   dias?: RepositorioDiasSinReparto;
+  /** Bidones llenos que quedan en el furgón al terminar el día (D160). */
+  sobrantes?: RepositorioSobrantes;
   /** Seguimiento del repartidor (fase E, D80): su última señal y la hora de llegada a cada parada de hoy. */
   seguimiento?: RepositorioSeguimiento;
   /** Base para leer el contador de mensajes salientes del mes (D113). */
@@ -256,6 +260,32 @@ async function seguimientoDelDia(ctx: ContextoApi, fecha: string) {
   }
 }
 
+/**
+ * El furgón y los sobrantes (D160): lo que quedó del reparto anterior, cuántos sacar hoy y lo que se anotó al terminar.
+ * Es una ayuda: si falla (o falta la migración 0028), el reparto se muestra igual, sin esta parte.
+ */
+async function furgonDelDia(ctx: ContextoApi, reparto: RepartoDelDia) {
+  if (!ctx.sobrantes) return null;
+  try {
+    const [anterior, delDia] = await Promise.all([ctx.sobrantes.anteriorA(reparto.fecha), ctx.sobrantes.deDia(reparto.fecha)]);
+    const entregados: Bidones = { '20L': 0, '12L': 0, '10L': 0 };
+    for (const parada of reparto.paradas) {
+      if (parada.estado !== 'Entregado') continue;
+      for (const tipo of Object.keys(entregados) as TipoBidon[]) entregados[tipo] += parada.bidones[tipo];
+    }
+    const habia = anterior?.bidones ?? null;
+    return {
+      anterior,
+      delDia,
+      sacar: habia ? cuantosSacar(reparto.carga, habia) : null,
+      deberian: deberianQuedar(reparto.carga, habia, entregados),
+    };
+  } catch (falla) {
+    console.error('No se pudieron leer los sobrantes:', falla instanceof Error ? falla.message : falla);
+    return null;
+  }
+}
+
 export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): Promise<Response> {
   const { repositorio, correo, ahoraSegundos } = ctx;
   const ruta = url.pathname;
@@ -341,9 +371,10 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
         // Si ese día se marcó sin reparto (D74), el panel lo dice arriba de la lista: los pedidos que tenga hay que moverlos.
         const sinReparto = await motivoSinReparto(ctx.dias?.db, fecha);
         const seguimiento = await seguimientoDelDia(ctx, fecha);
+        const furgon = await furgonDelDia(ctx, reparto);
         return json({
           reparto,
-          texto: textoDeReparto(reparto),
+          texto: textoDeReparto(reparto, furgon?.sacar ?? null),
           tsv: tsvDeReparto(reparto),
           entregas: Object.fromEntries(delDia),
           motivos: MOTIVOS_NO_ENTREGA,
@@ -351,6 +382,7 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
           mensajes,
           sinReparto,
           seguimiento,
+          furgon,
           publicacion: await repositorio.publicacionDe(fecha),
           cambiosSinPublicar,
         });
@@ -364,6 +396,21 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
           'x-content-type-options': 'nosniff',
         },
       });
+    }
+
+    // Cuántos llenos quedaron en el furgón al terminar el día (D160).
+    if (ruta === '/api/reparto/sobrantes' && metodo === 'POST') {
+      const rechazo = esperadoComoEscritura(request, url);
+      if (rechazo) return rechazo;
+      if (!ctx.sobrantes) return error(404, 'No encontrado.');
+      const cuerpo = await leerCuerpo(request);
+      const hoy = fechaHoraLocal(new Date(ahoraSegundos * 1000)).fecha;
+      if (!cuerpo || !fechaValidaSinReparto(cuerpo.fecha)) return error(400, 'Fecha no válida.');
+      if (cuerpo.fecha > hoy) return error(400, 'Ese día todavía no llega.');
+      const bidones = aBidones(cuerpo.bidones);
+      if (!bidones) return error(400, `Escribe cuántos sobraron, de 0 a ${MAX_SOBRANTES}.`);
+      await ctx.sobrantes.guardar(cuerpo.fecha, bidones, correo, ahoraSegundos);
+      return json({ ok: true });
     }
 
     // Estas dos solo leen, pero van por POST: lo que se busca (un nombre, un teléfono) viaja en el cuerpo y no en la
