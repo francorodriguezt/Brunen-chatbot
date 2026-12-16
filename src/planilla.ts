@@ -18,6 +18,8 @@ export type Resultado =
   | 'sin_respuesta'
   /** Se juntó con otro mensaje seguido del mismo cliente, que fue el que se respondió. */
   | 'agrupado'
+  /** Modo copiloto (D157): el bot lo leyó y lo anotó, sin escribirle al cliente. */
+  | 'observado'
   | 'ignorado_modo_prueba'
   | 'ignorado_bot_apagado'
   /** Una persona atiende a ese cliente desde la app: el bot no participa (relevo.ts). */

@@ -15,6 +15,7 @@
 import { ESPERA_POR_DEFECTO_MS, agruparMensaje, limpiarPendientes } from './agrupador';
 import type { Alerta } from './alertas';
 import type { BaseDatos } from './almacen';
+import { RepositorioBitacora } from './bitacora';
 import { buscarClienteConFicha } from './clientes';
 import { RepositorioClientes } from './fichas';
 import { leerServicio } from './configuracion';
@@ -28,6 +29,7 @@ import { estadoDeMiPedido } from './llegada';
 import { atenderTexto, type Puertos } from './flujo';
 import type { EntornoHojas } from './hojas';
 import { interpretarConRespaldo, type EntornoLlm } from './llm';
+import type { Decision } from './motor';
 import type { CompletarPedido, PedidoARegistrar } from './pedidos';
 import type { Resultado } from './planilla';
 import { cargarTablaPrecios } from './preciosHoja';
@@ -50,6 +52,11 @@ export interface EntornoAtencion extends EntornoHojas, EntornoLlm, EntornoTelegr
   ESPERA_AGRUPADOR_MS?: string;
   /** Workers AI (D68): transcribe los audios. Sin él, el aviso dice solo que llegó un audio. */
   AI?: IA;
+  /**
+   * Modo copiloto (D157): el bot lee y anota, pero no le escribe al cliente. Lo pone index.ts para los números que no están
+   * en NUMEROS_PERMITIDOS; no es una variable de Cloudflare.
+   */
+  observando?: boolean;
 }
 
 export interface ResultadoMensaje {
@@ -82,6 +89,8 @@ export async function avisarUrgente(env: EntornoAtencion, alerta: Alerta, ahora:
  * si contar falla, el cliente igual recibe su respuesta. Al cruzar el 800 avisa también por Telegram.
  */
 export async function responderAlCliente(env: EntornoAtencion, para: string, cuerpo: string, ahora: Date = new Date()): Promise<void> {
+  // La única salida hacia un cliente: en modo copiloto nada pasa de aquí (D157).
+  if (env.observando) return;
   await enviarTexto(configWhatsApp(env), para, cuerpo);
   if (!env.DB) return;
   const alerta = await registrarMensajeEnviado(env.DB, Math.floor(ahora.getTime() / 1000));
@@ -108,7 +117,8 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
     // Los días que se marcaron sin reparto en el panel (D74) se saltan como un feriado. Si D1 falla, no se salta ninguno.
     proponerEntrega: async (solicitada) =>
       proponerEntrega(env, ahora, { solicitada, diasSinReparto: await cargarDiasSinReparto(db, fechaHoraLocal(ahora).fecha) }),
-    servicio: () => leerServicio(env),
+    // En modo copiloto no confirma nada solo: el cliente no se enteraría, y quien atiende puede haber acordado otra cosa.
+    servicio: async () => ({ ...(await leerServicio(env)), ...(env.observando && { confirmarSolo: false }) }),
     interpretar: (texto) => interpretarConRespaldo(texto, env),
     ...(db && {
       estadoDeMiPedido: (telefono: string) =>
@@ -154,6 +164,22 @@ async function asociarComprobante(repositorio: RepositorioD1, alerta: Alerta, ah
   }
 }
 
+/** Lo que conviene ver en el panel aunque una persona ya esté en el chat: los cambios y las cancelaciones de un pedido. */
+const INTENCIONES_QUE_SE_AVISAN: ReadonlySet<string> = new Set(['cambio', 'pedido', 'repetir_pedido', 'system']);
+const PREGUNTA_PARA_COMPLETAR: ReadonlySet<string> = new Set(['tipo', 'cantidad', 'pedido']);
+const SOLO_LEYO = 'El bot solo leyó el chat (no le respondió al cliente): revisa que coincida con lo que conversaron.';
+
+/**
+ * Modo copiloto (D157): la conversación la lleva una persona, así que el panel recibe los pedidos y lo importante, no un
+ * aviso por cada mensaje que el bot habría derivado. Todo queda igual en la bitácora.
+ */
+function avisoAlObservar(alerta: Alerta | undefined, intencion: string | undefined): Alerta | undefined {
+  if (!alerta || alerta.tipo === 'no_entendido') return undefined;
+  if (alerta.tipo !== 'escalamiento') return alerta;
+  // Un audio solo se avisa si parece un pedido (`pistaDePedido` deja su motivo).
+  return (intencion !== undefined && INTENCIONES_QUE_SE_AVISAN.has(intencion)) || alerta.motivos.length > 0 ? alerta : undefined;
+}
+
 interface Aplicado {
   /** Lo que finalmente se le debe responder al cliente (null = nada). */
   respuesta: string | null;
@@ -172,7 +198,11 @@ async function aplicarEfectos(env: EntornoAtencion, mensaje: MensajeEntrante, ef
     const repositorio = new RepositorioD1(env.DB);
     try {
       if (efectos.pedido) {
-        const guardado = await repositorio.guardarPedidoDelBot(efectos.pedido, ahoraSegundos);
+        const pedido = env.observando
+          ? { ...efectos.pedido, observaciones: [SOLO_LEYO, efectos.pedido.observaciones].filter(Boolean).join(' | ') }
+          : efectos.pedido;
+        const guardado = await repositorio.guardarPedidoDelBot(pedido, ahoraSegundos);
+        if (env.observando) await repositorio.cerrarPedidoAMedias(mensaje.de, ahoraSegundos);
         porConfirmar = guardado.nuevo && !guardado.confirmado;
         // El motor ya le dijo "confirmado", pero al guardar resultó que tiene otro pedido ese día (D76): queda por revisar y
         // al cliente se le dice la verdad (D126).
@@ -190,13 +220,16 @@ async function aplicarEfectos(env: EntornoAtencion, mensaje: MensajeEntrante, ef
       if (efectos.formaDePago && (await repositorio.anotarFormaDePago(mensaje.de, efectos.formaDePago.forma, ahoraSegundos)) === null) {
         // Dijo cómo paga, pero no tiene un pedido sin entregar donde anotarlo: no se le dice "anotado" y lo ve una persona.
         respuesta = textos.recibidoEscalar();
-        alerta = {
-          tipo: 'pago',
-          telefono: mensaje.de,
-          resumen: `Dice que pagará con ${efectos.formaDePago.forma}, pero no tiene un pedido sin entregar: anótalo donde corresponda`,
-          motivos: [],
-          texto: efectos.textoDelCliente,
-        };
+        // En modo copiloto no hace falta el aviso: quien atiende lo leyó en el chat.
+        if (!env.observando) {
+          alerta = {
+            tipo: 'pago',
+            telefono: mensaje.de,
+            resumen: `Dice que pagará con ${efectos.formaDePago.forma}, pero no tiene un pedido sin entregar: anótalo donde corresponda`,
+            motivos: [],
+            texto: efectos.textoDelCliente,
+          };
+        }
       }
       if (efectos.completarPedido && !(await repositorio.completarDatos(efectos.completarPedido, ahoraSegundos))) {
         throw new Error('El pedido que se estaba completando ya no existe o está cerrado');
@@ -240,6 +273,45 @@ async function responderYAvisar(env: EntornoAtencion, para: string, aplicado: Ap
   }
 }
 
+const resultadoDe = (env: EntornoAtencion, aplicado: Aplicado): Resultado =>
+  env.observando ? 'observado' : aplicado.respuesta === null ? 'sin_respuesta' : 'respondido';
+
+/** Después de responder: la bitácora y, en modo copiloto, el pedido que quedó a medias. Nunca lanza errores. */
+async function anotarLoQuePaso(
+  env: EntornoAtencion,
+  db: BaseDatos,
+  mensaje: MensajeEntrante,
+  texto: string,
+  decision: Decision,
+  conIa: boolean,
+  respuesta: string | null,
+  ahoraSegundos: number,
+): Promise<void> {
+  // Un "gracias" o un "ok" no dicen nada de cómo atiende el bot: no se guardan.
+  if (decision.intencion === 'cierre') return;
+  await new RepositorioBitacora(db).anotar(
+    {
+      wamid: mensaje.id,
+      telefono: mensaje.de,
+      texto,
+      intencion: decision.intencion,
+      respuesta,
+      enviada: !env.observando,
+      conIa,
+      ...(decision.pedido && { idPedido: decision.pedido.idPedido }),
+    },
+    ahoraSegundos,
+  );
+  // Pidió sin decir el tamaño o la cantidad: en modo copiloto el bot no se lo pregunta, así que queda a la vista.
+  const pregunto = decision.memoria.accion === 'guardar' && PREGUNTA_PARA_COMPLETAR.has(decision.memoria.estado.espera);
+  if (!env.observando || decision.intencion !== 'pedido' || decision.pedido || !pregunto) return;
+  try {
+    await new RepositorioD1(db).avisarPedidoAMedias(mensaje.de, mensaje.id, texto, ahoraSegundos);
+  } catch (error) {
+    console.error('No se pudo avisar de un pedido a medias:', error instanceof Error ? error.message : error);
+  }
+}
+
 /** Texto del cliente (si mandó varios mensajes seguidos, ya juntos): decide, guarda, avisa y responde. */
 export async function atenderTextoConFlujo(
   mensaje: MensajeEntrante,
@@ -249,7 +321,7 @@ export async function atenderTextoConFlujo(
 ): Promise<ResultadoMensaje> {
   // Un mensaje por renglón: así el nombre y la dirección que llegan en mensajes seguidos se pueden separar (D37).
   const texto = textosDelGrupo.join('\n');
-  const { decision } = await atenderTexto({ texto, telefono: mensaje.de, wamid: mensaje.id, ahora }, puertosReales(env, ahora));
+  const { decision, conIa } = await atenderTexto({ texto, telefono: mensaje.de, wamid: mensaje.id, ahora }, puertosReales(env, ahora));
   const aplicado = await aplicarEfectos(
     env,
     mensaje,
@@ -259,13 +331,14 @@ export async function atenderTextoConFlujo(
       ...(decision.formaDePago && { formaDePago: decision.formaDePago }),
       pedido: decision.pedido,
       completarPedido: decision.completarPedido,
-      alerta: decision.alerta,
+      alerta: env.observando ? avisoAlObservar(decision.alerta, decision.intencion) : decision.alerta,
       textoDelCliente: texto,
     },
     ahora,
   );
   await responderYAvisar(env, mensaje.de, aplicado, ahora);
-  return { resultado: aplicado.respuesta === null ? 'sin_respuesta' : 'respondido', intencion: decision.intencion };
+  if (env.DB) await anotarLoQuePaso(env, env.DB, mensaje, texto, decision, conIa, aplicado.respuesta, Math.floor(ahora.getTime() / 1000));
+  return { resultado: resultadoDe(env, aplicado), intencion: decision.intencion };
 }
 
 /**
@@ -409,9 +482,10 @@ export async function atenderNoTexto(mensaje: MensajeEntrante, env: EntornoAtenc
       textoDelCliente: '',
     };
   }
+  if (env.observando) efectos = { ...efectos, alerta: avisoAlObservar(efectos.alerta, mensaje.tipo) };
   const aplicado = await aplicarEfectos(env, mensaje, efectos, ahora);
   await responderYAvisar(env, mensaje.de, aplicado, ahora);
-  return { resultado: aplicado.respuesta === null ? 'sin_respuesta' : 'respondido', intencion: mensaje.tipo };
+  return { resultado: resultadoDe(env, aplicado), intencion: mensaje.tipo };
 }
 
 /**

@@ -36,6 +36,7 @@ import { RepositorioDiasSinReparto } from '../diasSinReparto';
 import { RepositorioSeguimiento } from '../seguimiento';
 import { datosDeConexion, pintarConexion, POLITICA_CONECTAR, type EntornoConectar } from '../conectar';
 import { datosDePrivacidad, pintarPrivacidad, type EntornoPrivacidad } from '../privacidad';
+import { vigilarAlBot, type EntornoVigilancia } from '../latido';
 import { Cuentas } from './cuentas';
 import {
   cookieDeSesion,
@@ -48,7 +49,13 @@ import {
 } from './ingreso';
 
 export interface EntornoPanel
-  extends EntornoAcceso, EntornoPush, EntornoPrivacidad, EntornoConectar, Pick<EntornoComprobantes, 'COMPROBANTES'> {
+  extends
+    EntornoAcceso,
+    EntornoPush,
+    EntornoPrivacidad,
+    EntornoConectar,
+    Pick<EntornoComprobantes, 'COMPROBANTES'>,
+    Pick<EntornoVigilancia, 'BOT'> {
   DB?: BaseDatos;
   /** Archivos de la pantalla (carpeta `panel/`). */
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -309,5 +316,10 @@ export default {
   async fetch(request: Request, env: EntornoPanel, ctx?: { waitUntil(tarea: Promise<unknown>): void }): Promise<Response> {
     const segundoPlano = ctx && ((tarea: Promise<unknown>) => ctx.waitUntil(tarea));
     return conCabeceras(await atender(request, env, segundoPlano), new URL(request.url).pathname);
+  },
+
+  /** Solo la administración tiene tarea programada (`wrangler.panel.toml`): vigila que el bot siga andando (D158). */
+  async scheduled(evento: { scheduledTime: number }, env: EntornoPanel, ctx: { waitUntil(tarea: Promise<unknown>): void }): Promise<void> {
+    ctx.waitUntil(vigilarAlBot(env, new Date(evento.scheduledTime)));
   },
 };

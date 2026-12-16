@@ -1087,6 +1087,37 @@ export class RepositorioD1 {
     );
   }
 
+  /**
+   * Modo copiloto (D157): el cliente pidió sin decir el tamaño o la cantidad. Queda un aviso (uno por cliente mientras siga
+   * abierto) que se cierra solo cuando el pedido se completa en el chat (`cerrarPedidoAMedias`).
+   */
+  async avisarPedidoAMedias(telefono: string, wamid: string, escrito: string, ahoraSegundos: number): Promise<void> {
+    const abierto = await this.filas(
+      "SELECT 1 FROM avisos WHERE telefono = ?1 AND origen LIKE 'a-medias:%' AND estado = 'abierto' LIMIT 1",
+      telefono,
+    );
+    if (abierto.length > 0) return;
+    await this.guardarAviso(
+      {
+        tipo: 'escalamiento',
+        telefono,
+        resumen: 'Pedido a medias: falta el tamaño o la cantidad. Si lo completa en el chat, el bot lo anota; si no, anótalo tú.',
+        motivos: [],
+        texto: escrito,
+      },
+      `a-medias:${wamid}`,
+      ahoraSegundos,
+    );
+  }
+
+  async cerrarPedidoAMedias(telefono: string, ahoraSegundos: number): Promise<void> {
+    await this.cambios(
+      "UPDATE avisos SET estado = 'resuelto', resuelto_por = 'bot', resuelto_en = ?2 WHERE telefono = ?1 AND origen LIKE 'a-medias:%' AND estado = 'abierto'",
+      telefono,
+      ahoraSegundos,
+    );
+  }
+
   /** Deshace "Marcar resuelto": el aviso vuelve a la bandeja. */
   async reabrirAviso(id: number): Promise<boolean> {
     return (

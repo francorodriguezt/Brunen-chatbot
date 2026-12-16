@@ -76,6 +76,16 @@ binding = "DB"
 database_name = "brunen-chatbot"
 database_id = "9d7c66b0-679b-47d3-8d38-a0223b3eab63"
 
+# Vigilancia cruzada (D158): cada 10 minutos mira si el bot sigue anotando su latido y si responde /salud, y si no, deja un
+# aviso y lo manda al teléfono. El enlace directo entre Workers no pasa por internet ni suma solicitudes
+# (https://developers.cloudflare.com/workers/platform/pricing/#service-bindings).
+[env.admin.triggers]
+crons = ["3-59/10 * * * *"]
+
+[[env.admin.services]]
+binding = "BOT"
+service = "brunen-chatbot"
+
 # Fotos de los comprobantes (D132): solo la administración las ve. Mismo id que en wrangler.toml; ver los pasos ahí.
 # El Worker público no lleva este enlace a propósito.
 [[env.admin.kv_namespaces]]

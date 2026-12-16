@@ -22,6 +22,7 @@ import type { Alerta } from './alertas';
 import { UMBRALES_POR_DEFECTO, hayAlgoQueRevisar, vigilarReparto } from './alertasReparto';
 import { AlmacenD1, type BaseDatos } from './almacen';
 import { FALLA_DEL_TOKEN, avisarFalla, avisarUrgente, type EntornoAtencion } from './atencion';
+import { RepositorioBitacora } from './bitacora';
 import { avisarPorPush } from './push';
 import { leerConfiguracion } from './configuracion';
 import { fechaHoraLocal } from './despacho';
@@ -211,6 +212,14 @@ export async function revisionDiaria(env: EntornoAtencion, ahora: Date = new Dat
       await new RepositorioSeguimiento(env.DB).limpiar(Math.floor(ahora.getTime() / 1000));
     } catch (falla) {
       console.error('No se pudieron borrar las posiciones viejas:', falla instanceof Error ? falla.message : falla);
+    }
+  }
+  // Lo prometido en el aviso de privacidad (D157): los mensajes al bot se guardan 30 días.
+  if (env.DB) {
+    try {
+      await new RepositorioBitacora(env.DB).limpiar(Math.floor(ahora.getTime() / 1000));
+    } catch (falla) {
+      console.error('No se pudo limpiar la bitácora del bot:', falla instanceof Error ? falla.message : falla);
     }
   }
   // Respaldo en Google Sheets (D66): si lleva más de un día sin copiar y hay pedidos esperando, que lo sepa una persona.

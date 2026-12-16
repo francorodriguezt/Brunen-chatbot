@@ -82,12 +82,14 @@ describe('migraciones', () => {
     const tablas = crearBaseSqlite().sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
     expect(tablas).toEqual([
       { name: 'avisos' },
+      { name: 'bitacora_bot' },
       { name: 'clientes' },
       { name: 'consentimientos_ubicacion' },
       { name: 'conversaciones' },
       { name: 'conversaciones_tomadas' },
       { name: 'dias_sin_reparto' },
       { name: 'direcciones_cliente' },
+      { name: 'estado_sistema' },
       { name: 'historial_pedidos' },
       { name: 'intentos_de_ingreso' },
       { name: 'jornadas' },

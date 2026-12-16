@@ -35,6 +35,7 @@ import { proponerEntrega, type PropuestaEntrega } from './entrega';
 import { almacenDe, esMensajeNuevo, liberarMensaje, limpiarAlmacen, marcarAtendidos } from './almacen';
 import { igualesTiempoConstante, verificarFirma } from './firma';
 import type { Intencion } from './interprete';
+import { anotarLatido } from './latido';
 import { interpretarConRespaldo } from './llm';
 import { RepositorioD1 } from './repositorio';
 import { avisoDeCambioDeCuenta, extraerCambiosDeCuenta, type CambioDeCuenta } from './cuentaWhatsApp';
@@ -65,6 +66,11 @@ export interface Env extends EntornoAtencion {
    * TODOS (sola) para abrirlo a todos los clientes. Vacío = no responde a nadie: abrirlo nunca es un olvido (D130).
    */
   NUMEROS_PERMITIDOS?: string;
+  /**
+   * "SI" = modo copiloto (D157): a los números que no están en NUMEROS_PERMITIDOS el bot les lee los mensajes y deja sus
+   * pedidos en el panel, sin escribirles nada. Con TODOS no hace nada: a todos se les contesta.
+   */
+  MODO_COPILOTO?: string;
   /** "NO" apaga el bot (regla 11). */
   BOT_ACTIVO?: string;
   /** "NO" deja de anotar cada lote en las hojas MENSAJES_PROCESADOS y ERRORES: ahorra una llamada a Google por mensaje (D31). */
@@ -114,6 +120,27 @@ export function estaPermitido(env: Pick<Env, 'NUMEROS_PERMITIDOS'>, telefono: st
   return permitidos.todos || permitidos.numeros.has(telefono);
 }
 
+/** true si a este teléfono el bot solo lo lee (modo copiloto, D157). Sin el flujo de pedido no hay nada que anotar. */
+export function observa(env: Pick<Env, 'NUMEROS_PERMITIDOS' | 'MODO_COPILOTO' | 'FLUJO_PEDIDO' | 'DB'>, telefono: string): boolean {
+  return env.MODO_COPILOTO?.trim().toUpperCase() === 'SI' && flujoActivo(env) && !estaPermitido(env, telefono);
+}
+
+/** Al terminar cada vuelta de la tarea programada: la administración avisa si esto deja de pasar (D158). */
+async function latir(env: Env, ahora: Date): Promise<void> {
+  if (!env.DB) return;
+  const permitidos = numerosPermitidos(env);
+  const copiloto = env.MODO_COPILOTO?.trim().toUpperCase() === 'SI' && flujoActivo(env);
+  await anotarLatido(
+    env.DB,
+    {
+      modo: permitidos.todos ? 'todos' : copiloto ? 'copiloto' : 'lista',
+      numeros: permitidos.todos ? null : permitidos.numeros.size,
+      encendido: (env.BOT_ACTIVO ?? 'SI').toUpperCase() !== 'NO',
+    },
+    ahora,
+  );
+}
+
 /** La fecha es una ayuda: si no se puede calcular (por ejemplo, Google caído), el pedido se atiende igual sin ella. */
 async function entregaPropuesta(env: Env, solicitada?: string): Promise<PropuestaEntrega | undefined> {
   try {
@@ -134,7 +161,7 @@ async function motivoParaIgnorar(mensaje: MensajeEntrante, env: Env): Promise<Re
     return { resultado: 'ignorado_bot_apagado' };
   };
   if ((env.BOT_ACTIVO ?? 'SI').toUpperCase() === 'NO') return botApagado();
-  if (!estaPermitido(env, mensaje.de)) {
+  if (!estaPermitido(env, mensaje.de) && !observa(env, mensaje.de)) {
     console.log(`Modo prueba: ${enmascararTelefono(mensaje.de)} no está en NUMEROS_PERMITIDOS`);
     return { resultado: 'ignorado_modo_prueba' };
   }
@@ -190,9 +217,11 @@ async function avisarCambiosDeCuenta(cambios: readonly CambioDeCuenta[], env: En
 }
 
 /** Anota que una persona escribió desde la app: el bot calla con esos clientes durante la pausa. */
-async function anotarRelevo(ecos: readonly EcoDePersona[], env: Env): Promise<void> {
+async function anotarRelevo(todos: readonly EcoDePersona[], env: Env): Promise<void> {
   const pausa = pausaPorPersona(env);
-  if (!env.DB || pausa === 0) return;
+  // En modo copiloto la persona siempre está en la conversación: el bot sigue leyendo y no olvida lo que faltaba (D157).
+  const ecos = todos.filter((eco) => !observa(env, eco.para));
+  if (!env.DB || pausa === 0 || ecos.length === 0) return;
   try {
     const clientes = await registrarEcos(env.DB, ecos, pausa, Math.floor(Date.now() / 1000));
     if (clientes > 0)
@@ -209,7 +238,7 @@ async function anotarRelevo(ecos: readonly EcoDePersona[], env: Env): Promise<vo
 export async function procesarMensaje(mensaje: MensajeEntrante, env: Env, agrupado?: readonly string[] | null): Promise<ResultadoMensaje> {
   const ignorado = await motivoParaIgnorar(mensaje, env);
   if (ignorado) return ignorado;
-  if (flujoActivo(env)) return atenderConFlujo(mensaje, env, agrupado);
+  if (flujoActivo(env)) return atenderConFlujo(mensaje, observa(env, mensaje.de) ? { ...env, observando: true } : env, agrupado);
 
   // Modo prueba: responde lo que entendió el intérprete (reglas y, si no alcanzan, la IA de respaldo).
   const entendido = mensaje.tipo === 'text' && mensaje.texto ? await interpretarConRespaldo(mensaje.texto, env) : null;
@@ -436,6 +465,7 @@ export default {
 
   /** Tarea programada: corre aparte de los mensajes, así que nunca le quita tiempo a la respuesta de un cliente. */
   async scheduled(evento: EventoProgramado, env: Env, ctx: Contexto): Promise<void> {
-    ctx.waitUntil(tareaProgramada(env, new Date(evento.scheduledTime)));
+    const ahora = new Date(evento.scheduledTime);
+    ctx.waitUntil(tareaProgramada(env, ahora).then(() => latir(env, ahora)));
   },
 };
