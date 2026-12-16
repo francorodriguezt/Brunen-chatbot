@@ -21,6 +21,8 @@ Para quien confirma los pedidos y arma el reparto. El panel es una página priva
 ## Hoy
 Es lo primero que se ve. Arriba, en una frase, cómo va el día (entregas, efectivo cobrado, pedidos por confirmar y avisos urgentes). Abajo, una fila por cada cosa que hay que mirar: tócala y te lleva ahí. Lo que está en rojo es urgente. **Equipo** está en el botón de arriba, junto a "Salir".
 
+Si un pedido confirmado de otro día quedó sin entregar, aparece arriba de todo en rojo ("2 pedidos quedaron sin entregar de días anteriores"). Tócalo y en cada tarjeta elige **Pasar a hoy**, **Pasar al** próximo día de reparto o **Se entregó**, si el repartidor olvidó marcarlo. Al cliente no se le escribe solo: avísale tú si cambió el día.
+
 Mientras quedan entregas, Hoy también dice dónde está el repartidor ("en vivo" con un punto verde y la hora de su última ubicación) y, con la ruta publicada, la siguiente entrega con su hora aproximada y las que vienen después (D92). Esa fila empieza con:
 - **En curso**: el repartidor ya tocó "Iniciar ruta" en su app (y no ha terminado la jornada), así que la primera parada que falta es a la que va ahora. Se marca sola: el repartidor no toca nada más.
 - **Siguiente**: la ruta está publicada pero él todavía no la inicia en su app.
@@ -88,6 +90,7 @@ Las novedades llegan como notificación aunque el panel esté cerrado (D115, D15
 - **Pago y documento**: en "Cambiar" se elige la forma de pago, si está pagado o pendiente, si lleva boleta o factura y su número, y el tipo de cliente. Un pedido ya entregado todavía se puede marcar pagado o anotarle la factura.
 - **Historial**: quién hizo cada cambio y cuándo.
 - **Buscar**: por nombre, teléfono, dirección o número de pedido.
+- **De días anteriores**: los confirmados cuyo día ya pasó y nadie marcó como entregados. Debería estar siempre vacío.
 - **Cerrados** y **Todos** muestran los pedidos cambiados en los últimos 30 días. Para uno más antiguo, elige su día en "Entrega del día" o búscalo.
 - Si aparece "Otra persona cambió este pedido hace un momento", no se perdió nada: la página se recarga con lo último y lo vuelves a intentar.
 
