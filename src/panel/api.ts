@@ -45,7 +45,8 @@ import {
 import type { RepositorioClientes } from '../fichas';
 import type { RepositorioCobros } from '../cobros';
 import {
-  cargarDiasSinReparto,
+  cargarDiasCerrados,
+  feriadosCopiados,
   fechaValida as fechaValidaSinReparto,
   limpiarMotivo,
   motivoSinReparto,
@@ -300,11 +301,11 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
     }
 
     if (ruta === '/api/opciones' && metodo === 'GET') {
-      // La fecha sugerida aplica el corte de las 9:00 y salta los domingos, pero no conoce los feriados (viven en la
-      // planilla y el panel no tiene acceso a Google): la persona la revisa antes de guardar.
-      // Los días marcados sin reparto (D74) sí los conoce: están en la base.
+      // La fecha sugerida aplica el corte de las 9:00 y salta los domingos, los días marcados sin reparto (D74) y los feriados
+      // de la copia que deja el bot (D166): el panel no tiene acceso a Google.
       // Lecturas que nunca lanzan: si la tabla falla (o falta la migración 0014), el panel carga igual, sin días cerrados.
-      const proximos = await cargarDiasSinReparto(ctx.dias?.db, fechaHoraLocal(new Date(ahoraSegundos * 1000)).fecha);
+      const hoy = fechaHoraLocal(new Date(ahoraSegundos * 1000)).fecha;
+      const [proximos, feriados] = await Promise.all([cargarDiasCerrados(ctx.dias?.db, hoy), feriadosCopiados(ctx.dias?.db)]);
       const cerrados = new Set(proximos.keys());
       const sugerida = calcularFechaEntrega(new Date(ahoraSegundos * 1000), { feriados: cerrados });
       // `precios`: la lista por tramos para sugerir el precio de un pedido (D71). La persona lo acepta o lo cambia.
@@ -314,6 +315,7 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
         fechaSugerida: sugerida.fecha,
         precios: TABLA_PRECIOS,
         diasSinReparto: Object.fromEntries(proximos),
+        feriados: feriados.fechas.filter((f) => f >= hoy),
         ...OPCIONES_DE_PEDIDO,
       });
     }
@@ -460,7 +462,7 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
       const cuerpo = await leerCuerpo(request);
       if (!cuerpo || !esTexto(cuerpo.texto) || cuerpo.texto.trim() === '') return error(400, 'Pega el mensaje del cliente.');
       const ahora = new Date(ahoraSegundos * 1000);
-      const cerrados = await cargarDiasSinReparto(ctx.dias?.db, fechaHoraLocal(ahora).fecha);
+      const cerrados = await cargarDiasCerrados(ctx.dias?.db, fechaHoraLocal(ahora).fecha);
       return json(await leerPedidoPegado(cuerpo.texto, ahora, cerrados));
     }
 

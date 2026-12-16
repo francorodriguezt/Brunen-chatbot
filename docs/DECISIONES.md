@@ -1472,3 +1472,11 @@ El ensayo (D164) mostró otro hueco: un pedido confirmado que no se entregó que
 - Pedidos tiene el filtro "De días anteriores" (confirmados o en ruta cuyo día ya pasó). Cada tarjeta ofrece "Pasar a hoy", "Pasar al <próximo día de reparto>" y "Se entregó".
 - Al cliente no se le escribe solo: el panel recuerda avisarle si cambió el día. Un mensaje automático gastaría el presupuesto y, fuera de las 24 horas, necesita una plantilla aprobada.
 - "El próximo día de reparto" salta los domingos, pero no mira los feriados ni los días cerrados: si cae en uno, la fila "no hay reparto" de "Hoy" pide cambiarlos.
+
+### D166 · 2026-12-16 · El panel y los pedidos fijos conocen los feriados
+Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene acceso a Google, así que sugería el 25 de diciembre como día de entrega. Y los **pedidos fijos** solo saltaban los días marcados a mano: uno que cayera en feriado se creaba para ese día.
+- Una vez al día el bot copia las fechas de la hoja a la base (`estado_sistema`, clave `feriados`; sin migración nueva). Lo hace lejos de las copias de la madrugada, para no juntar dos trabajos en la misma vuelta.
+- El panel y los pedidos fijos suman esa copia a los días sin reparto. Si un día está en los dos, manda lo que escribió la persona.
+- Si la hoja no se puede leer o viene vacía, se conserva la copia anterior.
+- El bot sigue leyendo la hoja directamente: sus textos no cambian.
+- "Pasar al…" de los pedidos de días anteriores (D165) ahora salta feriados y días cerrados. Esto reemplaza el último punto de D165.

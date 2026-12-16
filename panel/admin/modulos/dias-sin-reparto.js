@@ -21,7 +21,10 @@ export async function cargarDiasSinReparto() {
   const lista = $('lista-dias-sin-reparto');
   try {
     const { dias } = await api('/api/dias-sin-reparto');
-    estado.opciones.diasSinReparto = Object.fromEntries(dias.map((dia) => [dia.fecha, dia.motivo ?? '']));
+    estado.opciones.diasSinReparto = Object.fromEntries([
+      ...(estado.opciones.feriados ?? []).map((fecha) => [fecha, 'feriado']),
+      ...dias.map((dia) => [dia.fecha, dia.motivo ?? '']),
+    ]);
     $('cuenta-dias-sin-reparto').textContent = dias.length > 0 ? `· ${dias.length} ${dias.length === 1 ? 'marcado' : 'marcados'}` : '';
     lista.replaceChildren(
       ...(dias.length === 0

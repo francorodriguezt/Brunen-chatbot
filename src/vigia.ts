@@ -26,6 +26,8 @@ import { RepositorioBitacora } from './bitacora';
 import { avisarPorPush } from './push';
 import { leerConfiguracion } from './configuracion';
 import { fechaHoraLocal } from './despacho';
+import { copiarFeriados, feriadosCopiados } from './diasSinReparto';
+import { cargarFeriados } from './feriados';
 import { RepositorioClientes } from './fichas';
 import { RepositorioFijos } from './fijos';
 import { cerrarPausasVencidas } from './relevo';
@@ -317,6 +319,22 @@ async function respaldar(env: EntornoAtencion, ahora: Date, local: { hora: numbe
   }
 }
 
+const COPIA_DE_FERIADOS_VIGENTE_SEGUNDOS = 20 * 3600;
+
+/** Una vez al día deja en la base los feriados de la hoja, para el panel y los pedidos fijos (D166). Nunca lanza. */
+async function copiarLosFeriados(env: EntornoAtencion, ahora: Date, local: { hora: number; minuto: number }): Promise<void> {
+  // Lejos de las copias a la planilla, para no juntar dos trabajos en la misma vuelta (CPU).
+  const enSuTurno = local.minuto % 30 >= 10 && local.minuto % 30 < 15 && (local.hora < COPIAS_DESDE || local.hora >= COPIAS_HASTA);
+  if (!enSuTurno || !env.DB || !env.GOOGLE_SERVICE_ACCOUNT_JSON || !env.GOOGLE_SHEET_ID) return;
+  const segundos = Math.floor(ahora.getTime() / 1000);
+  try {
+    if (segundos - (await feriadosCopiados(env.DB)).en < COPIA_DE_FERIADOS_VIGENTE_SEGUNDOS) return;
+    await copiarFeriados(env.DB, await cargarFeriados(env, segundos), segundos);
+  } catch (falla) {
+    console.error('No se pudieron copiar los feriados:', falla instanceof Error ? falla.message : falla);
+  }
+}
+
 /** Lo que corre en cada disparo de la tarea programada. La hora que cuenta es la de Santiago, con su horario de verano. */
 export async function tareaProgramada(env: EntornoAtencion, ahora: Date): Promise<void> {
   try {
@@ -353,6 +371,7 @@ export async function tareaProgramada(env: EntornoAtencion, ahora: Date): Promis
       await vigilarReparto(env.DB, umbrales, local, segundos, (alerta) => avisarPorPush(env, alerta, segundos));
     }
     await respaldar(env, ahora, local);
+    await copiarLosFeriados(env, ahora, local);
     if (local.hora === 7 && local.minuto >= 30 && local.minuto < 35) await revisionDiaria(env, ahora);
   } catch (error) {
     console.error('La tarea programada falló:', error instanceof Error ? error.message : error);

@@ -1,12 +1,13 @@
 /** Pedidos: líneas, estado de pago, historial y acciones. Parte de la pantalla de administración (D139). */
 
 import { textoDeCancelacion } from '/admin/avisar-cliente.js';
+import { hayReparto, siguienteDiaAbierto } from '/admin/aviso-de-fecha.js';
 import { accionDeAvisar, cambiarEstado, cancelarPedido, datosParaAvisar, entregarPedido, pasarAlDia } from '/admin/modulos/avisar.js';
 import { abrirPagos } from '/admin/modulos/cobros.js';
-import { ETIQUETAS, NOMBRE_BIDON, boton, h, historiales, historialesAbiertos } from '/admin/modulos/comun.js';
+import { ETIQUETAS, NOMBRE_BIDON, boton, estado, h, historiales, historialesAbiertos } from '/admin/modulos/comun.js';
 import { abrirEditor } from '/admin/modulos/editor.js';
 import { cuando, fechaLarga, hoyEnSantiago, humanizarEstados, pesos, quienHizo } from '/admin/modulos/formatos.js';
-import { proximoDiaDeReparto } from '/admin/modulos/hoy.js';
+
 import { confirmarPedidos } from '/admin/modulos/por-confirmar.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
 
@@ -105,11 +106,12 @@ export function accionesDe(pedido) {
 
 /** Un pedido confirmado de un día que ya pasó (D165): pasarlo a hoy o al próximo día de reparto, o cerrarlo. */
 function accionesDeAtrasado(pedido, hoy) {
-  const siguiente = proximoDiaDeReparto(hoy);
-  const esDomingo = new Date(`${hoy}T12:00:00Z`).getUTCDay() === 0;
+  const cerrados = estado.opciones.diasSinReparto ?? {};
+  const siguiente = siguienteDiaAbierto(hoy, cerrados);
+  const hoySeReparte = hayReparto(hoy, cerrados);
   return [
-    esDomingo ? null : boton('Pasar a hoy', 'boton boton-principal', () => pasarAlDia(pedido, hoy)),
-    boton(`Pasar al ${fechaLarga(siguiente)}`, esDomingo ? 'boton boton-principal' : 'boton', () => pasarAlDia(pedido, siguiente)),
+    hoySeReparte ? boton('Pasar a hoy', 'boton boton-principal', () => pasarAlDia(pedido, hoy)) : null,
+    boton(`Pasar al ${fechaLarga(siguiente)}`, hoySeReparte ? 'boton' : 'boton boton-principal', () => pasarAlDia(pedido, siguiente)),
     boton('Se entregó', 'boton', () => entregarPedido(pedido)),
     boton('Cambiar', 'boton', () => abrirEditor(pedido)),
     boton('Cancelar pedido', 'boton boton-peligro', () => cancelarPedido(pedido)),

@@ -3,7 +3,7 @@ import { RepositorioClientes } from '../src/fichas';
 import { RepositorioFijos, idDePedidoFijo } from '../src/fijos';
 import type { PedidoARegistrar } from '../src/pedidos';
 import { RepositorioD1 } from '../src/repositorio';
-import { RepositorioDiasSinReparto } from '../src/diasSinReparto';
+import { RepositorioDiasSinReparto, copiarFeriados } from '../src/diasSinReparto';
 import { crearBaseSqlite } from './ayudas';
 
 const AHORA = 1793000000;
@@ -111,6 +111,14 @@ describe('pedidos fijos (D59)', () => {
 });
 
 describe('pedidos fijos y días sin reparto (D74)', () => {
+  it('un feriado de la planilla también se salta (D166)', async () => {
+    const { db, fijos, pedidos, id } = await conCliente();
+    const { fijo } = (await fijos.guardar(id, FIJO, AHORA)) as { ok: true; fijo: { id: number } };
+    await copiarFeriados(db, new Set(['2026-11-16']), AHORA);
+    expect(await fijos.crearLosQueTocan('2026-11-14', AHORA)).toBe(1);
+    expect((await pedidos.obtenerPedido(idDePedidoFijo(fijo.id, '2026-11-17')))?.fechaEntrega).toBe('2026-11-17');
+  });
+
   it('si la entrega cae en un día marcado sin reparto, pasa al siguiente día de despacho y lo anota', async () => {
     const { db, fijos, pedidos, id } = await conCliente();
     const { fijo } = (await fijos.guardar(id, FIJO, AHORA)) as { ok: true; fijo: { id: number } };

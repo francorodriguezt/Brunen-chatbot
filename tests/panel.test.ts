@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BaseDatos } from '../src/almacen';
 import type { PedidoARegistrar } from '../src/pedidos';
 import { autenticar, olvidarClavesDeAcceso, type EntornoAcceso } from '../src/panel/acceso';
 import panel, { type EntornoPanel } from '../src/panel';
 import { manejarApi } from '../src/panel/api';
 import { Cuentas } from '../src/panel/cuentas';
 import { TABLA_PRECIOS } from '../src/precios';
+import { copiarFeriados } from '../src/diasSinReparto';
 import { RepositorioClientes } from '../src/fichas';
 import { RepositorioPuntos } from '../src/puntos';
 import { RepositorioD1 } from '../src/repositorio';
@@ -1061,6 +1063,22 @@ describe('la API: la versión del pedido que la pantalla estaba mostrando', () =
 });
 
 describe('la API: días sin reparto (D74)', () => {
+  it('los feriados que copió el bot cuentan como días cerrados, sin aparecer entre los marcados a mano (D166)', async () => {
+    const { env } = await entornoPanel();
+    await copiarFeriados(env.DB as BaseDatos, new Set(['2026-10-29', '2026-10-31']), 1);
+    const reparto = (await (await pedir(env, '/api/reparto?fecha=2026-10-29')).json()) as { sinReparto: string | null };
+    expect(reparto.sinReparto).toBe('feriado');
+    const opciones = (await (await pedir(env, '/api/opciones')).json()) as {
+      diasSinReparto: object;
+      feriados: string[];
+      fechaSugerida: string;
+    };
+    expect(opciones.diasSinReparto).toMatchObject({ '2026-10-29': 'feriado', '2026-10-31': 'feriado' });
+    expect(opciones.feriados).toEqual(['2026-10-29', '2026-10-31']);
+    expect(opciones.fechaSugerida).not.toBe('2026-10-29');
+    expect(((await (await pedir(env, '/api/dias-sin-reparto')).json()) as { dias: unknown[] }).dias).toEqual([]);
+  });
+
   it('marcar un día dice cuántos pedidos tenía, el motivo queda limpio y el reparto de ese día lo muestra', async () => {
     const { env } = await entornoPanel();
     const r = await pedir(env, '/api/dias-sin-reparto', {

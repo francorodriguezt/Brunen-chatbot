@@ -37,6 +37,7 @@ export async function cargarOpciones() {
       fechaSugerida: fechaSugerida ?? '',
       precios: Array.isArray(opciones.precios) ? opciones.precios : [],
       diasSinReparto: opciones.diasSinReparto && typeof opciones.diasSinReparto === 'object' ? opciones.diasSinReparto : {},
+      feriados: Array.isArray(opciones.feriados) ? opciones.feriados : [],
     };
     llenarListasDePago(opciones);
     $('lista-comunas').replaceChildren(...estado.opciones.comunas.map((comuna) => h('option', { value: comuna })));

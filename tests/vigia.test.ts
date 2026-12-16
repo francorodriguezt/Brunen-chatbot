@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlmacenD1 } from '../src/almacen';
 import { olvidarFallas } from '../src/atencion';
+import { copiarFeriados } from '../src/diasSinReparto';
 import { olvidarTokens } from '../src/google';
 import { olvidarHojas } from '../src/hojas';
 import worker, { type Contexto, type Env } from '../src/index';
@@ -121,6 +122,47 @@ describe('la tarea programada y la hoja CONFIGURACION (D119)', () => {
 
     await correr(env, '11:05');
     expect(lecturas(llamadas)).toBe(2);
+  });
+});
+
+describe('la copia de los feriados para el panel (D166)', () => {
+  const correr = (env: Env, instante: string) => {
+    const ahora = new Date(instante);
+    vi.setSystemTime(ahora);
+    olvidarHojas();
+    return tareaProgramada(env, ahora);
+  };
+  const copia = (db: Base) =>
+    db.sql("SELECT valor FROM estado_sistema WHERE clave = 'feriados'").map((f) => JSON.parse((f as { valor: string }).valor) as string[]);
+
+  it('la deja en la base una vez al día, fuera de las copias de la madrugada', async () => {
+    const env = await entorno();
+    const { llamadas } = stubMundo({
+      hojas: {
+        ...HOJAS,
+        FERIADOS: [
+          ['2026-12-25', 'Navidad'],
+          ['2027-01-01', 'Año Nuevo'],
+        ],
+      },
+    });
+    await correr(env, '2026-11-10T04:10:00-03:00');
+    expect(copia(env.DB)).toEqual([]);
+    await correr(env, '2026-11-10T10:10:00-03:00');
+    expect(copia(env.DB)).toEqual([['2026-12-25', '2027-01-01']]);
+    const antes = lecturasDe(llamadas, 'FERIADOS');
+    await correr(env, '2026-11-10T10:40:00-03:00');
+    expect(lecturasDe(llamadas, 'FERIADOS')).toBe(antes);
+    await correr(env, '2026-11-11T10:10:00-03:00');
+    expect(lecturasDe(llamadas, 'FERIADOS')).toBeGreaterThan(antes);
+  });
+
+  it('si la hoja no se puede leer o viene vacía, conserva la copia anterior', async () => {
+    const env = await entorno();
+    await copiarFeriados(env.DB, new Set(['2026-12-25']), T - 3 * 86400);
+    stubMundo({ hojas: { ...HOJAS, FERIADOS: [] } });
+    await correr(env, '2026-11-10T10:10:00-03:00');
+    expect(copia(env.DB)).toEqual([['2026-12-25']]);
   });
 });
 

@@ -5,6 +5,9 @@
  * a Google.
  *
  * Es una ayuda para el bot: si D1 falla, se registra y el bot sigue con los feriados de la hoja.
+ *
+ * Feriados (D166): el bot los lee de la hoja FERIADOS, pero el panel y los pedidos fijos no. Una vez al día el bot deja una
+ * copia de las fechas en la base, y ellos la suman a los días marcados a mano.
  */
 
 import type { BaseDatos } from './almacen';
@@ -92,8 +95,42 @@ export class RepositorioDiasSinReparto {
   }
 }
 
+const CLAVE_FERIADOS = 'feriados';
+const MOTIVO_FERIADO = 'feriado';
+
+/** Una lista vacía no pisa la copia: casi siempre es la hoja que no se pudo leer. */
+export async function copiarFeriados(db: BaseDatos, feriados: ReadonlySet<string>, ahoraSegundos: number): Promise<void> {
+  if (feriados.size === 0) return;
+  await db
+    .prepare(
+      'INSERT INTO estado_sistema (clave, valor, actualizado_en) VALUES (?1, ?2, ?3) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor, actualizado_en = excluded.actualizado_en',
+    )
+    .bind(CLAVE_FERIADOS, JSON.stringify([...feriados].sort()), ahoraSegundos)
+    .run();
+}
+
+/** La copia y cuándo se hizo. Nunca lanza: sin copia, ninguno. */
+export async function feriadosCopiados(db: BaseDatos | undefined): Promise<{ fechas: string[]; en: number }> {
+  if (!db) return { fechas: [], en: 0 };
+  try {
+    const r = await db.prepare('SELECT valor, actualizado_en FROM estado_sistema WHERE clave = ?1').bind(CLAVE_FERIADOS).run();
+    const fila = r.results?.[0] as Record<string, unknown> | undefined;
+    const fechas: unknown = fila ? JSON.parse(texto(fila.valor)) : [];
+    return { fechas: Array.isArray(fechas) ? fechas.filter(fechaValida) : [], en: numero(fila?.actualizado_en) };
+  } catch (falla) {
+    console.error('No se pudo leer la copia de los feriados:', falla instanceof Error ? falla.message : falla);
+    return { fechas: [], en: 0 };
+  }
+}
+
+/** Para el panel y los pedidos fijos: los feriados más los días marcados a mano, que mandan con su motivo. Nunca lanza. */
+export async function cargarDiasCerrados(db: BaseDatos | undefined, hoy: string): Promise<ReadonlyMap<string, string>> {
+  const [feriados, marcados] = await Promise.all([feriadosCopiados(db), cargarDiasSinReparto(db, hoy)]);
+  return new Map([...feriados.fechas.filter((f) => f >= hoy).map((f) => [f, MOTIVO_FERIADO] as const), ...marcados]);
+}
+
 /**
- * El motivo si ese día está marcado sin reparto (puede ser ''), o null si no lo está. Nunca lanza: lo usan pantallas
+ * El motivo si ese día no hay reparto, marcado a mano (puede ser '') o feriado, o null si lo hay. Nunca lanza: lo usan pantallas
  * que tienen que cargar aunque la tabla falle (por ejemplo, antes de aplicar la migración 0014).
  */
 export async function motivoSinReparto(db: BaseDatos | undefined, fecha: string): Promise<string | null> {
@@ -101,7 +138,8 @@ export async function motivoSinReparto(db: BaseDatos | undefined, fecha: string)
   try {
     const r = await db.prepare('SELECT motivo FROM dias_sin_reparto WHERE fecha = ?1').bind(fecha).run();
     const fila = r.results?.[0] as Record<string, unknown> | undefined;
-    return fila ? texto(fila.motivo) : null;
+    if (fila) return texto(fila.motivo);
+    return (await feriadosCopiados(db)).fechas.includes(fecha) ? MOTIVO_FERIADO : null;
   } catch (falla) {
     console.error('No se pudo leer el día sin reparto:', falla instanceof Error ? falla.message : falla);
     return null;

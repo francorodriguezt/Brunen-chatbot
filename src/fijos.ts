@@ -10,7 +10,7 @@
 
 import type { BaseDatos } from './almacen';
 import { diaSemana, sumarDias } from './despacho';
-import { cargarDiasSinReparto } from './diasSinReparto';
+import { cargarDiasCerrados } from './diasSinReparto';
 import type { PedidoARegistrar } from './pedidos';
 import type { ItemPedido, TipoBidon } from './precios';
 import { RepositorioD1 } from './repositorio';
@@ -160,8 +160,8 @@ export class RepositorioFijos {
       Math.max(1, Math.min(limite, 20)),
     );
     const repositorio = new RepositorioD1(this.db);
-    // Un día marcado sin reparto en el panel (D74) se salta: el pedido fijo pasa al siguiente día de despacho.
-    const cerrados = fijos.length > 0 ? await cargarDiasSinReparto(this.db, hoy) : new Map<string, string>();
+    // Un feriado (D166) o un día marcado sin reparto en el panel (D74) se salta: pasa al siguiente día de despacho.
+    const cerrados = fijos.length > 0 ? await cargarDiasCerrados(this.db, hoy) : new Map<string, string>();
     let creados = 0;
     for (const fila of fijos) {
       const fijo = aFijo(fila);
