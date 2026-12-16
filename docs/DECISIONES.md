@@ -1411,3 +1411,28 @@ No hay que esperar un calendario oficial:
 - **Lunes 21 de junio de 2027:** la [Ley 21.357](https://www.bcn.cl/leychile/navegar?idLey=21357) fija el feriado el día del solsticio de invierno, que en 2027 es el 21 de junio a las 10:11 de Chile (14:11 UTC, [Observatorio Naval de EE. UU.](https://aa.usno.navy.mil/api/seasons?year=2027)).
 - **Viernes 17 de septiembre de 2027:** la [Ley 20.983](https://www.bcn.cl/leychile/navegar?idLey=20983) lo declara feriado cuando el 18 y el 19 caen sábado y domingo, como en 2027.
 Los dos ya estaban en la lista que se cargó en la hoja FERIADOS (no se tocó la hoja). Queda cargar 2028 antes del 31-12-2027.
+
+### D157 · 2026-12-16 · Modo copiloto y pantalla Bot: medir antes de abrir
+**El problema:** para abrir el bot a los clientes hay que saber si contesta bien, y con dos números de prueba no se sabe.
+- **Modo copiloto (`MODO_COPILOTO = "SI"` en `wrangler.toml`, apagado):** el bot lee los mensajes de todos, anota el pedido por confirmar y deja sus avisos, pero **no le escribe** a quien no está en `NUMEROS_PERMITIDOS`. Nunca confirma solo en este modo. La operadora contesta como siempre y ve qué habría dicho el bot.
+- **Bitácora (`bitacora_bot`, migración 0027):** lo que escribió el cliente, lo que se entendió, lo que se respondió (o se habría respondido) y si se usó la IA. Se borra sola a los 30 días y al borrar a un cliente.
+- **Pantalla Bot** (se abre desde su fila en Hoy): se marca cada respuesta como bien o mal, con una nota. "Copiar los mal atendidos" los copia con los teléfonos tapados, para corregirlos.
+- **Encenderlo lo decide el dueño:** guarda mensajes de clientes reales. Antes hay que publicar el aviso de privacidad, que ya lo dice (`panel/privacidad.html`).
+- **Tres correcciones** que salieron de las pruebas por WhatsApp: "las grandes" o "los chicos" que contradicen el tamaño usual se preguntan; "pal finde" ya no se confirma solo para mañana; no se recuerda dejar los vacíos a quien ya habló de ellos.
+
+### D158 · 2026-12-16 · Los Workers se vigilan entre sí
+El vigía vive dentro del bot: si el bot se cae, no puede avisar. GitHub (D153) corre bastante menos que "cada media hora": se vieron 1 o 2 corridas al día.
+- El bot deja un **latido** en `estado_sistema` en cada vuelta de su tarea programada. La administración lo mira **cada 10 minutos** (su propia tarea) y le pregunta a `/salud` por una conexión interna (service binding). Si lleva más de 20 minutos sin latido o falla dos veces, deja un aviso urgente y suena en los teléfonos; se cierra solo cuando vuelve.
+- Sin costo: el plan gratis permite 5 tareas programadas por cuenta, con 10 ms de CPU cada una ([límites](https://developers.cloudflare.com/workers/platform/limits/)), y las conexiones internas no suman cobro por solicitud ([precios](https://developers.cloudflare.com/workers/platform/pricing/#service-bindings); [configuración](https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings)). Revisado el 2026-12-16.
+- Lo que no cubre: una caída de toda la cuenta de Cloudflare. Para eso queda GitHub, y UptimeRobot si se crea la cuenta.
+
+### D159 · 2026-12-16 · El tipo de cliente a un toque
+**La falla:** las fichas se crean solas con los pedidos, pero sin tipo. Una ficha sin tipo cuenta como cliente nuevo: el bot no le da precio ni confirma, aunque ya haya pedido. Y elegir el tipo en el pedido no llegaba a la ficha si esta ya existía.
+- En "Por confirmar", la tarjeta pregunta "¿Qué cliente es?" (Hogar, Minimarket, Empresa) solo si ni el pedido ni la ficha lo dicen. Un toque lo deja en los dos. No pisa un tipo ya elegido en la ficha.
+- Se descartó suponer "hogar": un minimarket nuevo recibiría el precio equivocado.
+
+### D160 · 2026-12-16 · Sobrantes: cuántos llenos quedaron y cuántos sacar
+Lo pidió el dueño el 2026-10-29: "saca 60, sobran 5, al día siguiente saca 55".
+- En Reparto, al terminar el día se anota cuántos llenos quedaron en el furgón, por tamaño. El siguiente día con reparto dice **"Sacar de la planta: 55 de 20 L"**, también en la lista que se copia para el repartidor.
+- Si lo anotado no calza con las entregas marcadas, lo dice. Un día sin anotar no se toma como cero.
+- Migración 0028 (`sobrantes`). **Falta que el dueño confirme** (D10): si los sobrantes siempre quedan en el furgón y si la carga lleva un margen.
