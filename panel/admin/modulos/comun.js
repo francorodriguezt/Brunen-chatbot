@@ -9,7 +9,8 @@ export const ZONA = 'America/Santiago';
 export const MAX_LINEAS = 5; // el mismo tope que impone el servidor
 
 export const PESTANAS = ['hoy', 'pedidos', 'clientes', 'reparto', 'cobros', 'avisos'];
-export const VISTAS = [...PESTANAS, 'equipo']; // Equipo se abre desde la barra de arriba: se usa poco y así caben las pestañas en el celular
+// Equipo se abre desde la barra de arriba y Bot desde su fila en Hoy: se usan poco y así caben las pestañas en el celular.
+export const VISTAS = [...PESTANAS, 'equipo', 'bot'];
 
 /** La pestaña que pide una dirección del panel ("/admin/#pedidos"), o null si no pide ninguna (D152). */
 export const vistaDeLaDireccion = (direccion) => {

@@ -17,6 +17,7 @@
     <link rel="apple-touch-icon" href="/iconos/apple-touch-icon.png" />
     <link rel="stylesheet" href="/estilos.css" />
     <link rel="stylesheet" href="/admin/comprobante.css" />
+    <link rel="stylesheet" href="/admin/bot.css" />
   </head>
   <body>
     <div id="ingreso" class="zona-ingreso" hidden></div>
@@ -177,6 +178,14 @@
           actívalos en Equipo ▸ Avisos en este teléfono.
         </p>
         <div id="lista-avisos" class="lista"></div>
+      </section>
+      <section id="vista-bot" aria-labelledby="titulo-bot" hidden>
+        <h2 id="titulo-bot" class="titulo-hoy">Bot</h2>
+        <p id="estado-bot" class="estado-bot" role="status">Cargando…</p>
+        <p id="resumen-bot" class="resumen-lista"></p>
+        <div class="filtros" role="group" aria-label="Qué mensajes mostrar" id="filtros-bot"></div>
+        <button type="button" id="copiar-malos" class="boton boton-chico" hidden>Copiar los mal atendidos</button>
+        <div id="lista-bot" class="lista"></div>
       </section>
       <section id="vista-equipo" aria-labelledby="titulo-equipo" hidden>
         <h2 id="titulo-equipo" class="titulo-hoy">Equipo</h2>

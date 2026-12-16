@@ -46,6 +46,15 @@ INSERT INTO avisos (creado_en, tipo, telefono, nombre, resumen, motivos, texto, 
   (CAST(strftime('%s', 'now') AS INTEGER) - 2400, 'pago', '56955550001', 'Ana Prueba', 'Envió una imagen: posible comprobante de pago', '[]', '', 'P261028-DEMO1', 'demo-5', 'abierto'),
   (CAST(strftime('%s', 'now') AS INTEGER) - 7200, 'no_entendido', '56955550006', '', 'No se entendió el mensaje', '[]', 'jaja y el otro q?', NULL, 'demo-6', 'abierto');
 
+-- Pantalla "Bot" (D157): cómo está y lo que contestó.
+INSERT OR REPLACE INTO estado_sistema (clave, valor, actualizado_en) VALUES
+  ('bot', '{"modo":"copiloto","numeros":2,"encendido":true}', CAST(strftime('%s', 'now') AS INTEGER) - 120);
+INSERT OR REPLACE INTO bitacora_bot (wamid, creado_en, telefono, texto, intencion, respuesta, enviada, con_ia, id_pedido, veredicto, nota) VALUES
+  ('demo-b1', CAST(strftime('%s', 'now') AS INTEGER) - 5400, '56955550004', 'el bidón que me trajeron ayer viene goteando', 'reclamo', 'Lamentamos el inconveniente 🙏. Ya avisamos al equipo: te contactarán a la brevedad.', 1, 0, NULL, 'bien', ''),
+  ('demo-b2', CAST(strftime('%s', 'now') AS INTEGER) - 3600, '56955550012', 'necesito aguita para el finde, 2 de las grandes', 'pedido', '¿De cuántos litros los quieres: 20, 12 o 10?', 0, 1, NULL, 'mal', 'grandes son los de 20'),
+  ('demo-b3', CAST(strftime('%s', 'now') AS INTEGER) - 420, '56955550001', 'quiero 2 de 20 para mañana', 'pedido', '📝 Anotamos tu pedido:' || char(10) || '- 2 bidones de 20 L: $6.600' || char(10) || '📅 Entrega estimada: mañana.', 0, 0, 'P261028-DEMO1', '', ''),
+  ('demo-b4', CAST(strftime('%s', 'now') AS INTEGER) - 180, '56955550006', 'jaja y el otro q?', 'desconocido', NULL, 0, 1, NULL, '', '');
+
 INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle)
   SELECT p.id, p.creado_en, CASE WHEN p.observaciones LIKE 'Anotado a mano%' THEN 'operadora@brunen.test' ELSE 'bot' END, 'creado', CASE WHEN p.observaciones LIKE 'Anotado a mano%' THEN 'a mano en el panel' ELSE '' END
   FROM pedidos p WHERE p.id LIKE 'P______-DEMO_';

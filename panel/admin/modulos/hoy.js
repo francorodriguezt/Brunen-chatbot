@@ -1,6 +1,7 @@
 /** Hoy: lo que hay que hacer ahora (D70), y el sondeo que mantiene la pantalla al día. Parte de la pantalla de administración (D139). */
 
 import { cargarAvisos } from '/admin/modulos/avisos.js';
+import { cargarBot, frasesDelBot } from '/admin/modulos/bot.js';
 import { cargarClientes, cargarPorPedir } from '/admin/modulos/clientes.js';
 import { cargarCobros } from '/admin/modulos/cobros.js';
 import { $, AVISOS_URGENTES, INTERVALO_MS, INTERVALO_OCULTO_MS, REFRESCO_FORZADO_MS, estado, h } from '/admin/modulos/comun.js';
@@ -43,6 +44,16 @@ export async function porPedirDeHoy() {
   return valor;
 }
 
+/** Cómo está el bot (D157). Cada 10 minutos basta, y así el conteo de sus mensajes no gasta lecturas de la base en cada vuelta. */
+const BOT_VIGENCIA_MS = 10 * 60 * 1000;
+let botGuardado = { en: 0, valor: null };
+async function botDeHoy() {
+  if (botGuardado.valor && Date.now() - botGuardado.en < BOT_VIGENCIA_MS) return botGuardado.valor;
+  const { latido, resumen } = await api('/api/bot');
+  botGuardado = { en: Date.now(), valor: { latido, sinRevisar: resumen.mensajes - resumen.bien - resumen.mal } };
+  return botGuardado.valor;
+}
+
 export async function cargarHoy() {
   const hoy = hoyEnSantiago();
   const siguiente = proximoDiaDeReparto(hoy);
@@ -52,10 +63,11 @@ export async function cargarHoy() {
     api(`/api/reparto?fecha=${siguiente}`),
     api('/api/avisos?estado=abierto'),
     porPedirDeHoy(),
+    botDeHoy(),
   ]);
   if (turno !== estado.turnoDeCarga) return;
   if (resultados.every((r) => r.status === 'rejected')) throw resultados[0].reason; // sin conexión: lo avisa quien llamó
-  const [repartoHoy, repartoSiguiente, avisos, porPedir] = resultados.map((r) => (r.status === 'fulfilled' ? r.value : null));
+  const [repartoHoy, repartoSiguiente, avisos, porPedir, bot] = resultados.map((r) => (r.status === 'fulfilled' ? r.value : null));
   const datos = {
     hoy,
     siguiente,
@@ -65,6 +77,7 @@ export async function cargarHoy() {
     cerradoSiguiente: repartoSiguiente?.sinReparto ?? null,
     avisos: avisos?.avisos ?? null,
     porPedir: porPedir?.clientes?.length ?? null,
+    bot,
   };
   const firma = JSON.stringify(datos);
   if (firma === estado.firmas.hoy) return;
@@ -151,7 +164,30 @@ export function filasDelRepartidor(repartoHoy, irAParada) {
   return filas;
 }
 
-export function pintarHoy({ hoy, siguiente, resumen, repartoHoy, repartoSiguiente, cerradoSiguiente = null, avisos, porPedir }) {
+/** Sin latido (recién publicado, o falta la migración) no se muestra nada: no es algo que hacer. */
+function filaDelBot(bot) {
+  if (!bot?.latido) return null;
+  const { texto, detalle, tono } = frasesDelBot(bot.latido);
+  return filaDeHoy({
+    texto,
+    detalle:
+      detalle ?? (bot.sinRevisar > 0 ? `${plural(bot.sinRevisar, 'respuesta', 'respuestas')} sin revisar: marca si estuvo bien` : null),
+    tono,
+    alTocar: () => void activarVista('bot'),
+  });
+}
+
+export function pintarHoy({
+  hoy,
+  siguiente,
+  resumen,
+  repartoHoy,
+  repartoSiguiente,
+  cerradoSiguiente = null,
+  avisos,
+  porPedir,
+  bot = null,
+}) {
   const cerradoHoy = repartoHoy?.sinReparto ?? null;
   $('titulo-hoy').textContent = fechaLarga(hoy);
   const porConfirmar = resumen?.porConfirmar ?? 0;
@@ -299,6 +335,7 @@ export function pintarHoy({ hoy, siguiente, resumen, repartoHoy, repartoSiguient
           },
         })
       : null,
+    filaDelBot(bot),
   ].filter(Boolean);
   $('lista-hoy').replaceChildren(...filas);
 }
@@ -313,6 +350,7 @@ export async function recargarVistaActual() {
       cobros: cargarCobros,
       avisos: cargarAvisos,
       equipo: cargarEquipo,
+      bot: cargarBot,
     }[estado.vista]();
     estado.ultimaCarga = Date.now();
     // Que se vea de cuándo son los datos: si el teléfono estuvo sin señal, la hora queda atrás (Prompt Maestro, D88).
@@ -358,6 +396,8 @@ export async function sondear({ silencioso = false } = {}) {
     if (silencioso) return;
     if (anterior) avisarDeNovedades(anterior, resumen);
     const cambio = !anterior || Object.keys(resumen).some((clave) => resumen[clave] !== anterior[clave]);
+    // En Bot no se recarga solo (D157): borraría la nota a medio escribir y movería la lista mientras se revisa.
+    if (estado.vista === 'bot') return;
     if (volvio || cambio || Date.now() - estado.ultimaCarga > REFRESCO_FORZADO_MS) await recargarVistaActual();
   } catch (falla) {
     // La sesión vencida ya quedó marcada dentro de `api`.

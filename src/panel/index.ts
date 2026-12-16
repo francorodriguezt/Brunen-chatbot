@@ -23,6 +23,7 @@ import { RepositorioFijos } from '../fijos';
 import { manejarClientes } from './clientes-api';
 import { manejarCobros } from './cobros-api';
 import { manejarPush } from './push-api';
+import { manejarBot } from './bot-api';
 import { manejarComprobantes } from './comprobantes-api';
 import type { EntornoComprobantes } from '../comprobantes';
 import { avisarPorPush, type EntornoPush } from '../push';
@@ -229,6 +230,7 @@ async function apiDeAdministracion(
       })) ??
       (await manejarComprobantes(request, interna, { repositorio: ctx.repositorio, kv: env.COMPROBANTES, ahoraSegundos })) ??
       (await manejarPush(request, interna, { db: env.DB as BaseDatos, entorno: env, correo, ahoraSegundos })) ??
+      (await manejarBot(request, interna, { db: env.DB as BaseDatos, correo, ahoraSegundos })) ??
       (await manejarCobros(request, interna, {
         cobros: new RepositorioCobros(env.DB as BaseDatos),
         repositorio: ctx.repositorio,

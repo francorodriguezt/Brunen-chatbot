@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fechaLarga, humanizarEstados, quienHizo, sumarDias, telefonoLegible, totalDe } from '../panel/admin/modulos/formatos.js';
 import { esIPhone, textoDeInstalacion } from '../panel/admin/modulos/instalar.js';
 import { vistaDeLaDireccion } from '../panel/admin/modulos/comun.js';
+import { aciertoDelBot, frasesDelBot } from '../panel/admin/modulos/bot.js';
 
 // La pantalla de administración separada en módulos (D139). Lo que se ve se comprueba con `npm run pantallas`; aquí, que
 // los módulos calcen entre sí y que los formatos sigan dando lo mismo.
@@ -49,6 +50,25 @@ describe('módulos de la administración (D139)', () => {
 
   it('la pantalla sigue cargando un solo archivo, como módulo', () => {
     expect(readFileSync(new URL('index.html', CARPETA), 'utf8')).toContain('<script src="/admin/app.js" type="module"></script>');
+  });
+});
+
+describe('pantalla Bot (D157)', () => {
+  const AHORA = Date.UTC(2026, 11, 16, 13, 0);
+  const latido = (cambios) => ({ en: AHORA / 1000 - 180, modo: 'lista', numeros: 2, encendido: true, ...cambios });
+
+  it('dice en una línea cómo está el bot', () => {
+    expect(frasesDelBot(latido(), AHORA)).toMatchObject({ texto: 'El bot contesta solo a 2 números de prueba', tono: 'tranquila' });
+    expect(frasesDelBot(latido({ modo: 'copiloto' }), AHORA).texto).toContain('sin contestarles');
+    expect(frasesDelBot(latido({ modo: 'todos', numeros: null }), AHORA).texto).toBe('El bot contesta a todos los clientes');
+    expect(frasesDelBot(latido({ encendido: false }), AHORA)).toMatchObject({ texto: 'El bot está apagado', tono: 'con-algo' });
+    expect(frasesDelBot(latido({ en: AHORA / 1000 - 3600 }), AHORA)).toMatchObject({ tono: 'urgente' });
+    expect(frasesDelBot(null, AHORA).tono).toBe('tranquila');
+  });
+
+  it('el acierto se calcula solo con lo revisado', () => {
+    expect(aciertoDelBot({ bien: 0, mal: 0 })).toBeNull();
+    expect(aciertoDelBot({ bien: 27, mal: 3 })).toBe('27 de 30 bien (90 %)');
   });
 });
 

@@ -1,0 +1,46 @@
+/* Pantalla "Bot" (D157): lo que contestó en cada mensaje, para marcarlo bien o mal. */
+.estado-bot {
+  margin: 0.35rem 0 0.5rem;
+}
+.estado-bot.urgente strong {
+  color: var(--peligro);
+}
+#copiar-malos {
+  margin-bottom: 1rem;
+}
+.respuesta-bot {
+  background: var(--acento-suave);
+}
+.respuesta-bot.sin-enviar {
+  background: transparent;
+  border: 1px dashed var(--borde);
+}
+#vista-bot .tarjeta p {
+  margin: 0;
+}
+#vista-bot .acciones .boton {
+  min-width: 5.5rem;
+}
+.veredicto-bien[aria-pressed='true'] {
+  background: var(--ok-suave);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.veredicto-mal[aria-pressed='true'] {
+  background: var(--peligro-suave);
+  border-color: var(--peligro);
+  color: var(--peligro);
+}
+.nota-bot {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+}
+.nota-bot-campo {
+  display: flex;
+  gap: 0.5rem;
+}
+.nota-bot-campo input {
+  flex: 1;
+  min-width: 0;
+}
