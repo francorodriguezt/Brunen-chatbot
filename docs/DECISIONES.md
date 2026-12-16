@@ -1452,7 +1452,7 @@ Antes de abrir hay que borrar los pedidos de prueba (fila 11). `npm run limpiar-
 
 ### D163 · 2026-12-16 · Link de seguimiento para el cliente
 Quien pregunta "¿cuándo llega?" suele volver a preguntar, y cada respuesta gasta uno de los 1.000 mensajes gratis del mes. Desde hoy, el día del reparto la respuesta termina con "Síguelo aquí: …".
-- **Qué muestra la página (`/seguir`):** cuántas entregas quedan antes de la suya, la ventana aproximada cuando es la próxima, y cuándo se entregó. Se actualiza sola cada minuto. Usa la misma cuenta que la respuesta del bot (D78, D80).
+- **Qué muestra la página (`/seguir`):** cuántas entregas quedan antes de la suya, la ventana aproximada cuando es la próxima, y si ya se entregó. Se actualiza sola cada minuto. Usa la misma cuenta que la respuesta del bot (D78, D80).
 - **Qué no muestra:** nombre, dirección, teléfono, precio ni dónde está el repartidor. Si alguien reenvía el enlace, no expone nada.
 - **Seguridad:** un código al azar de 128 bits por pedido (tabla `enlaces_seguimiento`, migración 0029), que sirve hasta el final del día de la entrega. Va después de "#", así que no viaja en la dirección ni queda en registros.
 - **Sin mensajes ni costo extra:** va dentro de la respuesta que ya se mandaba. Se apaga quitando `PAGINA_SEGUIMIENTO` de `wrangler.toml`.

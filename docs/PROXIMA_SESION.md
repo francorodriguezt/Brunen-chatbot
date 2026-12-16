@@ -1,6 +1,6 @@
 # Próxima sesión (escrito el 2026-12-01, después de publicar)
 
-**Actualización (2026-12-16, madrugada):** publicado todo hasta D162, con las migraciones 0027 y 0028. **Empezar por** [REPORTE_2026-12-16.md](REPORTE_2026-12-16.md). Lo de abajo son estados anteriores.
+**Actualización (2026-12-16, madrugada):** publicado todo hasta D163, con las migraciones 0027 a 0029 (bot `5de6c756`, administración `f319775a`, pública `8a0a8677`). **Empezar por** [REPORTE_2026-12-16.md](REPORTE_2026-12-16.md). Lo de abajo son estados anteriores.
 
 **Actualización (2026-12-10, madrugada):** publicado todo hasta D156 (bot `04a9ba44`, administración `c306aab0`, pública `4c94341c`; `npm run comprobar` 9 de 9). **Empezar por** [REPORTE_2026-12-09_AVISOS.md](REPORTE_2026-12-09_AVISOS.md): qué falta que hagas tú (activar y probar los avisos, probar el bot por WhatsApp, iniciar la verificación en Meta) y qué quedó para revisar (que GitHub corra solo el monitoreo). Lo de abajo son estados anteriores.
 
