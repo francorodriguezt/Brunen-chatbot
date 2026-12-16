@@ -89,6 +89,7 @@ describe('migraciones', () => {
       { name: 'conversaciones_tomadas' },
       { name: 'dias_sin_reparto' },
       { name: 'direcciones_cliente' },
+      { name: 'enlaces_seguimiento' },
       { name: 'estado_sistema' },
       { name: 'historial_pedidos' },
       { name: 'intentos_de_ingreso' },

@@ -78,13 +78,13 @@ describe('/api/bot', () => {
 
   it('el texto para corregir trae solo los malos, sin ningún teléfono', async () => {
     const { pedir } = await preparar();
-    await pedir('/api/bot/2/calificar', { veredicto: 'mal', nota: 'avisar al 56912345678' });
+    await pedir('/api/bot/2/calificar', { veredicto: 'mal', nota: `avisar al 56912345678, https://x.test/seguir#${'Ab1-'.repeat(5)}Zz` });
     const r = await pedir('/api/bot/malos');
     const texto = String(r?.datos.texto);
     expect(texto).toContain('Cliente: «mensaje 2, llámame al (número)»');
     expect(texto).toContain('El bot entendió: pedido (con la IA)');
     expect(texto).toContain('Habría respondido: «respuesta 2»');
-    expect(texto).toContain('Qué debió pasar: avisar al (número)');
+    expect(texto).toContain('Qué debió pasar: avisar al (número), https://x.test/seguir#(código)');
     expect(texto).not.toMatch(/\d{4}/);
     expect(texto).not.toContain('mensaje 1');
     expect(r?.datos.cuantos).toBe(1);

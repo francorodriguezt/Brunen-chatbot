@@ -17,12 +17,14 @@
 import type { BaseDatos } from '../almacen';
 import { RepositorioD1 } from '../repositorio';
 import { autenticar, esLocal, type EntornoAcceso } from './acceso';
-import { error, manejarApi } from './api';
+import { error, json, leerCuerpo, manejarApi } from './api';
 import { RepositorioClientes } from '../fichas';
 import { RepositorioFijos } from '../fijos';
 import { manejarClientes } from './clientes-api';
 import { manejarCobros } from './cobros-api';
 import { manejarPush } from './push-api';
+import { seguirPorEnlace } from '../enlaces';
+import { fechaHoraLocal } from '../despacho';
 import { manejarBot } from './bot-api';
 import { RepositorioSobrantes } from '../sobrantes';
 import { manejarComprobantes } from './comprobantes-api';
@@ -112,6 +114,9 @@ const ESTATICOS_PUBLICOS: ReadonlySet<string> = new Set([
   '/repartidor/app.js',
   '/repartidor/cola.js',
   '/repartidor/cambios.js',
+  '/seguir',
+  '/seguir.js',
+  '/seguir.css',
 ]);
 const ES_ICONO = /^\/iconos\/[a-z0-9-]+\.png$/;
 
@@ -161,6 +166,12 @@ async function apiPublica(
   try {
     const deSesion = await manejarSesionPublica(request, url, ctx);
     if (deSesion) return deSesion;
+    // El link de seguimiento (D163): sin sesión; lo abre quien tiene el código, y solo dice en qué va el pedido.
+    if (url.pathname === '/api/seguir' && request.method === 'POST') {
+      const hoy = fechaHoraLocal(new Date(ahoraSegundos * 1000)).fecha;
+      const pedido = await seguirPorEnlace(env.DB as BaseDatos, (await leerCuerpo(request))?.token, hoy, ahoraSegundos);
+      return pedido ? json({ pedido }) : error(404, 'Este enlace ya no está disponible.');
+    }
     // El repartidor (fase D, D61): solo con la sesión de un repartidor; un administrador usa su propia puerta.
     if (url.pathname.startsWith('/api/repartidor/')) {
       const token = tokenDeCookie(request);

@@ -2137,7 +2137,7 @@ describe('cotizar lo que preguntan y contestar dos cosas a la vez (D95)', () => 
       'quiero saber a qué hora llega mi pedido',
     ]) {
       const d = await conversacion({ puertos: { estadoDeMiPedido: async () => ({ tipo: 'en_reparto', antes: 1 }) } }).decir(texto);
-      expect(d.respuesta, texto).toBe('🚚 Tu pedido va en el reparto de hoy: antes del tuyo quedan 1 entrega.');
+      expect(d.respuesta, texto).toBe('🚚 Tu pedido va en el reparto de hoy: antes del tuyo queda 1 entrega.');
       expect(d.pedido, texto).toBeUndefined();
     }
   });

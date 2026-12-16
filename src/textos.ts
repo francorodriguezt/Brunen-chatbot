@@ -85,6 +85,11 @@ export function ventanaDeDespacho(fecha: string): string {
  * va en camino a su dirección (D80).
  */
 export function estadoDeMiPedido(estado: EstadoDeMiPedido): string {
+  const texto = enQueVaMiPedido(estado);
+  return estado.tipo === 'en_reparto' && estado.enlace ? `${texto}\nSíguelo aquí: ${estado.enlace}` : texto;
+}
+
+function enQueVaMiPedido(estado: EstadoDeMiPedido): string {
   switch (estado.tipo) {
     case 'agendado':
       return `✅ Tu pedido está confirmado para el ${fechaEnPalabras(estado.fecha)}.\n${ventanaDeDespacho(estado.fecha)}\nSi algo cambia, te avisamos por aquí.`;
@@ -98,7 +103,7 @@ export function estadoDeMiPedido(estado: EstadoDeMiPedido): string {
         return `🚚 Tu pedido va en camino: eres la próxima entrega y llegaría entre las ${horaDeSantiago(estado.ventana.desde)} y las ${horaDeSantiago(estado.ventana.hasta)}, aprox.`;
       }
       if (estado.antes === 0) return '🚚 Tu pedido va en el reparto de hoy y eres la próxima entrega.';
-      return `🚚 Tu pedido va en el reparto de hoy: antes del tuyo quedan ${estado.antes} ${estado.antes === 1 ? 'entrega' : 'entregas'}.`;
+      return `🚚 Tu pedido va en el reparto de hoy: antes del tuyo ${estado.antes === 1 ? 'queda 1 entrega' : `quedan ${estado.antes} entregas`}.`;
   }
 }
 

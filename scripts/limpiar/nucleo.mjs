@@ -14,6 +14,7 @@ export const SE_BORRA = [
   'jornadas',
   'posiciones',
   'sobrantes',
+  'enlaces_seguimiento',
   'pedidos',
   'pedidos_fijos',
   'ultimos_pedidos',

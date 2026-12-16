@@ -60,7 +60,7 @@ Para volver atrás un Worker: `wrangler rollback` a la versión anterior (el ín
 1. **Probar por WhatsApp** de punta a punta (guion en `docs/PRUEBAS.md`) con tu número y unos pocos clientes conocidos. Es lo que falta para confiar en lo publicado.
 2. Mirar en el panel la ficha de un cliente real con reclamos ("Atención reciente") y un pedido que haya confirmado el bot ("Confirmó: el bot, solo").
 3. Revisar la analítica de CPU del bot unos días después de publicar (el límite es 10 ms).
-4. Después: las decisiones del ítem 46e y P18 (varias direcciones por ficha, migración `0029`: hasta la `0028` ya se usaron).
+4. Después: las decisiones del ítem 46e y P18 (varias direcciones por ficha, migración `0030`: hasta la `0029` ya se usaron).
 
 ## Comandos para retomar
 ```powershell

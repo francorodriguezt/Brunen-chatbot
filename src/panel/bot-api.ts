@@ -18,8 +18,9 @@ export interface ContextoBot {
   ahoraSegundos: number;
 }
 
-/** Un teléfono escrito de cualquier forma ("9 1234 5678", "+569-1234-5678"): fuera del texto que se copia. */
-const sinNumeros = (texto: string): string => texto.replace(/\+?\d(?:[\s.-]?\d){7,}/g, '(número)');
+/** Un teléfono escrito de cualquier forma ("9 1234 5678") o el código de un link de seguimiento: fuera del texto que se copia. */
+const sinNumeros = (texto: string): string =>
+  texto.replace(/#[\w-]{22}(?![\w-])/g, '#(código)').replace(/\+?\d(?:[\s.-]?\d){7,}/g, '(número)');
 
 function comoTexto(m: FilaDeBitacora, i: number): string {
   return [

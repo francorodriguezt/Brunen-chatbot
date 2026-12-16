@@ -120,6 +120,10 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 
 Después de un rato, tu número ya tiene ficha, pero sin tipo de cliente: el bot todavía lo trata como nuevo. En **Pedidos ▸ Por confirmar**, toca "Hogar" en la tarjeta (D159). Repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 
+### Link de seguimiento (D163)
+
+Con un pedido **Confirmado para hoy**, escribe `¿cuándo llega?`. La respuesta debe terminar con "Síguelo aquí:" y un enlace. Ábrelo en el teléfono: dice en qué va el pedido, sin nombre ni dirección. Si en Reparto publicas la ruta y marcas entregas, la página cambia sola en un minuto.
+
 ### Si el bot no contesta
 
 1. ¿Tu número está en la lista de Meta **y** en `NUMEROS_PERMITIDOS`?

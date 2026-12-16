@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <title>Tu pedido · Brunen</title>
+    <link rel="icon" href="/iconos/icono-192.png" />
+    <link rel="stylesheet" href="/estilos.css" />
+    <link rel="stylesheet" href="/seguir.css" />
+    <script type="module" src="/seguir.js"></script>
+  </head>
+  <body class="seguir">
+    <header class="seguir-marca">
+      <img src="/iconos/icono-192.png" alt="" width="36" height="36" />
+      <span>Brunen</span>
+    </header>
+    <main>
+      <div aria-live="polite">
+        <h1 id="titulo">Buscando tu pedido…</h1>
+        <p id="detalle" class="seguir-detalle"></p>
+      </div>
+      <ol id="pasos" class="seguir-pasos" hidden>
+        <li>Confirmado</li>
+        <li>En reparto</li>
+        <li>En camino a tu dirección</li>
+        <li>Entregado</li>
+      </ol>
+      <p id="actualizado" class="seguir-pie"></p>
+      <p class="seguir-pie">¿Necesitas cambiar algo? Respóndenos en el mismo chat de WhatsApp.</p>
+      <noscript><p class="sin-js">Esta página necesita JavaScript para mostrar tu pedido.</p></noscript>
+    </main>
+  </body>
+</html>

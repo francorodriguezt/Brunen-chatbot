@@ -26,6 +26,9 @@ FLUJO_PEDIDO = "SI"
 # pedidos en el panel, sin escribirles nada. Sirve para medirlo con clientes reales antes de abrirlo. Apagado por defecto:
 # antes de encenderlo, publicar el aviso de privacidad y avisarle al dueño (docs/ETAPAS.md).
 # MODO_COPILOTO = "SI"
+# Link de seguimiento (D163): la página que se agrega a la respuesta de "¿cuándo llega?" el día del reparto. Sin esta línea
+# el bot contesta igual, sin enlace.
+PAGINA_SEGUIMIENTO = "https://brunen-panel.brunen-chatbot.workers.dev/seguir"
 # Días que se guarda la foto de cada comprobante antes de borrarse sola (D132; por defecto 60). El espacio de KV va al final.
 # COMPROBANTES_DIAS = "60"
 # Espera para juntar los mensajes seguidos de un cliente, en milisegundos (D27; por defecto 7000).

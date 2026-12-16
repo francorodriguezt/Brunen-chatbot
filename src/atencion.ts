@@ -25,6 +25,7 @@ import { MemoriaConversaciones } from './conversacion';
 import { fechaHoraLocal } from './despacho';
 import { cargarDiasSinReparto } from './diasSinReparto';
 import { proponerEntrega } from './entrega';
+import { enlaceDeSeguimiento } from './enlaces';
 import { estadoDeMiPedido } from './llegada';
 import { atenderTexto, type Puertos } from './flujo';
 import type { EntornoHojas } from './hojas';
@@ -52,6 +53,8 @@ export interface EntornoAtencion extends EntornoHojas, EntornoLlm, EntornoTelegr
   ESPERA_AGRUPADOR_MS?: string;
   /** Workers AI (D68): transcribe los audios. Sin él, el aviso dice solo que llegó un audio. */
   AI?: IA;
+  /** La página donde el cliente sigue su pedido (D163), sin "#". Sin ella, "¿cuándo llega?" se contesta sin enlace. */
+  PAGINA_SEGUIMIENTO?: string;
   /**
    * Modo copiloto (D157): el bot lee y anota, pero no le escribe al cliente. Lo pone index.ts para los números que no están
    * en NUMEROS_PERMITIDOS; no es una variable de Cloudflare.
@@ -121,8 +124,14 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
     servicio: async () => ({ ...(await leerServicio(env)), ...(env.observando && { confirmarSolo: false }) }),
     interpretar: (texto) => interpretarConRespaldo(texto, env),
     ...(db && {
-      estadoDeMiPedido: (telefono: string) =>
-        estadoDeMiPedido(db, telefono, fechaHoraLocal(ahora).fecha, Math.floor(ahora.getTime() / 1000)),
+      estadoDeMiPedido: async (telefono: string) => {
+        const hoy = fechaHoraLocal(ahora).fecha;
+        const segundos = Math.floor(ahora.getTime() / 1000);
+        const estado = await estadoDeMiPedido(db, telefono, hoy, segundos);
+        if (estado?.tipo !== 'en_reparto' || !env.PAGINA_SEGUIMIENTO || env.observando) return estado;
+        const enlace = await enlaceDeSeguimiento(db, env.PAGINA_SEGUIMIENTO, telefono, hoy, segundos);
+        return { ...estado, ...(enlace && { enlace }) };
+      },
     }),
   };
 }

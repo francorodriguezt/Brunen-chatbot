@@ -1449,3 +1449,12 @@ Antes de abrir hay que borrar los pedidos de prueba (fila 11). `npm run limpiar-
 - Se conservan las cuentas, los avisos activados, los topes y los mensajes ya vistos. Las fichas solo se borran con `--fichas`.
 - Una tabla nueva que nadie clasificó detiene la herramienta, y una prueba falla.
 - Borrar de verdad sigue pidiendo el sí de Franco.
+
+### D163 · 2026-12-16 · Link de seguimiento para el cliente
+Quien pregunta "¿cuándo llega?" suele volver a preguntar, y cada respuesta gasta uno de los 1.000 mensajes gratis del mes. Desde hoy, el día del reparto la respuesta termina con "Síguelo aquí: …".
+- **Qué muestra la página (`/seguir`):** cuántas entregas quedan antes de la suya, la ventana aproximada cuando es la próxima, y cuándo se entregó. Se actualiza sola cada minuto. Usa la misma cuenta que la respuesta del bot (D78, D80).
+- **Qué no muestra:** nombre, dirección, teléfono, precio ni dónde está el repartidor. Si alguien reenvía el enlace, no expone nada.
+- **Seguridad:** un código al azar de 128 bits por pedido (tabla `enlaces_seguimiento`, migración 0029), que sirve hasta el final del día de la entrega. Va después de "#", así que no viaja en la dirección ni queda en registros.
+- **Sin mensajes ni costo extra:** va dentro de la respuesta que ya se mandaba. Se apaga quitando `PAGINA_SEGUIMIENTO` de `wrangler.toml`.
+- "Eres la próxima entrega" no dice "en camino" si no hay una hora estimada: antes de que salga el repartidor sería falso.
+- **Falta:** que el dueño apruebe el texto (D5), y verlo en un día de reparto real.
