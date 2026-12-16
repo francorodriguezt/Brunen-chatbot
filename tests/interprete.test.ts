@@ -942,3 +942,21 @@ describe('«no recibí», «recibí menos» o «faltó» son reclamos y no un pe
     expect(interpretar(texto).intencion).toBe('pedido');
   });
 });
+
+describe('avisar que llegó y dar las gracias cierra la conversación (D164)', () => {
+  it.each([
+    'gracias!! ya llego',
+    'ya llegó, muchas gracias',
+    'ya me llegó gracias',
+    'llegó todo, gracias 🙏',
+    'ya llegaron los bidones, gracias!',
+    'recién llegó, mil gracias',
+    'ya lo recibí gracias',
+    'ya los recibí, muchas gracias!!',
+  ])('%s', (mensaje) => expect(interpretar(mensaje).intencion).toBe('cierre'));
+
+  it.each(['gracias, pero llegó uno roto', 'ya llegó pero falta uno, gracias', 'no llegó, gracias', 'gracias, ¿ya llegó el repartidor?'])(
+    '%s no es un cierre',
+    (mensaje) => expect(interpretar(mensaje).intencion).not.toBe('cierre'),
+  );
+});

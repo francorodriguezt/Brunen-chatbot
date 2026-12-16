@@ -1458,3 +1458,10 @@ Quien pregunta "¿cuándo llega?" suele volver a preguntar, y cada respuesta gas
 - **Sin mensajes ni costo extra:** va dentro de la respuesta que ya se mandaba. Se apaga quitando `PAGINA_SEGUIMIENTO` de `wrangler.toml`.
 - "Eres la próxima entrega" no dice "en camino" si no hay una hora estimada: antes de que salga el repartidor sería falso.
 - **Falta:** que el dueño apruebe el texto (D5), y verlo en un día de reparto real.
+
+### D164 · 2026-12-16 · Ensayo de un día completo, y lo que corrigió
+Cada parte tenía sus pruebas, pero ninguna recorría un día con todas juntas. `tests/ensayo.test.ts` lo hace por las mismas puertas que en producción: cuatro clientes piden por WhatsApp, la operadora confirma y publica la ruta, el repartidor entrega, una entrega falla y se pasa al día siguiente. Mostró cuatro cosas:
+- **Si el repartidor fue y no había nadie, el bot le decía al cliente "eres la próxima entrega".** También si el repartidor ya había terminado el día. Ahora le dice que hoy no se pudo y que una persona le escribe, y deja el aviso para que alguien lo haga. Esa parada tampoco se cuenta en "cuántas quedan antes" de los demás.
+- **"Gracias!! ya llegó"** recibía "una persona te responderá" y dejaba un aviso. Ahora cierra la conversación, sin gastar un mensaje. Con una pregunta, un "pero" o un "no llegó" sigue yendo a una persona.
+- **La comuna salía dos veces** ("…, La Reina, La Reina") en la hoja del repartidor y en el mapa. Ahora la dirección se guarda sin la comuna al final. Los pedidos anteriores quedan como estaban.
+- **"¡Listo Minimarket!"** ahora es "¡Listo Minimarket Beto!", y "Don Pedro" se saluda como "Don Pedro".

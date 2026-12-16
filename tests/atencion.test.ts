@@ -418,7 +418,7 @@ describe('un cliente nuevo da su nombre y su dirección (D37)', () => {
     ]);
     expect(pedidosEn(env)).toEqual([expect.objectContaining({ telefono: NUEVO, nombre: 'Juan Pérez', estado: 'Pendiente_Confirmacion' })]);
     const [pedido] = env.DB.sql('SELECT comuna, direccion, observaciones FROM pedidos') as Fila[];
-    expect(pedido).toMatchObject({ comuna: 'Providencia', direccion: 'Los Leones 123, Providencia' });
+    expect(pedido).toMatchObject({ comuna: 'Providencia', direccion: 'Los Leones 123' });
     expect(String(pedido?.observaciones)).toContain('Datos que escribió el cliente');
     expect(avisosEn(env).map((a) => a.tipo)).toEqual(['cliente_nuevo', 'cliente_nuevo']);
     expect(env.DB.sql('SELECT * FROM conversaciones')).toEqual([]); // ya no espera nada
@@ -456,7 +456,7 @@ describe('un cliente nuevo da su nombre y su dirección (D37)', () => {
     expect(mundo.enviados).toHaveLength(3);
     expect(mundo.enviados[2]?.texto).toContain('Anotamos tu pedido:');
     expect(mundo.enviados[2]?.texto).not.toContain('tu nombre y tu dirección');
-    const datos = { nombre: 'Ana Torres', direccion: 'Av. Independencia 1500, Recoleta', comuna: 'Recoleta' };
+    const datos = { nombre: 'Ana Torres', direccion: 'Av. Independencia 1500', comuna: 'Recoleta' };
     expect(env.DB.sql('SELECT nombre, direccion, comuna FROM pedidos')).toEqual([datos, datos]);
     expect(avisosEn(env).map((a) => a.tipo)).toEqual(['cliente_nuevo', 'cliente_nuevo', 'pedido_revision']);
   });

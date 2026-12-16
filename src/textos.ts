@@ -17,7 +17,19 @@ import { formatearCLP, type TipoBidon, type TramoPrecio } from './precios';
 
 const litros = (tipo: TipoBidon): string => tipo.replace('L', ' L');
 const bidones = (cantidad: number): string => (cantidad === 1 ? 'bidón' : 'bidones');
-const primerNombre = (nombre: string): string => nombre.trim().split(/\s+/)[0] ?? '';
+
+// Un negocio no tiene "primer nombre": "¡Listo Minimarket!" suena raro (D164). Se saluda con el nombre completo.
+const ES_NEGOCIO =
+  /^(?:mini|minimarket|market|supermercado|almacen|botilleria|panaderia|pasteleria|amasanderia|verduleria|carniceria|provisiones|kiosko|kiosco|quiosco|bazar|tienda|local|restaurante?|restorant?|cafe|cafeteria|hotel|hostal|residencia|residencial|colegio|escuela|liceo|jardin|sala|universidad|instituto|clinica|consulta|centro|farmacia|veterinaria|peluqueria|barberia|salon|gimnasio|gym|taller|ferreteria|lavanderia|imprenta|constructora|inmobiliaria|comercial|distribuidora|importadora|transportes|servicios|sociedad|empresa|oficina|edificio|condominio|comunidad|iglesia|parroquia|fundacion|corporacion|municipalidad)$/;
+const ES_TRATO = /^(?:don|dona|sr|sra|srta|senor|senora|senorita)$/;
+
+/** Cómo saludar: "Ana", "Don Pedro" o "Minimarket Beto". */
+function primerNombre(nombre: string): string {
+  const palabras = nombre.trim().split(/\s+/);
+  const primera = (palabras[0] ?? '').normalize('NFD').replace(/[̀-ͯ.]/g, '').toLowerCase();
+  if (ES_NEGOCIO.test(primera)) return palabras.slice(0, 4).join(' ');
+  return palabras.slice(0, ES_TRATO.test(primera) ? 2 : 1).join(' ');
+}
 
 const LISTA_COMUNAS = COMUNAS_ATENDIDAS.join(', ');
 
@@ -97,6 +109,8 @@ function enQueVaMiPedido(estado: EstadoDeMiPedido): string {
       return `📝 Tu pedido para el ${fechaEnPalabras(estado.fecha)} está anotado; lo estamos revisando y te confirmamos por aquí.`;
     case 'entregado':
       return '✅ Según nuestro registro, tu pedido de hoy ya se entregó. Si no lo recibiste, escríbenos y lo revisamos de inmediato.';
+    case 'no_se_pudo':
+      return '😕 Hoy no pudimos entregarte tu pedido. Una persona del equipo te escribe por aquí para coordinar un nuevo día.';
     case 'en_reparto':
       if (estado.antes === null) return '🚚 Tu pedido va en el reparto de hoy. Si algo cambia, te avisamos por aquí.';
       if (estado.antes === 0 && estado.ventana) {

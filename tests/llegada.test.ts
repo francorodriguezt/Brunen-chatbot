@@ -116,6 +116,43 @@ describe('en qué está el pedido del cliente (D78)', () => {
   });
 });
 
+describe('la entrega que no se pudo hacer (D164)', () => {
+  const REPARTIDOR = { fecha: HOY, quien: 'Repartidor: Prueba', ahora: AHORA + 10 };
+  async function dosParadas() {
+    const db = crearBaseSqlite();
+    const r = new RepositorioD1(db);
+    for (const [id, tel] of [
+      ['P261118-AAAAA', '56922222222'],
+      ['P261118-CCCCC', ANA],
+    ] as const) {
+      await r.guardarPedido(pedido(id, tel), AHORA);
+      await r.cambiarEstado(id, 'Confirmado', 'prueba', AHORA + 1);
+    }
+    db.sql("UPDATE pedidos SET orden_ruta = CASE id WHEN 'P261118-AAAAA' THEN 1 ELSE 2 END");
+    return { db, entregas: new RepositorioEntregas(db) };
+  }
+
+  it('si pasaron y no había nadie, no le dice que es la próxima entrega', async () => {
+    const { db, entregas } = await dosParadas();
+    await entregas.noEntregado('P261118-CCCCC', { motivo: 'no_estaba', detalle: '' }, REPARTIDOR);
+    expect(await estadoDeMiPedido(db, ANA, HOY, AHORA + 20)).toEqual({ tipo: 'no_se_pudo' });
+  });
+
+  it('la parada que no se pudo de otro cliente ya no cuenta entre las que quedan antes', async () => {
+    const { db, entregas } = await dosParadas();
+    await entregas.noEntregado('P261118-AAAAA', { motivo: 'no_estaba', detalle: '' }, REPARTIDOR);
+    expect(await estadoDeMiPedido(db, ANA, HOY, AHORA + 20)).toMatchObject({ tipo: 'en_reparto', antes: 0 });
+  });
+
+  it('con la jornada terminada y sin entregar, tampoco dice que va en camino', async () => {
+    const { db } = await dosParadas();
+    db.sql(`INSERT INTO jornadas (usuario_id, fecha, iniciada_en, terminada_en) VALUES (1, '${HOY}', ${AHORA}, NULL)`);
+    expect(await estadoDeMiPedido(db, ANA, HOY, AHORA + 20)).toMatchObject({ tipo: 'en_reparto' });
+    db.sql(`UPDATE jornadas SET terminada_en = ${AHORA + 15}`);
+    expect(await estadoDeMiPedido(db, ANA, HOY, AHORA + 20)).toEqual({ tipo: 'no_se_pudo' });
+  });
+});
+
 describe('la hora de llegada, solo para la siguiente parada (D80)', () => {
   it('si su parada es la que sigue y hay una entrega reciente, da una ventana de hora', async () => {
     const db = crearBaseSqlite();

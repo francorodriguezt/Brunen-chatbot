@@ -14,14 +14,32 @@ export function normalizarTelefono(texto: string): string | null {
   return null;
 }
 
+const limpiar = (t: string): string =>
+  t
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
 /** "Av. Grecia 123, depto 4" y "av grecia 123 depto 4" son la misma dirección. */
 export function claveDeDireccion(direccion: string, comuna: string): string {
-  const limpiar = (t: string) =>
-    t
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, ' ')
-      .trim();
   return `${limpiar(direccion)}|${limpiar(comuna)}`;
+}
+
+/**
+ * "Pasaje 77, La Reina" con comuna La Reina → "Pasaje 77" (D164): la comuna tiene su columna, y repetida salía dos veces en
+ * la hoja del repartidor y en el mapa. Solo se quita al final, después de una coma o de un número: "Avenida Las Condes" es
+ * una calle.
+ */
+export function sinComunaAlFinal(direccion: string, comuna: string): string {
+  const nombres = [limpiar(comuna), ...(limpiar(comuna) === 'santiago centro' ? ['santiago'] : [])].filter(Boolean);
+  const texto = direccion.trim().replace(/[\s,.]+$/, '');
+  for (const nombre of nombres) {
+    const palabras = nombre.split(' ').length;
+    const partes = new RegExp(String.raw`^(.*(?:,\s*|\d\S*\s+))(\S+(?:\s+\S+){${palabras - 1}})$`).exec(texto);
+    const calle = partes?.[1]?.replace(/[\s,]+$/, '');
+    if (calle && limpiar(partes?.[2] ?? '') === nombre) return calle;
+  }
+  return direccion;
 }

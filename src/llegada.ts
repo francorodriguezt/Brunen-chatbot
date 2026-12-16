@@ -6,6 +6,7 @@
  */
 
 import type { BaseDatos } from './almacen';
+import { RepositorioEntregas } from './entregas';
 import { armarReparto } from './reparto';
 import { RepositorioD1, type EstadoDePedido } from './repositorio';
 import { estimarElDia } from './seguimiento';
@@ -26,6 +27,8 @@ export type EstadoDeMiPedido =
       /** La página para seguirlo (D163). */
       enlace?: string;
     }
+  /** Pasaron y no se pudo, o el repartidor terminó el día sin entregarlo (D164): una persona coordina otro día. */
+  | { tipo: 'no_se_pudo' }
   | { tipo: 'entregado' };
 
 // "¿cuándo llega?", "¿a qué hora llegan?", "¿ya viene?", "¿falta mucho?", "¿por dónde va el repartidor?". A propósito
@@ -106,6 +109,16 @@ export async function estadoDeMiPedido(
   return pedido && estadoDeUnPedido(db, pedido, hoy, ahoraSegundos);
 }
 
+/** true si hoy hubo reparto y ya nadie sigue en la calle. Sin jornadas anotadas no se sabe: false. */
+async function terminoLaJornada(db: BaseDatos, hoy: string): Promise<boolean> {
+  const { results } = await db
+    .prepare('SELECT COUNT(*) AS jornadas, COUNT(terminada_en) AS terminadas FROM jornadas WHERE fecha = ?1')
+    .bind(hoy)
+    .run();
+  const fila = results?.[0] as { jornadas?: number; terminadas?: number } | undefined;
+  return Boolean(fila?.jornadas) && fila?.jornadas === fila?.terminadas;
+}
+
 export async function estadoDeUnPedido(
   db: BaseDatos,
   vivo: PedidoPorSeguir,
@@ -118,10 +131,15 @@ export async function estadoDeUnPedido(
 
   // Es de hoy y está confirmado o en ruta: cuántas entregas quedan antes, solo si hay una ruta publicada (si no, el
   // orden de la lista es por comuna y no dice nada de cuándo pasa el repartidor).
+  const entregas = await new RepositorioEntregas(db).deDia(hoy);
+  if (entregas.get(vivo.id)?.noEntregado || (await terminoLaJornada(db, hoy))) return { tipo: 'no_se_pudo' };
   const reparto = armarReparto(await new RepositorioD1(db).pedidosDelDia(hoy), hoy);
   const mia = reparto.paradas.find((p) => p.idPedido === vivo.id);
   if (!reparto.publicada || !mia) return { tipo: 'en_reparto', antes: null };
-  const antes = reparto.paradas.filter((p) => p.orden < mia.orden && p.estado !== 'Entregado').length;
+  // Una parada que no se pudo entregar ya quedó atrás: no se cuenta (D164).
+  const antes = reparto.paradas.filter(
+    (p) => p.orden < mia.orden && p.estado !== 'Entregado' && !entregas.get(p.idPedido)?.noEntregado,
+  ).length;
   if (antes > 0) return { tipo: 'en_reparto', antes };
   // Es la siguiente: va en camino a su dirección. Solo entonces se da una hora (Franco, 2026-11-18), si se puede estimar.
   const estimacion = await estimarElDia(db, hoy, ahoraSegundos);

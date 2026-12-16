@@ -1491,6 +1491,9 @@ const PALABRAS_CIERRE = new RegExp(
   String.raw`\b(?:muchas|mil|gracias|ok+|okey|oka|listo|dale|perfecto|vale|genial|excelente|bacan|buenisimo|super|ya|de acuerdo|entendido|recibido|recibidas?|recibidos|nada mas|eso es todo|eso seria todo|eso nomas|por todo|saludos|si|no hay problema|sin problema|recargas recibidas|po|sipo|sip|yapo|ja(?:ja)+|je(?:je)+|jiji|nos vemos|chao+|chau|adios|hasta luego|hasta pronto|que (?:este|estes|esten) bien|buen finde|buen fin de semana|buena semana|igualmente|un abrazo|que tengas?n?|bonito dia|lindo dia|(?:quedo|quedamos) atent[oa]s?|esperare|(?:los|las|te|les) espero)\b`,
   'g',
 );
+// "Gracias!! ya llegó", "ya los recibí, muchas gracias" (D164). Con "?" está preguntando: no se usa.
+const LLEGO_BIEN =
+  /\b(?:(?:recien|ya|me|nos) )*(?:(?:(?:lo|los|la|las) )?recibi(?:mos)?|llego|llegaron)(?: (?:todo|todos|bien|perfecto|conforme|(?:el|mi|los|las|mis) (?:pedido|agua|bidon|bidones|recarga|recargas)))*\b/g;
 const CIERRA_CON_GRACIAS =
   /\b(?:ya llego todo|ya llego el pedido|me llego el pedido|llego todo bien|llego todo|1000|por el agua|por las recargas|por los bidones|por el servicio|por la atencion|por la rapidez|por la ayuda|por avisar|por la respuesta)\b/g;
 // "No, muchas gracias", "por ahora no, gracias": rechazar no pide respuesta.
@@ -1519,7 +1522,8 @@ function esSoloCierre(t: string): boolean {
     return true;
   const sinSaludo = t.replace(SALUDOS, ' ').replace(RELLENO, ' ');
   // Con un "gracias", avisar que llegó o agradecer el agua también cierra.
-  const sinAviso = /\bgracias\b/.test(t) ? sinSaludo.replace(CIERRA_CON_GRACIAS, ' ') : sinSaludo;
+  const conAgradecimiento = /\bgracias\b/.test(t) ? sinSaludo.replace(CIERRA_CON_GRACIAS, ' ') : sinSaludo;
+  const sinAviso = /\bgracias\b/.test(t) && !t.includes('?') ? conAgradecimiento.replace(LLEGO_BIEN, ' ') : conAgradecimiento;
   return /[a-z0-9]/.test(sinSaludo) && sinAviso.replace(PALABRAS_CIERRE, ' ').replace(/[\s?/!.,]+/g, '') === '';
 }
 

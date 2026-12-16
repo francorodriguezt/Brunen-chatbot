@@ -38,6 +38,8 @@ export function vistaDelPedido(pedido) {
         // Sin una hora estimada no se sabe si el repartidor ya salió hacia allá: no se afirma.
         paso: pedido.ventana ? 2 : 1,
       };
+    case 'no_se_pudo':
+      return { titulo: 'Hoy no pudimos entregarte', detalle: 'Te escribimos por WhatsApp para coordinar un nuevo día.', paso: null };
     case 'entregado':
       return {
         titulo: 'Tu pedido ya se entregó',

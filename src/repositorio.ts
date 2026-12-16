@@ -13,6 +13,7 @@
 import { TIPOS_DE_AVISO_DE_PEDIDO, type Alerta, type TipoAlerta } from './alertas';
 import type { BaseDatos } from './almacen';
 import { fechaHoraLocal, sumarDias } from './despacho';
+import { sinComunaAlFinal } from './identidad';
 import type { EntregaParaContar } from './estadisticas';
 import type { CompletarPedido, DatosPrevios, LineaPedido, PedidoARegistrar } from './pedidos';
 import type { ItemPedido, TipoBidon } from './precios';
@@ -437,7 +438,7 @@ export class RepositorioD1 {
         p.telefono,
         p.nombre,
         p.comuna,
-        p.direccion,
+        sinComunaAlFinal(p.direccion, p.comuna),
         p.fechaEntrega,
         p.estado,
         JSON.stringify(p.lineas),
@@ -528,7 +529,7 @@ export class RepositorioD1 {
          actualizado_en = MAX(actualizado_en + 1, ?7)
        WHERE id = ?8 AND estado NOT IN ('Entregado', 'Cancelado')`,
       (c.nombre ?? '').slice(0, 80),
-      (c.direccion ?? '').slice(0, 200),
+      sinComunaAlFinal(c.direccion ?? '', c.comuna ?? '').slice(0, 200),
       (c.comuna ?? '').slice(0, 80),
       (c.notasRepartidor ?? '').slice(0, MAX_TEXTO),
       (c.observacion ?? '').slice(0, MAX_TEXTO),
@@ -912,7 +913,7 @@ export class RepositorioD1 {
         p.telefono,
         p.nombre.trim().slice(0, 80),
         p.comuna.trim().slice(0, 80),
-        p.direccion.trim().slice(0, 200),
+        sinComunaAlFinal(p.direccion.trim(), p.comuna).slice(0, 200),
         p.fecha,
         JSON.stringify(lineas),
         total,
@@ -1015,7 +1016,7 @@ export class RepositorioD1 {
       lineas = nuevas;
     }
     const comuna = (cambios.comuna ?? actual.comuna).slice(0, 80);
-    const direccion = (cambios.direccion ?? actual.direccion).slice(0, 200);
+    const direccion = sinComunaAlFinal(cambios.direccion ?? actual.direccion, cambios.comuna ?? actual.comuna).slice(0, 200);
     const notas = (cambios.notasRepartidor ?? actual.notasRepartidor).slice(0, MAX_TEXTO);
     const envases = cambios.envasesARetirar ?? actual.envasesARetirar;
     if (!Number.isInteger(envases) || envases < 0 || envases > 999) return { ok: false, error: 'datos_invalidos' };

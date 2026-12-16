@@ -132,3 +132,24 @@ describe('textos al cliente', () => {
     expect(texto.length).toBeLessThan(4096);
   });
 });
+
+describe('el nombre en el saludo (D164)', () => {
+  it.each([
+    ['Ana Prueba', '¡Listo Ana!'],
+    ['Minimarket Beto', '¡Listo Minimarket Beto!'],
+    ['Almacén Doña Rosa', '¡Listo Almacén Doña Rosa!'],
+    ['Don Pedro Soto', '¡Listo Don Pedro!'],
+    ['SRA. Marta Ruiz', '¡Listo SRA. Marta!'],
+    ['', '¡Listo! '],
+  ])('%s → %s', (nombre, saludo) => {
+    const texto = textos.pedidoAnotado({
+      lineas: [{ tipo: '20L', cantidad: 2, subtotal: 6600 }],
+      total: 6600,
+      fechaEntrega: '2026-10-30',
+      mismoDia: false,
+      confirmado: true,
+      nombre,
+    } as unknown as Parameters<typeof textos.pedidoAnotado>[0]);
+    expect(texto.startsWith(saludo)).toBe(true);
+  });
+});

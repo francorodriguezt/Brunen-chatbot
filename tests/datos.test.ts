@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { diceQueNoHayEdificio, direccionEnElPedido, leerDatosDelCliente, leerEdificio } from '../src/datos';
+import { sinComunaAlFinal } from '../src/identidad';
 
 // Todo ficticio. Casos de lo que un cliente nuevo contesta cuando el bot le pide su nombre y su dirección (D37).
 
@@ -248,4 +249,17 @@ describe('diceQueNoHayEdificio: una respuesta válida a "¿cómo se llama el edi
       expect(diceQueNoHayEdificio(texto)).toBe(false);
     },
   );
+});
+
+describe('sinComunaAlFinal (D164): la comuna va en su propia columna', () => {
+  it.each([
+    ['Pasaje Imaginario 77 depto 12, La Reina', 'La Reina', 'Pasaje Imaginario 77 depto 12'],
+    ['Av. Grecia 1000 nunoa', 'Ñuñoa', 'Av. Grecia 1000'],
+    ['Merced 22, Santiago', 'Santiago Centro', 'Merced 22'],
+    ['Avenida Macul 100, Macul.', 'Macul', 'Avenida Macul 100'],
+    ['Avenida Las Condes', 'Las Condes', 'Avenida Las Condes'],
+    ['La Reina', 'La Reina', 'La Reina'],
+    ['Calle 1, Macul', '', 'Calle 1, Macul'],
+    ['Calle Falsa 123, Macul, torre B', 'Macul', 'Calle Falsa 123, Macul, torre B'],
+  ])('%s + %s → %s', (direccion, comuna, limpia) => expect(sinComunaAlFinal(direccion, comuna)).toBe(limpia));
 });

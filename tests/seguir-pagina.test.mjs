@@ -21,6 +21,14 @@ describe('vistaDelPedido', () => {
     });
   });
 
+  it('una entrega que no se pudo no dice que va en camino (D164)', () => {
+    expect(vistaDelPedido({ tipo: 'no_se_pudo' })).toEqual({
+      titulo: 'Hoy no pudimos entregarte',
+      detalle: 'Te escribimos por WhatsApp para coordinar un nuevo día.',
+      paso: null,
+    });
+  });
+
   it('un enlace vencido o un estado que no conoce no muestran pasos', () => {
     expect(vistaDelPedido(null).paso).toBeNull();
     expect(vistaDelPedido({ tipo: 'otro' }).titulo).toBe('Este enlace ya no está disponible');
