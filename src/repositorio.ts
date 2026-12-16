@@ -319,6 +319,8 @@ export interface FiltroDePedidos {
   fecha?: string;
   /** Solo los cambiados desde ese instante (segundos): acota "Cerrados" y "Todos" cuando no se elige un día (D135). */
   cambiadosDesde?: number;
+  /** Solo los de un día de entrega anterior a este (YYYY-MM-DD): lo que quedó sin entregar (D165). */
+  antesDe?: string;
   limite?: number;
 }
 
@@ -745,6 +747,11 @@ export class RepositorioD1 {
     if (filtro.fecha) {
       condiciones.push('COALESCE(fecha_confirmada, fecha_entrega) = ?');
       valores.push(filtro.fecha);
+    }
+    if (filtro.antesDe) {
+      // El "+" deja el índice del estado: los confirmados son pocos, y los días anteriores son todo el historial.
+      condiciones.push('+COALESCE(fecha_confirmada, fecha_entrega) < ?');
+      valores.push(filtro.antesDe);
     }
     if (filtro.cambiadosDesde !== undefined) {
       condiciones.push('actualizado_en >= ?'); // con el índice de actualizado_en

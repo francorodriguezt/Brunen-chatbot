@@ -23,6 +23,7 @@ export const ESPERA_AL_BUSCAR_MS = 350; // se busca cuando la persona deja de es
 export const GRUPOS = [
   ['por_confirmar', 'Por confirmar'],
   ['confirmados', 'Confirmados'],
+  ['atrasados', 'De días anteriores'],
   ['cerrados', 'Cerrados'],
   ['todos', 'Todos'],
 ];
@@ -30,6 +31,7 @@ export const GRUPOS = [
 export const VACIO_DE_PEDIDOS = {
   por_confirmar: 'No hay pedidos por confirmar. Cuando llegue uno, suena un aviso.',
   confirmados: 'No hay pedidos confirmados.',
+  atrasados: 'No quedó ningún pedido sin entregar de días anteriores.',
   cerrados: 'Todavía no hay pedidos entregados ni cancelados.',
   todos: 'Todavía no hay pedidos.',
 };

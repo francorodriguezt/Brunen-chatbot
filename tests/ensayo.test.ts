@@ -269,10 +269,16 @@ describe('un día completo de trabajo', () => {
       ].join('\n'),
     );
 
+    // El viernes temprano, lo que quedó sin entregar aparece aparte para que nadie lo olvide (D165).
+    expect(await lista('grupo=atrasados')).toEqual([]);
+    alas('2026-10-30T08:00:00');
+    expect((await lista('grupo=atrasados')).map((p) => p.nombre)).toEqual(['Carla Ficticia']);
+
     // Se pasa la entrega de Carla al viernes: vuelve a la ruta y lo del furgón se descuenta de la carga.
     const deCarla = (await lista(`grupo=todos&fecha=${HOY}`)).find((p) => p.telefono === CARLA) as Datos;
     await bien(operadora(`/api/pedidos/${deCarla.id}/editar`, { fechaConfirmada: '2026-10-30', versionVista: deCarla.version }));
-    expect(await escribe(CARLA, 'cuando llega mi pedido?')).toContain('confirmado para el viernes 30 de octubre');
+    expect(await escribe(CARLA, 'cuando llega mi pedido?')).toContain('va en el reparto de hoy');
+    expect(await lista('grupo=atrasados')).toEqual([]);
     alas('2026-10-30T09:30:00');
     const viernes = await bien(operadora('/api/reparto?fecha=2026-10-30'));
     expect(viernes.furgon).toMatchObject({ sacar: { '20L': 0 } });

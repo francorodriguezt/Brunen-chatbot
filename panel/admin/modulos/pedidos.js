@@ -1,11 +1,12 @@
 /** Pedidos: líneas, estado de pago, historial y acciones. Parte de la pantalla de administración (D139). */
 
 import { textoDeCancelacion } from '/admin/avisar-cliente.js';
-import { accionDeAvisar, cambiarEstado, cancelarPedido, datosParaAvisar, entregarPedido } from '/admin/modulos/avisar.js';
+import { accionDeAvisar, cambiarEstado, cancelarPedido, datosParaAvisar, entregarPedido, pasarAlDia } from '/admin/modulos/avisar.js';
 import { abrirPagos } from '/admin/modulos/cobros.js';
 import { ETIQUETAS, NOMBRE_BIDON, boton, h, historiales, historialesAbiertos } from '/admin/modulos/comun.js';
 import { abrirEditor } from '/admin/modulos/editor.js';
-import { cuando, fechaLarga, humanizarEstados, pesos, quienHizo } from '/admin/modulos/formatos.js';
+import { cuando, fechaLarga, hoyEnSantiago, humanizarEstados, pesos, quienHizo } from '/admin/modulos/formatos.js';
+import { proximoDiaDeReparto } from '/admin/modulos/hoy.js';
 import { confirmarPedidos } from '/admin/modulos/por-confirmar.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
 
@@ -102,7 +103,23 @@ export function accionesDe(pedido) {
   return acciones;
 }
 
+/** Un pedido confirmado de un día que ya pasó (D165): pasarlo a hoy o al próximo día de reparto, o cerrarlo. */
+function accionesDeAtrasado(pedido, hoy) {
+  const siguiente = proximoDiaDeReparto(hoy);
+  const esDomingo = new Date(`${hoy}T12:00:00Z`).getUTCDay() === 0;
+  return [
+    esDomingo ? null : boton('Pasar a hoy', 'boton boton-principal', () => pasarAlDia(pedido, hoy)),
+    boton(`Pasar al ${fechaLarga(siguiente)}`, esDomingo ? 'boton boton-principal' : 'boton', () => pasarAlDia(pedido, siguiente)),
+    boton('Se entregó', 'boton', () => entregarPedido(pedido)),
+    boton('Cambiar', 'boton', () => abrirEditor(pedido)),
+    boton('Cancelar pedido', 'boton boton-peligro', () => cancelarPedido(pedido)),
+  ].filter(Boolean);
+}
+
 export function accionesPorEstado(pedido) {
+  const hoy = hoyEnSantiago();
+  if (['Confirmado', 'En_Ruta'].includes(pedido.estado) && (pedido.fechaConfirmada ?? pedido.fechaEntrega) < hoy)
+    return accionesDeAtrasado(pedido, hoy);
   const cambiar = boton('Cambiar', 'boton', () => abrirEditor(pedido));
   const cancelar = boton('Cancelar pedido', 'boton boton-peligro', () => cancelarPedido(pedido));
   const pasarA = (nuevo, texto, clase = 'boton') => boton(texto, clase, () => cambiarEstado(pedido, nuevo));

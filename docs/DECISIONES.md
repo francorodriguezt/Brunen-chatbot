@@ -1465,3 +1465,10 @@ Cada parte tenía sus pruebas, pero ninguna recorría un día con todas juntas. 
 - **"Gracias!! ya llegó"** recibía "una persona te responderá" y dejaba un aviso. Ahora cierra la conversación, sin gastar un mensaje. Con una pregunta, un "pero" o un "no llegó" sigue yendo a una persona.
 - **La comuna salía dos veces** ("…, La Reina, La Reina") en la hoja del repartidor y en el mapa. Ahora la dirección se guarda sin la comuna al final. Los pedidos anteriores quedan como estaban.
 - **"¡Listo Minimarket!"** ahora es "¡Listo Minimarket Beto!", y "Don Pedro" se saluda como "Don Pedro".
+
+### D165 · 2026-12-16 · Los pedidos que quedaron sin entregar de otro día se ven primero
+El ensayo (D164) mostró otro hueco: un pedido confirmado que no se entregó quedaba en su día, y al día siguiente ninguna pantalla lo mostraba. Solo se encontraba buscándolo, y mientras tanto ese cliente se quedaba sin agua.
+- "Hoy" muestra en rojo, arriba de todo, "2 pedidos quedaron sin entregar de días anteriores". Si no hay ninguno, la fila no aparece.
+- Pedidos tiene el filtro "De días anteriores" (confirmados o en ruta cuyo día ya pasó). Cada tarjeta ofrece "Pasar a hoy", "Pasar al <próximo día de reparto>" y "Se entregó".
+- Al cliente no se le escribe solo: el panel recuerda avisarle si cambió el día. Un mensaje automático gastaría el presupuesto y, fuera de las 24 horas, necesita una plantilla aprobada.
+- "El próximo día de reparto" salta los domingos, pero no mira los feriados ni los días cerrados: si cae en uno, la fila "no hay reparto" de "Hoy" pide cambiarlos.

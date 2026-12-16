@@ -87,6 +87,8 @@ const GRUPOS: Readonly<Record<string, readonly EstadoDePedido[] | undefined>> = 
   por_confirmar: ['Pendiente_Confirmacion', 'Fuera_de_zona'],
   confirmados: ['Confirmado', 'En_Ruta'],
   cerrados: ['Entregado', 'Cancelado'],
+  // Confirmados de un día que ya pasó (D165): no se pudo entregar o el repartidor no lo marcó.
+  atrasados: ['Confirmado', 'En_Ruta'],
   todos: undefined,
 };
 
@@ -481,6 +483,10 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
       if (!Object.hasOwn(GRUPOS, grupo)) return error(400, 'Grupo de pedidos no válido.'); // `in` también acepta "constructor" y "__proto__"
       const fecha = url.searchParams.get('fecha') ?? undefined;
       if (fecha !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return error(400, 'Fecha no válida.');
+      if (grupo === 'atrasados') {
+        const hoy = fechaHoraLocal(new Date(ahoraSegundos * 1000)).fecha;
+        return json({ pedidos: await repositorio.listarPedidos({ estados: GRUPOS[grupo], antesDe: hoy }) });
+      }
       const acotar = fecha === undefined && GRUPOS_ACOTADOS.has(grupo);
       const cambiadosDesde = acotar ? ahoraSegundos - DIAS_RECIENTES * 86400 : undefined;
       const pedidos = await repositorio.listarPedidos({ estados: GRUPOS[grupo], fecha, cambiadosDesde });

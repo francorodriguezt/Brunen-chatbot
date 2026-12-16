@@ -26,6 +26,19 @@ export function accionDeAvisar(telefono, texto) {
   return { texto: 'Avisar al cliente', alHacerClic: () => window.open(enlace, '_blank', 'noopener,noreferrer') };
 }
 
+/** Cambia solo el día de la entrega (D165). */
+export async function pasarAlDia(pedido, fecha) {
+  bloquearTarjeta(pedido.id, true);
+  try {
+    await api(`/api/pedidos/${encodeURIComponent(pedido.id)}/editar`, { fechaConfirmada: fecha, ...versionDe(pedido) });
+    avisar(`Pasó al ${fechaLarga(fecha)}. Avísale al cliente si cambió el día.`);
+  } catch (falla) {
+    bloquearTarjeta(pedido.id, false);
+    avisar(falla.message, true);
+  }
+  await refrescar();
+}
+
 /** Devuelve true si el servidor aceptó el cambio. */
 export async function cambiarEstado(pedido, nuevo, motivo = '') {
   bloquearTarjeta(pedido.id, true); // para que un segundo toque no mande el mismo cambio dos veces

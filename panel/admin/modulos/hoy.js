@@ -64,10 +64,13 @@ export async function cargarHoy() {
     api('/api/avisos?estado=abierto'),
     porPedirDeHoy(),
     botDeHoy(),
+    api('/api/pedidos?grupo=atrasados'),
   ]);
   if (turno !== estado.turnoDeCarga) return;
   if (resultados.every((r) => r.status === 'rejected')) throw resultados[0].reason; // sin conexión: lo avisa quien llamó
-  const [repartoHoy, repartoSiguiente, avisos, porPedir, bot] = resultados.map((r) => (r.status === 'fulfilled' ? r.value : null));
+  const [repartoHoy, repartoSiguiente, avisos, porPedir, bot, atrasados] = resultados.map((r) =>
+    r.status === 'fulfilled' ? r.value : null,
+  );
   const datos = {
     hoy,
     siguiente,
@@ -78,6 +81,7 @@ export async function cargarHoy() {
     avisos: avisos?.avisos ?? null,
     porPedir: porPedir?.clientes?.length ?? null,
     bot,
+    atrasados: atrasados?.pedidos?.length ?? 0,
   };
   const firma = JSON.stringify(datos);
   if (firma === estado.firmas.hoy) return;
@@ -187,6 +191,7 @@ export function pintarHoy({
   avisos,
   porPedir,
   bot = null,
+  atrasados = 0,
 }) {
   const cerradoHoy = repartoHoy?.sinReparto ?? null;
   $('titulo-hoy').textContent = fechaLarga(hoy);
@@ -208,8 +213,8 @@ export function pintarHoy({
   ].filter(Boolean);
   $('frase-hoy').textContent = frase.length > 0 ? `${frase.join(' · ')}.` : 'Sin entregas para hoy y nada pendiente.';
 
-  const irAPedidos = () => {
-    estado.grupo = 'por_confirmar';
+  const irAPedidos = (grupo = 'por_confirmar') => {
+    estado.grupo = grupo;
     estado.fecha = '';
     limpiarBusqueda();
     $('filtro-fecha').value = '';
@@ -231,11 +236,20 @@ export function pintarHoy({
       ].filter(Boolean)
     : [];
   const filas = [
+    // Lo que quedó de otro día va primero y solo si existe (D165): si nadie lo mira, ese cliente se queda sin agua.
+    atrasados > 0
+      ? filaDeHoy({
+          texto: `${plural(atrasados, 'pedido quedó', 'pedidos quedaron')} sin entregar de días anteriores`,
+          detalle: 'Pásalos a otro día o márcalos como entregados',
+          tono: 'urgente',
+          alTocar: () => irAPedidos('atrasados'),
+        })
+      : null,
     filaDeHoy({
       texto: porConfirmar > 0 ? `${plural(porConfirmar, 'pedido', 'pedidos')} por confirmar` : 'Nada por confirmar',
       detalle: porConfirmar > 0 ? 'Puedes elegir varios y confirmarlos juntos' : 'Cuando llegue uno, suena un aviso',
       tono: porConfirmar > 0 ? 'con-algo' : 'tranquila',
-      alTocar: irAPedidos,
+      alTocar: () => irAPedidos(),
     }),
     filaDeHoy({
       texto: abiertos > 0 ? `${plural(abiertos, 'aviso abierto', 'avisos abiertos')}` : 'Sin avisos abiertos',
