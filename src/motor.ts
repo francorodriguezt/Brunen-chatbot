@@ -44,7 +44,9 @@ import {
   pideUrgencia,
   refiereAOtroPedido,
   repiteConCambios,
+  hablaDeLosVacios,
   pideBidonChico,
+  pideBidonGrande,
   preferenciaDeHorario,
   quiereCancelar,
   sinVaciosListos,
@@ -328,7 +330,9 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   // preguntando. Lo revisa una persona y al cliente no se le promete el precio: ve el tamaño en la respuesta y puede corregirlo.
   let tamanoSupuesto: TipoBidon | null = null;
   const tamanosUsuales = new Set(usual.map((i) => i.tipo));
-  if (falta === 'preguntar_tipo' && !repite && tamanosUsuales.size === 1 && items.every((i) => i.cantidad !== null)) {
+  // "2 de las grandes" de quien pidió 12 L, o "los chicos" de quien pide 20 L: lo que dijo contradice lo usual, se pregunta (D157).
+  const contradice = tamanosUsuales.has('20L') ? pideBidonChico(e.texto) : pideBidonGrande(e.texto);
+  if (falta === 'preguntar_tipo' && !repite && !contradice && tamanosUsuales.size === 1 && items.every((i) => i.cantidad !== null)) {
     tamanoSupuesto = [...tamanosUsuales][0] as TipoBidon;
     items = items.map((i) => (i.tipo === 'no_especificado' ? { ...i, tipo: tamanoSupuesto as TipoBidon } : i));
     falta = accionDePedido(items);
@@ -659,7 +663,9 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
       direccion: direccionDistinta ? '' : pedido.direccion,
       comuna: direccionDistinta ? '' : pedido.comuna,
       extra,
-      vaciosPendientes: e.interpretacion.pide_envase ? null : pedido.envasesARetirar,
+      // Si ya habló de los vacíos ("los dejé en conserjería"), no se le pide que los deje listos; los que debe de antes, sí (D157).
+      vaciosPendientes:
+        e.interpretacion.pide_envase || (pedido.envasesARetirar === 0 && hablaDeLosVacios(e.texto)) ? null : pedido.envasesARetirar,
       nombre: pedido.nombre,
       ...(horarioPedido && { horarioPedido }),
       ...(indicacion !== null && { indicacion: true }),

@@ -613,6 +613,8 @@ describe('lo que el bot ya no deja pasar (D127)', () => {
   describe('una fecha que no entiende no se confirma ni se promete', () => {
     it.each([
       'para la semana que viene 4 de 20',
+      '2 de 20 pal finde',
+      'necesito 2 de 20 para el fin de semana',
       '2 de 20 para fin de mes',
       '3 de 20 en dos semanas',
       '2 de 20 después del 20',
@@ -1164,6 +1166,30 @@ describe('"5 para Las Condes": cantidad sin tamaño (D103)', () => {
   });
 });
 
+describe('el tamaño supuesto no contradice lo que dijo (probado por WhatsApp, D157)', () => {
+  it('"2 de las grandes" de quien pidió 12 L la última vez: se pregunta el tamaño', async () => {
+    const c = await conversacion();
+    await c.decir('quiero 4 de 12');
+    const d = await c.decir('necesito 2 de las grandes');
+    expect(d.pedido).toBeUndefined();
+    expect(d.respuesta).toBe(textos.preguntarTipo());
+  });
+
+  it('"2 de los chicos" de quien siempre pide 20 L: se pregunta entre 12 y 10', async () => {
+    const c = await conversacion();
+    await c.decir('quiero 4 de 20');
+    const d = await c.decir('quiero 2 bidones de los chicos');
+    expect(d.pedido).toBeUndefined();
+    expect(d.respuesta).toBe(textos.preguntarTipo(true));
+  });
+
+  it('si coincide ("las grandes" de quien pide 20 L), se anota como siempre', async () => {
+    const c = await conversacion();
+    await c.decir('quiero 4 de 20');
+    expect((await c.decir('necesito 2 de las grandes')).pedido?.lineas).toMatchObject([{ tipo: '20L', cantidad: 2 }]);
+  });
+});
+
 describe('"lo de siempre"', () => {
   it('repite el último pedido', async () => {
     const c = await conversacion();
@@ -1472,6 +1498,15 @@ describe('recordatorio de los vacíos en la respuesta del pedido (chats reales, 
     // Con uno solo, en singular.
     const debeUno = await conversacion({ cliente: conocido({ envasesPendientes: 1 }) }).decir('quiero 2 de 20');
     expect(debeUno.respuesta).toContain('Te queda 1 vacío por devolver: déjalo listo junto con los del cambio');
+  });
+
+  it('si ya dijo dónde dejó los vacíos, no se le pide otra vez (probado por WhatsApp, D157)', async () => {
+    const d = await conversacion().decir('2 de 20, los vacíos los dejé en conserjería');
+    expect(d.respuesta).toContain('- 2 bidones de 20 L');
+    expect(d.respuesta).not.toContain('Deja tus bidones vacíos listos');
+    // Los que debe de antes sí se le recuerdan: no dijo nada de esos.
+    const debe = await conversacion({ cliente: conocido({ envasesPendientes: 2 }) }).decir('2 de 20, los vacíos los dejé en conserjería');
+    expect(debe.respuesta).toContain('Te quedan 2 vacíos por devolver');
   });
 
   it('no se le recuerda a quien pide envases nuevos (carga inicial) ni sigue siendo un solo mensaje', async () => {

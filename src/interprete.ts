@@ -156,6 +156,11 @@ export function pideBidonChico(texto: string): boolean {
   return /\b(?:pequen[oa]s?|chic[oa]s?|chiquit[oa]s?)\b/.test(preparar(texto));
 }
 
+/** "2 de las grandes", "los grandes": quiere el de 20 L (D157). No se supone: sirve para no anotarle uno más chico. */
+export function pideBidonGrande(texto: string): boolean {
+  return /\bgrandes?\b/.test(preparar(texto));
+}
+
 /** Si el mensaje tiene un verbo de pedir ("quiero", "mándame"...). */
 export function tieneVerboDePedido(texto: string): boolean {
   return VERBO_PEDIDO.test(sinQuienLoTrae(preparar(texto)));
@@ -224,8 +229,13 @@ const FECHA_VAGA = new RegExp(
     String.raw`a partir del? (?:dia )?\d{1,2}`,
     String.raw`(?:para|en|despues de|antes de) (?:la )?(?:navidad|ano nuevo|las fiestas|fiestas|vacaciones)`,
     String.raw`cuando (?:vuelva|regrese|llegue|pueda)`,
+    // "pal finde" (D157): puede ser el sábado o el lunes; antes se ignoraba y el pedido se confirmaba solo para mañana.
+    String.raw`finde`,
   ].join('|')})\b`,
 );
+
+// "Buen finde", "que tengan un lindo fin de semana": se despide, no pide para ese día.
+const DESPEDIDA_ANTES = /\b(?:buen|lindo|feliz|excelente|bonito|gran|rico|descansad[oa])\s*$/;
 
 // "Cuando llegue" o "cuando pueda" hablando del pago o de un aviso ("pago cuando llegue el repartidor", "avísame cuando llegue")
 // no es la fecha del pedido: antes tapaba el "mañana" y mandaba el pedido a revisión (revisión de D151). Solo mira unas pocas
@@ -238,6 +248,7 @@ const FECHA_VAGA_TODAS = new RegExp(FECHA_VAGA.source, 'g');
 function fechaVaga(t: string): RegExpMatchArray | null {
   for (const m of t.matchAll(FECHA_VAGA_TODAS)) {
     if (m[0].startsWith('cuando') && CUANDO_DE_PAGO_O_AVISO.test(t.slice(0, m.index))) continue;
+    if (/^fin/.test(m[0]) && DESPEDIDA_ANTES.test(t.slice(0, m.index))) continue;
     return m;
   }
   return null;

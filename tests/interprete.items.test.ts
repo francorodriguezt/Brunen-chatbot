@@ -72,6 +72,11 @@ describe('extraerFecha', () => {
     ['en la mañana', undefined],
     ['esta mañana', undefined],
     ['mañana en la mañana', 'mañana'],
+    // "El finde" no dice qué día (D157); despedirse con un "buen finde" no es pedir para ese día.
+    ['2 de 20 pal finde', 'finde'],
+    ['para el fin de semana', 'fin de semana'],
+    ['2 de 20 para mañana, buen fin de semana', 'mañana'],
+    ['que tengan un lindo finde', undefined],
     ['hola', undefined],
     ['', undefined],
   ])('%j -> %j', (texto, esperado) => {
