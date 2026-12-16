@@ -2,7 +2,7 @@
 
 Al 2026-12-16, después de publicar. **Esta es la lista vigente.** Reúne lo que seguía abierto en `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md`, `MEJORAS.md`, `ETAPAS.md`, `AVISO_PRIVACIDAD.md`, `REGISTRO_TRATAMIENTOS.md`, `TECH_PROVIDER.md` y `LO_QUE_DICEN_LOS_CHATS.md`; lo que esos documentos antiguos marcan como pendiente y no está aquí, ya está hecho. Entre paréntesis, el número de `LO_QUE_FALTA.md`.
 
-**Estado:** publicado todo hasta D163 (2026-12-16), con las migraciones 0001 a 0029 (bot `5de6c756`, administración `f319775a`, pública `8a0a8677`). `npm run comprobar` 9 de 9. La base real tiene solo datos de prueba (32 pedidos ficticios, listos para borrar con `npm run limpiar-pruebas`). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**; avance estimado hacia usarlo con clientes: cerca del 55 %.
+**Estado:** publicado todo hasta D166 (2026-12-16), con las migraciones 0001 a 0029 (bot `8fb19b19`, administración `648e2bd2`, pública `3b58ae9f`). **El orden y las fechas para terminar en diciembre están en [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md)**. `npm run comprobar` 9 de 9. La base real tiene solo datos de prueba (32 pedidos ficticios, listos para borrar con `npm run limpiar-pruebas`). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**; avance estimado hacia usarlo con clientes: cerca del 55 %.
 
 Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este computador (Claude, con tu permiso) · **Proyecto** = pull requests.
 
