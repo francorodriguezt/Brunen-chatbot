@@ -24,6 +24,16 @@ export async function copiar(texto, mensaje) {
   }
 }
 
+/** El resumen para mandarle al dueño al terminar (D161): sin datos de clientes. */
+async function copiarResumen(fecha) {
+  try {
+    const { texto } = await api(`/api/reparto/resumen?fecha=${encodeURIComponent(fecha)}`);
+    await copiar(texto, 'Resumen copiado: pégalo en WhatsApp.');
+  } catch (falla) {
+    avisar(falla.message, true);
+  }
+}
+
 /** Lo que anotó el repartidor en esa parada (fase D, D61). */
 export function lineasDeEntrega(entrega, motivos, parada) {
   if (!entrega) return [];
@@ -301,6 +311,7 @@ export function pintarReparto({
     h(
       'div',
       { clase: 'acciones' },
+      caja?.entregadas > 0 ? boton('Copiar resumen del día', 'boton', () => copiarResumen(reparto.fecha)) : '',
       boton('Copiar lista', 'boton boton-principal', () => copiar(texto, 'Lista copiada: pégala en WhatsApp.')),
       boton('Copiar para Excel', 'boton', () => copiar(tsv, 'Copiado: pégalo en Excel o en la app de rutas.')),
       h(

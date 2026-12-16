@@ -813,6 +813,18 @@ export class RepositorioD1 {
     return filas.map(aPedido);
   }
 
+  /** El primer día después de `fecha` que tiene pedidos vivos (D161), o null. */
+  async proximoDiaConPedidos(fecha: string): Promise<string | null> {
+    // Con el índice por día (migración 0023): se detiene en el primero.
+    const [fila] = await this.filas(
+      `SELECT COALESCE(fecha_confirmada, fecha_entrega) AS dia FROM pedidos
+       WHERE COALESCE(fecha_confirmada, fecha_entrega) > ?1 AND +estado IN ('Pendiente_Confirmacion', 'Confirmado', 'En_Ruta')
+       ORDER BY COALESCE(fecha_confirmada, fecha_entrega) LIMIT 1`,
+      fecha,
+    );
+    return typeof fila?.dia === 'string' ? fila.dia : null;
+  }
+
   /**
    * Los pedidos entregados entre dos días (de entrega), con lo justo para contar bidones y vacíos (D65). Recorre la tabla
    * por fecha, así que solo corre cuando alguien abre esa sección, no en la consulta que se repite cada pocos segundos.

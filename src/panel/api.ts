@@ -51,6 +51,7 @@ import {
   motivoSinReparto,
   type RepositorioDiasSinReparto,
 } from '../diasSinReparto';
+import { textoDelResumen } from '../resumenDelDia';
 import { leerPedidoPegado } from '../pegado';
 import { POSICION_EN_VIVO_S, estimarElDia, type RepositorioSeguimiento } from '../seguimiento';
 import { TABLA_PRECIOS, type TipoBidon } from '../precios';
@@ -396,6 +397,22 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
           'x-content-type-options': 'nosniff',
         },
       });
+    }
+
+    // El resumen del día para mandarle al dueño (D161). Se pide al tocar el botón: no suma lecturas a cada carga.
+    if (ruta === '/api/reparto/resumen' && metodo === 'GET') {
+      const fecha = url.searchParams.get('fecha');
+      if (!fechaValidaSinReparto(fecha)) return error(400, 'Fecha no válida.');
+      const pedidos = await repositorio.pedidosDelDia(fecha);
+      const siguiente = await repositorio.proximoDiaConPedidos(fecha);
+      const quedaron = await ctx.sobrantes?.deDia(fecha).catch(() => null);
+      const texto = textoDelResumen({
+        fecha,
+        caja: cierreDelDia(armarReparto(pedidos, fecha), pedidos, ctx.entregas ? await ctx.entregas.deDia(fecha) : new Map()),
+        quedaron: quedaron?.bidones ?? null,
+        proximo: siguiente === null ? null : armarReparto(await repositorio.pedidosDelDia(siguiente), siguiente),
+      });
+      return json({ texto });
     }
 
     // Cuántos llenos quedaron en el furgón al terminar el día (D160).
