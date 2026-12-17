@@ -60,6 +60,16 @@ describe('limpiar los datos de prueba', () => {
     expect(await cuantos('clientes')).toBe(1);
   });
 
+  it('con el historial real ya cargado no borra nada, aunque el bot siga en modo de prueba (D168)', async () => {
+    const { db, cuantos, limpiar } = await conDatos('lista');
+    db.sql(
+      `INSERT INTO pedidos (id, creado_en, telefono, fecha_entrega, lineas, estado, actualizado_en) VALUES ('H260105-AAAAA', ${T}, '', '2026-01-05', '[]', 'Entregado', ${T})`,
+    );
+    limpiar({ fichas: true });
+    expect(await cuantos('pedidos')).toBe(2);
+    expect(await cuantos('clientes')).toBe(1);
+  });
+
   it('conoce todas las tablas: una tabla nueva obliga a decidir si se borra o se conserva', async () => {
     const { db } = await conDatos(null);
     const r = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").bind().run();

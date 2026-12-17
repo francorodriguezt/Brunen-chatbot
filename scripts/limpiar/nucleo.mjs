@@ -43,8 +43,13 @@ export const SE_CONSERVA = {
   d1_migrations: 'las migraciones aplicadas',
 };
 
-/** Solo borra si el bot sigue atendiendo únicamente a los números de prueba, en el momento en que se ejecuta. */
-const SEGURO = "EXISTS (SELECT 1 FROM estado_sistema WHERE clave = 'bot' AND json_extract(valor, '$.modo') = 'lista')";
+/**
+ * Solo borra si el bot sigue atendiendo únicamente a los números de prueba, en el momento en que se ejecuta, y si todavía
+ * no se carga el historial del Excel (pedidos "H", D54). Desde que se carga, el panel se usa con clientes reales aunque el
+ * bot siga en modo de prueba, y esta limpieza borraría sus pedidos (D168).
+ */
+const SEGURO =
+  "EXISTS (SELECT 1 FROM estado_sistema WHERE clave = 'bot' AND json_extract(valor, '$.modo') = 'lista') AND NOT EXISTS (SELECT 1 FROM pedidos WHERE id LIKE 'H%')";
 
 export function sqlDeLimpieza({ fichas = false } = {}) {
   const tablas = [...SE_BORRA, ...(fichas ? FICHAS : [])];

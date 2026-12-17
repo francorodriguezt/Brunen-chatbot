@@ -41,6 +41,12 @@ if (latido?.modo !== 'lista') {
   process.exit(1);
 }
 
+const [historial] = consultar("SELECT COUNT(*) AS n FROM pedidos WHERE id LIKE 'H%'");
+if (historial?.n > 0) {
+  console.error('El historial del Excel ya está cargado: hay pedidos de clientes reales. No se prepara nada.');
+  process.exit(1);
+}
+
 const aBorrar = [...SE_BORRA, ...(fichas ? FICHAS : [])];
 const filas = consultar(sqlDeConteo([...SE_BORRA, ...FICHAS]).join('; '));
 const cuenta = Object.fromEntries(filas.map((f) => [f.tabla, f.filas]));

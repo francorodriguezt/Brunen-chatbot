@@ -255,7 +255,9 @@ export function convertir(filas, filaEncabezado, hoy) {
   return { pedidos, clientes: [...clientes.values()], descartes };
 }
 
-const sql = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
+/** Un valor escrito como SQL: los textos van entre comillas y las comillas de adentro se duplican. */
+export const sql = (v) =>
+  v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
 
 /**
  * Las sentencias SQL para cargar todo. Se pueden correr dos veces sin duplicar: los pedidos tienen número fijo
@@ -274,6 +276,9 @@ export function sentencias({ pedidos, clientes }, ahora) {
       `INSERT INTO telefonos_cliente (telefono, cliente_id, agregado_en) SELECT ${sql(c.telefono)}, id, ${c.desde} FROM clientes WHERE notas = ${sql(`importando:${c.telefono}`)} ON CONFLICT (telefono) DO NOTHING;`,
       `UPDATE clientes SET notas = '' WHERE notas = ${sql(`importando:${c.telefono}`)};`,
     );
+    // Una ficha que ya existía sin tipo lo toma del Excel: sin tipo, el bot trata a su cliente como nuevo (D159).
+    if (c.tipoCliente)
+      lineas.push(`UPDATE clientes SET tipo_cliente = ${sql(c.tipoCliente)} WHERE id = ${clienteDe(c.telefono)} AND tipo_cliente = '';`);
     for (const d of c.direcciones.values()) {
       lineas.push(
         `INSERT INTO direcciones_cliente (cliente_id, clave, direccion, comuna, usos, primer_uso, ultimo_uso) VALUES (${clienteDe(c.telefono)}, ${sql(d.clave)}, ${sql(d.direccion)}, ${sql(d.comuna)}, ${d.usos}, ${d.primerUso}, ${d.ultimoUso}) ON CONFLICT (cliente_id, clave) DO UPDATE SET usos = MAX(usos, excluded.usos), primer_uso = MIN(primer_uso, excluded.primer_uso), ultimo_uso = MAX(ultimo_uso, excluded.ultimo_uso);`,
