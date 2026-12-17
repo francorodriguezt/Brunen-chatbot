@@ -1,6 +1,8 @@
 # Próxima sesión (escrito el 2026-12-01, después de publicar)
 
-**Actualización (2026-12-16, 02:30):** publicado hasta D166 (bot `8fb19b19`, administración `648e2bd2`, pública `3b58ae9f`; sin migraciones nuevas). **Empezar por** [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md) y [REPORTE_2026-12-16.md](REPORTE_2026-12-16.md). Siguiente decisión libre: D167; siguiente migración: 0030.
+**Actualización (2026-12-17, 00:30):** publicado hasta D171, con las migraciones 0030 y 0031 (bot `5feee08f`, administración `4b5f8675`, pública `cb303c1d`; `npm run comprobar` 9 de 9; punto de restauración previo `0000297a-00000000-00005144-47274e5ed163f69e58962f01d5c4465e`). **Empezar por** [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md) y [NUMERO_NUEVO.md](NUMERO_NUEVO.md): el dueño tiene que elegir el número del bot. Siguiente decisión libre: D172; siguiente migración: 0032.
+
+**Antes (2026-12-16, 02:30):** publicado hasta D166 (bot `8fb19b19`, administración `648e2bd2`, pública `3b58ae9f`).
 
 **Antes (2026-12-16, 01:40):** publicado todo hasta D163, con las migraciones 0027 a 0029 (bot `5de6c756`, administración `f319775a`, pública `8a0a8677`). **Empezar por** [REPORTE_2026-12-16.md](REPORTE_2026-12-16.md). Lo de abajo son estados anteriores.
 
