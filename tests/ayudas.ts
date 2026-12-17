@@ -133,6 +133,8 @@ export const FERIADOS_2026_2027: Set<string> = new Set([
 export interface MundoFalso {
   /** Mensajes que el bot mandó por WhatsApp. */
   enviados: Array<{ para: string; texto: string }>;
+  /** Lo mismo, tal como se le pidió a Meta: para mirar el formato (botones, a quién va). */
+  pedidosAMeta: Array<Record<string, unknown>>;
   /** Lo que se le pidió enviar a Telegram. */
   telegram: Array<{ metodo: string; cuerpo: Record<string, unknown> }>;
   /** Filas que se anotaron en la planilla. */
@@ -150,9 +152,11 @@ export function stubMundo(
     whatsapp?: number;
     telegram?: number;
     groq?: unknown;
+    /** Meta rechaza los mensajes con botones (por ejemplo, una versión de la API que no los conoce). */
+    sinBotones?: boolean;
   } = {},
 ): MundoFalso {
-  const mundo: MundoFalso = { enviados: [], telegram: [], anotadasEnPlanilla: [], llamadas: [] };
+  const mundo: MundoFalso = { enviados: [], pedidosAMeta: [], telegram: [], anotadasEnPlanilla: [], llamadas: [] };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     mundo.llamadas.push(url);
     const cuerpo = typeof init?.body === 'string' ? init.body : '';
@@ -164,10 +168,16 @@ export function stubMundo(
           status: estado,
         });
       }
-      if (estado === 200) {
-        const dato = JSON.parse(cuerpo) as { to: string; text: { body: string } };
-        mundo.enviados.push({ para: dato.to, texto: dato.text.body });
-      }
+      const dato = JSON.parse(cuerpo) as {
+        to?: string;
+        recipient?: string;
+        text?: { body: string };
+        interactive?: { body: { text: string } };
+      };
+      mundo.pedidosAMeta.push(dato);
+      if (dato.interactive && opciones.sinBotones) return new Response(JSON.stringify({ error: { code: 131009 } }), { status: 400 });
+      if (estado === 200)
+        mundo.enviados.push({ para: dato.to ?? dato.recipient ?? '', texto: dato.text?.body ?? dato.interactive?.body.text ?? '' });
       // 401: el token venció (código 190 de Meta); cualquier otro error es una falla común.
       return new Response(estado === 200 ? '{}' : JSON.stringify({ error: { code: estado === 401 ? 190 : 1 } }), { status: estado });
     }

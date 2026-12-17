@@ -24,6 +24,8 @@ export type Resultado =
   | 'ignorado_bot_apagado'
   /** Una persona atiende a ese cliente desde la app: el bot no participa (relevo.ts). */
   | 'ignorado_atiende_persona'
+  /** Tiene el teléfono oculto y todavía no se sabe quién es: se le pidió que lo comparta (sinTelefono.ts, D169). */
+  | 'sin_telefono'
   | 'error';
 
 export interface RegistroMensaje {

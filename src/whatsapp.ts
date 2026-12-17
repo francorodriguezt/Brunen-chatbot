@@ -5,9 +5,18 @@
  * - enviarTexto: envía un mensaje de texto (cada envío cuenta para el cupo de 1.000 gratis al mes).
  */
 
+import { normalizarTelefono } from './identidad';
+
 export interface MensajeEntrante {
   id: string; // wamid, sirve para deduplicar
-  de: string; // teléfono del cliente en formato internacional sin "+"
+  /** Teléfono del cliente en formato internacional sin "+"; si lo tiene oculto (D169), su identificador de usuario. */
+  de: string;
+  /** Identificador del usuario en WhatsApp (BSUID): Meta lo manda siempre, tenga o no el teléfono a la vista. */
+  usuario?: string;
+  /** Su nombre de usuario, sin la arroba, si se puso uno. */
+  arroba?: string;
+  /** Un contacto que compartió. `propio`: es su número, confirmado por WhatsApp con el botón que se le mandó (D169). */
+  contacto?: { telefono: string; propio: boolean };
   timestamp: number; // segundos Unix
   tipo: string; // text | image | audio | interactive | ...
   texto?: string;
@@ -20,6 +29,11 @@ export interface MensajeEntrante {
 }
 
 type MedioDelPayload = { id?: string; mime_type?: string; caption?: string; filename?: string };
+type ContactoDelPayload = { wa_id?: string; user_id?: string; profile?: { username?: string } };
+
+/** El identificador de un usuario de WhatsApp: el país, un punto y hasta 128 letras y números ("CL.1349…"). */
+export const esUsuario = (valor: string): boolean => /^[A-Z]{2}\.(?:ENT\.)?[0-9A-Za-z]{1,128}$/.test(valor);
+const usuarioDe = (...valores: Array<string | undefined>): string | undefined => valores.find((v) => v !== undefined && esUsuario(v));
 
 interface PayloadWebhook {
   object?: string;
@@ -27,9 +41,12 @@ interface PayloadWebhook {
     changes?: Array<{
       field?: string;
       value?: {
+        contacts?: ContactoDelPayload[];
         messages?: Array<{
           id?: string;
           from?: string;
+          from_user_id?: string;
+          contacts?: Array<{ origin?: string; phones?: Array<{ phone?: string; wa_id?: string }> }>;
           timestamp?: string;
           type?: string;
           text?: { body?: string };
@@ -55,12 +72,23 @@ export function extraerMensajes(payload: unknown): MensajeEntrante[] {
       // Con el número compartido llegan otros avisos (ecos, historial): solo "messages" trae mensajes de clientes.
       if (cambio?.field !== undefined && cambio?.field !== 'messages') continue;
       const lista = cambio?.value?.messages;
+      const contactos = Array.isArray(cambio?.value?.contacts) ? cambio.value.contacts : [];
       for (const m of Array.isArray(lista) ? lista : []) {
-        if (!m?.id || !m.from || !m.type) continue;
+        if (!m?.id || !m.type) continue;
+        const suyo = contactos.find((c) => c?.user_id !== undefined && c.user_id === m.from_user_id) ?? contactos[0];
+        const usuario = usuarioDe(m.from_user_id, suyo?.user_id);
+        // Con el teléfono oculto (D169) viene solo el usuario: el mensaje no se puede perder.
+        const de = m.from || usuario;
+        if (!de) continue;
+        const compartido = m.type === 'contacts' ? m.contacts?.[0] : undefined;
+        const telefonoCompartido = normalizarTelefono(compartido?.phones?.[0]?.wa_id ?? compartido?.phones?.[0]?.phone ?? '');
         const medio = m.type === 'image' ? m.image : m.type === 'audio' ? m.audio : m.type === 'document' ? m.document : undefined;
         mensajes.push({
           id: m.id,
-          de: m.from,
+          de,
+          ...(usuario && { usuario }),
+          ...(suyo?.profile?.username && { arroba: suyo.profile.username.slice(0, 60) }),
+          ...(telefonoCompartido && { contacto: { telefono: telefonoCompartido, propio: compartido?.origin === 'contact_request' } }),
           timestamp: Number(m.timestamp ?? 0),
           tipo: m.type,
           texto: m.type === 'text' ? m.text?.body : undefined,
@@ -88,7 +116,7 @@ export function extraerMensajes(payload: unknown): MensajeEntrante[] {
  */
 export interface EcoDePersona {
   id: string; // wamid
-  para: string; // teléfono del cliente, solo dígitos
+  para: string; // teléfono del cliente, solo dígitos; si lo tiene oculto, su identificador de usuario (D169)
   timestamp: number; // segundos Unix
   tipo: string; // text | image | video | document | revoke | edit
 }
@@ -99,16 +127,16 @@ interface PayloadEcos {
     changes?: Array<{
       field?: string;
       value?: {
-        contacts?: Array<{ wa_id?: string }>;
-        message_echoes?: Array<{ id?: string; to?: string; timestamp?: string; type?: string }>;
+        contacts?: ContactoDelPayload[];
+        message_echoes?: Array<{ id?: string; to?: string; to_user_id?: string; timestamp?: string; type?: string }>;
       };
     }>;
   }>;
 }
 
 /**
- * Devuelve los ecos con el teléfono del cliente. Meta omite el teléfono cuando el cliente usa un nombre de usuario y
- * no lo comparte: ese eco se salta, porque el bot identifica a los clientes por su teléfono.
+ * Devuelve los ecos con el teléfono del cliente. Meta omite el teléfono cuando el cliente lo tiene oculto: ese eco queda
+ * con su identificador de usuario, para que el bot también calle con él (D169).
  */
 export function extraerEcos(payload: unknown): EcoDePersona[] {
   const datos = payload as PayloadEcos | null;
@@ -119,7 +147,8 @@ export function extraerEcos(payload: unknown): EcoDePersona[] {
       if (cambio?.field !== 'smb_message_echoes') continue;
       const deContactos = cambio.value?.contacts?.[0]?.wa_id;
       for (const m of cambio.value?.message_echoes ?? []) {
-        const para = String(m?.to ?? deContactos ?? '').replace(/\D/g, '');
+        const para =
+          String(m?.to ?? deContactos ?? '').replace(/\D/g, '') || usuarioDe(m?.to_user_id, cambio.value?.contacts?.[0]?.user_id);
         if (!m?.id || !para) continue;
         ecos.push({ id: m.id, para, timestamp: Number(m.timestamp ?? 0), tipo: m.type ?? '' });
       }
@@ -200,17 +229,37 @@ export async function enviarTexto(
   cuerpo: string,
   opciones: { esperarMs?: number } = {},
 ): Promise<void> {
+  await enviar(config, para, { type: 'text', text: { preview_url: false, body: recortar(cuerpo) } }, opciones);
+}
+
+/** Un mensaje con el botón de WhatsApp para que el cliente comparta su número (D169). El texto del botón lo pone Meta. */
+export async function enviarBotonDeTelefono(
+  config: ConfigWhatsApp,
+  usuario: string,
+  cuerpo: string,
+  opciones: { esperarMs?: number } = {},
+): Promise<void> {
+  const interactive = { type: 'request_contact_info', body: { text: cuerpo.slice(0, 1024) }, action: { name: 'request_contact_info' } };
+  await enviar(config, usuario, { type: 'interactive', interactive }, opciones);
+}
+
+async function enviar(
+  config: ConfigWhatsApp,
+  para: string,
+  contenido: Record<string, unknown>,
+  opciones: { esperarMs?: number },
+): Promise<void> {
   try {
-    await enviarUnaVez(config, para, cuerpo);
+    await enviarUnaVez(config, para, contenido);
   } catch (error) {
     const reintentable = (error instanceof ErrorWhatsApp && (error.status ?? 0) >= 500) || error instanceof TypeError;
     if (!reintentable) throw error;
     await new Promise((resolver) => setTimeout(resolver, opciones.esperarMs ?? ESPERA_REINTENTO_MS));
-    await enviarUnaVez(config, para, cuerpo);
+    await enviarUnaVez(config, para, contenido);
   }
 }
 
-async function enviarUnaVez(config: ConfigWhatsApp, para: string, cuerpo: string): Promise<void> {
+async function enviarUnaVez(config: ConfigWhatsApp, para: string, contenido: Record<string, unknown>): Promise<void> {
   // Exige mayor >= 1: así el valor de relleno "v00.0" de wrangler.toml falla aquí con un mensaje claro.
   if (!/^v[1-9]\d*\.\d+$/.test(config.graphApiVersion)) {
     throw new ErrorWhatsApp(
@@ -228,9 +277,8 @@ async function enviarUnaVez(config: ConfigWhatsApp, para: string, cuerpo: string
     body: JSON.stringify({
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
-      to: para,
-      type: 'text',
-      text: { preview_url: false, body: recortar(cuerpo) },
+      ...(esUsuario(para) ? { recipient: para } : { to: para }),
+      ...contenido,
     }),
   });
   if (!respuesta.ok) {
@@ -331,4 +379,4 @@ export function extraerEstados(payload: unknown): EstadoMensaje[] {
  * llega en un mensaje con el que alguien escribió en una hoja: "+56 9 8765 4321", "9 8765 4321" y
  * "56987654321" dan lo mismo. Devuelve null si no parece un teléfono.
  */
-export { normalizarTelefono } from './identidad';
+export { normalizarTelefono };

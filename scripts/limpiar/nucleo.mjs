@@ -25,7 +25,7 @@ export const SE_BORRA = [
 ];
 
 /** Las fichas, solo con `--fichas`: si ya se cargó el historial de clientes reales, hay que conservarlas. */
-export const FICHAS = ['telefonos_cliente', 'direcciones_cliente', 'puntos', 'clientes'];
+export const FICHAS = ['telefonos_cliente', 'usuarios_whatsapp', 'direcciones_cliente', 'puntos', 'clientes'];
 
 /** Lo que nunca se toca, y por qué. */
 export const SE_CONSERVA = {

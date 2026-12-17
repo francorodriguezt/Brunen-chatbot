@@ -132,6 +132,16 @@ export const cancelado = (): string => 'Listo, no anoté nada 👍. Cuando quier
 /** El mensaje se recibió pero lo debe ver una persona. */
 export const recibidoEscalar = (): string => 'Recibimos tu mensaje 🙌. Una persona del equipo te responderá en breve.';
 
+/** Escribió con el teléfono oculto (D169): va con un botón de WhatsApp para compartirlo. */
+export const pedirTelefono = (): string =>
+  '¡Hola! 👋😊 Soy el asistente de Brunen 💧. WhatsApp no nos muestra tu número, y lo necesitamos para anotar tu pedido y coordinar la entrega. Toca el botón para compartirlo y sigo con lo que me escribiste.';
+/** Lo mismo, si el botón no se pudo mandar. */
+export const telefonoOculto = (): string =>
+  '¡Hola! 👋😊 Soy el asistente de Brunen 💧. WhatsApp no nos muestra tu número, así que una persona del equipo seguirá contigo por aquí.';
+/** Escribió el número en vez de tocar el botón: podría ser el de otra persona. */
+export const telefonoEscritoAMano = (): string =>
+  'Gracias 🙌. Para cuidar los datos de todos no podemos usar un número escrito: comparte el tuyo con el botón de más arriba 👆 o espera a que una persona del equipo te responda.';
+
 /** Quiere cancelar su pedido (D126): se le pregunta por qué y lo gestiona una persona. */
 export const preguntarMotivoDeCancelacion = (): string =>
   'Entiendo 😕. ¿Me cuentas por qué quieres cancelar tu pedido? Una persona del equipo lo gestiona contigo.';

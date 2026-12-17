@@ -40,7 +40,15 @@ import { configTelegram, enviarAlerta, esUrgente, type EntornoTelegram } from '.
 import { guardarComprobante, type EntornoComprobantes } from './comprobantes';
 import * as textos from './textos';
 import { MAXIMO_AUDIO_BYTES, pistaDePedido, reenviarComprobante, transcribir, type IA } from './medios';
-import { descargarMedio, enviarTexto, type ConfigWhatsApp, type MensajeEntrante } from './whatsapp';
+import {
+  descargarMedio,
+  enviarBotonDeTelefono,
+  enviarTexto,
+  esErrorDeToken,
+  ocultarNumerosLargos,
+  type ConfigWhatsApp,
+  type MensajeEntrante,
+} from './whatsapp';
 
 export interface EntornoAtencion extends EntornoHojas, EntornoLlm, EntornoTelegram, EntornoPush, EntornoComprobantes {
   WHATSAPP_TOKEN: string;
@@ -95,6 +103,26 @@ export async function responderAlCliente(env: EntornoAtencion, para: string, cue
   // La única salida hacia un cliente: en modo copiloto nada pasa de aquí (D157).
   if (env.observando) return;
   await enviarTexto(configWhatsApp(env), para, cuerpo);
+  await contarSalida(env, ahora);
+}
+
+/** Le pide a un cliente con el teléfono oculto que lo comparta (D169). Si Meta no acepta el botón, se lo dice con un texto. */
+export async function pedirTelefonoAlCliente(env: EntornoAtencion, usuario: string, ahora: Date = new Date()): Promise<void> {
+  if (env.observando) return;
+  try {
+    await enviarBotonDeTelefono(configWhatsApp(env), usuario, textos.pedirTelefono());
+  } catch (error) {
+    if (esErrorDeToken(error)) throw error;
+    console.error(
+      'No se pudo mandar el botón para compartir el teléfono:',
+      error instanceof Error ? ocultarNumerosLargos(error.message) : error,
+    );
+    return responderAlCliente(env, usuario, textos.telefonoOculto(), ahora);
+  }
+  await contarSalida(env, ahora);
+}
+
+async function contarSalida(env: EntornoAtencion, ahora: Date): Promise<void> {
   if (!env.DB) return;
   const alerta = await registrarMensajeEnviado(env.DB, Math.floor(ahora.getTime() / 1000));
   if (alerta) await avisarUrgente(env, alerta, ahora);

@@ -789,11 +789,13 @@ export class RepositorioClientes {
     for (const tabla of ['conversaciones', 'ultimos_pedidos', 'mensajes_pendientes', 'conversaciones_tomadas']) {
       await this.cambios(`DELETE FROM ${tabla} WHERE telefono IN (${telefonosDe})`, id);
     }
-    try {
-      await this.cambios(`DELETE FROM bitacora_bot WHERE telefono IN (${telefonosDe})`, id);
-    } catch (falla) {
-      // Sin la migración 0027 no hay bitácora que borrar; cualquier otra falla corta el borrado, que se puede repetir.
-      if (!/no such table/i.test(falla instanceof Error ? falla.message : String(falla))) throw falla;
+    for (const tabla of ['bitacora_bot', 'usuarios_whatsapp']) {
+      try {
+        await this.cambios(`DELETE FROM ${tabla} WHERE telefono IN (${telefonosDe})`, id);
+      } catch (falla) {
+        // Sin las migraciones 0027 y 0031 no hay nada que borrar ahí; cualquier otra falla corta el borrado, que se repite.
+        if (!/no such table/i.test(falla instanceof Error ? falla.message : String(falla))) throw falla;
+      }
     }
     await this.cambios(`UPDATE mensajes_procesados SET telefono = '' WHERE telefono IN (${telefonosDe})`, id);
     await this.cambios('DELETE FROM pedidos_fijos WHERE cliente_id = ?1', id);

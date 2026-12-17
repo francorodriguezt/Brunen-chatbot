@@ -42,12 +42,14 @@ import { avisoDeCambioDeCuenta, extraerCambiosDeCuenta, type CambioDeCuenta } fr
 import { planillaDe, type RegistroMensaje } from './planilla';
 import { anotarEsperaDelCliente, conversacionTomada, necesitaRespuesta, pausaPorPersona, registrarEcos } from './relevo';
 import { describirInterpretacion } from './resumen';
+import { conSuTelefono, pedirTelefono, recordarUsuario } from './sinTelefono';
 import { tareaProgramada } from './vigia';
 import {
   ErrorWhatsApp,
   enmascararTelefono,
   ocultarNumerosLargos,
   esErrorDeToken,
+  esUsuario,
   extraerEcos,
   extraerEstados,
   extraerMensajes,
@@ -186,7 +188,11 @@ async function atiendeUnaPersona(mensaje: MensajeEntrante, env: Env): Promise<bo
   if ((env.BOT_ACTIVO ?? 'SI').toUpperCase() === 'NO' || !estaPermitido(env, mensaje.de)) return false;
   try {
     const ahoraSegundos = Math.floor(Date.now() / 1000);
-    if (!(await conversacionTomada(env.DB, mensaje.de, ahoraSegundos))) return false;
+    const tomada =
+      (await conversacionTomada(env.DB, mensaje.de, ahoraSegundos)) ||
+      // Con el teléfono oculto, lo que la persona escribió desde la app quedó anotado con su usuario (D169).
+      (mensaje.arroba !== undefined && mensaje.usuario !== undefined && (await conversacionTomada(env.DB, mensaje.usuario, ahoraSegundos)));
+    if (!tomada) return false;
     // Si lo que escribió necesita respuesta, queda anotado: el vigía avisa si la pausa termina y nadie le contestó.
     if (necesitaRespuesta(mensaje)) await anotarEsperaDelCliente(env.DB, mensaje.de, ahoraSegundos);
     console.log(`Una persona atiende a ${enmascararTelefono(mensaje.de)}: el bot no responde`);
@@ -251,19 +257,64 @@ export async function procesarMensaje(mensaje: MensajeEntrante, env: Env, agrupa
   return { resultado: 'respondido', intencion: interpretacion?.intencion as Intencion | undefined };
 }
 
+/**
+ * Clientes con nombre de usuario (D169): averigua de quién es un mensaje que llegó sin teléfono. Devuelve el mensaje listo
+ * para atenderse, o el resultado si no se puede seguir (no se sabe quién es y se le pidió el número, o no corresponde
+ * atenderlo). Los demás mensajes pasan sin consultar nada.
+ */
+async function identificar(mensaje: MensajeEntrante, env: Env): Promise<MensajeEntrante | ResultadoMensaje> {
+  const ahora = new Date();
+  const atendible = (telefono: string) => estaPermitido(env, telefono) || observa(env, telefono);
+  // Compartir el número con el botón siempre pasa por aquí, aunque el aviso ya lo traiga: hay que atender lo que escribió.
+  if (!esUsuario(mensaje.de) && !mensaje.contacto?.propio) {
+    if (mensaje.arroba && mensaje.usuario && env.DB && atendible(mensaje.de))
+      await recordarUsuario(env.DB, mensaje.usuario, mensaje.de, Math.floor(ahora.getTime() / 1000));
+    return mensaje;
+  }
+  if (!env.DB || !flujoActivo(env)) return { resultado: 'ignorado_modo_prueba' };
+  // Con la lista de prueba, un número que no está en ella no deja rastro en la base, aunque lo comparta.
+  if (mensaje.contacto?.propio && !atendible(mensaje.contacto.telefono)) return { resultado: 'ignorado_modo_prueba' };
+  const conocido = await conSuTelefono(mensaje, env.DB, ahora);
+  if (conocido) return conocido;
+  const ignorado = await motivoParaIgnorar(mensaje, env);
+  if (ignorado) return ignorado;
+  await pedirTelefono(mensaje, { ...env, DB: env.DB, ...(observa(env, mensaje.de) && { observando: true }) }, ahora);
+  return { resultado: 'sin_telefono' };
+}
+
 async function procesarLote(mensajes: MensajeEntrante[], env: Env): Promise<void> {
   const almacen = almacenDe(env);
   const registros: RegistroMensaje[] = [];
   const base = (m: MensajeEntrante) => ({ wamid: m.id, telefonoEnmascarado: enmascararTelefono(m.de), tipo: m.tipo });
 
-  // 1. Sin repetidos: Meta reintenta si tarda, y el mismo mensaje no se atiende dos veces.
+  // 1. Sin repetidos: Meta reintenta si tarda, y el mismo mensaje no se atiende dos veces. Y con su teléfono: si lo tiene
+  //    oculto, se busca o se le pide (D169).
   const nuevos: MensajeEntrante[] = [];
   for (const mensaje of mensajes) {
     if (almacen && !(await esMensajeNuevo(almacen, mensaje.id, undefined, mensaje.de))) {
       console.log(`Mensaje repetido ignorado (${mensaje.id})`);
       continue;
     }
-    nuevos.push(mensaje);
+    try {
+      const identificado = await identificar(mensaje, env);
+      if ('id' in identificado) {
+        nuevos.push(identificado);
+        continue;
+      }
+      registros.push({ ...base(mensaje), ...identificado });
+      if (almacen) await marcarAtendidos(almacen, [mensaje.id]);
+    } catch (error) {
+      const detalle = ocultarNumerosLargos(error instanceof Error ? error.message : String(error));
+      console.error(`Error con un cliente sin teléfono a la vista (${mensaje.id}):`, detalle);
+      await avisarFalla(
+        env,
+        esErrorDeToken(error) ? 'token-whatsapp' : 'sin-telefono',
+        esErrorDeToken(error)
+          ? FALLA_DEL_TOKEN
+          : `Escribió ${mensaje.arroba ? `@${mensaje.arroba}` : 'un cliente'} con su teléfono oculto y el bot no pudo responderle. Búscalo en WhatsApp.`,
+      );
+      registros.push({ ...base(mensaje), resultado: 'error', error: detalle });
+    }
   }
 
   // 1b. Número compartido con la app: si una persona está atendiendo a este cliente, el bot no participa.

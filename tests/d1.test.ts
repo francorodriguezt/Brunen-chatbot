@@ -112,6 +112,7 @@ describe('migraciones', () => {
       { name: 'uso_llm' },
       { name: 'uso_mensajes' },
       { name: 'usuarios' },
+      { name: 'usuarios_whatsapp' },
       { name: 'viajes_publicados' },
     ]);
   });

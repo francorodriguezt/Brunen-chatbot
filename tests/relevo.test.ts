@@ -90,8 +90,10 @@ describe('extraerEcos: lo que una persona envía desde la app', () => {
     ]);
   });
 
-  it('si Meta no entrega el teléfono (el cliente usa nombre de usuario), ese eco se salta', () => {
-    expect(extraerEcos(payloadEco({ para: undefined, contactos: [{ user_id: 'CL.BSUID1', profile: { username: 'ana' } }] }))).toEqual([]);
+  it('si Meta no entrega el teléfono (el cliente lo tiene oculto), el eco queda con su usuario (D169)', () => {
+    expect(extraerEcos(payloadEco({ para: undefined, contactos: [{ user_id: 'CL.BSUID1', profile: { username: 'ana' } }] }))).toMatchObject(
+      [{ para: 'CL.BSUID1' }],
+    );
   });
 
   it('una edición o un borrado hechos desde la app también cuentan como actividad de una persona', () => {
