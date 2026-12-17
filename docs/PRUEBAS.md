@@ -119,6 +119,8 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 48 | Con un pedido anterior: `lo de siempre pero 4` o `lo de siempre y 2 de 12 más` (D151, publicado) | "Recibimos tu mensaje. Una persona del equipo te responderá" / "Anotamos tu pedido… Lo estamos revisando" | No repite el pedido anterior ignorando el cambio; `lo de siempre` a secas o `para el viernes` sí se confirma solo |
 | 49 | `gracias!! ya llegó` o `ya los recibí, muchas gracias` (D164, publicado) | No responde y no deja aviso | |
 | 50 | Con un pedido de hoy marcado "No se pudo" por el repartidor: `¿a qué hora llega?` (D164, publicado) | "😕 Hoy no pudimos entregarte tu pedido. Una persona del equipo te escribe…" y un aviso en el panel | |
+| 51 | En la app de Meta ▸ WhatsApp ▸ Configuración ▸ botón **Test** del campo `messages`, caso "el usuario tiene nombre de usuario y el teléfono no está disponible" (D169, sin publicar) | Con la lista de prueba: no responde ni deja aviso. Abierto a todos: un botón para compartir el teléfono y un aviso en el panel | |
+| 52 | En la ficha de un cliente, **Descargar sus datos** (D171, sin publicar) | Un archivo que abre Excel, con sus datos, direcciones y pedidos | |
 
 Después de un rato, tu número ya tiene ficha, pero sin tipo de cliente: el bot todavía lo trata como nuevo. En **Pedidos ▸ Por confirmar**, toca "Hogar" en la tarjeta (D159). Repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 

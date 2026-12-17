@@ -2,7 +2,7 @@
 
 Al 2026-12-16, después de publicar. **Esta es la lista vigente.** Reúne lo que seguía abierto en `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md`, `MEJORAS.md`, `ETAPAS.md`, `AVISO_PRIVACIDAD.md`, `REGISTRO_TRATAMIENTOS.md`, `TECH_PROVIDER.md` y `LO_QUE_DICEN_LOS_CHATS.md`; lo que esos documentos antiguos marcan como pendiente y no está aquí, ya está hecho. Entre paréntesis, el número de `LO_QUE_FALTA.md`.
 
-**Estado:** publicado todo hasta D166 (2026-12-16), con las migraciones 0001 a 0029 (bot `8fb19b19`, administración `648e2bd2`, pública `3b58ae9f`). **El orden y las fechas para terminar en diciembre están en [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md)**. `npm run comprobar` 9 de 9. La base real tiene solo datos de prueba (32 pedidos ficticios, listos para borrar con `npm run limpiar-pruebas`). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**; avance estimado hacia usarlo con clientes: cerca del 55 %.
+**Estado:** publicado hasta D166 (2026-12-16) con las migraciones 0001 a 0029. **Listo y sin publicar: D167 a D171, con las migraciones 0030 y 0031.** El orden y las fechas están en [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md). La base real tiene solo datos de prueba (32 pedidos ficticios). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**.
 
 Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este computador (Claude, con tu permiso) · **Proyecto** = pull requests.
 
@@ -19,8 +19,8 @@ Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este comp
 ## 2. Antes de un piloto con clientes reales
 | # | Qué | Quién |
 |---|---|---|
-| 5 | Cargar en su ficha o en la hoja CLIENTES los **dos clientes con precio especial** ($3.500 y $3.000), el minimarket de $1.311 y **todos los minimarkets** (mayorista). Sin eso el bot cotiza precio normal. Los teléfonos no van al repositorio | Tú / Dueño |
-| 6 | Pedidos fijos de las empresas con plan mensual (cuáles, qué reciben y cada cuánto) (56) | Operadora → Aquí |
+| 5 | **Precios propios, minimarkets y pedidos fijos:** ya no se cargan a mano. `npm run cargar-historial` los saca del Excel y se aprueban con SI en una hoja (D168) | Tú / Operadora |
+| 6 | Pedidos fijos de las empresas con plan mensual: van en la misma hoja del punto 5 (56) | Operadora |
 | 7 | Avisos al teléfono (D152): ✅ claves cargadas y publicado. **Falta en cada teléfono:** Equipo ▸ Activar en este dispositivo ▸ Mandar una prueba (iPhone: primero el panel en la pantalla de inicio) y las filas de PRUEBAS.md "Avisos al teléfono" (86) | Tú / Operadora |
 | 8 | Foto de los comprobantes en el panel: ✅ activada el 2026-12-09. Falta mandar una foto al número de prueba y abrirla con "Ver comprobante" | Tú |
 | 9 | Bot de Telegram (opcional, segundo canal de avisos) (PASOS_FRANCO, 2) | Tú |
@@ -38,10 +38,12 @@ Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este comp
 | 16 | Mandar la guía al dueño, recoger sus comentarios y revisarla con la operadora (23); mirar juntos el panel ya publicado (Cobros, Avisos, Equipo) y aplicar lo que comenten | Tú → Aquí |
 | 17 | Un día de reparto real y contar qué falló (22) | Tú / Operadora / repartidor |
 | 18 | Dos semanas en paralelo con Optiroute y decidir cuándo cancelarlo (24, 104) | Dueño / Tú |
-| 19 | Cargar el historial del Excel (cuando tengas el archivo: simulación, totales y una sola carga) (21) | Tú → Aquí |
+| 19 | Cargar el historial del Excel con `--cargar`, **después** de limpiar los datos de prueba ([PUBLICAR.md](PUBLICAR.md), paso 4) (21) | Tú |
 | 20 | Pasar a la planilla definitiva: copiarla, `npm run preparar-planilla`, cambiar `GOOGLE_SHEET_ID` y revisar quién puede editarla (117) | Tú → Aquí |
 
 ## 4. Número real y Meta (lo más lento: empezar ya)
+**Primero, que el dueño elija el número del bot (D170): [NUMERO_NUEVO.md](NUMERO_NUEVO.md).** Con un número nuevo, los puntos 21 a 26 dejan de bloquear el piloto.
+
 Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md](VERIFICACION_META.md).
 
 | # | Qué | Quién |
@@ -87,7 +89,7 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 **Dueño**
 - D1. La web lista 18 comunas y el bot usa 12. ¿Cuáles valen?
 - D2. La web dice envío "de 24 a 48 hrs" y el bot promete el mismo día. ¿Cuál se corrige?
-- D3. Carga inicial de 10 L: ¿$4.000 o $4.500? ¿Y la de 12 y 10 L desde 3 envases?
+- D3. Carga inicial de 10 L: ¿$4.000 o $4.500? ¿Y la de 12 y 10 L desde 3 envases? (El comando del Excel muestra lo que se ha cobrado.)
 - D4. ¿Los precios especiales valen para 12 y 10 L? ¿La carga mayorista ($3.250 y $2.000) es por envase?
 - D5. ¿Aprueba los textos nuevos del bot (cotización, "Entrega en", recordatorio de vacíos, "Síguelo aquí" con el enlace de seguimiento)?
 - D6. En la primera entrega de un cliente no se anota deuda de vacíos: ¿está bien para clientes antiguos sin historial?
@@ -132,7 +134,7 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 | # | Qué | Quién |
 |---|---|---|
 | 51 | ✅ 2026-12-09: las 6 copias al día y sin error. CPU: en 3 días, 66 ejecuciones pasaron de 10 ms (64 de la tarea programada y 2 mensajes, máximo 30 ms), todas terminaron bien; en las últimas 24 horas, 1. Cloudflare tolera excesos ocasionales y corta los constantes: **volver a mirar con clientes reales**. Revisado otra vez el 2026-12-10: ninguna cortada; cada teléfono avisado suma unos 1,4 ms (D154) | Aquí |
-| 52 | Con el historial cargado: revisar cuánto leen las pestañas Clientes y Cobros (90) | Aquí |
+| 52 | ✅ Medido el 2026-12-16 con 6.879 pedidos inventados, y corregido (D167): una ventana de Clientes abierta agotaba el plan gratis en unas 4 horas. Volver a mirar las lecturas en Cloudflare la primera semana con el historial real | Aquí |
 | 53 | ✅ Ensayada el 2026-12-09 con datos ficticios: de las hojas a una D1 local con `npm run restaurar-respaldo` y `wrangler`, todo volvió igual | Aquí |
 | 54 | `npm run comparar-ia` (Workers AI contra Groq) (66) | Tú |
 | 55 | Después de cada publicación, `npm run comprobar` (118); al cambiar PRECIOS, igualar `src/precios.ts` (119) | Aquí |

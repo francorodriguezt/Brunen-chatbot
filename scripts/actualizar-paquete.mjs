@@ -45,6 +45,7 @@ export const SECCIONES = [
     carpeta: '3-Meta-cuentas-y-privacidad',
     descripcion: 'Número de WhatsApp, cuentas y datos personales.',
     archivos: [
+      ['docs/NUMERO_NUEVO.md', 'El número del bot: los dos caminos y los pasos'],
       ['docs/TECH_PROVIDER.md', 'Pasos para conectar el número de Brunen'],
       ['docs/VERIFICACION_META.md', 'Verificación de la empresa en Meta'],
       ['docs/CUENTAS.md', 'Qué cuentas hay y a nombre de quién'],

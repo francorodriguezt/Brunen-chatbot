@@ -1480,3 +1480,49 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - Si la hoja no se puede leer o viene vacía, se conserva la copia anterior.
 - El bot sigue leyendo la hoja directamente: sus textos no cambian.
 - "Pasar al…" de los pedidos de días anteriores (D165) ahora salta feriados y días cerrados. Esto reemplaza el último punto de D165.
+
+### D167 · 2026-12-16 · El panel y el bot leen mucho menos de la base con el historial cargado
+**Antes de cargar los 6.800 pedidos del Excel se midió el panel con una cantidad igual, inventada. La pestaña Clientes leía 22.751 filas y se recargaba sola cada minuto, también con la ventana escondida: abierta unas 4 horas agotaba las 5 millones de filas diarias del plan gratis, y desde ahí la base falla para todos, también para el bot.**
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Clientes | 22.751 filas cada minuto | 4.388 cada 10 minutos |
+| Cobros | 6.995 | 243 |
+| "Les toca pedir" | 31.908 cada vez que alguien abría el panel | 31.908 una vez cada 6 horas; entre medio, unas 300 |
+| Un mensaje de un número nuevo al bot | 6.892 | 28 |
+| Reconocer a un cliente al anotar a mano | 10.132 | 20 |
+
+- **La pantalla escondida ya no se recarga**, solo pregunta si hay novedades (así el sonido y el número del ícono siguen). Al volver a verla se pone al día. La regla está en `debeRecargar` (`panel/admin/modulos/comun.js`).
+- "Les toca pedir" se guarda en `estado_sistema` sin nombres ni teléfonos, y quien pide mientras tanto sale de la lista al momento.
+- Migración `0030`: un índice parcial para Cobros. El estado va adelante porque, sin él, SQLite elegía otro índice.
+- Se dejó como estaba buscar pedidos por texto (unas 7.000 filas por búsqueda): se usa poco.
+
+### D168 · 2026-12-16 · El Excel contesta lo que se le iba a preguntar al dueño, y se carga con un comando
+**`npm run cargar-historial` ahora encuentra en el Excel quién paga un precio propio, qué negocios pagan mayorista sin estar marcados y qué empresas reciben siempre lo mismo.** Era trabajo a mano de Franco, del dueño y de la operadora.
+- **Nada se aplica solo.** Queda una hoja (`datos/revisar-clientes.csv`) y una persona escribe SI en lo que está bien. Un precio es una decisión del negocio (principio 4).
+- Precio propio: los últimos 3 pedidos de 20 L de los últimos 6 meses al mismo precio, que no sea el de la lista ni el que pagaban todos ese mes (así una lista antigua no parece un precio especial). La carga inicial no cuenta.
+- Pedido fijo: solo empresas o "plan", con 5 entregas o más en 4 meses y al menos 7 de cada 10 a su ritmo y con la misma cantidad.
+- También imprime, solo con totales, los precios cobrados de verdad, la carga inicial por tamaño, las comunas con entregas y qué es "plan" y "abono". No sale ningún nombre, teléfono ni texto escrito a mano.
+- `--cargar` hace todo: revisa que se pueda, anota el punto de vuelta, pide escribir CARGAR, carga y comprueba. Ensayado con 6.879 pedidos inventados: 27 segundos, y repetirlo no duplica.
+- **Un susto, y lo que dejó:** durante el ensayo una opción que el comando no conocía se ignoró en silencio y apuntó a la base real. La protección nueva (no carga si hay pedidos de prueba) lo frenó antes de escribir nada. Desde entonces una opción desconocida detiene el comando, y la base real solo se carga con una persona en la terminal.
+- `npm run limpiar-pruebas` ya no borra si el historial está cargado: desde ese día hay clientes reales aunque el bot siga en modo de prueba.
+
+### D169 · 2026-12-16 · Clientes que escriben con el teléfono oculto
+**Desde 2026 un cliente puede ponerse un nombre de usuario en WhatsApp y ocultar su número. Meta manda entonces un identificador (BSUID) y no el teléfono, salvo que haya hablado con ese mismo número en los últimos 30 días. El bot descartaba esos mensajes sin avisarle a nadie.** Meta dice que soportarlo es obligatorio para no perder mensajes ([documentación](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids), revisada el 2026-12-16).
+- El bot le manda una vez un botón de WhatsApp para compartir el número, guarda lo que escribió y deja un aviso. Cuando lo comparte, el pedido se toma solo y el aviso se cierra.
+- **Un número escrito a mano no sirve:** podría ser de otra persona, y el bot le mostraría la dirección de ella. El del botón lo confirma WhatsApp.
+- Migración `0031`: a qué teléfono corresponde cada usuario. Se borra con los datos del cliente (D87). Sin ella el bot funciona, pero vuelve a pedirlo.
+- Con la lista de prueba, quien no está en ella no deja rastro. En modo copiloto queda el aviso y no se le escribe.
+- Si Meta no acepta el botón, se le responde con un texto y lo sigue una persona.
+- **Sin probar con un usuario real**: solo con los avisos de ejemplo de la documentación. Meta tiene un botón "Test" en la configuración de webhooks para simularlo.
+- Textos nuevos, por aprobar por el dueño: `pedirTelefono`, `telefonoOculto` y `telefonoEscritoAMano` (`src/textos.ts`).
+
+### D170 · 2026-12-16 · Un número nuevo como camino para empezar (por decidir)
+**Conectar el número actual como propio Tech Provider (D116) tiene un riesgo que no conocíamos: hay empresas en nuestro mismo caso, con todo aprobado, que no pueden conectar.** Un número nuevo solo para el bot no pide verificación, ni revisión, ni ser Tech Provider. Comparación, fuentes y pasos: [NUMERO_NUEVO.md](NUMERO_NUEVO.md).
+- Construido: `npm run registrar-numero`. Cambia el número del bot recién cuando Meta dice que el nuevo está conectado.
+- **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
+- Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
+
+### D171 · 2026-12-16 · Entregarle sus datos a un cliente, y la línea de privacidad
+- **"Descargar sus datos"** en la ficha: todo lo que se guarda de esa persona en un archivo que abre Excel. El aviso de privacidad lo promete y no existía. No dice qué persona del equipo hizo cada cosa.
+- **Línea para clientes nuevos**, al final del mensaje que ya reciben (no gasta otro): "🔒 Usamos tus datos solo para tus pedidos" y el enlace. Apagada: se enciende con `PAGINA_PRIVACIDAD` cuando el dueño apruebe el aviso.

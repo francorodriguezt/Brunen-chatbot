@@ -51,21 +51,15 @@ El CPU ya se midió con los datos reales de Cloudflare desde el 29 de octubre: 4
 
 ## Paso 4. Cargar el historial del Excel
 
-1. Simular primero, en el computador de Franco (yo no puedo abrir `datos/`):
+1. En el computador de Franco (Claude no puede abrir `datos/`):
 
    ```bash
    npm run cargar-historial -- "datos/CONTROL PEDIDOS.xlsx"
    ```
 
-   Revisar dos líneas nuevas: las **escrituras estimadas** (alrededor de 50.000 de las 100.000 diarias gratis) y cuántas **direcciones traen notas internas**.
-2. Generar el archivo con `--generar` y anotar otro punto de restauración (`time-travel info`).
-3. Cargar **una sola vez ese día**:
-
-   ```bash
-   npx.cmd wrangler d1 execute brunen-chatbot --remote --file datos/historial.sql
-   ```
-
-   Desde el 2026-09-01, al pasarse del límite diario las consultas fallan hasta la medianoche UTC, y el bot no podría guardar pedidos.
+   Muestra totales, sin nombres, y deja `datos/revisar-clientes.csv` con los precios propios, minimarkets y pedidos fijos que encontró (D168). Abrirla en Excel, escribir SI en lo que esté bien y guardar.
+2. Con la base sin pedidos de prueba (`npm run limpiar-pruebas`), lo mismo agregando `--cargar`. El comando revisa que se pueda, anota el punto de vuelta, pide escribir CARGAR y comprueba el resultado. Son unas 50.000 de las 100.000 escrituras diarias gratis: una sola vez ese día. Al pasarse del límite, las consultas fallan hasta la medianoche UTC y el bot no podría guardar pedidos.
+3. Si más adelante hay que traer pedidos que se siguieron anotando en el Excel, agregar `--hasta AAAA-MM-DD` con el último día que se anotó solo ahí, para no duplicar.
 
 Por qué va después del bot: así ningún cliente reconocido por el historial recibe una respuesta sin el límite de un año, que protege los números reciclados.
 

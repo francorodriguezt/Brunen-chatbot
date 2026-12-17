@@ -2,6 +2,8 @@
 
 **Decisión de Franco (2026-11-27):** el número actual se conecta a la API manteniendo la app WhatsApp Business (coexistencia), y Brunen hace de su propio Tech Provider. Meta exige ser Tech Provider o Solution Partner para esto ([documentación](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users)). Costo de Meta: USD 0; el trabajo es de Franco y los trámites de la empresa son de Felipe.
 
+> **Antes de seguir (2026-12-16, D170):** hay empresas en este mismo caso, con verificación y revisión aprobadas, que no logran conectar porque falla la página de Meta para ser Tech Provider. La alternativa, que no pide nada de esto, está en [NUMERO_NUEVO.md](NUMERO_NUEVO.md).
+
 > Verificado en la documentación oficial de Meta el 2026-11-27 y revisado el 2026-12-10 (D155: `/conectar` sigue siendo válida). Meta cambia estas páginas seguido: si algo no coincide con lo que ves en pantalla, manda la pantalla y se corrige aquí.
 
 ## Qué ya está construido (este cambio)
@@ -28,7 +30,7 @@ El secreto de la app y el token del número **nunca pasan por el Worker ni por l
    - Inicio de sesión de Facebook para empresas → Configuración → "Dominios permitidos" y "URI de redirección": la dirección pública del panel (`https://brunen-panel.<subdominio>.workers.dev`). Activar: Client OAuth login, Web OAuth login, Enforce HTTPS, Embedded Browser OAuth Login, Strict Mode y Login with the JavaScript SDK.
    - Inicio de sesión de Facebook para empresas → Configuraciones → crear con la plantilla "WhatsApp Embedded Signup Configuration With 60 Expiration Token"; productos: WhatsApp Cloud API; activos: solo cuentas de WhatsApp. Anotar el **ID de configuración**.
 5. **Publicar la política** (necesita la aprobación de Felipe): completar `PRIVACIDAD_PUBLICADA = "SI"`, `PRIVACIDAD_RUT`, `PRIVACIDAD_CORREO` y `PRIVACIDAD_FECHA` en `wrangler.panel.toml` y correr `npm run deploy:panel`. Abrir `https://brunen-panel.<subdominio>.workers.dev/privacidad` y revisarla.
-6. **Tech Provider en la app** (Casos de uso → Personalizar → "Tech Provider onboarding"): verificación (paso 1) y **App Review** con acceso avanzado a `whatsapp_business_messaging` y `whatsapp_business_management`. Piden dos videos: un mensaje enviado desde la app y recibido en WhatsApp, y la creación de una plantilla. Sirve grabar el cURL de "API Setup" y el Administrador de WhatsApp en vez de una interfaz propia. Meta puede pedir correcciones: cuenta con semanas.
+6. **Tech Provider en la app** (Casos de uso → Personalizar → "Tech Provider onboarding"): verificación (paso 1) y **App Review** con acceso avanzado a `whatsapp_business_messaging` y `whatsapp_business_management`. Piden dos videos: un mensaje enviado desde la app y recibido en WhatsApp, y la creación de una plantilla. Sirve grabar el cURL de "API Setup" y el Administrador de WhatsApp en vez de una interfaz propia. La revisión demora unas 24 horas en promedio, según Meta (2026-12-16); puede pedir correcciones. Los textos para enviarla están al final de este documento.
 7. **El día de la conexión** (un momento tranquilo, con el teléfono del número a mano, la app WhatsApp Business en la versión 2.24.17 o más nueva y abierta):
    1. Completar `CONECTAR_ACTIVO = "SI"`, `META_APP_ID` y `META_CONFIG_ID` en `wrangler.panel.toml` y `npm run deploy:panel`.
    2. En `.dev.vars`: `META_APP_ID` y `META_APP_SECRET` (el comando también pide el secreto sin mostrarlo si no está).
@@ -50,6 +52,19 @@ El secreto de la app y el token del número **nunca pasan por el Worker ni por l
 - **Vencimiento del token.** La documentación dice que el token de empresa (de Embedded Signup) sirve para automatizar "sin pedir una nueva autenticación", pero la plantilla de configuración se llama "…With 60 Expiration Token" y no encontré aquí si vence a los 60 días. El vigía del bot revisa el token cada mañana y avisa si falla. Si vence, la alternativa es un **token de usuario del sistema** (Configuración del negocio → Usuarios del sistema → generar token con los tres permisos y vencimiento "nunca"), que la documentación describe como de larga vida; asignarle la cuenta de WhatsApp **y** la de mensajería.
 - **Qué hace falta para ser aprobado** depende de la revisión de Meta; lo de arriba es lo que dice su documentación hoy.
 - **La CSP de `/conectar`** deja pasar solo lo mínimo del SDK de Facebook (scripts de `connect.facebook.net`; marcos y consultas a `www.facebook.com`). No se pudo probar con el SDK real. Si la ventana no abre, mirar la consola del navegador: un bloqueo de la política dice qué dominio falta (`POLITICA_CONECTAR` en `src/conectar.ts`).
+
+## Textos para la revisión de la app (App Review)
+Meta pide, **por cada permiso**, una explicación escrita y un video aparte. Un video que muestre los dos permisos, o un permiso sin explicación, es motivo de rechazo ([fuente](https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/app-review), 2026-12-16). Para copiar, en inglés:
+
+**`whatsapp_business_messaging`**
+> Brunen SpA is a water delivery company in Santiago, Chile. Customers write to our WhatsApp number to order water. Our app receives each message, identifies the products, quantity and delivery date, and replies once with the order summary, price and delivery day. It also answers questions about prices, opening hours and order status. Complaints, invoices and anything unclear are handed over to a person on our team. We only reply to customers who write to us first; we do not send marketing messages. We need this permission to receive customer messages and send those replies from our own business phone number.
+
+**`whatsapp_business_management`**
+> We use this permission to connect our own WhatsApp Business app phone number to our app through Embedded Signup, to subscribe the app to our account's webhooks, to check that the number stays connected, and to manage the message templates of our own account. We only access business assets owned by Brunen SpA.
+
+**Videos** (grabar la pantalla con Win + Shift + R; uno por permiso, sin datos de clientes):
+1. Mensajería: en la app de Meta ▸ WhatsApp ▸ API Setup, enviar el mensaje de prueba a tu número y mostrar cómo llega en WhatsApp Web.
+2. Administración: en WhatsApp Manager ▸ Plantillas, crear una. Para copiar: nombre `pedido_confirmado`, categoría Utilidad, español (CHL), texto "Hola {{1}}, tu pedido de {{2}} quedó confirmado para el {{3}}. Gracias por preferir Brunen." Solo hay que crearla: el bot no usa plantillas.
 
 ## Fuentes (revisadas el 2026-11-27)
 - Convertirse en Tech Provider: developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/get-started-for-tech-providers

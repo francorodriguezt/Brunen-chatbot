@@ -41,7 +41,7 @@ existe**: hasta entonces el dato queda hasta que el cliente pida borrarlo (ficha
 
 | # | Tratamiento | Datos | Para qué | Base de licitud | Dónde | Quién los ve | Plazo |
 |---|---|---|---|---|---|---|---|
-| 1 | Ficha del cliente | Nombre, teléfonos, direcciones y comuna, tipo de cliente, precio especial, vacíos que debe, bloqueo, notas | Atender y entregar pedidos; recordar la dirección | Ejecución del contrato que pide el cliente | D1 (`clientes`, `telefonos_cliente`, `direcciones_cliente`); copia nocturna en la planilla (`RESPALDO_CLIENTES`) y hoja `CLIENTES` | Dueño, operadora; el repartidor solo los de su ruta | 2 años sin pedir **(recomendado)** |
+| 1 | Ficha del cliente | Nombre, teléfonos, identificador de usuario de WhatsApp si oculta su número (D169), direcciones y comuna, tipo de cliente, precio especial, vacíos que debe, bloqueo, notas | Atender y entregar pedidos; recordar la dirección | Ejecución del contrato que pide el cliente | D1 (`clientes`, `telefonos_cliente`, `direcciones_cliente`); copia nocturna en la planilla (`RESPALDO_CLIENTES`) y hoja `CLIENTES` | Dueño, operadora; el repartidor solo los de su ruta | 2 años sin pedir **(recomendado)** |
 | 2 | Pedidos e historial | Teléfono, nombre, dirección, bidones, precio, fecha, estado, notas para el repartidor, quién cambió qué | Entregar, cobrar, boleta o factura | Contrato y obligación tributaria | D1 (`pedidos`, `historial_pedidos`, `pedidos_fijos`); copia cada 30 min en la planilla (`RESPALDO_PEDIDOS`) y los fijos cada noche (`RESPALDO_PEDIDOS_FIJOS`) | Dueño, operadora; repartidor solo los de hoy | 6 años **(recomendado, SII)** |
 | 3 | Pagos y rendiciones | Monto, forma de pago, pedido, quién lo informó; efectivo rendido por el repartidor | Cobrar y cuadrar la caja | Contrato y obligación tributaria | D1 (`pagos`, `rendiciones`); copia nocturna (`RESPALDO_PAGOS`, `RESPALDO_RENDICIONES`) | Dueño, operadora | Como los pedidos |
 | 4 | Comprobantes de pago | Foto o PDF de la transferencia (nombre, banco, RUT y cuenta de quien paga) | Verificar el pago | Contrato | Cloudflare KV (D132); Telegram si se configura; el chat de WhatsApp | Administradores del panel | **60 días** en el panel, se borran solos (D132); en el chat, hasta que el cliente pida borrarlos |
@@ -91,7 +91,7 @@ datos pueden guardarse fuera de Chile (ya lo dice) y revisar los términos de tr
 ## 6. Lo que falta para que este registro sea verdad
 
 1. El dueño aprueba los plazos "recomendados" (fichas 2 años, pedidos 6 años) y se construye el borrado automático.
-2. Entregarle sus datos a un cliente que los pida (portabilidad): hoy no hay un botón; se haría a mano desde el panel.
+2. ~~Entregarle sus datos a un cliente que los pida (portabilidad)~~: hecho (D171), en su ficha, "Descargar sus datos".
 3. Completar responsable, RUT, contacto y quién responde (§1).
 4. Revisión por un abogado, en especial las bases de licitud y las transferencias internacionales.
 5. Al publicar un cambio que guarde un dato nuevo, sumar aquí su fila.

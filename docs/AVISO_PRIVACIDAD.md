@@ -95,7 +95,7 @@ Lo que pide la Ley 21.719 como "registro": qué datos, para qué, dónde y por c
 Antes de publicar el aviso hay que construir o decidir:
 1. ~~**Borrar a un cliente a pedido**~~: hecho (D87). En su ficha, "Borrar sus datos": borra lo que lo identifica y deja sus pedidos sin datos personales. Su fila en RESPALDO_PEDIDOS y en la hoja CLIENTES, y sus comprobantes en Telegram, los borra una persona: el panel dice cuáles.
 2. **Plazo automático para pedidos, fichas y comprobantes**, cuando el dueño lo fije. Hasta que exista, el aviso no promete borrar fichas por inactividad ni comprobantes por antigüedad (corregido el 2026-11-29).
-3. **Entregarle sus datos a un cliente** que los pida (exportar su ficha y sus pedidos).
+3. ~~**Entregarle sus datos a un cliente** que los pida~~: hecho (D171). En su ficha, "Descargar sus datos".
 4. **Quién responde** las solicitudes y en qué plazo.
 
 ## 5. Para el dueño: decisiones
