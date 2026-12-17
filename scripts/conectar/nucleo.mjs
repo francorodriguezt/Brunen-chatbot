@@ -40,7 +40,7 @@ export function validarEntradas({ version, appId, appSecret, code, waba, telefon
     throw new ErrorDeConexion('El identificador del número (--telefono) no son solo dígitos.');
 }
 
-async function llamar(fetchFn, url, opciones, secretos, paso) {
+export async function llamar(fetchFn, url, opciones, secretos, paso) {
   let respuesta;
   try {
     respuesta = await fetchFn(url, opciones);
