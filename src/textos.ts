@@ -405,6 +405,9 @@ export function pedirDatos(lineas: readonly Pick<LineaTexto, 'tipo' | 'cantidad'
   return `¡Hola! 👋 Anotamos tu pedido de ${pedido}. Para coordinar la entrega, ¿me dices tu nombre y tu dirección con comuna 📍? Si es departamento, también el edificio y el número.`;
 }
 
+/** Al final de la primera respuesta a un cliente nuevo, cuando el aviso está publicado (D171). */
+export const avisoDePrivacidad = (pagina: string): string => `🔒 Usamos tus datos solo para tus pedidos: ${pagina}`;
+
 export const pedirDatosDeNuevo = (): string => 'No alcancé a entender tu dirección 🤔. ¿Me la escribes con calle, número y comuna?';
 
 export const datosRecibidos = (): string => 'Gracias, anotamos tu dirección 📍. Una persona del equipo confirmará tu pedido.';

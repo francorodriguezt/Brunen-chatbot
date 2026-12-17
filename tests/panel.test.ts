@@ -1348,6 +1348,13 @@ describe('la API: clientes (D53)', () => {
     const { env, db } = await entornoPanel();
     const { clientes } = (await (await pedir(env, '/api/clientes')).json()) as { clientes: Array<{ id: number; nombre: string }> };
     const ana = clientes.find((c) => c.nombre === 'Ana Prueba')?.id;
+    // Antes de borrarlos se le pueden entregar (D171), solo con la sesión de un administrador.
+    const suyos = await pedir(env, `/api/clientes/${ana}/datos.csv`);
+    expect(suyos.status).toBe(200);
+    expect(suyos.headers.get('content-disposition')).toContain('attachment');
+    expect(await suyos.text()).toContain('Ana Prueba');
+    expect((await pedir(env, `/api/clientes/${ana}/datos.csv`, { token: null })).status).toBe(401);
+    expect((await pedir(env, '/api/clientes/999/datos.csv')).status).toBe(404);
     const conPedidos = await pedir(env, `/api/clientes/${ana}/olvidar`, { metodo: 'POST', cuerpo: { confirmar: true } });
     expect(conPedidos.status).toBe(409);
     expect(await conPedidos.json()).toEqual({ error: 'Tiene pedidos sin entregar: entrégalos o cancélalos antes de borrar sus datos.' });

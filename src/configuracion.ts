@@ -35,6 +35,8 @@ export interface Servicio {
    * confirma una persona. Ausente (hoja sin leer) cuenta como NO: sin datos no se confirma nada solo.
    */
   confirmarSolo?: boolean;
+  /** El enlace al aviso de privacidad publicado (D171). No sale de la hoja: es `PAGINA_PRIVACIDAD` del Worker. */
+  paginaDePrivacidad?: string;
 }
 
 /** Lo más largo que se acepta de DATOS_TRANSFERENCIA: es un mensaje de WhatsApp, no un documento. */

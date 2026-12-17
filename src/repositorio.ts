@@ -784,7 +784,7 @@ export class RepositorioD1 {
 
   /** Los pedidos de una ficha de cliente (D53), del más nuevo al más antiguo. */
   async pedidosDeCliente(clienteId: number, limite = 30): Promise<PedidoGuardado[]> {
-    const tope = Math.min(Math.max(Math.trunc(limite), 1), 100);
+    const tope = Math.min(Math.max(Math.trunc(limite), 1), 1000);
     const filas = await this.filas(
       `SELECT ${COLUMNAS_PEDIDO} FROM pedidos WHERE cliente_id = ?1 ORDER BY creado_en DESC, rowid DESC LIMIT ${tope}`,
       clienteId,

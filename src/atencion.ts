@@ -63,6 +63,8 @@ export interface EntornoAtencion extends EntornoHojas, EntornoLlm, EntornoTelegr
   AI?: IA;
   /** La página donde el cliente sigue su pedido (D163), sin "#". Sin ella, "¿cuándo llega?" se contesta sin enlace. */
   PAGINA_SEGUIMIENTO?: string;
+  /** El aviso de privacidad publicado (D171): con él, la primera respuesta a un cliente nuevo termina con una línea y el enlace. */
+  PAGINA_PRIVACIDAD?: string;
   /**
    * Modo copiloto (D157): el bot lee y anota, pero no le escribe al cliente. Lo pone index.ts para los números que no están
    * en NUMEROS_PERMITIDOS; no es una variable de Cloudflare.
@@ -149,7 +151,11 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
     proponerEntrega: async (solicitada) =>
       proponerEntrega(env, ahora, { solicitada, diasSinReparto: await cargarDiasSinReparto(db, fechaHoraLocal(ahora).fecha) }),
     // En modo copiloto no confirma nada solo: el cliente no se enteraría, y quien atiende puede haber acordado otra cosa.
-    servicio: async () => ({ ...(await leerServicio(env)), ...(env.observando && { confirmarSolo: false }) }),
+    servicio: async () => ({
+      ...(await leerServicio(env)),
+      ...(env.observando && { confirmarSolo: false }),
+      ...(env.PAGINA_PRIVACIDAD?.startsWith('https://') && { paginaDePrivacidad: env.PAGINA_PRIVACIDAD }),
+    }),
     interpretar: (texto) => interpretarConRespaldo(texto, env),
     ...(db && {
       estadoDeMiPedido: async (telefono: string) => {

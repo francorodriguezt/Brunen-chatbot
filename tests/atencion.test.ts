@@ -403,6 +403,25 @@ describe('mensajes seguidos del mismo cliente', () => {
   });
 });
 
+describe('el aviso de privacidad a un cliente nuevo (D171)', () => {
+  const PAGINA = 'https://panel.example/privacidad';
+  it('con la página configurada, va una línea al final del mismo mensaje, solo la primera vez', async () => {
+    const mundo = stubMundo({ hojas: { ...HOJAS, CLIENTES: [['Telefono', 'Nombre']] } });
+    const env = await entorno({ PAGINA_PRIVACIDAD: PAGINA });
+    await enviarAviso(env, texto('hola quiero 2 de 20'));
+    await enviarAviso(env, texto('soy Ana Prueba, Calle Falsa 123, Ñuñoa'));
+    expect(mundo.enviados[0]?.texto).toContain('¿me dices tu nombre y tu dirección');
+    expect(mundo.enviados[0]?.texto.endsWith(`Usamos tus datos solo para tus pedidos: ${PAGINA}`)).toBe(true);
+    for (const otro of mundo.enviados.slice(1)) expect(otro.texto).not.toContain(PAGINA);
+  });
+  it('a un cliente conocido no se le repite, y sin la página no se agrega nada', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    await enviarAviso(await entorno({ PAGINA_PRIVACIDAD: PAGINA }), texto('quiero 2 de 20'));
+    stubMundo({ hojas: { ...HOJAS, CLIENTES: [['Telefono', 'Nombre']] } });
+    expect(mundo.enviados[0]?.texto).not.toContain(PAGINA);
+  });
+});
+
 describe('un cliente nuevo da su nombre y su dirección (D37)', () => {
   const NUEVO = '56900000002'; // no está en la hoja CLIENTES
 

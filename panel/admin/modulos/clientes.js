@@ -218,6 +218,17 @@ export function fichaDelCliente(cliente, pedidos, fijo, atencion = []) {
       campoUnir,
       boton('Unir', 'boton boton-chico', () => void unirClientes(cliente, campoUnir.value)),
     ),
+    h('h3', {}, 'Si el cliente pide sus datos'),
+    h(
+      'p',
+      { clase: 'suave' },
+      'Descarga todo lo que guardamos de esta persona, para entregárselo. Antes de mandarlo, confirma que quien lo pide es el cliente.',
+    ),
+    h(
+      'div',
+      { clase: 'fila-ficha' },
+      h('a', { clase: 'boton boton-chico', href: `/admin/api/clientes/${cliente.id}/datos.csv`, download: '' }, 'Descargar sus datos'),
+    ),
     h('h3', {}, 'Borrar los datos de este cliente'),
     h(
       'p',

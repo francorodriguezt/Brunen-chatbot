@@ -94,7 +94,13 @@ export interface EntradaMotor {
   precios: TablaPrecios;
   /** Entrega propuesta (entrega.ts), calculada para el día que pidió el cliente. */
   entrega: PropuestaEntrega;
-  servicio: { reducido: boolean; mensajeExcepcion: string; datosDeTransferencia?: string; confirmarSolo?: boolean };
+  servicio: {
+    reducido: boolean;
+    mensajeExcepcion: string;
+    datosDeTransferencia?: string;
+    confirmarSolo?: boolean;
+    paginaDePrivacidad?: string;
+  };
   /** El bot le pidió al cliente su nombre y su dirección y espera la respuesta (D37). */
   pendienteDeDatos?: { idPedido: string; intentos: number };
   /** Un cliente sin ficha en CLIENTES que ya pidió por el bot: sus datos salen de ese pedido y no se le vuelven a preguntar (D40). */
@@ -836,6 +842,10 @@ function adornar(decision: Decision, e: Pick<EntradaMotor, 'ahora' | 'servicio'>
   }
   const excepcion = e.servicio.mensajeExcepcion.trim();
   if (e.servicio.reducido && excepcion !== '') respuesta += `\n\n${excepcion}`;
+  // La primera vez que se le piden sus datos a un cliente nuevo se le dice para qué se usan, en el mismo mensaje (D171).
+  const pideDatos =
+    decision.memoria.accion === 'guardar' && decision.memoria.estado.espera === 'datos' && decision.memoria.estado.intentos === 0;
+  if (pideDatos && e.servicio.paginaDePrivacidad) respuesta += `\n\n${textos.avisoDePrivacidad(e.servicio.paginaDePrivacidad)}`;
   return { ...decision, respuesta };
 }
 

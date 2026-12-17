@@ -7,6 +7,7 @@
  */
 
 import { detectarComuna } from '../comunas';
+import { csvDelCliente } from '../datosDelCliente';
 import { fechaHoraLocal } from '../despacho';
 import { claveDePunto, type RepositorioPuntos } from '../puntos';
 import { CENTRO_DE_COMUNA } from '../ruta';
@@ -107,6 +108,23 @@ export async function manejarClientes(request: Request, url: URL, ctx: ContextoC
       pedidos: await ctx.repositorio.pedidosDeCliente(id, 30),
       fijo: await ctx.fijos.deCliente(id),
       atencion: await ctx.repositorio.avisosDeCliente(id, 10),
+    });
+  }
+
+  // Entregarle sus datos a un cliente que los pide (D171).
+  const datosDe = /^\/api\/clientes\/(\d{1,9})\/datos\.csv$/.exec(ruta);
+  if (datosDe && request.method === 'GET') {
+    const id = Number(datosDe[1]);
+    const suya = await clientes.ficha(id);
+    if (!suya) return errorDeCliente('no_existe');
+    const csv = csvDelCliente(suya, await ctx.repositorio.pedidosDeCliente(id, 1000), await ctx.repositorio.avisosDeCliente(id, 30));
+    return new Response(csv, {
+      headers: {
+        'content-type': 'text/csv; charset=utf-8',
+        'content-disposition': `attachment; filename="datos-del-cliente-${id}.csv"`,
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      },
     });
   }
 
