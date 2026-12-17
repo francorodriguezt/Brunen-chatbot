@@ -4,7 +4,7 @@ import { cargarAvisos } from '/admin/modulos/avisos.js';
 import { cargarBot, frasesDelBot } from '/admin/modulos/bot.js';
 import { cargarClientes, cargarPorPedir } from '/admin/modulos/clientes.js';
 import { cargarCobros } from '/admin/modulos/cobros.js';
-import { $, AVISOS_URGENTES, INTERVALO_MS, INTERVALO_OCULTO_MS, REFRESCO_FORZADO_MS, estado, h } from '/admin/modulos/comun.js';
+import { $, AVISOS_URGENTES, INTERVALO_MS, INTERVALO_OCULTO_MS, debeRecargar, estado, h } from '/admin/modulos/comun.js';
 import { cargarEquipo } from '/admin/modulos/equipo.js';
 import { fechaLarga, formatoHora, hoyEnSantiago, pesos, sumarDias } from '/admin/modulos/formatos.js';
 import { cargarPedidos } from '/admin/modulos/por-confirmar.js';
@@ -367,6 +367,7 @@ export async function recargarVistaActual() {
       bot: cargarBot,
     }[estado.vista]();
     estado.ultimaCarga = Date.now();
+    estado.porRecargar = false;
     // Que se vea de cuándo son los datos: si el teléfono estuvo sin señal, la hora queda atrás (Prompt Maestro, D88).
     $('actualizado').replaceChildren(
       h('span', { clase: 'actualizado-palabra' }, 'Actualizado '),
@@ -394,7 +395,7 @@ export function pintarContadores({ porConfirmar, avisosAbiertos }) {
   actualizarTitulo();
 }
 
-/** Pregunta lo mínimo al servidor y recién recarga la lista si algo cambió (o si pasó un minuto, por si acaso). */
+/** Pregunta lo mínimo al servidor y recién recarga la lista si algo cambió (o si pasó un minuto, por si acaso): `debeRecargar`. */
 export async function sondear({ silencioso = false } = {}) {
   if (!silencioso) {
     if (estado.sondeando) return; // ya hay una consulta en camino
@@ -409,10 +410,10 @@ export async function sondear({ silencioso = false } = {}) {
     pintarContadores(resumen);
     if (silencioso) return;
     if (anterior) avisarDeNovedades(anterior, resumen);
-    const cambio = !anterior || Object.keys(resumen).some((clave) => resumen[clave] !== anterior[clave]);
-    // En Bot no se recarga solo (D157): borraría la nota a medio escribir y movería la lista mientras se revisa.
-    if (estado.vista === 'bot') return;
-    if (volvio || cambio || Date.now() - estado.ultimaCarga > REFRESCO_FORZADO_MS) await recargarVistaActual();
+    if (!anterior || Object.keys(resumen).some((clave) => resumen[clave] !== anterior[clave])) estado.porRecargar = true;
+    const hace = Date.now() - estado.ultimaCarga;
+    if (debeRecargar({ vista: estado.vista, oculta: document.hidden, volvio, cambio: estado.porRecargar, hace }))
+      await recargarVistaActual();
   } catch (falla) {
     // La sesión vencida ya quedó marcada dentro de `api`.
     if (!falla.sesionVencida) marcarConexion(false, falla.message);

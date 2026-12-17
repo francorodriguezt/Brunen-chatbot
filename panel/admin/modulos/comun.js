@@ -5,6 +5,20 @@
 export const INTERVALO_MS = 8000;
 export const INTERVALO_OCULTO_MS = 20_000;
 export const REFRESCO_FORZADO_MS = 60_000;
+/** La lista de Clientes es la que más lee de la base y casi no cambia: se recarga sola cada 10 minutos (D167). */
+export const REFRESCO_DE_CLIENTES_MS = 10 * 60_000;
+
+/**
+ * Si la pantalla se vuelve a pedir sola. Escondida (otra pestaña, el teléfono bloqueado), nunca: el plan gratis tiene un
+ * tope diario de filas leídas y una ventana olvidada lo gastaba sin que nadie la mirara (D167). Al volver a verla se
+ * recarga. `hace`: milisegundos desde la última carga.
+ */
+export function debeRecargar({ vista, oculta, volvio, cambio, hace }) {
+  // En Bot no se recarga sola (D157): borraría la nota a medio escribir y movería la lista mientras se revisa.
+  if (oculta || vista === 'bot') return false;
+  if (vista === 'clientes') return volvio || hace > REFRESCO_DE_CLIENTES_MS;
+  return volvio || cambio || hace > REFRESCO_FORZADO_MS;
+}
 export const ZONA = 'America/Santiago';
 export const MAX_LINEAS = 5; // el mismo tope que impone el servidor
 
@@ -112,6 +126,8 @@ export const estado = {
   firmas: { pedidos: '', avisos: '', reparto: '', hoy: '' },
   turnoDeCarga: 0,
   ultimaCarga: 0,
+  /** Hubo una novedad que la pantalla todavía no muestra (por ejemplo, mientras estaba escondida). */
+  porRecargar: false,
   sondeando: false,
   sinConexion: false,
   sesionVencida: false,

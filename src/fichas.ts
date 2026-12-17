@@ -125,6 +125,18 @@ const ATRASO_PARA_AVISAR = 1.5;
 /** Más de esto sin pedir ya no es "le toca": es un cliente inactivo, que se cuenta aparte. */
 const DIAS_PARA_INACTIVO = 120;
 const MAXIMO_EN_LA_LISTA = 30;
+/** Se guardan más de los que se muestran: los que vayan pidiendo salen de la lista y quedan otros en su lugar. */
+const MAXIMO_GUARDADO = 60;
+/** Cada cuánto se vuelve a calcular "Les toca pedir": recorre todos los pedidos y casi no cambia en el día (D167). */
+const VIGENCIA_POR_PEDIR_SEGUNDOS = 6 * 3600;
+const CLAVE_POR_PEDIR = 'por_pedir';
+/** Cuántas fichas muestra la lista de Clientes. */
+export const CLIENTES_POR_LISTA = 50;
+/** Para la lista de Clientes basta mirar los últimos pedidos: con 14 al día, 600 son más de un mes. */
+const PEDIDOS_RECIENTES = 600;
+
+/** Un atrasado sin sus datos personales: es lo que se guarda en la base entre una vista y otra. */
+type Atrasado = Omit<ClientePorPedir, 'nombre' | 'telefonos'>;
 
 // Con el historial, las mismas fechas se comparan miles de veces: cada una se convierte una sola vez (D122).
 const numerosDeDia = new Map<string, number>();
@@ -315,6 +327,54 @@ export class RepositorioClientes {
    * pedido para hoy o adelante. Los que llevan más de 4 meses solo se cuentan (`inactivos`). Lee los pedidos una vez.
    */
   async porPedir(hoy: string): Promise<{ clientes: ClientePorPedir[]; inactivos: number }> {
+    const { atrasados, inactivos } = await this.calcularPorPedir(hoy);
+    return { clientes: await this.conSusDatos(atrasados.slice(0, MAXIMO_EN_LA_LISTA)), inactivos };
+  }
+
+  /**
+   * Lo mismo, pero calculado una vez cada 6 horas y guardado en la base (D167): recorre el historial entero, y cada vez
+   * que alguien abría el panel en el teléfono se leía de nuevo. Quien pide mientras tanto sale de la lista al momento.
+   */
+  async porPedirGuardado(hoy: string, ahoraSegundos: number): Promise<{ clientes: ClientePorPedir[]; inactivos: number }> {
+    let calculado: { atrasados: Atrasado[]; inactivos: number } | null = null;
+    try {
+      const [fila] = await this.filas('SELECT valor, actualizado_en FROM estado_sistema WHERE clave = ?1', CLAVE_POR_PEDIR);
+      const guardado = fila ? (JSON.parse(texto(fila.valor)) as { hoy?: string; atrasados: Atrasado[]; inactivos: number }) : null;
+      const edad = ahoraSegundos - numero(fila?.actualizado_en);
+      if (guardado?.hoy === hoy && edad >= 0 && edad < VIGENCIA_POR_PEDIR_SEGUNDOS) calculado = guardado;
+    } catch {
+      /* sin la tabla (migración 0027) o con algo ilegible: se calcula */
+    }
+    if (!calculado) {
+      const { atrasados, inactivos } = await this.calcularPorPedir(hoy);
+      calculado = { atrasados: atrasados.slice(0, MAXIMO_GUARDADO), inactivos };
+      try {
+        await this.cambios(
+          'INSERT INTO estado_sistema (clave, valor, actualizado_en) VALUES (?1, ?2, ?3) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor, actualizado_en = excluded.actualizado_en',
+          CLAVE_POR_PEDIR,
+          JSON.stringify({ hoy, ...calculado }),
+          ahoraSegundos,
+        );
+      } catch {
+        /* no se pudo guardar: la próxima vez se calcula de nuevo */
+      }
+      return { clientes: await this.conSusDatos(calculado.atrasados.slice(0, MAXIMO_EN_LA_LISTA)), inactivos };
+    }
+    const { atrasados, inactivos } = calculado;
+    if (atrasados.length === 0) return { clientes: [], inactivos };
+    const ultimos = await this.filas(
+      `SELECT cliente_id, MAX(COALESCE(NULLIF(fecha_confirmada, ''), fecha_entrega)) AS ultimo FROM pedidos
+       WHERE cliente_id IN (${atrasados.map((_, i) => `?${i + 1}`).join(', ')}) AND estado NOT IN ('Cancelado', 'Fuera_de_zona')
+       GROUP BY cliente_id`,
+      ...atrasados.map((a) => a.id),
+    );
+    const ultimoDe = new Map(ultimos.map((f) => [numero(f.cliente_id), texto(f.ultimo)]));
+    const siguen = atrasados.filter((a) => (ultimoDe.get(a.id) ?? '') <= a.ultimo);
+    return { clientes: await this.conSusDatos(siguen.slice(0, MAXIMO_EN_LA_LISTA)), inactivos };
+  }
+
+  /** Los atrasados, del más al menos atrasado, sin sus nombres; y cuántos llevan demasiado tiempo sin pedir. */
+  private async calcularPorPedir(hoy: string): Promise<{ atrasados: Atrasado[]; inactivos: number }> {
     // Una fila por cliente con sus fechas juntas: con el historial, una fila por fecha pasaba de los 10 ms de CPU (D122).
     const filas = await this.filas(
       `SELECT cliente_id, group_concat(fecha) AS fechas FROM (
@@ -327,7 +387,7 @@ export class RepositorioClientes {
     );
 
     let inactivos = 0;
-    const atrasados: Array<Omit<ClientePorPedir, 'nombre' | 'telefonos'>> = [];
+    const atrasados: Atrasado[] = [];
     for (const fila of filas) {
       const id = numero(fila.cliente_id);
       // De la más nueva a la más antigua: `group_concat` no promete orden.
@@ -341,23 +401,25 @@ export class RepositorioClientes {
         atrasados.push({ id, cadaDias, ultimo, diasSinPedir });
     }
     atrasados.sort((a, b) => b.diasSinPedir / b.cadaDias - a.diasSinPedir / a.cadaDias);
-    const elegidos = atrasados.slice(0, MAXIMO_EN_LA_LISTA);
-    if (elegidos.length === 0) return { clientes: [], inactivos };
+    return { atrasados, inactivos };
+  }
 
+  /** Les pone el nombre y los teléfonos de su ficha. Una ficha borrada (D87) sale de la lista. */
+  private async conSusDatos(elegidos: readonly Atrasado[]): Promise<ClientePorPedir[]> {
+    if (elegidos.length === 0) return [];
     const datos = await this.filas(
       `SELECT c.id, c.nombre, (SELECT GROUP_CONCAT(t.telefono) FROM telefonos_cliente t WHERE t.cliente_id = c.id) AS telefonos
        FROM clientes c WHERE c.id IN (${elegidos.map((_, i) => `?${i + 1}`).join(', ')})`,
       ...elegidos.map((e) => e.id),
     );
     const porId = new Map(datos.map((d) => [numero(d.id), d]));
-    return {
-      clientes: elegidos.map((e) => ({
+    return elegidos
+      .filter((e) => porId.has(e.id))
+      .map((e) => ({
         ...e,
         nombre: texto(porId.get(e.id)?.nombre),
         telefonos: texto(porId.get(e.id)?.telefonos).split(',').filter(Boolean),
-      })),
-      inactivos,
-    };
+      }));
   }
 
   /** Crea la ficha con ese teléfono. Si otro proceso la creó recién, devuelve la de él (el teléfono es único). */
@@ -415,13 +477,27 @@ export class RepositorioClientes {
   }
 
   /** Los clientes con su dirección vigente. Con `buscar`, por nombre, teléfono o dirección; si no, los que pidieron hace menos. */
-  async listar(buscar = '', limite = 50): Promise<ResumenDeCliente[]> {
+  async listar(buscar = '', limite = CLIENTES_POR_LISTA): Promise<ResumenDeCliente[]> {
     const tope = Math.max(1, Math.min(Math.trunc(limite), 100));
     const filtro = this.filtroDeBusqueda(buscar);
-    const filas = filtro
-      ? await this.filas(`${SQL_RESUMEN} ${filtro.donde} ORDER BY c.nombre COLLATE NOCASE LIMIT ${tope}`, ...filtro.valores)
-      : await this.filas(`${SQL_RESUMEN} ORDER BY ultimo_pedido IS NULL, ultimo_pedido DESC, c.id DESC LIMIT ${tope}`);
-    return filas.map(aResumen);
+    if (filtro) {
+      const filas = await this.filas(`${SQL_RESUMEN} ${filtro.donde} ORDER BY c.nombre COLLATE NOCASE LIMIT ${tope}`, ...filtro.valores);
+      return filas.map(aResumen);
+    }
+    const orden = `ORDER BY ultimo_pedido IS NULL, ultimo_pedido DESC, c.id DESC LIMIT ${tope}`;
+    // Los que pidieron hace menos salen de los últimos pedidos: con el historial cargado, armar el resumen de todas las
+    // fichas para mostrar 50 leía 22.000 filas cada vez (D167).
+    const recientes = await this.filas(
+      `SELECT cliente_id, MAX(dia) AS ultimo FROM (
+         SELECT cliente_id, COALESCE(fecha_confirmada, fecha_entrega) AS dia FROM pedidos
+         ORDER BY COALESCE(fecha_confirmada, fecha_entrega) DESC LIMIT ${PEDIDOS_RECIENTES})
+       WHERE cliente_id IS NOT NULL GROUP BY cliente_id ORDER BY ultimo DESC, cliente_id DESC LIMIT ${tope}`,
+    );
+    // Hay menos clientes que los que caben: se muestran todos, también los que nunca pidieron.
+    if (recientes.length < tope) return (await this.filas(`${SQL_RESUMEN} ${orden}`)).map(aResumen);
+    // Los números salen de la base (son enteros), por eso van escritos: D1 admite 100 valores por consulta.
+    const ids = recientes.map((f) => numero(f.cliente_id)).join(', ');
+    return (await this.filas(`${SQL_RESUMEN} WHERE c.id IN (${ids}) ${orden}`)).map(aResumen);
   }
 
   /** Cuántas fichas hay (o cuántas calzan con la búsqueda): la lista muestra solo las primeras y el panel lo dice. */

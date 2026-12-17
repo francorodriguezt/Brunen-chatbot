@@ -562,17 +562,21 @@ export class RepositorioD1 {
     // Con ficha (fase B, D57) también cuentan los pedidos de los otros teléfonos del cliente, pero solo si este número
     // se agregó a la ficha hace menos de un año: un número viejo de la ficha pudo pasar a otra persona.
     const desde = ahoraSegundos - VIGENCIA_DEL_PEDIDO_ANTERIOR_SEGUNDOS;
+    // Dos búsquedas, cada una con su índice: con un "o" SQLite recorría el año entero cuando el número era nuevo (D167).
+    const ultimoPedidoCon = (condicion: string) =>
+      `SELECT id FROM (SELECT id FROM pedidos WHERE ${condicion} AND direccion != '' AND estado != 'Cancelado' AND creado_en >= ?2
+                       ORDER BY creado_en DESC, rowid DESC LIMIT 1)`;
     const [fila] = await this.filas(
       `SELECT p.id, p.nombre, p.direccion, p.comuna, p.notas_repartidor, p.creado_en, p.tipo_cliente,
               c.nombre AS ficha_nombre, c.tipo_cliente AS ficha_tipo, d.direccion AS ficha_direccion, d.comuna AS ficha_comuna,
               d.notas_repartidor AS ficha_notas, d.ultimo_uso AS ficha_uso
-       FROM pedidos p
+       FROM (${ultimoPedidoCon('telefono = ?1')}
+             UNION ${ultimoPedidoCon('cliente_id = (SELECT cliente_id FROM telefonos_cliente WHERE telefono = ?1 AND agregado_en >= ?2)')}) u
+       JOIN pedidos p ON p.id = u.id
        LEFT JOIN telefonos_cliente t ON t.telefono = ?1
        LEFT JOIN clientes c ON c.id = t.cliente_id
        LEFT JOIN direcciones_cliente d ON d.id = (
          SELECT x.id FROM direcciones_cliente x WHERE x.cliente_id = t.cliente_id ORDER BY x.ultimo_uso DESC, x.id DESC LIMIT 1)
-       WHERE (p.telefono = ?1 OR (t.cliente_id IS NOT NULL AND p.cliente_id = t.cliente_id AND t.agregado_en >= ?2))
-         AND p.direccion != '' AND p.estado != 'Cancelado' AND p.creado_en >= ?2
        ORDER BY p.creado_en DESC, p.rowid DESC LIMIT 1`,
       telefono,
       desde,

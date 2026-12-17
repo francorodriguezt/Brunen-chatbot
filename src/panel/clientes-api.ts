@@ -10,7 +10,7 @@ import { detectarComuna } from '../comunas';
 import { fechaHoraLocal } from '../despacho';
 import { claveDePunto, type RepositorioPuntos } from '../puntos';
 import { CENTRO_DE_COMUNA } from '../ruta';
-import type { RepositorioClientes } from '../fichas';
+import { CLIENTES_POR_LISTA, type RepositorioClientes } from '../fichas';
 import type { RepositorioFijos } from '../fijos';
 import type { RepositorioD1 } from '../repositorio';
 import { normalizarTelefono } from '../whatsapp';
@@ -94,7 +94,7 @@ export async function manejarClientes(request: Request, url: URL, ctx: ContextoC
   }
 
   if (ruta === '/api/clientes/por-pedir' && request.method === 'GET') {
-    return json(await clientes.porPedir(fechaHoraLocal(new Date(ahoraSegundos * 1000)).fecha));
+    return json(await clientes.porPedirGuardado(fechaHoraLocal(new Date(ahoraSegundos * 1000)).fecha, ahoraSegundos));
   }
 
   const ficha = /^\/api\/clientes\/(\d{1,9})$/.exec(ruta);
@@ -120,7 +120,10 @@ export async function manejarClientes(request: Request, url: URL, ctx: ContextoC
   if (ruta === '/api/clientes/buscar') {
     if (typeof cuerpo.texto !== 'string') return error(400, 'Solicitud no válida.');
     await vincularSinFallar(clientes, ahoraSegundos);
-    return json({ clientes: await clientes.listar(cuerpo.texto), total: await clientes.contar(cuerpo.texto) });
+    const encontrados = await clientes.listar(cuerpo.texto);
+    // Si la lista no se llenó, ya están todos: contarlos de nuevo recorrería las fichas otra vez (D167).
+    const total = encontrados.length < CLIENTES_POR_LISTA ? encontrados.length : await clientes.contar(cuerpo.texto);
+    return json({ clientes: encontrados, total });
   }
 
   const accion = /^\/api\/clientes\/(\d{1,9})\/(editar|telefonos|unir|fijo|olvidar)$/.exec(ruta);
