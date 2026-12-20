@@ -74,13 +74,17 @@
 }
 .cabeza-vista .titulo-hoy {
   margin-bottom: 0.15rem;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+.titulo-bloque {
+  font-size: 1.15rem;
 }
 .cabeza-vista .frase-hoy {
   margin: 0;
 }
 .titulo-bloque {
   margin: 1.75rem 0 0.6rem;
-  font-size: 1.05rem;
 }
 
 /* ---- Cifras: cada una abre la lista que la forma ---- */
@@ -581,6 +585,31 @@ button.cifra:active {
   }
   .cabeza-vista > .boton-principal {
     flex: 1 1 100%;
+  }
+  /* Arriba, la barra azul de la marca, como en la maqueta V08. Las pestañas siguen blancas, abajo. */
+  .barra {
+    background: var(--lateral-activo);
+    border-bottom: 0;
+  }
+  .barra .marca {
+    color: #ffffff;
+  }
+  .barra .marca span {
+    color: #cfe8fb;
+  }
+  .barra .marca-gota {
+    fill: #ffffff;
+  }
+  .barra .actualizado {
+    color: #d8ebf8;
+  }
+  .barra-derecha .boton-chico {
+    background: transparent;
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+  .barra-derecha #ir-equipo[aria-pressed='true'] {
+    background: rgba(255, 255, 255, 0.16);
   }
 }
 
