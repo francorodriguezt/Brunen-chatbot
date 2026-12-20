@@ -1523,6 +1523,12 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D173 · 2026-12-20 · Un mensaje que llega sin contenido
+El 2026-12-17, al probar lo publicado, Meta le entregó al bot un mensaje como tipo `unsupported`, sin el texto (pasó con WhatsApp Web recién abierto). El bot dijo "una persona te responderá en breve" a las 00:34, sin el horario: el cliente que estaba pidiendo habría esperado hasta las 8:00.
+- Ahora le pide escribirlo de nuevo ("No pudimos ver tu mensaje 🙏. ¿Nos lo escribes de nuevo?") y deja el aviso por si no lo hace. Es un texto nuevo: falta que el dueño lo apruebe con los demás.
+- Un video, un contacto, un botón o un pedido de catálogo los sigue viendo una persona; fuera de 8:00 a 21:00 la respuesta agrega la línea del horario, como ya lo hacía el texto (regla 10).
+- Pruebas en `tests/atencion.test.ts`, de día y de noche. No se pudo probar con un mensaje real: no hay forma de provocar un `unsupported` a voluntad.
+
 ### D172 · 2026-12-20 · El panel como tablero, con finanzas y métricas
 Franco pidió (2026-12-20) que el panel "sea como un dashboard", con más métricas y finanzas, usando Impeccable y las maquetas V07 y V08 que dio el 2026-11-26.
 - **Diseño:** barra lateral azul profundo en el computador; en el teléfono, barra azul de la marca arriba y las pestañas abajo con ícono. Íconos propios en un sprite SVG. Todo en `panel/admin/tablero.css`: la app del repartidor y la portada no cambian. El sistema quedó en `DESIGN.md` y el producto en `PRODUCT.md` (escritos sin entrevista, por pedido de Franco).
