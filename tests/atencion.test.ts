@@ -642,10 +642,10 @@ describe('lo que no es texto', () => {
     expect(avisosEn(env)).toEqual([]);
   });
 
-  it('un video, un contacto, un botón o un mensaje que WhatsApp no soporta: respuesta fija y un aviso con el tipo, sin pedido', async () => {
+  it('un video, un contacto, un botón o un pedido de catálogo: respuesta fija y un aviso con el tipo, sin pedido', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();
-    const tipos = ['video', 'contacts', 'interactive', 'button', 'unsupported', 'order'];
+    const tipos = ['video', 'contacts', 'interactive', 'button', 'order'];
     for (const tipo of tipos) await enviarAviso(env, { id: `wamid.OTRO-${tipo}`, from: CLIENTE, timestamp: '1793000000', type: tipo });
     expect(mundo.enviados.map((enviado) => enviado.texto)).toEqual(
       tipos.map(() => 'Recibimos tu mensaje 🙌. Una persona del equipo te responderá en breve.'),
@@ -655,6 +655,28 @@ describe('lo que no es texto', () => {
       tipos.map((tipo) => ({ resumen: `Envió un mensaje de tipo "${tipo}"` })),
     );
     expect(pedidosEn(env)).toEqual([]);
+  });
+
+  it('un mensaje que WhatsApp entrega sin contenido ("unsupported"): se le pide escribirlo de nuevo, y queda el aviso (46h)', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    await enviarAviso(env, { id: 'wamid.VACIO', from: CLIENTE, timestamp: '1793000000', type: 'unsupported' });
+    expect(mundo.enviados.map((enviado) => enviado.texto)).toEqual(['No pudimos ver tu mensaje 🙏. ¿Nos lo escribes de nuevo?']);
+    expect(env.DB.sql('SELECT tipo, resumen FROM avisos')).toEqual([
+      { tipo: 'escalamiento', resumen: 'WhatsApp no dejó ver su mensaje: se le pidió escribirlo de nuevo' },
+    ]);
+  });
+
+  it('de noche, lo que espera a una persona dice el horario del equipo; el mensaje sin contenido no, porque el bot lo atiende (regla 10)', async () => {
+    vi.setSystemTime(new Date('2026-10-28T00:34:00-03:00'));
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    await enviarAviso(env, { id: 'wamid.NOCHE-video', from: CLIENTE, timestamp: '1793000000', type: 'video' });
+    await enviarAviso(env, { id: 'wamid.NOCHE-vacio', from: CLIENTE, timestamp: '1793000000', type: 'unsupported' });
+    expect(mundo.enviados.map((enviado) => enviado.texto)).toEqual([
+      'Recibimos tu mensaje 🙌. Una persona del equipo te responderá en breve.\n\n🕗 Nuestro equipo atiende de 8:00 a 21:00: te respondemos apenas abramos.',
+      'No pudimos ver tu mensaje 🙏. ¿Nos lo escribes de nuevo?',
+    ]);
   });
 
   it('una ubicación de un cliente con dirección queda como el punto de esa dirección, sin aviso (D77)', async () => {

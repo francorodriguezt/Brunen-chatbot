@@ -165,6 +165,8 @@ export function envasesAnotados(cantidad?: number): string {
  * a cualquier hora (D126), pero el equipo responde en su horario.
  */
 export const fueraDeHorario = (): string => `${reloj(8)} Nuestro equipo atiende de 8:00 a 21:00: te respondemos apenas abramos.`;
+/** Meta entregó el mensaje sin su contenido (tipo "unsupported"): se pide repetirlo en vez de esperar a una persona (46h). */
+export const mensajeSinContenido = (): string => 'No pudimos ver tu mensaje 🙏. ¿Nos lo escribes de nuevo?';
 
 /** Despacho: docs/conocimiento_brunen.md, sección 6. El bot recibe pedidos a cualquier hora (D126). */
 export const horarios = (): string =>

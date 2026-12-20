@@ -30,7 +30,7 @@ import { estadoDeMiPedido } from './llegada';
 import { atenderTexto, type Puertos } from './flujo';
 import type { EntornoHojas } from './hojas';
 import { interpretarConRespaldo, type EntornoLlm } from './llm';
-import type { Decision } from './motor';
+import { fueraDelHorarioDeAtencion, type Decision } from './motor';
 import type { CompletarPedido, PedidoARegistrar } from './pedidos';
 import type { Resultado } from './planilla';
 import { cargarTablaPrecios } from './preciosHoja';
@@ -518,9 +518,18 @@ export async function atenderNoTexto(mensaje: MensajeEntrante, env: EntornoAtenc
       textoDelCliente: mensaje.pie ?? '',
       esComprobante: true,
     };
-  } else {
+  } else if (mensaje.tipo === 'unsupported') {
+    // Meta lo entregó sin contenido (pasa, por ejemplo, con WhatsApp Web recién abierto): lo más rápido es que lo repita.
+    // El aviso queda por si no lo hace (46h, visto el 2026-12-17).
     efectos = {
-      respuesta: textos.recibidoEscalar(),
+      respuesta: textos.mensajeSinContenido(),
+      alerta: aviso('escalamiento', 'WhatsApp no dejó ver su mensaje: se le pidió escribirlo de nuevo'),
+      textoDelCliente: '',
+    };
+  } else {
+    // Lo ve una persona: fuera de su horario se le dice cuándo, como en los textos (regla 10).
+    efectos = {
+      respuesta: fueraDelHorarioDeAtencion(ahora) ? `${textos.recibidoEscalar()}\n\n${textos.fueraDeHorario()}` : textos.recibidoEscalar(),
       alerta: aviso('escalamiento', `Envió un mensaje de tipo "${mensaje.tipo}"`),
       textoDelCliente: '',
     };

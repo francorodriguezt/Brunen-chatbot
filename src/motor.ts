@@ -159,7 +159,7 @@ const BORRAR: AccionMemoria = { accion: 'borrar' };
 
 type ItemCompleto = { tipo: TipoBidon; cantidad: number };
 
-function fueraDelHorarioDeAtencion(ahora: Date): boolean {
+export function fueraDelHorarioDeAtencion(ahora: Date): boolean {
   const { hora } = fechaHoraLocal(ahora);
   return hora < POLITICAS.horaApertura || hora >= POLITICAS.horaCierre;
 }
