@@ -323,6 +323,9 @@ describe('el Worker del panel', () => {
     expect((await pedir(env, '/', { token: null })).status).toBe(401);
     expect((await pedir(env, '/api/pedidos', { token: null })).status).toBe(401);
     expect((await pedir(env, '/app.js', { token: null })).status).toBe(401);
+    // El tablero y las finanzas (D172) tienen montos y deudas: tampoco salen sin sesión.
+    for (const ruta of ['/api/tablero', '/api/finanzas', '/api/finanzas.csv'])
+      expect((await pedir(env, ruta, { token: null })).status, ruta).toBe(401);
     expect(archivos).toEqual([]);
   });
 
@@ -343,6 +346,8 @@ describe('el Worker del panel', () => {
       expect((await pedir(env, '/api/pedidos')).status).toBe(404);
       expect((await pedir(env, '/api/pedidos', { metodo: 'POST' })).status).toBe(404);
       expect((await pedir(env, '/app.js')).status).toBe(404);
+      for (const ruta of ['/api/tablero', '/api/finanzas', '/api/finanzas.csv', '/tablero.css'])
+        expect((await pedir(env, ruta)).status, ruta).toBe(404);
     });
 
     it('una dirección mal escrita se ignora: la administración sigue exigiendo Access aquí', async () => {
