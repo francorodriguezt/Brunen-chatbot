@@ -13,13 +13,19 @@ Para quien confirma los pedidos y arma el reparto. El panel es una página priva
 8. La primera vez, toca "Activar avisos": así suena y avisa cuando llega un pedido aunque estés en otra pestaña. La página tiene que quedar abierta.
 
 ## En el teléfono
-- En el celular las seis pestañas (Hoy, Pedidos, Clientes, Reparto, Cobros y Avisos) están **abajo**, en una barra fija, para alcanzarlas con el pulgar. Arriba quedan la marca, **Equipo** y **Salir**. En el computador las pestañas siguen arriba.
+- En el celular las seis pestañas (Hoy, Pedidos, Clientes, Reparto, Finanzas y Avisos) están **abajo**, con su ícono, en una barra fija, para alcanzarlas con el pulgar. Arriba, en la barra azul, quedan la marca, **Equipo** y **Salir**. En el computador las pestañas están en la **barra azul de la izquierda** (D172).
 - La barra de "Elegir los N ▸ Confirmar" y los mensajes del panel aparecen justo encima de las pestañas, sin taparlas. Las ventanas que se abren encima (un pedido nuevo, la ficha de un cliente) tapan todo hasta que las cierras.
 - **Pantallas angostas:** nada debería obligarte a mover la pantalla de lado. Un texto largo sin espacios (un correo, un enlace, una nota pegada) se corta en varias líneas en vez de ensanchar la página. La única excepción, a propósito, es la fila de filtros de Pedidos ("Por confirmar", "Cerrados", "Todos"...), que se desliza de lado con el dedo.
 - En un iPhone, el panel respeta el borde de la pantalla (la "muesca" de arriba y la barra de abajo), también con el teléfono de lado.
 
 ## Hoy
-Es lo primero que se ve. Arriba, en una frase, cómo va el día (entregas, efectivo cobrado, pedidos por confirmar y avisos urgentes). Abajo, una fila por cada cosa que hay que mirar: tócala y te lleva ahí. Lo que está en rojo es urgente. **Equipo** está en el botón de arriba, junto a "Salir".
+Es lo primero que se ve. Arriba, en una frase, cómo va el día (entregas, efectivo cobrado, pedidos por confirmar y avisos urgentes). Debajo, **cuatro cifras** que se tocan (D172):
+- **Pedidos de hoy**, con sus bidones por tamaño y cuántos había hace una semana. Lleva al reparto de hoy.
+- **Por confirmar** (de cualquier día; dice cuántos son para hoy). En ámbar si hay alguno. Lleva a Pedidos.
+- **En reparto**, con cuántas entregas van y una barra de avance. Lleva al reparto.
+- **Entregados**, con lo vendido y lo cobrado hoy, y en rojo los que no se pudieron entregar o no tienen precio. Lleva a Finanzas.
+
+Después viene **Lo que hay que hacer**: una fila por cada cosa que hay que mirar; tócala y te lleva ahí. Lo que está en rojo es urgente. Al final, dos gráficos: los **bidones entregados** en los últimos 14 días (la barra de hoy en azul; pasa el dedo o el mouse por una barra para ver su detalle) y el **estado de los pedidos de hoy**. **Equipo** está junto a "Salir".
 
 Si un pedido confirmado de otro día quedó sin entregar, aparece arriba de todo en rojo ("2 pedidos quedaron sin entregar de días anteriores"). Tócalo y en cada tarjeta elige **Pasar a hoy**, **Pasar al** próximo día de reparto o **Se entregó**, si el repartidor olvidó marcarlo. Al cliente no se le escribe solo: avísale tú si cambió el día.
 
@@ -159,8 +165,24 @@ Para una llamada, un audio o una empresa con plan mensual. Toca "+ Nuevo pedido"
 - **Descargar archivo**: lo mismo, en un archivo que Excel abre.
 - Cuando sale el furgón, marca **En ruta**; cuando se entrega, **Entregado**. Un pedido entregado ya no se puede cambiar.
 
-## Cobros
-Una pestaña con tres cosas, de arriba abajo (D107):
+## Finanzas
+La pestaña que antes se llamaba Cobros (D172). Arriba elige qué ver: **Resumen** o **Cobros del día**. El panel recuerda lo último que elegiste en ese teléfono o computador.
+
+### Resumen
+Elige el período (7 días, 30 días, este mes, el mes pasado o este año) y verás:
+- **Vendido:** lo entregado en el período. Un pedido sin precio no suma: aparece en rojo para que le pongas precio.
+- **Cobrado:** lo que los clientes pagaron de eso, y abajo cuánto ya se **verificó** (lo viste llegar).
+- **Falta cobrar:** lo vendido en el período que todavía no se paga. **Deuda de clientes:** todo lo que deben hoy, de cualquier fecha (la misma cuenta que "Lo que deben los clientes"). Las dos llevan a esa lista.
+- Un gráfico de lo **vendido por día** (o por mes, en el año): la parte azul es lo cobrado y la clara lo que falta.
+- Lo vendido **por forma de pago**, **por tipo de cliente** y **por comuna**.
+- **Bidones y clientes:** bidones por tamaño, clientes atendidos y nuevos, pedido promedio y cuántos confirmó el bot solo.
+- **Caja del reparto:** el efectivo rendido, la bencina y lo entregado, de los días que se rindieron.
+- **Descargar en Excel** baja todo eso en un archivo. Abajo, "Qué significa cada cifra" lo explica.
+
+No hay utilidad ni margen: el panel no tiene los costos ni otros gastos, solo la bencina pagada con el efectivo del reparto.
+
+### Cobros del día
+Tres cosas, de arriba abajo (D107):
 - **Por verificar:** pagos que alguien anotó (una transferencia, un abono) y que nadie ha visto llegar. Toca **Llegó** cuando veas el dinero en el banco, o **No llegó** si no está: ese pago deja de contar. El efectivo que cobra el repartidor no sale aquí.
 - **Rendición del día:** elige el día, escribe cuánta **bencina** pagó el repartidor con el efectivo y cuánto **entregó**, y toca **Rendir y verificar el efectivo**. Dice si cuadra, si faltan o si sobran pesos. Si después llega un cobro atrasado de ese día, vuelve a guardarla.
 - **Lo que deben los clientes:** pedidos entregados que no están pagados del todo, por cliente. Los **a crédito** salen en gris (su saldo no es un atraso); marca "Cliente a crédito" en la ficha del cliente.

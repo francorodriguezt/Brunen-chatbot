@@ -1523,6 +1523,15 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D172 · 2026-12-20 · El panel como tablero, con finanzas y métricas
+Franco pidió (2026-12-20) que el panel "sea como un dashboard", con más métricas y finanzas, usando Impeccable y las maquetas V07 y V08 que dio el 2026-11-26.
+- **Diseño:** barra lateral azul profundo en el computador; en el teléfono, barra azul de la marca arriba y las pestañas abajo con ícono. Íconos propios en un sprite SVG. Todo en `panel/admin/tablero.css`: la app del repartidor y la portada no cambian. El sistema quedó en `DESIGN.md` y el producto en `PRODUCT.md` (escritos sin entrevista, por pedido de Franco).
+- **Hoy:** cuatro cifras que se tocan y abren su lista (pedidos de hoy, por confirmar, en reparto, entregados con lo vendido y lo cobrado), después "Lo que hay que hacer" y al final los bidones de 14 días y el estado de los pedidos de hoy. Primero lo que pide una acción.
+- **Finanzas** (la pestaña Cobros, renombrada): "Resumen" del período y "Cobros del día" (lo de siempre). Vendido = total de lo entregado; cobrado = el total si está pagado y, si no, lo abonado o informado; verificado igual con lo verificado; deuda de clientes = la misma condición que `saldos`. Por forma de pago, tipo de cliente y comuna; clientes activos y nuevos; confirmados por el bot; caja de las rendiciones; CSV.
+- **Ninguna cifra sin fuente:** sin costos no hay utilidad ni margen; sin stock no hay inventario. La comparación es "hace una semana: N", no un porcentaje.
+- **Plan gratis (medido con 6.879 pedidos inventados):** las sumas se hacen en SQL, en una sola pasada por el período: `/api/tablero` 1.439 filas; `/api/finanzas` del mes 5.314 (antes de juntar las consultas, 18.008) y del año 15.879 (antes 55.640). El tablero se vuelve a pedir solo si cambió un pedido, cambió el día o pasaron 10 minutos; Finanzas, al abrirla o cambiar el período, y se guarda 10 minutos.
+- **Pendiente:** hoy todo el que entra por Access ve las finanzas (ítem 44, roles). Las maquetas V01–V06 de escritorio no están en el repo.
+
 ### D171 · 2026-12-16 · Entregarle sus datos a un cliente, y la línea de privacidad
 - **"Descargar sus datos"** en la ficha: todo lo que se guarda de esa persona en un archivo que abre Excel. El aviso de privacidad lo promete y no existía. No dice qué persona del equipo hizo cada cosa.
 - **Línea para clientes nuevos**, al final del mensaje que ya reciben (no gasta otro): "🔒 Usamos tus datos solo para tus pedidos" y el enlace. Apagada: se enciende con `PAGINA_PRIVACIDAD` cuando el dueño apruebe el aviso.
