@@ -1,6 +1,8 @@
 # Próxima sesión (escrito el 2026-12-01, después de publicar)
 
-**Actualización (2026-12-17, 00:30):** publicado hasta D171, con las migraciones 0030 y 0031 (bot `5feee08f`, administración `4b5f8675`, pública `cb303c1d`; `npm run comprobar` 9 de 9; punto de restauración previo `0000297a-00000000-00005144-47274e5ed163f69e58962f01d5c4465e`). **Empezar por** [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md) y [NUMERO_NUEVO.md](NUMERO_NUEVO.md): el dueño tiene que elegir el número del bot. Siguiente decisión libre: D172; siguiente migración: 0032.
+**Actualización (2026-12-20, 20:15):** publicado D172, el panel como tablero (administración `33dc0218`, pública `c8c0d435`; antes `4b5f8675` y `cb303c1d`; sin migración; el bot sigue en `5feee08f`). **Empezar por** [SUPER_PROMPT.md](SUPER_PROMPT.md) y [REPORTE_SEMANA_2026-12-21.md](REPORTE_SEMANA_2026-12-21.md). Siguiente decisión libre: D173; siguiente migración: 0032.
+
+**Antes (2026-12-17, 00:30):** publicado hasta D171, con las migraciones 0030 y 0031 (bot `5feee08f`, administración `4b5f8675`, pública `cb303c1d`; `npm run comprobar` 9 de 9; punto de restauración previo `0000297a-00000000-00005144-47274e5ed163f69e58962f01d5c4465e`). **Empezar por** [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md) y [NUMERO_NUEVO.md](NUMERO_NUEVO.md): el dueño tiene que elegir el número del bot. Siguiente decisión libre: D172; siguiente migración: 0032.
 
 **Antes (2026-12-16, 02:30):** publicado hasta D166 (bot `8fb19b19`, administración `648e2bd2`, pública `3b58ae9f`).
 
