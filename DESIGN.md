@@ -46,6 +46,11 @@ typography:
     fontSize: "0.88rem"
     fontWeight: 400
     lineHeight: 1.4
+  codigo:
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontSize: "0.85rem"
+    fontWeight: 400
+    lineHeight: 1.45
 rounded:
   control: "8px"
   boton: "10px"
@@ -122,6 +127,7 @@ Una sola familia, la del sistema (`system-ui`): es una pantalla de trabajo y en 
 - **Cifra** (2 rem, 700, números tabulares; 1,6 rem en el teléfono).
 - **Título de tarjeta** (1 rem, 700).
 - **Cuerpo** (1 rem) y **detalle** (0,88 rem, tinta suave).
+- **Código** (0,85 rem, monoespaciada, tinta suave): solo el identificador de un pedido (`P261028-3K7Q9`, clase `.id`), para leerlo y dictarlo letra por letra. No se usa para nada más.
 
 ### Named Rules
 **La regla de los números alineados.** Montos, cantidades y ejes usan `font-variant-numeric: tabular-nums`, para que se comparen de un vistazo.
