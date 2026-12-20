@@ -12,6 +12,8 @@ Una entrada por día, como pide [SUPER_PROMPT.md](SUPER_PROMPT.md). Lo más nuev
 
 **Publicado:** administración `33dc0218` y pública `c8c0d435`; después, el bot `44da5262` (antes `5feee08f`) con D173 y luego `452ed8ca` con D174: un mensaje que WhatsApp entrega sin contenido recibe "¿Nos lo escribes de nuevo?" y lo que ve una persona dice el horario de noche (para volver atrás: `4b5f8675` y `cb303c1d`, con `npx wrangler rollback <versión> -c wrangler.panel.toml --env admin` o `--env=""`). Sin migración. El bot no cambió. `npm run check`: 2.729 pruebas. `npm run comprobar`: 9 de 9.
 
+**Versiones al cerrar el día:** administración `e5e90607`, pública `4adc3704` (con la barra azul en la app del repartidor), bot `452ed8ca`.
+
 **Falló y se arregló**
 - **Una regresión mía, publicada unos 30 minutos:** la clase `.cifras` del tablero también pintaba en grilla las cifras chicas de Reparto, del mapa y de las estadísticas. Se renombró a `.tablero-cifras` y se volvió a publicar (administración `afe5c5ba`, pública `80444740`). Domingo en la noche: nadie usaba el panel.
 - En la pantalla de ingreso del repartidor, el botón «Ir a la administración» tenía el texto pegado a la izquierda en pantallas táctiles: corregido en la misma publicación.
