@@ -160,7 +160,7 @@ export function pintarFinanzas(f) {
 
   const cifras = h(
     'div',
-    { clase: 'cifras' },
+    { clase: 'tablero-cifras' },
     tarjetaDeCifra({
       titulo: 'Vendido',
       valor: pesos.format(dinero.vendido),

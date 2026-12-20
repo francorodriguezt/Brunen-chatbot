@@ -209,7 +209,7 @@ export function pintarTablero(t, { porConfirmar, reparto, cerradoHoy, ir }) {
 
   const cifras = h(
     'div',
-    { clase: 'cifras' },
+    { clase: 'tablero-cifras' },
     tarjetaDeCifra({
       titulo: 'Pedidos de hoy',
       valor: String(p.total),

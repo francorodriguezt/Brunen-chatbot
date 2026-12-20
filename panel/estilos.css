@@ -1007,7 +1007,8 @@ body.portada {
     display: inline-block;
     padding: 0.6rem 0;
   }
-  .ingreso a {
+  /* Solo los enlaces de texto: un enlace con forma de botón conserva su centrado (D172). */
+  .ingreso a:not(.boton) {
     display: inline-block;
     padding: 0.7rem 0;
   }
