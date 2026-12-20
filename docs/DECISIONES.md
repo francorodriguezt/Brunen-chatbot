@@ -1523,6 +1523,13 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D174 · 2026-12-20 · "¿Cuánto es?" de un cliente que ya pidió
+Pendiente del ítem 46. Un cliente conocido que anotaba "3 de 20" y después preguntaba "¿cuánto es?" recibía la tabla de precios entera, aunque el bot ya le había dicho $9.900.
+- Ahora, si tiene ficha, no es empresa y su pedido más próximo tiene precio, el bot contesta: "💰 Tu pedido de 3 bidones de 20 L para el lunes 21 de diciembre suma $9.900." Es la misma cifra que ya se le dio al anotarlo: no promete nada nuevo.
+- A un cliente nuevo no se le dice (regla 4: el precio lo confirma una persona) ni a una empresa (regla 7). Sin pedido, sin precio o si la base falla, sigue la tabla como antes.
+- "¿Cuánto salen 3 de 20?" sigue siendo una cotización (D95) y "¿cuánto le debo?" lo sigue viendo una persona: lo que debe de antes no se calcula en el chat.
+- El simulador (`npm run probar-bot`) también lo responde.
+
 ### D173 · 2026-12-20 · Un mensaje que llega sin contenido
 El 2026-12-17, al probar lo publicado, Meta le entregó al bot un mensaje como tipo `unsupported`, sin el texto (pasó con WhatsApp Web recién abierto). El bot dijo "una persona te responderá en breve" a las 00:34, sin el horario: el cliente que estaba pidiendo habría esperado hasta las 8:00.
 - Ahora le pide escribirlo de nuevo ("No pudimos ver tu mensaje 🙏. ¿Nos lo escribes de nuevo?") y deja el aviso por si no lo hace. Es un texto nuevo: falta que el dueño lo apruebe con los demás.
