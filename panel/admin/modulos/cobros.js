@@ -2,6 +2,7 @@
 
 import { abrirCliente } from '/admin/modulos/clientes.js';
 import { $, ETIQUETAS, FORMAS_DE_UN_PAGO, boton, estado, h } from '/admin/modulos/comun.js';
+import { cargarFinanzas, mostrarParte, parteDeFinanzas } from '/admin/modulos/finanzas.js';
 import { cuando, fechaLarga, hoyEnSantiago, pesos, telefonoLegible } from '/admin/modulos/formatos.js';
 import { plural, recargarVistaActual, refrescar } from '/admin/modulos/hoy.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
@@ -11,10 +12,20 @@ import { api, avisar } from '/admin/modulos/servidor.js';
 export const NOMBRE_DE_FORMA = Object.fromEntries(FORMAS_DE_UN_PAGO);
 export const textoDeEstadoDeUnPago = { informado: 'Por verificar', verificado: 'Verificado', rechazado: 'Rechazado' };
 
+/** La pestaña Finanzas (D172) tiene dos partes: el resumen del período y los cobros del día (lo de siempre, D107). */
 export async function cargarCobros() {
+  const parte = parteDeFinanzas();
+  mostrarParte(parte);
+  if (parte === 'resumen') return cargarFinanzas();
+  return cargarCobrosDelDia();
+}
+
+export async function cargarCobrosDelDia() {
   estado.fechaCobros ||= hoyEnSantiago();
   $('fecha-cobros').value = estado.fechaCobros;
   const { porVerificar, rendicion, saldos } = await api(`/api/cobros?fecha=${encodeURIComponent(estado.fechaCobros)}`);
+  $('cuenta-por-verificar').hidden = porVerificar.length === 0;
+  $('cuenta-por-verificar').textContent = String(porVerificar.length);
   pintarPorVerificar(porVerificar);
   pintarRendicion(rendicion);
   pintarSaldos(saldos);

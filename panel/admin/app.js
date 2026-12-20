@@ -20,6 +20,7 @@ import {
   reconocerCliente,
   resumirMasDatos,
 } from '/admin/modulos/editor.js';
+import { elegirParte, mostrarParte, parteDeFinanzas } from '/admin/modulos/finanzas.js';
 import { hoyEnSantiago, sumarDias } from '/admin/modulos/formatos.js';
 import { guardarSobrantes } from '/admin/modulos/furgon.js';
 import { programarSondeo, sondear } from '/admin/modulos/hoy.js';
@@ -88,6 +89,16 @@ function iniciar() {
     estado.fechaCobros = evento.currentTarget.value || hoyEnSantiago();
     void cargarCobros();
   });
+  // Finanzas (D172): el resumen del período o los cobros del día. Se recuerda en el dispositivo.
+  mostrarParte(parteDeFinanzas());
+  for (const [id, parte] of [
+    ['ver-resumen', 'resumen'],
+    ['ver-cobros', 'cobros'],
+  ])
+    $(id).addEventListener('click', () => {
+      elegirParte(parte);
+      void cargarCobros();
+    });
   $('cerrar-cliente').addEventListener('click', () => $('dialogo-cliente').close());
 
   $('nuevo-pedido').addEventListener('click', () => abrirNuevoPedido());

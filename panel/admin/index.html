@@ -18,13 +18,47 @@
     <link rel="stylesheet" href="/estilos.css" />
     <link rel="stylesheet" href="/admin/comprobante.css" />
     <link rel="stylesheet" href="/admin/bot.css" />
+    <link rel="stylesheet" href="/admin/tablero.css" />
   </head>
   <body>
+    <!-- Íconos del panel (D172): un trazo de 2 px en una grilla de 24, dibujados para Brunen. Se usan con <use href="#i-…">. -->
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-gota" viewBox="0 0 24 24">
+        <path d="M12 2.7c3.6 4.3 6.5 8.1 6.5 11.4a6.5 6.5 0 0 1-13 0c0-3.3 2.9-7.1 6.5-11.4Z" />
+      </symbol>
+      <symbol id="i-hoy" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.8l8.5 6.7V20a1 1 0 0 1-1 1H15v-6.5H9V21H4.5a1 1 0 0 1-1-1Z" /></symbol>
+      <symbol id="i-pedidos" viewBox="0 0 24 24">
+        <path
+          d="M8.5 4.5H6a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 6 21.5h12a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 18 4.5h-2.5M8.5 3h7v3h-7zM8.5 11h7M8.5 15h4.5"
+        />
+      </symbol>
+      <symbol id="i-clientes" viewBox="0 0 24 24">
+        <path
+          d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20.5c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2.1.7 3.5 2.7 3.5 5.7"
+        />
+      </symbol>
+      <symbol id="i-reparto" viewBox="0 0 24 24">
+        <path d="M2.5 6.5h11v10h-11zM13.5 10h4l3 3.5v3h-7M6.5 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM17 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
+      </symbol>
+      <symbol id="i-finanzas" viewBox="0 0 24 24">
+        <path d="M3.5 20.5h17M6.5 20.5v-6M11 20.5v-10M15.5 20.5v-8M20 20.5V5.5M4 9.5l5-4.5 4 3 6.5-5" />
+      </symbol>
+      <symbol id="i-avisos" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15ZM10 21h4" /></symbol>
+      <symbol id="i-pago" viewBox="0 0 24 24">
+        <path d="M2.5 6.5h19v11h-19zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM5.5 9.5v5M18.5 9.5v5" />
+      </symbol>
+      <symbol id="i-reloj" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3.5 2" /></symbol>
+      <symbol id="i-entregado" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.3l2.7 2.7L16 9.5" /></symbol>
+      <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 5.5 6.5 6.5L9 18.5" /></symbol>
+      <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 3.5v12M6.5 10.5 12 16l5.5-5.5M4 20.5h16" /></symbol>
+    </svg>
     <div id="ingreso" class="zona-ingreso" hidden></div>
 
     <header class="barra" id="barra" hidden>
       <div class="barra-contenido">
-        <h1 class="marca">Brunen <span>Panel</span></h1>
+        <h1 class="marca">
+          <svg class="marca-gota" aria-hidden="true"><use href="#i-gota" /></svg>Brunen <span>Panel</span>
+        </h1>
         <div class="barra-derecha">
           <button type="button" id="activar-avisos" class="boton boton-chico" hidden>Activar avisos</button>
           <span id="actualizado" class="actualizado" title="Hora de los datos que ves" hidden></span>
@@ -34,21 +68,25 @@
         </div>
       </div>
       <nav class="pestanas" role="tablist" aria-label="Secciones">
-        <button type="button" role="tab" id="pestana-hoy" aria-selected="true" aria-controls="vista-hoy">Hoy</button>
+        <button type="button" role="tab" id="pestana-hoy" aria-selected="true" aria-controls="vista-hoy">
+          <svg class="icono" aria-hidden="true"><use href="#i-hoy" /></svg><span class="pestana-texto">Hoy</span>
+        </button>
         <button type="button" role="tab" id="pestana-pedidos" aria-selected="false" aria-controls="vista-pedidos" tabindex="-1">
-          Pedidos <span class="contador" id="cuenta-pedidos" hidden></span>
+          <svg class="icono" aria-hidden="true"><use href="#i-pedidos" /></svg><span class="pestana-texto">Pedidos</span>
+          <span class="contador" id="cuenta-pedidos" hidden></span>
         </button>
         <button type="button" role="tab" id="pestana-clientes" aria-selected="false" aria-controls="vista-clientes" tabindex="-1">
-          Clientes
+          <svg class="icono" aria-hidden="true"><use href="#i-clientes" /></svg><span class="pestana-texto">Clientes</span>
         </button>
         <button type="button" role="tab" id="pestana-reparto" aria-selected="false" aria-controls="vista-reparto" tabindex="-1">
-          Reparto
+          <svg class="icono" aria-hidden="true"><use href="#i-reparto" /></svg><span class="pestana-texto">Reparto</span>
         </button>
         <button type="button" role="tab" id="pestana-cobros" aria-selected="false" aria-controls="vista-cobros" tabindex="-1">
-          Cobros
+          <svg class="icono" aria-hidden="true"><use href="#i-finanzas" /></svg><span class="pestana-texto">Finanzas</span>
         </button>
         <button type="button" role="tab" id="pestana-avisos" aria-selected="false" aria-controls="vista-avisos" tabindex="-1">
-          Avisos <span class="contador" id="cuenta-avisos" hidden></span>
+          <svg class="icono" aria-hidden="true"><use href="#i-avisos" /></svg><span class="pestana-texto">Avisos</span>
+          <span class="contador" id="cuenta-avisos" hidden></span>
         </button>
       </nav>
     </header>
@@ -57,10 +95,17 @@
 
     <main id="aplicacion" hidden>
       <section id="vista-hoy" role="tabpanel" aria-labelledby="pestana-hoy">
-        <h2 id="titulo-hoy" class="titulo-hoy">Hoy</h2>
-        <p id="frase-hoy" class="frase-hoy">Cargando…</p>
+        <div class="cabeza-vista">
+          <div>
+            <h2 id="titulo-hoy" class="titulo-hoy">Hoy</h2>
+            <p id="frase-hoy" class="frase-hoy">Cargando…</p>
+          </div>
+          <button type="button" id="nuevo-pedido-hoy" class="boton boton-principal">+ Nuevo pedido</button>
+        </div>
+        <div id="tablero-hoy" class="tablero"></div>
+        <h3 class="titulo-bloque">Lo que hay que hacer</h3>
         <ul id="lista-hoy" class="lista-hoy"></ul>
-        <button type="button" id="nuevo-pedido-hoy" class="boton boton-principal boton-ancho">+ Nuevo pedido</button>
+        <div id="graficos-hoy"></div>
       </section>
       <section id="vista-pedidos" role="tabpanel" aria-labelledby="pestana-pedidos" hidden>
         <div class="barra-acciones">
@@ -152,24 +197,41 @@
         <div id="lista-reparto" class="lista"></div>
       </section>
       <section id="vista-cobros" role="tabpanel" aria-labelledby="pestana-cobros" hidden>
-        <section class="tarjeta" aria-labelledby="titulo-por-verificar">
-          <h2 id="titulo-por-verificar" class="titulo-reparto">Por verificar</h2>
-          <p class="suave">
-            Pagos que alguien anotó y nadie ha visto llegar (transferencias, abonos). El efectivo del repartidor se verifica al rendir el
-            día.
-          </p>
-          <div id="lista-por-verificar" class="lista"></div>
-        </section>
-        <section class="tarjeta" aria-labelledby="titulo-rendicion">
-          <h2 id="titulo-rendicion" class="titulo-reparto">Rendición del día</h2>
-          <label class="campo-fecha">Día <input type="date" id="fecha-cobros" /></label>
-          <div id="rendicion-dia"></div>
-        </section>
-        <section class="tarjeta" aria-labelledby="titulo-saldos">
-          <h2 id="titulo-saldos" class="titulo-reparto">Lo que deben los clientes</h2>
-          <p class="suave">Pedidos entregados que no están pagados del todo. Los clientes a crédito se marcan: su saldo no es un atraso.</p>
-          <div id="lista-saldos" class="lista"></div>
-        </section>
+        <div class="cabeza-vista">
+          <div>
+            <h2 class="titulo-hoy">Finanzas</h2>
+            <p class="frase-hoy">Lo vendido, lo cobrado y lo que falta, con las cifras de los pedidos entregados.</p>
+          </div>
+          <div class="segmentos" role="group" aria-label="Qué ver en Finanzas">
+            <button type="button" id="ver-resumen" aria-pressed="true">Resumen</button>
+            <button type="button" id="ver-cobros" aria-pressed="false">
+              Cobros del día <span class="contador" id="cuenta-por-verificar" hidden></span>
+            </button>
+          </div>
+        </div>
+        <div id="finanzas" class="finanzas"></div>
+        <div id="cobros-del-dia" hidden>
+          <section class="tarjeta" aria-labelledby="titulo-por-verificar">
+            <h2 id="titulo-por-verificar" class="titulo-reparto">Por verificar</h2>
+            <p class="suave">
+              Pagos que alguien anotó y nadie ha visto llegar (transferencias, abonos). El efectivo del repartidor se verifica al rendir el
+              día.
+            </p>
+            <div id="lista-por-verificar" class="lista"></div>
+          </section>
+          <section class="tarjeta" aria-labelledby="titulo-rendicion">
+            <h2 id="titulo-rendicion" class="titulo-reparto">Rendición del día</h2>
+            <label class="campo-fecha">Día <input type="date" id="fecha-cobros" /></label>
+            <div id="rendicion-dia"></div>
+          </section>
+          <section class="tarjeta" aria-labelledby="titulo-saldos">
+            <h2 id="titulo-saldos" class="titulo-reparto">Lo que deben los clientes</h2>
+            <p class="suave">
+              Pedidos entregados que no están pagados del todo. Los clientes a crédito se marcan: su saldo no es un atraso.
+            </p>
+            <div id="lista-saldos" class="lista"></div>
+          </section>
+        </div>
       </section>
       <section id="vista-avisos" role="tabpanel" aria-labelledby="pestana-avisos" hidden>
         <div class="filtros" role="group" aria-label="Qué avisos mostrar" id="filtros-avisos"></div>

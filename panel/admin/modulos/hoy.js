@@ -6,11 +6,13 @@ import { cargarClientes, cargarPorPedir } from '/admin/modulos/clientes.js';
 import { cargarCobros } from '/admin/modulos/cobros.js';
 import { $, AVISOS_URGENTES, INTERVALO_MS, INTERVALO_OCULTO_MS, debeRecargar, estado, h } from '/admin/modulos/comun.js';
 import { cargarEquipo } from '/admin/modulos/equipo.js';
+import { elegirParte } from '/admin/modulos/finanzas.js';
 import { fechaLarga, formatoHora, hoyEnSantiago, pesos, sumarDias } from '/admin/modulos/formatos.js';
 import { cargarPedidos } from '/admin/modulos/por-confirmar.js';
 import { cargarReparto, ventanaEnTexto } from '/admin/modulos/reparto.js';
 import { actualizarTitulo, api, avisar, marcarConexion } from '/admin/modulos/servidor.js';
 import { avisarDeNovedades } from '/admin/modulos/sonidos.js';
+import { pintarTablero } from '/admin/modulos/tablero.js';
 import { activarVista, limpiarBusqueda, pintarFiltros } from '/admin/modulos/vistas.js';
 
 // ---- Hoy: lo que hay que hacer ahora, en una pantalla (D70) ----
@@ -54,6 +56,23 @@ async function botDeHoy() {
   return botGuardado.valor;
 }
 
+/**
+ * Las cifras del tablero (D172). Leen los últimos 14 días: se piden solo si cambió algún pedido (el resumen trae la hora
+ * del último cambio), si cambió el día o si pasaron 10 minutos. La recarga de cada minuto no las vuelve a pedir.
+ */
+export const TABLERO_VIGENCIA_MS = 10 * 60 * 1000;
+let tableroGuardado = { en: 0, marca: '', valor: null };
+export function tableroVigente(guardado, { hoy, ultimoCambio, ahora }) {
+  return guardado.valor !== null && guardado.marca === `${hoy}|${ultimoCambio}` && ahora - guardado.en < TABLERO_VIGENCIA_MS;
+}
+async function tableroDeHoy(hoy) {
+  const ultimoCambio = estado.resumen?.ultimaActualizacionDePedidos ?? 0;
+  if (tableroVigente(tableroGuardado, { hoy, ultimoCambio, ahora: Date.now() })) return tableroGuardado.valor;
+  const valor = await api(`/api/tablero?fecha=${hoy}`);
+  tableroGuardado = { en: Date.now(), marca: `${hoy}|${ultimoCambio}`, valor };
+  return valor;
+}
+
 export async function cargarHoy() {
   const hoy = hoyEnSantiago();
   const siguiente = proximoDiaDeReparto(hoy);
@@ -65,10 +84,11 @@ export async function cargarHoy() {
     porPedirDeHoy(),
     botDeHoy(),
     api('/api/pedidos?grupo=atrasados'),
+    tableroDeHoy(hoy),
   ]);
   if (turno !== estado.turnoDeCarga) return;
   if (resultados.every((r) => r.status === 'rejected')) throw resultados[0].reason; // sin conexión: lo avisa quien llamó
-  const [repartoHoy, repartoSiguiente, avisos, porPedir, bot, atrasados] = resultados.map((r) =>
+  const [repartoHoy, repartoSiguiente, avisos, porPedir, bot, atrasados, tablero] = resultados.map((r) =>
     r.status === 'fulfilled' ? r.value : null,
   );
   const datos = {
@@ -82,6 +102,7 @@ export async function cargarHoy() {
     porPedir: porPedir?.clientes?.length ?? null,
     bot,
     atrasados: atrasados?.pedidos?.length ?? 0,
+    tablero,
   };
   const firma = JSON.stringify(datos);
   if (firma === estado.firmas.hoy) return;
@@ -192,6 +213,7 @@ export function pintarHoy({
   porPedir,
   bot = null,
   atrasados = 0,
+  tablero = null,
 }) {
   const cerradoHoy = repartoHoy?.sinReparto ?? null;
   $('titulo-hoy').textContent = fechaLarga(hoy);
@@ -226,6 +248,19 @@ export function pintarHoy({
     await activarVista('reparto');
     if (idParada) document.getElementById(`parada-${idParada}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  pintarTablero(tablero, {
+    porConfirmar,
+    reparto,
+    cerradoHoy,
+    ir: {
+      pedidos: irAPedidos,
+      reparto: () => void irAlReparto(hoy),
+      finanzas: () => {
+        elegirParte('resumen');
+        void activarVista('cobros');
+      },
+    },
+  });
 
   const problemasDelReparto = caja
     ? [
