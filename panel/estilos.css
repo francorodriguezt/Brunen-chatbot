@@ -1821,3 +1821,26 @@ main {
     bottom: calc(8.75rem + env(safe-area-inset-bottom));
   }
 }
+
+/* App del repartidor: la barra azul de la marca, como en la maqueta V07 (D172). Solo en esa pantalla (la que tiene la
+   ruta): la portada y la administración no cambian. */
+body:has(#ruta) .barra {
+  background: #0b6cb0;
+  border-bottom: 0;
+}
+body:has(#ruta) .barra .marca {
+  color: #ffffff;
+}
+body:has(#ruta) .barra .marca span {
+  color: #cfe8fb;
+}
+body:has(#ruta) .barra .boton-chico {
+  background: transparent;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  body:has(#ruta) .barra {
+    background: #16405f;
+  }
+}
