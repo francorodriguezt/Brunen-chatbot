@@ -419,3 +419,11 @@ export const datosRecibidosPedirEdificio = (): string =>
 
 /** Resumen de las líneas para las alertas internas: "2 bidones de 20 L y 1 bidón de 12 L". */
 export const resumenLineas = (lineas: readonly Pick<LineaTexto, 'tipo' | 'cantidad'>[]): string => lineas.map(itemTexto).join(' y ');
+
+/** "¿Cuánto es?" de un cliente con pedido anotado (D174): la misma cifra que ya se le dio al anotarlo. */
+export const totalDeMiPedido = (pedido: {
+  fecha: string;
+  lineas: readonly Pick<LineaTexto, 'tipo' | 'cantidad'>[];
+  total: number;
+}): string =>
+  `💰 Tu pedido de ${resumenLineas(pedido.lineas)} para el ${fechaEnPalabras(pedido.fecha)} suma ${formatearCLP(pedido.total)}.`;

@@ -10,6 +10,7 @@ import { RepositorioEntregas } from './entregas';
 import { armarReparto } from './reparto';
 import { RepositorioD1, type EstadoDePedido } from './repositorio';
 import { estimarElDia } from './seguimiento';
+import type { TipoBidon } from './precios';
 import { preparar } from './texto';
 
 export type EstadoDeMiPedido =
@@ -82,13 +83,17 @@ export interface PedidoPorSeguir {
   estado: EstadoDePedido;
   /** El día de la entrega, YYYY-MM-DD. */
   fecha: string;
+  /** Para "¿cuánto es?" (D174): null si el pedido no tiene precio. */
+  total?: number | null;
+  /** Las líneas tal como se guardaron (JSON). */
+  lineas?: string;
 }
 
 /** El pedido más próximo de ese teléfono, de hoy en adelante (o el entregado hoy, si no queda otro). null si no tiene. */
 export async function pedidoPorSeguir(db: BaseDatos, telefono: string, hoy: string): Promise<PedidoPorSeguir | null> {
   const r = await db
     .prepare(
-      `SELECT id, estado, COALESCE(fecha_confirmada, fecha_entrega) AS fecha FROM pedidos
+      `SELECT id, estado, COALESCE(fecha_confirmada, fecha_entrega) AS fecha, total, lineas FROM pedidos
        WHERE telefono = ?1 AND COALESCE(fecha_confirmada, fecha_entrega) >= ?2 AND estado != 'Cancelado'
        ORDER BY COALESCE(fecha_confirmada, fecha_entrega), creado_en LIMIT 10`,
     )
@@ -96,6 +101,56 @@ export async function pedidoPorSeguir(db: BaseDatos, telefono: string, hoy: stri
     .run();
   const filas = (r.results ?? []) as unknown as PedidoPorSeguir[];
   return filas.find((f) => VIVOS.has(f.estado)) ?? filas.find((f) => f.estado === 'Entregado' && f.fecha === hoy) ?? null;
+}
+
+/**
+ * "¿Cuánto es?" de un cliente que ya pidió (D174): el total de su pedido. Sin cantidades (eso es cotizar, D95) y sin
+ * deudas de antes ("¿cuánto le debo?"), que las revisa una persona.
+ */
+const PREGUNTA_TOTAL = new RegExp(
+  [
+    String.raw`\bcuanto (?:es|seria|saldria|sale)\b`,
+    String.raw`\bcual (?:es|seria) el total\b`,
+    String.raw`\bcuanto (?:sale|cuesta|vale) (?:mi|el) pedido\b`,
+    String.raw`\bcuanto (?:te|le|les) (?:transfiero|pago|deposito|paso)\b`,
+    String.raw`\bcuanto (?:tengo|hay) que (?:pagar|transferir|depositar)\b`,
+  ].join('|'),
+);
+export function preguntaPorTotal(texto: string): boolean {
+  const t = preparar(texto)
+    .replace(/[?¿!.,]/g, ' ')
+    .replace(/\s+/g, ' ');
+  return PREGUNTA_TOTAL.test(t) && !/\d/.test(t) && !/\b(?:debo|deuda|debemos)\b/.test(t);
+}
+
+export interface TotalDeMiPedido {
+  fecha: string;
+  lineas: Array<{ tipo: TipoBidon; cantidad: number }>;
+  total: number;
+}
+const TAMANOS: ReadonlySet<string> = new Set<TipoBidon>(['20L', '12L', '10L']);
+
+/** El total del pedido más próximo de ese teléfono, con sus líneas. null si no tiene uno o si no tiene precio. */
+export async function totalDeMiPedido(db: BaseDatos, telefono: string, hoy: string): Promise<TotalDeMiPedido | null> {
+  const pedido = await pedidoPorSeguir(db, telefono, hoy);
+  if (!pedido || typeof pedido.total !== 'number') return null;
+  let lineas: unknown = [];
+  try {
+    lineas = JSON.parse(pedido.lineas ?? '[]');
+  } catch {
+    return null; // sin saber qué pidió, mejor no decir un monto
+  }
+  if (!Array.isArray(lineas) || lineas.length === 0) return null;
+  // Algo que no es un bidón (un dispensador anotado a mano) no se sabe nombrar: mejor la respuesta de siempre.
+  const validas = (lineas as Array<{ tipo?: unknown; cantidad?: unknown }>).filter(
+    (l) => typeof l.tipo === 'string' && TAMANOS.has(l.tipo) && Number(l.cantidad) > 0,
+  );
+  if (validas.length !== lineas.length) return null;
+  return {
+    fecha: pedido.fecha,
+    lineas: validas.map((l) => ({ tipo: l.tipo as TipoBidon, cantidad: Number(l.cantidad) })),
+    total: pedido.total,
+  };
 }
 
 /** El pedido más próximo de ese teléfono y en qué está. null si no tiene. */

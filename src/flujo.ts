@@ -27,7 +27,7 @@ import {
   type Interpretacion,
   type ItemInterpretado,
 } from './interprete';
-import { preguntaPorLlegada, sinPreguntaDeLlegada, type EstadoDeMiPedido } from './llegada';
+import { preguntaPorLlegada, preguntaPorTotal, sinPreguntaDeLlegada, type EstadoDeMiPedido, type TotalDeMiPedido } from './llegada';
 
 /**
  * "Mándame 2 de 20, ¿a qué hora llegan?" es un pedido nuevo; "¿a qué hora me traen los 2 de 20?" o "quiero saber a qué
@@ -82,6 +82,8 @@ export interface Puertos {
   interpretar(texto: string): Promise<ResultadoInterpretacion>;
   /** En qué está el pedido más próximo de este teléfono, para "¿cuándo llega?" (D78). null si no tiene uno vivo. */
   estadoDeMiPedido?(telefono: string): Promise<EstadoDeMiPedido | null>;
+  /** El total del pedido más próximo de este teléfono, para "¿cuánto es?" (D174). null si no tiene uno con precio. */
+  totalDeMiPedido?(telefono: string): Promise<TotalDeMiPedido | null>;
 }
 
 export interface EntradaFlujo {
@@ -236,6 +238,23 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
           texto: entrada.texto,
         };
       }
+      return { decision, conIa: false };
+    }
+  }
+
+  // "¿Cuánto es?" de un cliente con pedido anotado y con precio (D174): su total, sin pasar por el intérprete. Solo a un
+  // cliente con ficha que no sea empresa: al nuevo no se le promete precio (regla 4) y la empresa tiene su propia condición
+  // (regla 7). Sin pedido, sin precio o si algo falla, sigue el camino de siempre (la tabla de precios).
+  if (!contextual && p.totalDeMiPedido && preguntaPorTotal(entrada.texto)) {
+    let suTotal: TotalDeMiPedido | null = null;
+    try {
+      const ficha = await p.buscarCliente(entrada.telefono);
+      if (ficha.estado === 'encontrado' && ficha.cliente.tipo !== 'empresa') suTotal = await p.totalDeMiPedido(entrada.telefono);
+    } catch (error) {
+      console.error('No se pudo ver el total del pedido:', error instanceof Error ? error.message : error);
+    }
+    if (suTotal) {
+      const decision: Decision = { intencion: 'pregunta', respuesta: textos.totalDeMiPedido(suTotal), memoria: { accion: 'mantener' } };
       return { decision, conIa: false };
     }
   }

@@ -2201,3 +2201,54 @@ describe('mensajes reales de los 6 chats (P16)', () => {
     expect(d.intencion).not.toBe('pedido');
   });
 });
+
+describe('"¿cuánto es?" con un pedido anotado (D174)', () => {
+  const suPedido = { fecha: '2026-10-28', lineas: [{ tipo: '20L' as const, cantidad: 3 }], total: 9900 };
+
+  it('le dice el total de su pedido, sin pasar por el intérprete', async () => {
+    let interpretados = 0;
+    const d = await conversacion({
+      puertos: {
+        totalDeMiPedido: async () => suPedido,
+        interpretar: async (texto) => (interpretados++, { interpretacion: interpretar(texto), conIa: false }),
+      },
+    }).decir('cuánto es?');
+    expect(d.respuesta).toBe('💰 Tu pedido de 3 bidones de 20 L para el miércoles 28 de octubre suma $9.900.');
+    expect(d.alerta).toBeUndefined();
+    expect(d.pedido).toBeUndefined();
+    expect(interpretados).toBe(0);
+  });
+
+  it('a un cliente nuevo o a una empresa no se le dice un total: eso lo confirma una persona (reglas 4 y 7)', async () => {
+    for (const cliente of [{ estado: 'nuevo' } as const, conocido({ tipo: 'empresa' })]) {
+      let consultas = 0;
+      const d = await conversacion({ cliente, puertos: { totalDeMiPedido: async () => (consultas++, suPedido) } }).decir('cuánto es?');
+      expect(d.respuesta).not.toContain('Tu pedido de');
+      expect(consultas).toBe(0);
+    }
+  });
+
+  it('sin pedido con precio, sigue la respuesta de siempre (la tabla)', async () => {
+    const d = await conversacion({ puertos: { totalDeMiPedido: async () => null } }).decir('cuánto es?');
+    expect(d.respuesta).toContain('Estos son nuestros valores');
+  });
+
+  it('con cantidades es una cotización y con deudas lo ve una persona: no se busca el pedido', async () => {
+    let consultas = 0;
+    const charla = conversacion({ puertos: { totalDeMiPedido: async () => (consultas++, suPedido) } });
+    await charla.decir('cuánto salen 3 de 20?');
+    await charla.decir('cuanto le debo');
+    expect(consultas).toBe(0);
+  });
+
+  it('si la búsqueda falla, contesta lo de siempre', async () => {
+    const d = await conversacion({
+      puertos: {
+        totalDeMiPedido: async () => {
+          throw new Error('base caída');
+        },
+      },
+    }).decir('cuánto es?');
+    expect(d.respuesta).toContain('Estos son nuestros valores');
+  });
+});

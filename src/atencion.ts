@@ -26,7 +26,7 @@ import { fechaHoraLocal } from './despacho';
 import { cargarDiasSinReparto } from './diasSinReparto';
 import { proponerEntrega } from './entrega';
 import { enlaceDeSeguimiento } from './enlaces';
-import { estadoDeMiPedido } from './llegada';
+import { estadoDeMiPedido, totalDeMiPedido } from './llegada';
 import { atenderTexto, type Puertos } from './flujo';
 import type { EntornoHojas } from './hojas';
 import { interpretarConRespaldo, type EntornoLlm } from './llm';
@@ -166,6 +166,7 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
         const enlace = await enlaceDeSeguimiento(db, env.PAGINA_SEGUIMIENTO, telefono, hoy, segundos);
         return { ...estado, ...(enlace && { enlace }) };
       },
+      totalDeMiPedido: async (telefono: string) => totalDeMiPedido(db, telefono, fechaHoraLocal(ahora).fecha),
     }),
   };
 }

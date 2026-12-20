@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoDeMiPedido, preguntaPorLlegada } from '../src/llegada';
+import { estadoDeMiPedido, preguntaPorLlegada, preguntaPorTotal, totalDeMiPedido } from '../src/llegada';
 import type { PedidoARegistrar } from '../src/pedidos';
 import { RepositorioEntregas } from '../src/entregas';
 import { RepositorioPuntos } from '../src/puntos';
@@ -178,5 +178,45 @@ describe('la hora de llegada, solo para la siguiente parada (D80)', () => {
     );
     const estado = await estadoDeMiPedido(db, ANA, HOY, once);
     expect(estado).toMatchObject({ tipo: 'en_reparto', antes: 0, ventana: { desde: expect.any(Number), hasta: expect.any(Number) } });
+  });
+});
+
+describe('"¿cuánto es?" de un cliente con pedido (D174)', () => {
+  it('cuenta las formas de preguntar el total, sin cantidades ni deudas', () => {
+    for (const texto of [
+      'cuánto es?',
+      'Cuanto es',
+      '¿cuánto sería?',
+      'cuanto seria en total',
+      'cuál es el total?',
+      'cuánto sale mi pedido',
+      'cuanto te transfiero?',
+      'cuánto le pago al repartidor',
+      'cuanto tengo que pagar',
+      'y cuánto es todo?',
+    ])
+      expect(preguntaPorTotal(texto), texto).toBe(true);
+    for (const texto of [
+      'cuánto salen 3 de 20?', // una cotización (D95)
+      'cuanto cuesta el bidón de 12',
+      'cuanto le debo', // lo que debe de antes: lo ve una persona
+      'cuánto debo de los meses anteriores',
+      'cuándo llega mi pedido',
+      'cuanto demora',
+    ])
+      expect(preguntaPorTotal(texto), texto).toBe(false);
+  });
+
+  it('el total del pedido más próximo, con sus líneas; sin precio o sin pedido, null', async () => {
+    const db = crearBaseSqlite();
+    const r = new RepositorioD1(db);
+    expect(await totalDeMiPedido(db, ANA, HOY)).toBeNull();
+    await r.guardarPedido(pedido('P261118-TOTAL', ANA, { fechaEntrega: '2026-11-19' }), AHORA);
+    expect(await totalDeMiPedido(db, ANA, HOY)).toEqual({ fecha: '2026-11-19', lineas: [{ tipo: '20L', cantidad: 2 }], total: 6600 });
+    await r.guardarPedido(
+      pedido('P261118-SINPR', '56922222222', { lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: null, subtotal: null }] }),
+      AHORA,
+    );
+    expect(await totalDeMiPedido(db, '56922222222', HOY)).toBeNull();
   });
 });

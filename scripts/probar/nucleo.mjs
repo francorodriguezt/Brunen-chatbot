@@ -50,6 +50,15 @@ export function crearSimulador(m, { feriados, ahora = new Date() }) {
     interpretar: (texto) => m.interpretarConRespaldo(texto, {}),
     estadoDeMiPedido: async () =>
       ultimo ? { tipo: ultimo.confirmarSolo ? 'agendado' : 'por_confirmar', fecha: ultimo.fechaEntrega } : null,
+    // "¿Cuánto es?" (D174): el total del último pedido anotado, solo si todas sus líneas tienen precio.
+    totalDeMiPedido: async () =>
+      ultimo && ultimo.lineas.every((l) => typeof l.subtotal === 'number')
+        ? {
+            fecha: ultimo.fechaEntrega,
+            lineas: ultimo.lineas.map((l) => ({ tipo: l.tipo, cantidad: l.cantidad })),
+            total: ultimo.lineas.reduce((suma, l) => suma + l.subtotal, 0),
+          }
+        : null,
   });
 
   const reiniciar = () => {
