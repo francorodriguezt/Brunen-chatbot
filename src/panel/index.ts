@@ -22,6 +22,7 @@ import { RepositorioClientes } from '../fichas';
 import { RepositorioFijos } from '../fijos';
 import { manejarClientes } from './clientes-api';
 import { manejarCobros } from './cobros-api';
+import { manejarTablero } from './tablero-api';
 import { manejarPush } from './push-api';
 import { seguirPorEnlace } from '../enlaces';
 import { fechaHoraLocal } from '../despacho';
@@ -249,6 +250,7 @@ async function apiDeAdministracion(
         ahoraSegundos,
         correo,
       })) ??
+      (await manejarTablero(request, interna, { db: env.DB as BaseDatos, ahoraSegundos })) ??
       (await manejarApi(request, interna, {
         repositorio: ctx.repositorio,
         correo,
