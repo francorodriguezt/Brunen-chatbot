@@ -57,11 +57,17 @@ export async function anotarMensaje(
   mensaje: MensajeAgrupable,
   ahoraSegundos: number = Math.floor(Date.now() / 1000),
 ): Promise<number | null> {
-  await db
-    .prepare('INSERT OR IGNORE INTO mensajes_pendientes (wamid, telefono, texto, recibido_en) VALUES (?1, ?2, ?3, ?4)')
-    .bind(mensaje.wamid, mensaje.telefono, mensaje.texto, ahoraSegundos)
-    .run();
-  const propio = primeraFila(await db.prepare('SELECT id FROM mensajes_pendientes WHERE wamid = ?1').bind(mensaje.wamid).run())?.id;
+  // Anotar y saber el número en un solo viaje a la base (D203): cada consulta gasta algo más de 1 ms de los 10 que da el plan
+  // gratis. Si el mensaje ya estaba anotado, el UPDATE no cambia nada y devuelve el número que tenía.
+  const propio = primeraFila(
+    await db
+      .prepare(
+        `INSERT INTO mensajes_pendientes (wamid, telefono, texto, recibido_en) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(wamid) DO UPDATE SET wamid = excluded.wamid RETURNING id`,
+      )
+      .bind(mensaje.wamid, mensaje.telefono, mensaje.texto, ahoraSegundos)
+      .run(),
+  )?.id;
   return typeof propio === 'number' ? propio : null;
 }
 
@@ -75,20 +81,21 @@ export async function reclamarGrupo(
   propio: number,
   ahoraSegundos: number = Math.floor(Date.now() / 1000),
 ): Promise<string[] | null> {
-  const ultimo = primeraFila(
-    await db.prepare('SELECT MAX(id) AS ultimo FROM mensajes_pendientes WHERE telefono = ?1').bind(mensaje.telefono).run(),
-  )?.ultimo;
-  if (ultimo !== propio) return null; // llegó uno más nuevo (o ya se procesó): que lo haga el último
-
+  // Llevarse el grupo es una sola sentencia (D203): o este proceso se lo lleva todo, o nada. Si llegó uno más nuevo, la
+  // condición no se cumple y no borra: que lo haga el último.
   const filas = (
     await db
-      .prepare('SELECT texto FROM mensajes_pendientes WHERE telefono = ?1 AND id <= ?2 AND recibido_en >= ?3 ORDER BY id')
-      .bind(mensaje.telefono, propio, ahoraSegundos - VENTANA_DE_GRUPO_SEGUNDOS)
+      .prepare(
+        `DELETE FROM mensajes_pendientes
+         WHERE telefono = ?1 AND id <= ?2 AND NOT EXISTS (SELECT 1 FROM mensajes_pendientes n WHERE n.telefono = ?1 AND n.id > ?2)
+         RETURNING id, texto, recibido_en`,
+      )
+      .bind(mensaje.telefono, propio)
       .run()
-  ).results as Array<{ texto: string }> | undefined;
-  await db.prepare('DELETE FROM mensajes_pendientes WHERE telefono = ?1 AND id <= ?2').bind(mensaje.telefono, propio).run();
+  ).results as Array<{ id: number; texto: string; recibido_en: number }> | undefined;
   if (!filas) return [mensaje.texto]; // la base no devolvió filas: se atiende este solo
-  return filas.length > 0 ? filas.map((fila) => fila.texto) : null; // sin filas: otro proceso ya las procesó
+  const delGrupo = filas.filter((fila) => fila.recibido_en >= ahoraSegundos - VENTANA_DE_GRUPO_SEGUNDOS).sort((a, b) => a.id - b.id); // RETURNING no promete un orden
+  return delGrupo.length > 0 ? delGrupo.map((fila) => fila.texto) : null; // sin filas: otro proceso ya las procesó
 }
 
 /**
