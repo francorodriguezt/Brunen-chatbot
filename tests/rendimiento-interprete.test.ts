@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { responderEnContexto } from '../src/contexto';
 import type { EstadoConversacion } from '../src/conversacion';
-import { direccionEnElPedido } from '../src/datos';
+import { direccionEnElPedido, leerComplemento, nombreEnElPedido, soloUnNombre } from '../src/datos';
 import {
   indicacionesDeEntrega,
   interpretar,
@@ -23,7 +23,12 @@ import {
   refiereAOtroPedido,
   repiteConCambios,
   sinVaciosListos,
+  diceQueNoTieneEnvases,
+  indicacionSuelta,
+  pideUnaPersona,
+  quiereAgregar,
 } from '../src/interprete';
+import { preguntaPorLlegada, preguntaPorTotal } from '../src/llegada';
 
 /**
  * El plan gratis de Workers da 10 ms de CPU por mensaje y un cliente (o alguien que escriba al número) puede mandar texto
@@ -35,6 +40,12 @@ const MAXIMO_MS = 50;
 const LARGO = 1000; // WhatsApp acepta mucho más, pero el bot ya corta lo largo antes de analizar (D124)
 
 const HOSTILES: Array<[string, string]> = [
+  // Los que marcó el analizador de GitHub (D194): el primero tardaba medio segundo.
+  ['un asterisco y miles de espacios', `*${' '.repeat(4090)}*`],
+  ['espacios y un asterisco', `${' '.repeat(4090)}*`],
+  ['miles de saltos de línea', '\n'.repeat(4096)],
+  ['saltos con asterisco y número', '\n*1'.repeat(1300)],
+  ['un salto, un número y espacios', `\n1*${' '.repeat(4090)}1`],
   ['espacios', ' '.repeat(LARGO)],
   ['"de " repetido', 'de '.repeat(LARGO / 3)],
   ['dígitos', '1234567890'.repeat(LARGO / 10)],
@@ -120,6 +131,15 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => nombraLoHabitual(texto),
       () => diaDePago(texto),
       () => refiereAOtroPedido(texto),
+      () => quiereAgregar(texto),
+      () => indicacionSuelta(texto, 'desconocido'),
+      () => pideUnaPersona(texto),
+      () => diceQueNoTieneEnvases(texto),
+      () => nombreEnElPedido(texto),
+      () => leerComplemento(texto),
+      () => soloUnNombre(texto),
+      () => preguntaPorLlegada(texto),
+      () => preguntaPorTotal(texto),
       ...ESTADOS.map((estado) => () => responderEnContexto(texto, estado)),
     ]) {
       f(); // calienta

@@ -1686,8 +1686,20 @@ const CANTIDADES_A_ELEGIR = new RegExp(
 const CANTIDAD_CORREGIDA =
   /\bno (?:(?:quiero|queria|necesito|necesitaba|pedi|pido|dije|son|es|eran|era|seria|serian|me|manden|mandes|traigan|traigas) ){0,2}\d{1,3}\b|\b(?:quise decir|me equivoque|me confundi|corrijo|mejor dicho)\b/;
 // En WhatsApp un error se corrige con un asterisco: "*4", "miércoles*" (D181). "*3 de 20*" es negrita.
-const CORRIGE_CON_ASTERISCO = /^\s*(?:\*\s*[^*\n]{1,60}|[^*\n]{1,60}\*)\s*$/;
-const CORRIGE_EN_OTRA_LINEA = /\n\s*(?:\*\s*\d[^*\n]*|\d[^*\n]*\*)\s*(?:\n|$)/;
+// Sin expresión regular a propósito (D194): con miles de espacios tardaba medio segundo, y el plan gratis da 10 ms por mensaje.
+const MAXIMO_DE_UNA_CORRECCION = 62;
+function esUnaCorreccion(linea: string): boolean {
+  const l = linea.trim();
+  const unSoloAsterisco = l.indexOf('*') === l.lastIndexOf('*') && (l.startsWith('*') || l.endsWith('*'));
+  return l.length > 1 && l.length <= MAXIMO_DE_UNA_CORRECCION && unSoloAsterisco;
+}
+const corrigeConAsterisco = (texto: string): boolean => !texto.trim().includes('\n') && esUnaCorreccion(texto);
+/** La corrección llegó junto con el pedido, en otra línea ("3 de 20\n*4"): solo si trae un número. */
+const corrigeEnOtraLinea = (texto: string): boolean =>
+  texto
+    .split('\n')
+    .slice(1)
+    .some((linea) => /^\*?\s?\d/.test(linea.trim()) && esUnaCorreccion(linea));
 /** "Perdón, de 12", "digo 4", "no, déjalo en 2": habla de lo que ya pidió. */
 const CORRIGE_LO_PEDIDO =
   /^(?:no[, ]+)?(?:(?:perdon|ups|uy|digo|corrijo|quise decir|me equivoque)[, ]+(?:(?:eran?|son|es|digo|quise decir|mejor|quiero) )*(?:de )?\d|dej(?:a|e|en|emos)(?:lo|la|los|las) en \d)/;
@@ -1708,7 +1720,7 @@ export function cantidadDespuesDelTamano(texto: string): boolean {
 
 /** true si el mensaje deja la cantidad (o un pedido entero) por elegir entre dos, o la corrige: el bot no adivina cuál vale. */
 export function cantidadSinDecidir(texto: string): boolean {
-  if (CORRIGE_EN_OTRA_LINEA.test(texto)) return true;
+  if (corrigeEnOtraLinea(texto)) return true;
   const t = preparar(texto);
   return CANTIDADES_A_ELEGIR.test(t) || CANTIDAD_CORREGIDA.test(t) || RANGO_CON_GUION.test(texto);
 }
@@ -2050,7 +2062,7 @@ export function interpretar(texto: string): Interpretacion {
   if (SOLO_EMOJI_AMABLE.test(texto) && /\S/.test(texto)) return resultado('cierre');
   // Con cantidad y tamaño ("me equivoqué, son 3 de 20") se anota para revisión, como antes (D148).
   const completo = nombrados.some((item) => item.tipo !== 'no_especificado' && item.cantidad !== null);
-  if (CORRIGE_CON_ASTERISCO.test(texto) || (!completo && CORRIGE_LO_PEDIDO.test(t))) return resultado('cambio', { accion: 'escalar' });
+  if (corrigeConAsterisco(texto) || (!completo && CORRIGE_LO_PEDIDO.test(t))) return resultado('cambio', { accion: 'escalar' });
 
   const esReclamo = (RECLAMO.test(t) || llegoMenosDeLoPedido(t)) && !faltaDePlata(t);
   const escalada = esReclamo ? 'reclamo' : FACTURA.test(t) ? 'factura' : PROVEEDOR.test(t) ? 'proveedor' : undefined;

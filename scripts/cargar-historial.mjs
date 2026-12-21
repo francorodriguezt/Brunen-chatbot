@@ -19,7 +19,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -208,8 +208,14 @@ async function main() {
     cuenta(propuestas, (p) => p.que),
   );
   mkdirSync(salida, { recursive: true });
-  const yaExiste = existsSync(hojaDeRevision);
-  if (!yaExiste || argumentos.includes('--rehacer')) writeFileSync(hojaDeRevision, csvDeRevision(propuestas), 'utf8');
+  // 'wx' crea la hoja solo si no existe, en un paso: nunca pisa una que ya tenga marcas (D194).
+  let yaExiste = false;
+  try {
+    writeFileSync(hojaDeRevision, csvDeRevision(propuestas), { encoding: 'utf8', flag: argumentos.includes('--rehacer') ? 'w' : 'wx' });
+  } catch (falla) {
+    if (falla.code !== 'EEXIST') throw falla;
+    yaExiste = true;
+  }
   const { acciones, errores } = leerRevision(leerArchivo(readFileSync(hojaDeRevision), hojaDeRevision)[0].filas);
 
   if (!argumentos.includes('--generar') && !argumentos.includes('--cargar')) {
