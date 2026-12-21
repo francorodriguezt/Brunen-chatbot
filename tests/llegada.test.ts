@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoDeMiPedido, fechaDelUltimoPedidoVivo, preguntaPorLlegada, preguntaPorTotal, totalesDeMisPedidos } from '../src/llegada';
+import { estadoDeMiPedido, preguntaPorLlegada, preguntaPorTotal, totalesDeMisPedidos, ultimoPedidoVivo } from '../src/llegada';
 import type { PedidoARegistrar } from '../src/pedidos';
 import { RepositorioEntregas } from '../src/entregas';
 import { RepositorioPuntos } from '../src/puntos';
@@ -189,15 +189,15 @@ describe('lo que sigue a un pedido ya hecho (D181)', () => {
       expect(preguntaPorLlegada(texto), texto).toBe(false);
   });
 
-  it('la fecha del último pedido que hizo, si sigue vivo y no salió a reparto', async () => {
+  it('el último pedido que hizo, si sigue vivo y no salió a reparto', async () => {
     const db = crearBaseSqlite();
     const r = new RepositorioD1(db);
-    expect(await fechaDelUltimoPedidoVivo(db, ANA, HOY)).toBeNull();
+    expect(await ultimoPedidoVivo(db, ANA, HOY)).toBeNull();
     await r.guardarPedido(pedido('P261118-NUEVO', ANA, { fechaEntrega: '2026-11-19' }), AHORA + 60);
     await r.guardarPedido(pedido('P261118-LEJOS', ANA, { fechaEntrega: '2026-11-25' }), AHORA);
-    expect(await fechaDelUltimoPedidoVivo(db, ANA, HOY)).toBe('2026-11-19');
+    expect(await ultimoPedidoVivo(db, ANA, HOY)).toEqual({ id: 'P261118-NUEVO', fecha: '2026-11-19' });
     db.sql("UPDATE pedidos SET estado = 'En_Ruta' WHERE id = 'P261118-NUEVO'");
-    expect(await fechaDelUltimoPedidoVivo(db, ANA, HOY)).toBe('2026-11-25');
+    expect(await ultimoPedidoVivo(db, ANA, HOY)).toEqual({ id: 'P261118-LEJOS', fecha: '2026-11-25' });
   });
 });
 
@@ -214,6 +214,9 @@ describe('"¿cuánto es?" de un cliente con pedido (D174)', () => {
       'cuánto le pago al repartidor',
       'cuanto tengo que pagar',
       'y cuánto es todo?',
+      'entonces son 6600?',
+      'son $9.900 en total?',
+      'serían 10 mil?',
     ])
       expect(preguntaPorTotal(texto), texto).toBe(true);
     for (const texto of [
@@ -223,6 +226,8 @@ describe('"¿cuánto es?" de un cliente con pedido (D174)', () => {
       'cuánto debo de los meses anteriores',
       'cuándo llega mi pedido',
       'cuanto demora',
+      'son 3?',
+      'son 4 para el jueves?',
     ])
       expect(preguntaPorTotal(texto), texto).toBe(false);
   });

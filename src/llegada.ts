@@ -114,12 +114,13 @@ export async function pedidoPorSeguir(db: BaseDatos, telefono: string, hoy: stri
 }
 
 /**
- * El día del último pedido que hizo ese teléfono, si sigue vivo y no salió a reparto (D181): "y agrégame uno de 12" es para ese
- * mismo día. null si no tiene.
+ * El último pedido que hizo ese teléfono, si sigue vivo y no salió a reparto (D181): de él hablan "y agrégame uno de 12" y "el
+ * timbre está malo". null si no tiene.
  */
-export async function fechaDelUltimoPedidoVivo(db: BaseDatos, telefono: string, hoy: string): Promise<string | null> {
-  const porSumar = (await pedidosDesdeHoy(db, telefono, hoy)).filter((p) => VIVOS.has(p.estado) && p.estado !== 'En_Ruta');
-  return porSumar.sort((a, b) => (b.creado_en ?? 0) - (a.creado_en ?? 0))[0]?.fecha ?? null;
+export async function ultimoPedidoVivo(db: BaseDatos, telefono: string, hoy: string): Promise<{ id: string; fecha: string } | null> {
+  const vivos = (await pedidosDesdeHoy(db, telefono, hoy)).filter((p) => VIVOS.has(p.estado) && p.estado !== 'En_Ruta');
+  const [ultimo] = vivos.sort((a, b) => (b.creado_en ?? 0) - (a.creado_en ?? 0));
+  return ultimo ? { id: ultimo.id, fecha: ultimo.fecha } : null;
 }
 
 /**
@@ -135,7 +136,11 @@ const PREGUNTA_TOTAL = new RegExp(
     String.raw`\bcuanto (?:tengo|hay) que (?:pagar|transferir|depositar)\b`,
   ].join('|'),
 );
+/** "¿Entonces son 6600?", "¿serían 10 mil?" (D181): repite el monto para confirmarlo. */
+const CONFIRMA_EL_TOTAL =
+  /^(?:(?:ya|ok|entonces|o sea|osea) )*(?:son|serian|es|seria|quedan? en) \$? ?(?:\d{1,3}[. ]?\d{3}(?: pesos)?|\d{1,3} (?:mil|lucas))(?: en total| todo)? ?\?/;
 export function preguntaPorTotal(texto: string): boolean {
+  if (CONFIRMA_EL_TOTAL.test(preparar(texto).trim())) return true;
   const t = preparar(texto)
     .replace(/[?¿!.,]/g, ' ')
     .replace(/\s+/g, ' ');

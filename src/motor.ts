@@ -268,6 +268,7 @@ function responderPregunta(e: EntradaMotor): Decision {
           },
         }
       : { intencion: 'pregunta', respuesta, memoria: MANTENER };
+  if (tipo === 'informacion' && e.precios.origen === 'hoja') return informar(textos.informacion(e.precios.tabla), true);
   if (tipo === 'precio') {
     // Con la hoja de precios dañada no se le dice un valor que podría no ser el vigente.
     if (e.precios.origen !== 'hoja')
@@ -992,6 +993,26 @@ export function decidirDatos(e: EntradaDatos): Decision {
     { intencion: 'datos_cliente', respuesta: textos.datosRecibidos(), memoria: BORRAR, completarPedido, alerta: alertaDatos },
     e,
   );
+}
+
+/** "El timbre está malo", después de pedir (D181): va a las notas de ese pedido. Si es para hoy, además lo ve una persona. */
+export function decidirIndicacion(e: { idPedido: string; indicacion: string; esHoy: boolean; telefono: string; texto: string }): Decision {
+  return {
+    intencion: 'datos_cliente',
+    respuesta: textos.indicacionAnotada(),
+    memoria: MANTENER,
+    completarPedido: { idPedido: e.idPedido, notasRepartidor: e.indicacion },
+    ...(e.esHoy && {
+      alerta: {
+        tipo: 'escalamiento' as const,
+        telefono: e.telefono,
+        resumen: 'Dejó una indicación para la entrega de hoy: avísale al repartidor si ya salió',
+        motivos: [],
+        texto: e.texto,
+        idPedido: e.idPedido,
+      },
+    }),
+  };
 }
 
 /** Se esperaba la comuna y llegó "depto 45" (D181): va a las notas del repartidor, sin contestar, y se sigue esperando. */

@@ -17,11 +17,13 @@
 import type { BusquedaCliente } from './clientes';
 import { fusionarConEstado, responderEnContexto } from './contexto';
 import type { EstadoConversacion } from './conversacion';
+import { fechaHoraLocal } from './despacho';
 import type { PropuestaEntrega } from './entrega';
 import type { DireccionEnUso } from './fichas';
 import {
   extraerItems,
   hablaDeLosVacios,
+  indicacionSuelta,
   quiereAgregar,
   sinVaciosListos,
   tieneVerboDePedido,
@@ -46,6 +48,7 @@ import {
   decidirDatos,
   decidirComplemento,
   decidirEdificio,
+  decidirIndicacion,
   decidirMotivoDeCancelacion,
   decidirSinEdificio,
   type Decision,
@@ -92,8 +95,8 @@ export interface Puertos {
   estadoDeMiPedido?(telefono: string): Promise<EstadoDeMiPedido | null>;
   /** Lo que suma cada pedido de este teléfono, para "¿cuánto es?" (D174, D181). Vacío si no tiene uno con precio. */
   totalesDeMisPedidos?(telefono: string): Promise<TotalDeMiPedido[]>;
-  /** El día (YYYY-MM-DD) del último pedido que hizo, si se le puede sumar algo: "y agrégame uno de 12" (D181). */
-  fechaDelUltimoPedidoVivo?(telefono: string): Promise<string | null>;
+  /** El último pedido que hizo, si no ha salido a reparto: de él hablan "y agrégame uno de 12" y "el timbre está malo" (D181). */
+  ultimoPedidoVivo?(telefono: string): Promise<{ id: string; fecha: string } | null>;
 }
 
 export interface EntradaFlujo {
@@ -175,7 +178,7 @@ async function direccionesDe(p: Puertos, telefono: string): Promise<DireccionEnU
 /** La entrega del último pedido vivo del cliente, si todavía se puede para ese día. null si no, o si la base falla. */
 async function entregaJuntoAlUltimo(p: Puertos, telefono: string): Promise<PropuestaEntrega | null> {
   try {
-    const fecha = (await p.fechaDelUltimoPedidoVivo?.(telefono)) ?? null;
+    const fecha = (await p.ultimoPedidoVivo?.(telefono))?.fecha;
     if (!fecha) return null;
     const { pedida: _pedida, ...entrega } = await p.proponerEntrega(fecha.split('-').reverse().join('/'));
     return entrega.motivoAjuste ? null : entrega;
@@ -321,6 +324,17 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     conIa = resultado.conIa;
   }
   const intencion = interpretacion.intencion;
+
+  // "El timbre está malo", "no voy a estar, déjalos en conserjería" (D181), después de pedir: se anota en ese pedido.
+  const indicacion = !contextual && interpretacion.items.length === 0 ? indicacionSuelta(entrada.texto, intencion) : null;
+  if (indicacion && p.ultimoPedidoVivo) {
+    const suyo = await p.ultimoPedidoVivo(entrada.telefono);
+    if (suyo) {
+      const esHoy = suyo.fecha === fechaHoraLocal(entrada.ahora).fecha;
+      const decision = decidirIndicacion({ idPedido: suyo.id, indicacion, esHoy, telefono: entrada.telefono, texto: entrada.texto });
+      return { decision, conIa };
+    }
+  }
 
   // 2. Reunir solo lo que esta intención necesita (cada lectura de hoja gasta tiempo y cupo de Google).
   // "Lo de siempre" (repetir) o un "quiero pedir" sin detalle: en los dos sirve el último pedido (para ofrecérselo, D69).

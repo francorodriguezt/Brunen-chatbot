@@ -269,6 +269,13 @@ export function pagoDelPedido(datosDeTransferencia = '', forma?: 'efectivo' | 't
 export const comoFuncionanLosEnvases = (): string =>
   '♻️ Los bidones son retornables: al recargar entregas un vacío por cada bidón lleno que recibes, y los que queden pendientes los retiramos en la siguiente entrega. Si aún no tienes bidones, la primera vez se cobra la carga inicial (el envase con su carga) y una persona te confirma el valor.';
 
+/** "¿Cómo funciona?", "quiero información" (D181): los precios, los envases y qué contestar, con los textos ya aprobados. */
+export const informacion = (tabla: readonly TramoPrecio[]): string =>
+  `${precios(tabla)}\n${comoFuncionanLosEnvases()}\n¿Cuántos bidones necesitas y para qué comuna?`;
+
+/** Una indicación para el repartidor que llegó después del pedido (D181). */
+export const indicacionAnotada = (): string => '📝 Anotado para el repartidor.';
+
 /** "¿Hay un mínimo de pedido?" (respuesta 43 de Franco, 2026-11-27: no hay). */
 export const sinMinimo = (): string => 'No hay mínimo de pedido 👍: puedes pedir desde 1 bidón. El despacho es gratis 🚚.';
 

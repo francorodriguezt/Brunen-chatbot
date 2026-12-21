@@ -477,7 +477,7 @@ export type Intencion =
   | 'desconocido';
 
 /** `entrega`: "¿para hoy se puede?", "¿alcanzo para hoy?", "¿cuánto se demoran?": cuándo le pueden entregar si pide ahora (D127). */
-export type TipoPregunta = 'precio' | 'zona' | 'horario' | 'pago' | 'minimo' | 'envases' | 'entrega';
+export type TipoPregunta = 'precio' | 'zona' | 'horario' | 'pago' | 'minimo' | 'envases' | 'entrega' | 'informacion';
 
 /** Qué debería hacer el bot después. Las decisiones finales son de las etapas de pedido y alertas. */
 export type AccionSugerida = 'escalar' | 'preguntar_tipo' | 'preguntar_cantidad' | 'preguntar_pedido';
@@ -794,6 +794,12 @@ const REPETIR = palabras(
 // lo repetía tal cual e ignoraba el cambio (revisión de D151). Antes de mirar si hay cambio se quitan la frase de repetir y las fechas
 // ("para el viernes", "mañana", "el 15 de enero"), que sí se aceptan.
 const REPETIR_TODAS = new RegExp(REPETIR.source, 'g');
+/**
+ * "El mismo caballero de siempre", "excelente como siempre", "me da lo mismo" (D181): no piden su último pedido. "De siempre" vale
+ * detrás de "lo", el pedido, los bidones o una cantidad; "como siempre", al principio o con un verbo de pedir.
+ */
+const NO_REPITE =
+  /(?<!\b(?:lo|los|las|pedido|cantidad|bidon|bidones|botellon|botellones|recargas?|aguas?|encargo|orden|\d{1,2}) )(?<!^)(?<!^(?:hola|buenas) )\bde siempre\b|\b(?:excelente|bueno|buena|rico|rica|rapido|rapida|puntual|puntuales|bien|mal|tarde|temprano|atrasados?|amables?|perfecto|genial|gracias|atentos?|malo|mala) como siempre\b|\b(?:da|dan|es|era|seria|sea) lo mismo\b|\blo mismo (?:digo|le digo|pienso|pregunto)\b/g;
 const SOLO_FECHAS = new RegExp(
   String.raw`\b(?:pasado manana|manana|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo|el \d{1,2}(?: de [a-z]+)?|\d{1,2}/\d{1,2}(?:/\d{2,4})?|esta (?:tarde|noche)|mas tarde)\b`,
   'g',
@@ -963,6 +969,7 @@ const DIA_DICHO = '(?:hoy|pasado ma[nñ]ana|ma[nñ]ana|(?:el |este )?(?:lunes|ma
 const PIDE_ALGO = [
   'quiero|necesito|necesitamos|manda|manden|mandame|mandeme|mandenme|traigan|traeme|traigame|traiganme',
   'enviame|envieme|envienme|envien|dejame|agendame|anotame|anoteme|puede ser|pueden ser',
+  'agregame|agregale|agrega|sumame|sumale|(?:puedes?|pueden|podrias?|podrian) (?:traer|mandar|enviar|dejar)(?:me|nos)?',
   'dame|deme|denme|(?:me|nos) (?:trae[sn]?|manda[sn]?|envia[sn]?|deja[sn]?|da[sn]?)',
   '(?:me|nos) (?:puedes?|pueden|podrias?|podrian) (?:traer|mandar|enviar|dejar)',
 ].join('|');
@@ -1531,7 +1538,7 @@ export const esVistoBueno = (texto: string): boolean => /^(?:\s|👍|👌|✅|�
 
 /** "Buenas, 4 para el jueves", "para mañana 3" (D176): sin verbo, pero no dice nada más que cuántos y qué día. */
 const CUANTOS_Y_QUE_DIA = new RegExp(
-  String.raw`^(?:y )?(?:otr[oa]s )?(?:([1-9])(?: mas)? (?:para |pa )${DIA_DICHO}|(?:para |pa )?${DIA_DICHO} ([1-9]))$`,
+  String.raw`^(?:(?:y|ya|ok|dale|bueno|entonces|perfecto|listo) )*(?:otr[oa]s )?(?:([1-9])(?: mas)? (?:para |pa )${DIA_DICHO}|(?:para |pa )?${DIA_DICHO} ([1-9])|(?:(?:agregame|agregale|agrega|sumame|sumale) )?([1-9]) (?:mas|extra|adicional|adicionales))$`,
 );
 /** "Y agrégame uno de 12", "también 2 de 20", "otros 3" (D181): lo suma a lo que ya pidió. */
 const QUIERE_AGREGAR = /^(?:y|\+) |\b(?:agreg[a-z]*|sum(?:a|ale|ame|en|enle|enme)|a[nñ]ad[a-z]*|ademas|tambien|otr[oa]s? \d|\d{1,2} mas)\b/;
@@ -1544,7 +1551,7 @@ function cuantosYQueDia(t: string): string | undefined {
     .replace(/\s+/g, ' ')
     .trim();
   const partes = CUANTOS_Y_QUE_DIA.exec(solo);
-  return partes?.[1] ?? partes?.[2];
+  return partes?.[1] ?? partes?.[2] ?? partes?.[3];
 }
 
 /** "Disculpen la demora", sin nada más (46e): es una cortesía, no espera respuesta. Con un saludo delante es un saludo (D103). */
@@ -1567,6 +1574,7 @@ function esSoloCierre(t: string): boolean {
     )
   )
     return true;
+  if (/^(?:por ?fa(?:vor)?|x ?fa(?:vor)?|porfis)[ .!]*$/.test(t.trim())) return true; // completa el mensaje anterior (D181)
   const sinSaludo = t.replace(SALUDOS, ' ').replace(RELLENO, ' ');
   // Con un "gracias", avisar que llegó o agradecer el agua también cierra.
   const conAgradecimiento = /\bgracias\b/.test(t) ? sinSaludo.replace(CIERRA_CON_GRACIAS, ' ') : sinSaludo;
@@ -1588,10 +1596,13 @@ const avisaSuHorario = (t: string): boolean => !t.includes('?') && RANGO_HORARIO
 
 // "¿Para hoy se puede?", "¿alcanzo para hoy?", "¿llega hoy?", "¿cuánto se demoran?" (D127): quiere saber cuándo le pueden
 // entregar si pide ahora. Sin bidones nombrados (con ellos es un pedido) y sin "reparten/despachan" (eso es el horario).
+const UN_DIA_DE_LA_SEMANA = '(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)';
 const PREGUNTA_ENTREGA = new RegExp(
   String.raw`\b(?:${[
     String.raw`(?:se )?puede(?:n)? (?:para|pa) (?:hoy|manana)`,
     String.raw`(?:para|pa) (?:hoy|manana) (?:se puede|aun|todavia|sera posible|hay)`,
+    String.raw`(?:se )?puede(?:n)? (?:ser )?(?:(?:para|pa) )?(?:el )?${UN_DIA_DE_LA_SEMANA}`,
+    String.raw`(?:para |pa )?el ${UN_DIA_DE_LA_SEMANA} (?:se puede|pueden|sera posible|atienden|reparten)`,
     String.raw`alcanzo|alcanzamos|alcanza(?:n)? (?:para|pa)`,
     String.raw`(?:aun|todavia) (?:alcanzo|se puede|puedo pedir|estoy a tiempo|llego)`,
     String.raw`a tiempo (?:para|pa) (?:hoy|manana)`,
@@ -1649,6 +1660,12 @@ const CANTIDADES_A_ELEGIR = new RegExp(
 // "no quiero 2 de 20, quiero 3", "no, 3 de 20", "2 de 20, no 3", o avisos de que se corrige ("quise decir 3", "me equivoqué").
 const CANTIDAD_CORREGIDA =
   /\bno (?:(?:quiero|queria|necesito|necesitaba|pedi|pido|dije|son|es|eran|era|seria|serian|me|manden|mandes|traigan|traigas) ){0,2}\d{1,3}\b|\b(?:quise decir|me equivoque|me confundi|corrijo|mejor dicho)\b/;
+// En WhatsApp un error se corrige con un asterisco: "*4", "miércoles*" (D181). "*3 de 20*" es negrita.
+const CORRIGE_CON_ASTERISCO = /^\s*(?:\*\s*[^*\n]{1,60}|[^*\n]{1,60}\*)\s*$/;
+const CORRIGE_EN_OTRA_LINEA = /\n\s*(?:\*\s*\d[^*\n]*|\d[^*\n]*\*)\s*(?:\n|$)/;
+/** "Perdón, de 12", "digo 4", "no, déjalo en 2": habla de lo que ya pidió. */
+const CORRIGE_LO_PEDIDO =
+  /^(?:no[, ]+)?(?:(?:perdon|ups|uy|digo|corrijo|quise decir|me equivoque)[, ]+(?:(?:eran?|son|es|digo|quise decir|mejor|quiero) )*(?:de )?\d|dej(?:a|e|en|emos)(?:lo|la|los|las) en \d)/;
 // El guion ("2-3 de 20") se mira en el texto original: al normalizar se vuelve un espacio y "2 de 20 3 de 12" se confundiría con un rango.
 const RANGO_CON_GUION = /\b\d{1,3} ?[-–—] ?\d{1,3} (?:bidon\w*|de \d)/i;
 
@@ -1666,6 +1683,7 @@ export function cantidadDespuesDelTamano(texto: string): boolean {
 
 /** true si el mensaje deja la cantidad (o un pedido entero) por elegir entre dos, o la corrige: el bot no adivina cuál vale. */
 export function cantidadSinDecidir(texto: string): boolean {
+  if (CORRIGE_EN_OTRA_LINEA.test(texto)) return true;
   const t = preparar(texto);
   return CANTIDADES_A_ELEGIR.test(t) || CANTIDAD_CORREGIDA.test(t) || RANGO_CON_GUION.test(texto);
 }
@@ -1730,6 +1748,20 @@ export function indicacionDeEntrega(texto: string): string | null {
   return frases.length > 0 ? frases.join('. ').slice(0, 160) : null;
 }
 
+const INDICACION_CLARA =
+  /\b(?:timbre|conserjeria|conserje|porteria|citofono|toquen|toque|golpeen|recepcion|(?:avis|llam)[a-z]+ (?:al llegar|cuando lleguen?|antes de llegar)|(?:dej|dejar)[a-z]* (?:en|con|afuera|abajo))\b/;
+/**
+ * Un mensaje que es solo una indicación para la entrega (D181). Con una pregunta no, y si además avisa un cambio ("no voy a
+ * estar") solo cuando dice dónde dejarlo. null si no lo es.
+ */
+export function indicacionSuelta(texto: string, intencion: Intencion): string | null {
+  const t = preparar(texto);
+  if (texto.length > 160 || t.includes('?') || !INDICACION_CLARA.test(t) || /\bvaci|\benvases?\b/.test(t)) return null;
+  const diceDonde = /\bdej[a-z]* (?:en|con|afuera|abajo)\b/.test(t);
+  if (intencion !== 'desconocido' && !(intencion === 'cambio' && diceDonde && !quiereCancelar(texto))) return null;
+  return texto.replace(/\s+/g, ' ').trim();
+}
+
 /** true si el mensaje trae una indicación de entrega. */
 export const indicacionesDeEntrega = (texto: string): boolean => indicacionDeEntrega(texto) !== null;
 
@@ -1741,10 +1773,19 @@ function llegoMenosDeLoPedido(t: string): boolean {
   return m !== null && Number(m[2]) < Number(m[1]);
 }
 
+/** "¿Y el envase?", "¿el envase se paga aparte?" (D181). */
+const POR_EL_ENVASE =
+  /^(?:(?:hola|ya|ok|y) )*(?:el|los) (?:envases?|bidon vacio|bidones vacios)(?: (?:tambien|aparte|se|paga|pagan|compra|compran|cobra|cobran|tiene costo|viene|vienen|incluido|incluidos|esta|estan))* ?\?/;
+/** Lo primero que escribe quien no conoce el servicio (D181). Sin nada después: "información de mi pedido" es otra cosa. */
+const PIDE_INFORMACION = new RegExp(
+  String.raw`(?:\bcomo (?:funciona|funcionan|es el servicio|trabajan)|\b(?:mas )?(?:info|informacion)|\bme recomendaron (?:su|el|esta) (?:agua|servicio)|\bme (?:hablaron|contaron) de (?:ustedes|su agua))(?: (?:por favor|porfa|porfavor|gracias|esto|el servicio|del servicio|de su servicio|de los precios|de precios))*[ ?!.]*$`,
+);
+
 function tipoDePregunta(t: string, hayComuna: boolean): TipoPregunta | undefined {
   if ((hayComuna && VERBO_ZONA.test(t)) || PALABRA_ZONA.test(t)) return 'zona';
   if (PREGUNTA_MINIMO.test(t)) return 'minimo';
-  if (PREGUNTA_ENVASES.test(t) || esDudaDeDevolucion(t)) return 'envases';
+  if (PREGUNTA_ENVASES.test(t) || POR_EL_ENVASE.test(t) || esDudaDeDevolucion(t)) return 'envases';
+  if (PIDE_INFORMACION.test(t)) return 'informacion';
   if (PREGUNTA_PRECIO.test(t) || TIENEN_TAMANO.test(t)) return 'precio';
   if ((PREGUNTA_HORARIO.test(t) || HORARIO_POR_DIA.test(t)) && !avisaSuHorario(t)) return 'horario';
   if (PREGUNTA_ENTREGA.test(t)) return 'entrega';
@@ -1813,7 +1854,7 @@ const NO_ES_LUGAR = new RegExp(
 // Momentos del día u ocasiones, no lugares (D125): "para temprano", "para el almuerzo", "para el asado".
 // También fechas que no empiezan con día ni "mañana": "para el próximo lunes", "para otro día", "para navidad", "para dentro de 2 días".
 const ES_UN_MOMENTO =
-  /^(?:antes|temprano|medio|mediodia|desayuno|almuerzo|colacion|once|onces|cena|primera|ultima|rato|momento|altiro|urgente|finde|asado|evento|fiesta|cumpleanos|cumple|celebracion|proxim[oa]|otr[oa] (?:dia|semana|vez|lunes|martes|miercoles|jueves|viernes|sabado|domingo)|navidad|ano nuevo|dentro|despues)\b/;
+  /^(?:manna|mnna|mnn|manan|antes|temprano|medio|mediodia|desayuno|almuerzo|colacion|once|onces|cena|primera|ultima|rato|momento|altiro|urgente|finde|asado|evento|fiesta|cumpleanos|cumple|celebracion|proxim[oa]|otr[oa] (?:dia|semana|vez|lunes|martes|miercoles|jueves|viernes|sabado|domingo)|navidad|ano nuevo|dentro|despues)\b/;
 const INFINITIVO = /^[a-zñ]+(?:ar|er|ir)(?:lo|los|la|las|le|les|me|te|se|nos)?\b/;
 const ARTICULOS = /^(?:el|la|los|las|mi|mis|nuestro|nuestra|nuestros|nuestras|un|una) /;
 const COLA_DE_CORTESIA =
@@ -1955,7 +1996,7 @@ export function interpretar(texto: string): Interpretacion {
   const nombrados = extraerItems(texto);
   const comuna = detectarComuna(texto);
   const soloCuantos =
-    nombrados.length === 0 && !PREGUNTA_ANTES_DEL_VERBO.test(t)
+    nombrados.length === 0 && !PREGUNTA_ANTES_DEL_VERBO.test(t) && !(REPETIR.test(t) && /\b(?:agreg|sum)/.test(t))
       ? (CANTIDAD_SUELTA.exec(t)?.[1] ?? cuantosYQueDia(t) ?? (comuna !== null ? CANTIDAD_A_COMUNA.exec(t)?.[1] : undefined))
       : undefined;
   const items: ItemInterpretado[] = soloCuantos ? [{ tipo: 'no_especificado', cantidad: Number(soloCuantos) }] : nombrados;
@@ -1978,6 +2019,9 @@ export function interpretar(texto: string): Interpretacion {
   });
 
   if (SOLO_EMOJI_AMABLE.test(texto) && /\S/.test(texto)) return resultado('cierre');
+  // Con cantidad y tamaño ("me equivoqué, son 3 de 20") se anota para revisión, como antes (D148).
+  const completo = nombrados.some((item) => item.tipo !== 'no_especificado' && item.cantidad !== null);
+  if (CORRIGE_CON_ASTERISCO.test(texto) || (!completo && CORRIGE_LO_PEDIDO.test(t))) return resultado('cambio', { accion: 'escalar' });
 
   const esReclamo = (RECLAMO.test(t) || llegoMenosDeLoPedido(t)) && !faltaDePlata(t);
   const escalada = esReclamo ? 'reclamo' : FACTURA.test(t) ? 'factura' : PROVEEDOR.test(t) ? 'proveedor' : undefined;
@@ -1990,7 +2034,8 @@ export function interpretar(texto: string): Interpretacion {
   }
 
   // Una pregunta ("¿cuánto sale lo mismo de siempre?") nunca debe crear un pedido.
-  if (REPETIR.test(t) && items.length === 0 && !tipoDePregunta(t, comuna !== null)) return resultado('repetir_pedido');
+  if (REPETIR.test(t.replace(NO_REPITE, ' ')) && items.length === 0 && !tipoDePregunta(t, comuna !== null))
+    return resultado('repetir_pedido');
 
   let tipoPregunta = tipoDePregunta(t, comuna !== null);
   // "Mándame 2 de 20, ¿llegan hoy?" es un pedido: con bidones nombrados, "cuándo llega" no es una pregunta suelta (D127).

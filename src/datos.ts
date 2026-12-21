@@ -172,8 +172,19 @@ export function leerDatosDelCliente(texto: string): DatosDelCliente | null {
 
 // "3 de 20 para calle Prueba 456 Macul": la calle dentro del mismo segmento que los bidones. Solo si se nombra como tal
 // ("calle", "av", "pasaje"): "3 de 12 Los Olmos 55" se pregunta (D181).
-const CALLE_NOMBRADA =
-  /(?<!\p{L})(?:calle|av|avda|avenida|pasaje|psje|pje|camino)\b\.?\s+[\p{L}\d .'’-]{2,50}?\s\d{1,5}(?![\d\p{L}])(?:\s*,?\s*(?:depto|dpto|departamento|casa|block|torre|oficina)\b\.?\s*[\p{L}\d-]{1,6})?/iu;
+const CALLE_NOMBRADA = /(?<!\p{L})(?:calle|av|avda|avenida|pasaje|psje|pje|camino)\b\.?\s+[\p{L}\d .'’-]{2,50}?\s\d{1,5}(?![\d\p{L}])/iu;
+/** "depto 302", "torre B", "edificio Los Pinos": lo que sigue a la calle. Un nombre va con mayúscula, para no llevarse "mañana porfa". */
+const SIGUE_LA_DIRECCION =
+  /^\s*(?:(?:[Dd]epto|[Dd]pto|[Dd]epartamento|[Cc]asa|[Bb]lock|[Tt]orre|[Oo]ficina|[Pp]iso)\b\.?\s*[\p{L}\d-]{1,6}|(?:[Ee]dificio|[Cc]ondominio|[Tt]orre)\s+\p{Lu}[\p{L}\d]*(?:\s+\p{Lu}[\p{L}\d]*){0,3})(?![\p{L}\d])/u;
+
+function calleNombrada(segmento: string): string | null {
+  const calle = CALLE_NOMBRADA.exec(segmento);
+  if (!calle) return null;
+  let fin = calle.index + calle[0].length;
+  for (let sigue = SIGUE_LA_DIRECCION.exec(segmento.slice(fin)); sigue; sigue = SIGUE_LA_DIRECCION.exec(segmento.slice(fin)))
+    fin += sigue[0].length;
+  return segmento.slice(calle.index, fin);
+}
 
 // "soy Ana Prueba": solo con mayúscula, para no tomar "soy de Macul" ni "soy nuevo".
 const NOMBRE_EN_TEXTO = /(?<!\p{L})(?:[Ss]oy|[Mm]e llamo|[Mm]i nombre es|[Aa] nombre de)\s+(\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){0,3})/u;
@@ -212,7 +223,7 @@ export function direccionEnElPedido(texto: string): string | null {
     // Un segmento que nombra bidones ("hola 4 de 20 Av Grecia 1234") es el pedido: sin comas, la cantidad y el saludo quedaban
     // pegados a la calle (D148). De ese segmento se toma solo la calle, si la nombra.
     if (conBidones) {
-      const calle = CALLE_NOMBRADA.exec(limpio)?.[0];
+      const calle = calleNombrada(limpio);
       if (calle) return calle;
       continue;
     }

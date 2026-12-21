@@ -166,6 +166,8 @@ describe('direccionEnElPedido: la dirección que ya viene dentro del pedido (D12
       ['ya, 3 de 20 para calle prueba 456 macul, soy Pedro Prueba', 'calle prueba 456'],
       ['quiero 2 de 20 en Pasaje Los Olmos 12 depto 45 mañana', 'Pasaje Los Olmos 12 depto 45'],
       ['2 de 20 a Av Grecia 123 para el 15', 'Av Grecia 123'],
+      ['4 bidones de 20 para av prueba 2020 depto 302 edificio Los Pinos', 'av prueba 2020 depto 302 edificio Los Pinos'],
+      ['4 de 20 a calle prueba 20 torre B depto 5 para mañana porfa', 'calle prueba 20 torre B depto 5'],
     ] as const)
       expect(direccionEnElPedido(texto), texto).toBe(calle);
     for (const texto of ['quisiera 3 de 12 Los Olmos 55 Macul', 'dos de veinte Los Aromos 77', '2 de 20 para la calle de siempre'])

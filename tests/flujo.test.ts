@@ -2254,8 +2254,50 @@ describe('mensajes reales de los 6 chats (P16)', () => {
   });
 });
 
+describe('información general (D181)', () => {
+  it('a "¿cómo funciona?" le cuenta los precios, los envases y qué contestar, en un solo mensaje', async () => {
+    const d = await conversacion({ cliente: { estado: 'nuevo' } }).decir('hola, cómo funciona?');
+    expect(d.respuesta).toContain('Estos son nuestros valores');
+    expect(d.respuesta).toContain('Los bidones son retornables');
+    expect(d.respuesta).toContain('¿Cuántos bidones necesitas y para qué comuna?');
+    expect(d.alerta).toBeUndefined();
+  });
+});
+
 describe('agregar a un pedido ya hecho (D181)', () => {
-  const conPedido = (fecha: string | null) => conversacion({ puertos: { fechaDelUltimoPedidoVivo: async () => fecha } });
+  const conPedido = (fecha: string | null) =>
+    conversacion({ puertos: { ultimoPedidoVivo: async () => (fecha ? { id: 'P261028-ABCDE', fecha } : null) } });
+
+  it('una indicación para el repartidor se anota en ese pedido y se le confirma', async () => {
+    for (const texto of [
+      'el timbre está malo',
+      'no voy a estar, déjalos en conserjería',
+      'que me llamen al llegar porfa',
+      'dejar en portería, gracias',
+    ]) {
+      const d = await conPedido('2026-11-03').decir(texto);
+      expect(d.respuesta, texto).toBe('📝 Anotado para el repartidor.');
+      expect(d.completarPedido, texto).toEqual({ idPedido: 'P261028-ABCDE', notasRepartidor: expect.any(String) });
+      expect(d.pedido, texto).toBeUndefined();
+      expect(d.alerta, texto).toBeUndefined();
+    }
+  });
+
+  it('si la entrega es hoy, además queda el aviso: la ruta puede haber salido', async () => {
+    const d = await conPedido('2026-10-28').decir('el timbre está malo');
+    expect(d.alerta).toMatchObject({ tipo: 'escalamiento', resumen: expect.stringContaining('entrega de hoy') });
+  });
+
+  it('sin un pedido por entregar, o si pide otra cosa, sigue el camino de siempre', async () => {
+    expect((await conPedido(null).decir('el timbre está malo')).completarPedido).toBeUndefined();
+    for (const texto of [
+      'que me llamen por favor',
+      'no voy a estar mañana',
+      'puedo dejar los vacíos en conserjería?',
+      'el portero me dijo que no vinieron',
+    ])
+      expect((await conPedido('2026-11-03').decir(texto)).completarPedido, texto).toBeUndefined();
+  });
 
   it('"y agrégame uno de 12" va para el día del pedido que ya tiene, no para el próximo despacho', async () => {
     for (const texto of ['y agrégame uno de 12 porfa', 'también 1 de 12', 'súmale 1 de 12', 'además quiero 1 de 12']) {

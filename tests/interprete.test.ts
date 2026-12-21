@@ -1060,3 +1060,88 @@ describe('cómo sigue pidiendo un cliente en la misma charla (D181)', () => {
     expect(interpretar('quiero 2 de 20, no tengo envases')).toMatchObject({ intencion: 'pedido', pide_envase: true });
   });
 });
+
+describe('no inventa pedidos ni malentiende lo que sigue (D181)', () => {
+  it.each([
+    'el mismo caballero de siempre viene?',
+    'a la hora de siempre porfa',
+    'es la cuenta de siempre?',
+    'al precio de siempre?',
+    'excelente como siempre',
+    'llegaron tarde como siempre',
+    'me da lo mismo el horario',
+    'es lo mismo para mi',
+  ])('"%s" no pide repetir su último pedido', (texto) => {
+    expect(interpretar(texto).intencion).not.toBe('repetir_pedido');
+  });
+
+  it.each([
+    'lo de siempre',
+    'los de siempre porfa',
+    'el pedido de siempre',
+    'mándame como siempre',
+    'como siempre porfa',
+    'los 3 de siempre',
+    'lo mismo',
+  ])('"%s" sí lo pide', (texto) => {
+    expect(interpretar(texto).intencion).toBe('repetir_pedido');
+  });
+
+  it.each(['*4', '* 4 bidones', 'miércoles*', '*de 12', 'perdón, de 12', 'digo 4', 'me equivoqué, son 4', 'no, déjalo en 2'])(
+    '"%s" corrige lo que ya pidió: lo ve una persona y no se anota otro pedido',
+    (texto) => {
+      expect(interpretar(texto).intencion).toBe('cambio');
+    },
+  );
+
+  it('un texto en negrita o una disculpa con un pedido no es una corrección', () => {
+    expect(interpretar('*3 de 20*')).toMatchObject({ intencion: 'pedido', items: [{ tipo: '20L', cantidad: 3 }] });
+    expect(interpretar('perdón la demora, quiero 3 de 20').intencion).toBe('pedido');
+  });
+
+  it('si la corrección llega junto con el pedido, la cantidad queda por confirmar', () => {
+    expect(cantidadSinDecidir('3 de 20 para mañana\n*4')).toBe(true);
+    expect(cantidadSinDecidir('*3 de 20*\npara mañana')).toBe(false);
+  });
+
+  it.each([
+    ['ya, 2 para el jueves', 2],
+    ['agrega 1 más', 1],
+    ['y uno extra', 1],
+    ['pueden traer 2 el domingo?', 2],
+  ])('"%s" pide %i sin tamaño', (texto, cantidad) => {
+    expect(interpretar(texto)).toMatchObject({ intencion: 'pedido', items: [{ tipo: 'no_especificado', cantidad }] });
+  });
+
+  it.each(['y el envase?', 'y los envases?', 'el envase se paga aparte?'])('"%s" pregunta por los envases', (texto) => {
+    expect(interpretar(texto)).toMatchObject({ intencion: 'pregunta', tipo_pregunta: 'envases' });
+  });
+
+  it.each(['cómo funciona?', 'hola, quiero información', 'me das info porfa', 'hola buenas, me recomendaron su agua', 'más info'])(
+    '"%s" pide información general',
+    (texto) => {
+      expect(interpretar(texto)).toMatchObject({ intencion: 'pregunta', tipo_pregunta: 'informacion' });
+    },
+  );
+
+  it.each([
+    'cómo funciona el pago?',
+    'quiero información de mi pedido',
+    'necesito información de la factura',
+    'me recomendaron cambiar el agua, venía mala',
+  ])('"%s" no es información general', (texto) => {
+    expect(interpretar(texto).tipo_pregunta).not.toBe('informacion');
+  });
+
+  it.each(['y el sábado se puede?', 'se puede para el sábado?', 'puede ser para el jueves?'])(
+    '"%s" pregunta si se entrega ese día',
+    (texto) => {
+      expect(interpretar(texto)).toMatchObject({ intencion: 'pregunta', tipo_pregunta: 'entrega' });
+    },
+  );
+
+  it('"mañna" mal escrito es mañana y no un lugar; "xfa" solo no espera respuesta', () => {
+    expect(interpretar('ola nesecito 3 vidones de 20 lt para mañna').lugar_mencionado).toBeUndefined();
+    for (const texto of ['xfa', 'porfa', 'porfavor']) expect(interpretar(texto).intencion, texto).toBe('cierre');
+  });
+});

@@ -26,7 +26,7 @@ import { fechaHoraLocal } from './despacho';
 import { cargarDiasSinReparto } from './diasSinReparto';
 import { proponerEntrega } from './entrega';
 import { enlaceDeSeguimiento } from './enlaces';
-import { estadoDeMiPedido, fechaDelUltimoPedidoVivo, totalesDeMisPedidos } from './llegada';
+import { estadoDeMiPedido, totalesDeMisPedidos, ultimoPedidoVivo } from './llegada';
 import { atenderTexto, type Puertos } from './flujo';
 import type { EntornoHojas } from './hojas';
 import { interpretarConRespaldo, type EntornoLlm } from './llm';
@@ -169,7 +169,7 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
         return { ...estado, ...(enlace && { enlace }) };
       },
       totalesDeMisPedidos: async (telefono: string) => totalesDeMisPedidos(db, telefono, fechaHoraLocal(ahora).fecha),
-      fechaDelUltimoPedidoVivo: async (telefono: string) => fechaDelUltimoPedidoVivo(db, telefono, fechaHoraLocal(ahora).fecha),
+      ultimoPedidoVivo: async (telefono: string) => ultimoPedidoVivo(db, telefono, fechaHoraLocal(ahora).fecha),
     }),
   };
 }
