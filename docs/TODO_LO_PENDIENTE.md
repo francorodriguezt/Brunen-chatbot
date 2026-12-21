@@ -16,7 +16,10 @@ Revisado el 2026-12-21 contra el código y la base real (solo conteos), y de nue
 7. Aprobar el aviso de privacidad (los textos del bot ya están aprobados, D187) y dar el RUT y el correo de contacto. *Dueño*
 8. Piloto de 5 a 10 clientes durante una semana, y después abrir a todos. *Tú*
 
-**C. Para el Proyecto:** P19 a P22, en [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md). Ninguna frena A ni B.
+**C. Probar lo nuevo del 21 de diciembre**
+9. La foto de entrega con la cámara del teléfono del repartidor (D199). *Tú y él*
+10. Si el 24 o el 31 no se reparte, o se reparte menos horas, marcarlo en Reparto ▸ Días sin reparto: el bot responde lo que diga el panel (D198). *Tú o la operadora*
+11. Antes de vender a otras plantas: decidir si el repositorio pasa a privado o lleva una licencia ([OTRA_EMPRESA.md](OTRA_EMPRESA.md)). *Tú*
 
 ---
 
