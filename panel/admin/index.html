@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="/admin/comprobante.css" />
     <link rel="stylesheet" href="/admin/bot.css" />
     <link rel="stylesheet" href="/admin/tablero.css" />
+    <link rel="stylesheet" href="/admin/mensajes.css" />
   </head>
   <body>
     <!-- Íconos del panel (D172): un trazo de 2 px en una grilla de 24, dibujados para Brunen. Se usan con <use href="#i-…">. -->
@@ -100,7 +101,10 @@
             <h2 id="titulo-hoy" class="titulo-hoy">Hoy</h2>
             <p id="frase-hoy" class="frase-hoy">Cargando…</p>
           </div>
-          <button type="button" id="nuevo-pedido-hoy" class="boton boton-principal">+ Nuevo pedido</button>
+          <div class="acciones">
+            <button type="button" id="mensajes-hoy" class="boton">Mensajes para clientes</button>
+            <button type="button" id="nuevo-pedido-hoy" class="boton boton-principal">+ Nuevo pedido</button>
+          </div>
         </div>
         <div id="tablero-hoy" class="tablero"></div>
         <h3 class="titulo-bloque">Lo que hay que hacer</h3>
@@ -234,6 +238,9 @@
         </div>
       </section>
       <section id="vista-avisos" role="tabpanel" aria-labelledby="pestana-avisos" hidden>
+        <div class="barra-acciones">
+          <button type="button" id="mensajes-avisos" class="boton">Mensajes para clientes</button>
+        </div>
         <div class="filtros" role="group" aria-label="Qué avisos mostrar" id="filtros-avisos"></div>
         <p id="nota-urgentes" class="aviso-sin-reparto" role="status" hidden>
           Los avisos urgentes (borde rojo) hoy solo se ven aquí: ningún teléfono del equipo los recibe. Para que lleguen como notificación,
@@ -489,6 +496,19 @@
           <button type="submit" class="boton boton-principal" id="guardar-usuario">Guardar</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="dialogo-mensajes" aria-labelledby="titulo-mensajes">
+      <h2 id="titulo-mensajes">Mensajes para clientes</h2>
+      <p id="ayuda-mensajes" class="suave"></p>
+      <label id="campo-telefono-mensajes"
+        >Teléfono del cliente (opcional)
+        <input type="tel" id="telefono-mensajes" inputmode="tel" maxlength="20" autocomplete="off" placeholder="9 1234 5678"
+      /></label>
+      <div id="lista-mensajes" tabindex="-1"></div>
+      <div class="acciones-dialogo">
+        <button type="button" class="boton" id="cerrar-mensajes">Cerrar</button>
+      </div>
     </dialog>
 
     <dialog id="dialogo-copiar" aria-labelledby="titulo-copiar">

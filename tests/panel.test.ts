@@ -6,6 +6,7 @@ import panel, { type EntornoPanel } from '../src/panel';
 import { manejarApi } from '../src/panel/api';
 import { Cuentas } from '../src/panel/cuentas';
 import { TABLA_PRECIOS } from '../src/precios';
+import { copiarDatosDeTransferencia } from '../src/configuracion';
 import { copiarFeriados } from '../src/diasSinReparto';
 import { RepositorioClientes } from '../src/fichas';
 import { RepositorioPuntos } from '../src/puntos';
@@ -1064,6 +1065,22 @@ describe('la API: la versión del pedido que la pantalla estaba mostrando', () =
     const { env } = await entornoPanel();
     const cuerpo = accion === 'estado' ? { estado: 'Confirmado', actualizadoEn: 'ayer' } : { comuna: 'Macul', actualizadoEn: 1.5 };
     expect((await pedir(env, `/api/pedidos/P261028-AAAAA/${accion}`, { metodo: 'POST', cuerpo })).status).toBe(400);
+  });
+});
+
+describe('la API: datos para los mensajes listos (D183)', () => {
+  it('las opciones traen los datos de transferencia que copió el bot y la carga inicial de cada tamaño', async () => {
+    const { env } = await entornoPanel();
+    const opciones = async () => (await (await pedir(env, '/api/opciones')).json()) as { transferencia: string; cargaInicial: string[] };
+    expect((await opciones()).transferencia).toBe('');
+    await copiarDatosDeTransferencia(env.DB as BaseDatos, 'Banco Prueba\nCuenta 000000', 1);
+    const { transferencia, cargaInicial } = await opciones();
+    expect(transferencia).toBe('Banco Prueba\nCuenta 000000');
+    expect(cargaInicial).toEqual([
+      '20 L: 1 por $5.500, 2 por $10.000 y desde 3 a $5.000 cada uno',
+      '12 L: 1 por $4.500 y 2 por $8.000',
+      '10 L: 1 por $4.500 y 2 por $8.000',
+    ]);
   });
 });
 

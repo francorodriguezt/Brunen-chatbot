@@ -8,6 +8,7 @@ import { cargarEstadisticas, verPorConfirmarDelDia } from '/admin/modulos/dias-s
 import { bloqueDelFurgon } from '/admin/modulos/furgon.js';
 import { enlaceWhatsApp, fechaLarga, formatoHora, hoyEnSantiago, pesos, sumarDias } from '/admin/modulos/formatos.js';
 import { recargarVistaActual, textoDeCarga } from '/admin/modulos/hoy.js';
+import { avisarALosQueFaltan } from '/admin/modulos/mensajes.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
 
 // ---- Reparto del día ----
@@ -312,6 +313,9 @@ export function pintarReparto({
       'div',
       { clase: 'acciones' },
       caja?.entregadas > 0 ? boton('Copiar resumen del día', 'boton', () => copiarResumen(reparto.fecha)) : '',
+      reparto.fecha === hoyEnSantiago() && reparto.paradas.some((p) => ['Confirmado', 'En_Ruta'].includes(p.estado))
+        ? boton('Avisar a los que faltan', 'boton', () => avisarALosQueFaltan(reparto.paradas))
+        : '',
       boton('Copiar lista', 'boton boton-principal', () => copiar(texto, 'Lista copiada: pégala en WhatsApp.')),
       boton('Copiar para Excel', 'boton', () => copiar(tsv, 'Copiado: pégalo en Excel o en la app de rutas.')),
       h(

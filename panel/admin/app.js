@@ -24,6 +24,7 @@ import { elegirParte, mostrarParte, parteDeFinanzas } from '/admin/modulos/finan
 import { hoyEnSantiago, sumarDias } from '/admin/modulos/formatos.js';
 import { guardarSobrantes } from '/admin/modulos/furgon.js';
 import { programarSondeo, sondear } from '/admin/modulos/hoy.js';
+import { abrirMensajesSueltos } from '/admin/modulos/mensajes.js';
 import { cargarOpciones, llenarListasDePago, revisarFechaDelEditor } from '/admin/modulos/opciones.js';
 import { instalarPanel } from '/admin/modulos/instalar.js';
 import { confirmarPedidos, elegidos, elegirTodos, pedidosALaVista } from '/admin/modulos/por-confirmar.js';
@@ -56,6 +57,9 @@ function iniciar() {
 
   $('ir-equipo').addEventListener('click', () => void activarVista('equipo'));
   $('nuevo-pedido-hoy').addEventListener('click', () => abrirNuevoPedido());
+  $('mensajes-hoy').addEventListener('click', abrirMensajesSueltos);
+  $('mensajes-avisos').addEventListener('click', abrirMensajesSueltos);
+  $('cerrar-mensajes').addEventListener('click', () => $('dialogo-mensajes').close());
   $('empezar-de-nuevo').addEventListener('click', empezarDeNuevo);
   $('elegir-todos').addEventListener('change', (evento) => elegirTodos(evento.currentTarget.checked));
   $('confirmar-elegidos').addEventListener(

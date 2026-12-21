@@ -1,10 +1,12 @@
 /** Por confirmar: tarjetas cortas, elegir varios y deshacer (D70). Parte de la pantalla de administración (D139). */
 
-import { cancelarPedido } from '/admin/modulos/avisar.js';
+import { mensajesPara } from '/admin/mensajes-listos.js';
+import { accionDeAvisar, cancelarPedido, datosParaAvisar } from '/admin/modulos/avisar.js';
 import { $, ESTADOS, ETIQUETAS, TIPOS_BIDON, VACIO_DE_PEDIDOS, boton, estado, h } from '/admin/modulos/comun.js';
 import { abrirEditor } from '/admin/modulos/editor.js';
 import { cuando, enlaceWhatsApp, fechaLarga, pesos, telefonoLegible, seConfirmaJuntoAOtros } from '/admin/modulos/formatos.js';
 import { refrescar } from '/admin/modulos/hoy.js';
+import { botonDeEscribir } from '/admin/modulos/mensajes.js';
 import { accionesDe, datosDelPedido, historialDe, listaDeLineas } from '/admin/modulos/pedidos.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
 
@@ -132,7 +134,7 @@ export function tarjetaPorConfirmar(pedido) {
         )
       : null,
     preguntaDeTipo(pedido),
-    h('div', { clase: 'acciones' }, acciones),
+    h('div', { clase: 'acciones' }, acciones, botonDeEscribir(pedido)),
     h(
       'details',
       { clase: 'mas-del-pedido' },
@@ -214,7 +216,17 @@ export async function confirmarPedidos(pedidos) {
   } else {
     const texto = hechos.length === 1 ? `Confirmaste el pedido de ${nombreDe(hechos[0].antes)}.` : `Confirmaste ${hechos.length} pedidos.`;
     const problema = fallos > 0 ? ` ${fallos} no se ${fallos === 1 ? 'pudo' : 'pudieron'} confirmar: ${ultimoError}` : '';
-    avisar(texto + problema, fallos > 0, { texto: 'Deshacer', alHacerClic: () => void deshacerConfirmacion(hechos) });
+    const [unico] = hechos;
+    // El bot le dijo "te confirmamos por aquí" (D183): con uno solo, se ofrece abrir su chat con la confirmación escrita.
+    const avisarle =
+      hechos.length === 1
+        ? accionDeAvisar(unico.despues.telefono, mensajesPara(datosParaAvisar(unico.despues), ['confirmar']).sugeridos[0]?.texto)
+        : null;
+    avisar(
+      texto + problema,
+      fallos > 0,
+      [avisarle, { texto: 'Deshacer', alHacerClic: () => void deshacerConfirmacion(hechos) }].filter(Boolean),
+    );
   }
   await refrescar();
   // Si nada cambió (todo falló), la lista no se vuelve a dibujar: la barra se repinta aquí para no quedar apagada.

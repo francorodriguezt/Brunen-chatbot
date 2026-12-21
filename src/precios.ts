@@ -211,6 +211,16 @@ export function cotizarCargaInicial(tipo: TipoBidon, envases: number, cliente: T
   return { envases, total, requiereRevision: false };
 }
 
+/** La carga inicial de un hogar por tamaño, para el mensaje listo del panel (D183). Lo que el dueño no definió no se nombra. */
+export function cargaInicialEnPalabras(): string[] {
+  return (['20L', '12L', '10L'] as const).map((tipo) => {
+    const { uno, dos, desdeTres } = CARGA_INICIAL[tipo];
+    const hasta = `1 por ${formatearCLP(uno)}`;
+    const par = `2 por ${formatearCLP(dos)}`;
+    return `${tipo.replace('L', ' L')}: ${desdeTres === null ? `${hasta} y ${par}` : `${hasta}, ${par} y desde 3 a ${formatearCLP(desdeTres)} cada uno`}`;
+  });
+}
+
 /** Formatea pesos chilenos sin depender del locale del entorno: 9900 -> "$9.900". */
 export function formatearCLP(monto: number): string {
   if (!Number.isInteger(monto)) {

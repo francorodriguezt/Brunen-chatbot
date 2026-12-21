@@ -3,6 +3,7 @@
 import { $, AVISOS, AVISOS_URGENTES, boton, estado, h } from '/admin/modulos/comun.js';
 import { cuando, enlaceWhatsApp } from '/admin/modulos/formatos.js';
 import { recargarVistaActual, refrescar } from '/admin/modulos/hoy.js';
+import { accionesDeRespuesta } from '/admin/modulos/mensajes.js';
 import { ErrorApi, api, avisar, fallarPorSesion } from '/admin/modulos/servidor.js';
 import { activarVista, limpiarBusqueda, pintarFiltros } from '/admin/modulos/vistas.js';
 
@@ -10,6 +11,7 @@ import { activarVista, limpiarBusqueda, pintarFiltros } from '/admin/modulos/vis
 
 export function tarjetaDeAviso(aviso) {
   const [texto, color] = AVISOS[aviso.tipo] ?? [aviso.tipo, ''];
+  const respuestas = accionesDeRespuesta(aviso);
   return h(
     'article',
     { clase: `tarjeta${AVISOS_URGENTES.has(aviso.tipo) ? ' urgente' : ''}`, id: `aviso-${aviso.id}` },
@@ -51,7 +53,10 @@ export function tarjetaDeAviso(aviso) {
       ? h(
           'div',
           { clase: 'acciones' },
-          boton('Marcar resuelto', 'boton boton-principal', (evento) => resolverAviso(aviso, evento.currentTarget)),
+          respuestas,
+          boton('Marcar resuelto', respuestas.length > 0 ? 'boton' : 'boton boton-principal', (evento) =>
+            resolverAviso(aviso, evento.currentTarget),
+          ),
         )
       : h(
           'p',

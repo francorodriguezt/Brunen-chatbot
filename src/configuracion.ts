@@ -19,6 +19,7 @@
  */
 
 import { parsearRutaNoIniciada, parsearSinSenal, type UmbralesReparto } from './alertasReparto';
+import type { BaseDatos } from './almacen';
 import { leerHoja, type EntornoHojas } from './hojas';
 import { normalizar } from './texto';
 
@@ -103,6 +104,35 @@ export function leerConfiguracion(env: EntornoHojas, ahoraSegundos?: number): Pr
     { nombre: 'CONFIGURACION', rango: 'CONFIGURACION!A2:C', parsear: parsearConfiguracion, duracionSegundos: DURACION_SEGUNDOS },
     ahoraSegundos,
   );
+}
+
+const CLAVE_TRANSFERENCIA = 'datos_transferencia';
+
+/**
+ * Deja en la base los datos de transferencia de la hoja, para los mensajes listos del panel (D183): el panel no tiene acceso a
+ * Google. Escribe solo si cambiaron. Vacío también se copia: es mejor no ofrecer los datos que ofrecer una cuenta antigua.
+ */
+export async function copiarDatosDeTransferencia(db: BaseDatos, datos: string, ahoraSegundos: number): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO estado_sistema (clave, valor, actualizado_en) VALUES (?1, ?2, ?3)
+       ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor, actualizado_en = excluded.actualizado_en WHERE valor != excluded.valor`,
+    )
+    .bind(CLAVE_TRANSFERENCIA, datos, ahoraSegundos)
+    .run();
+}
+
+/** La copia, o '' si no hay. Nunca lanza: sin ella el panel solo deja de ofrecer ese mensaje. */
+export async function datosDeTransferenciaCopiados(db: BaseDatos | undefined): Promise<string> {
+  if (!db) return '';
+  try {
+    const { results } = await db.prepare('SELECT valor FROM estado_sistema WHERE clave = ?1').bind(CLAVE_TRANSFERENCIA).run();
+    const valor = (results?.[0] as { valor?: unknown } | undefined)?.valor;
+    return typeof valor === 'string' ? valor : '';
+  } catch (falla) {
+    console.error('No se pudo leer la copia de los datos de transferencia:', falla instanceof Error ? falla.message : falla);
+    return '';
+  }
 }
 
 export async function leerBotActivo(env: EntornoHojas, ahoraSegundos?: number): Promise<boolean | null> {

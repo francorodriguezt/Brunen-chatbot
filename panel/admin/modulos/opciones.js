@@ -38,6 +38,8 @@ export async function cargarOpciones() {
       precios: Array.isArray(opciones.precios) ? opciones.precios : [],
       diasSinReparto: opciones.diasSinReparto && typeof opciones.diasSinReparto === 'object' ? opciones.diasSinReparto : {},
       feriados: Array.isArray(opciones.feriados) ? opciones.feriados : [],
+      transferencia: typeof opciones.transferencia === 'string' ? opciones.transferencia : '',
+      cargaInicial: Array.isArray(opciones.cargaInicial) ? opciones.cargaInicial : [],
     };
     llenarListasDePago(opciones);
     $('lista-comunas').replaceChildren(...estado.opciones.comunas.map((comuna) => h('option', { value: comuna })));

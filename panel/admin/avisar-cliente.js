@@ -8,7 +8,7 @@
  */
 
 /** "Ana Pérez" -> "Ana". Sin nombre, se saluda sin nombre. */
-function primerNombre(nombre) {
+export function primerNombre(nombre) {
   const primero =
     String(nombre ?? '')
       .trim()

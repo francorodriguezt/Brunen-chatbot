@@ -1,0 +1,80 @@
+/* Mensajes listos para el cliente (D183): una lista para leer de un vistazo, no una pila de tarjetas. */
+#dialogo-mensajes {
+  width: min(38rem, calc(100vw - 1.5rem));
+  max-height: min(46rem, calc(100dvh - 2rem));
+}
+/* Solo abierto: un `display` fijo dejaría el diálogo a la vista estando cerrado. */
+#dialogo-mensajes[open] {
+  display: flex;
+  flex-direction: column;
+}
+#dialogo-mensajes h2 {
+  margin-bottom: 0.25rem;
+}
+#ayuda-mensajes {
+  margin: 0 0 0.75rem;
+}
+#campo-telefono-mensajes {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 0.5rem;
+}
+#campo-telefono-mensajes[hidden] {
+  display: none;
+}
+#lista-mensajes {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+}
+#lista-mensajes h3 {
+  margin: 1.4rem 0 0.2rem;
+  font-size: 1rem;
+}
+#lista-mensajes h3:first-child {
+  margin-top: 0.25rem;
+}
+.mensajes-listos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mensaje-listo {
+  display: grid;
+  gap: 0.35rem;
+  padding-block: 0.8rem;
+}
+.mensaje-listo + .mensaje-listo {
+  border-top: 1px solid var(--borde);
+}
+.mensaje-listo-texto {
+  margin: 0;
+  max-width: 65ch;
+  color: var(--suave);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mensaje-listo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.a-quien {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.a-quien.avisado > span {
+  color: var(--suave);
+}
+@media (max-width: 40rem) {
+  /* En el teléfono, los dos botones de Hoy comparten la fila. */
+  .cabeza-vista > .acciones {
+    flex: 1 1 100%;
+  }
+}
+#dialogo-mensajes .cita {
+  margin-block: 0.75rem 0.25rem;
+}

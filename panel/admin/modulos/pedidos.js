@@ -8,6 +8,7 @@ import { ETIQUETAS, NOMBRE_BIDON, boton, estado, h, historiales, historialesAbie
 import { abrirEditor } from '/admin/modulos/editor.js';
 import { cuando, fechaLarga, hoyEnSantiago, humanizarEstados, pesos, quienHizo } from '/admin/modulos/formatos.js';
 
+import { botonDeEscribir } from '/admin/modulos/mensajes.js';
 import { confirmarPedidos } from '/admin/modulos/por-confirmar.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
 
@@ -101,7 +102,8 @@ export function accionesDe(pedido) {
   const acciones = accionesPorEstado(pedido);
   // Los pagos se anotan en cualquier pedido vivo con precio: un abono puede llegar antes o después de la entrega (D107).
   if (pedido.estado !== 'Cancelado' && pedido.total !== null) acciones.push(boton('Pagos', 'boton', () => void abrirPagos(pedido.id)));
-  return acciones;
+  if (pedido.estado !== 'Cancelado') acciones.push(botonDeEscribir(pedido)); // cancelado ya tiene su propio "Avisar al cliente"
+  return acciones.filter(Boolean);
 }
 
 /** Un pedido confirmado de un día que ya pasó (D165): pasarlo a hoy o al próximo día de reparto, o cerrarlo. */

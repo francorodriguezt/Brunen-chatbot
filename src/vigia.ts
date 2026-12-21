@@ -24,7 +24,7 @@ import { AlmacenD1, type BaseDatos } from './almacen';
 import { FALLA_DEL_TOKEN, avisarFalla, avisarUrgente, type EntornoAtencion } from './atencion';
 import { RepositorioBitacora } from './bitacora';
 import { avisarPorPush } from './push';
-import { leerConfiguracion } from './configuracion';
+import { copiarDatosDeTransferencia, leerConfiguracion } from './configuracion';
 import { fechaHoraLocal } from './despacho';
 import { copiarFeriados, feriadosCopiados } from './diasSinReparto';
 import { cargarFeriados } from './feriados';
@@ -321,12 +321,21 @@ async function respaldar(env: EntornoAtencion, ahora: Date, local: { hora: numbe
 
 const COPIA_DE_FERIADOS_VIGENTE_SEGUNDOS = 20 * 3600;
 
-/** Una vez al día deja en la base los feriados de la hoja, para el panel y los pedidos fijos (D166). Nunca lanza. */
-async function copiarLosFeriados(env: EntornoAtencion, ahora: Date, local: { hora: number; minuto: number }): Promise<void> {
+/**
+ * Deja en la base lo que el panel necesita de la planilla: cada media hora los datos de transferencia (D183) y una vez al día los
+ * feriados, que también usan los pedidos fijos (D166). Nunca lanza.
+ */
+async function copiarParaElPanel(env: EntornoAtencion, ahora: Date, local: { hora: number; minuto: number }): Promise<void> {
   // Lejos de las copias a la planilla, para no juntar dos trabajos en la misma vuelta (CPU).
   const enSuTurno = local.minuto % 30 >= 10 && local.minuto % 30 < 15 && (local.hora < COPIAS_DESDE || local.hora >= COPIAS_HASTA);
   if (!enSuTurno || !env.DB || !env.GOOGLE_SERVICE_ACCOUNT_JSON || !env.GOOGLE_SHEET_ID) return;
   const segundos = Math.floor(ahora.getTime() / 1000);
+  try {
+    const configuracion = await leerConfiguracion(env, segundos);
+    if (configuracion) await copiarDatosDeTransferencia(env.DB, configuracion.servicio.datosDeTransferencia ?? '', segundos);
+  } catch (falla) {
+    console.error('No se pudieron copiar los datos de transferencia:', falla instanceof Error ? falla.message : falla);
+  }
   try {
     if (segundos - (await feriadosCopiados(env.DB)).en < COPIA_DE_FERIADOS_VIGENTE_SEGUNDOS) return;
     await copiarFeriados(env.DB, await cargarFeriados(env, segundos), segundos);
@@ -371,7 +380,7 @@ export async function tareaProgramada(env: EntornoAtencion, ahora: Date): Promis
       await vigilarReparto(env.DB, umbrales, local, segundos, (alerta) => avisarPorPush(env, alerta, segundos));
     }
     await respaldar(env, ahora, local);
-    await copiarLosFeriados(env, ahora, local);
+    await copiarParaElPanel(env, ahora, local);
     if (local.hora === 7 && local.minuto >= 30 && local.minuto < 35) await revisionDiaria(env, ahora);
   } catch (error) {
     console.error('La tarea programada falló:', error instanceof Error ? error.message : error);

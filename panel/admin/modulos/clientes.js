@@ -5,6 +5,7 @@ import { pedirConfirmacion } from '/admin/modulos/avisar.js';
 import { $, AVISOS, ESPERA_AL_BUSCAR_MS, ESTADOS, ETIQUETAS, NOMBRE_BIDON, boton, h } from '/admin/modulos/comun.js';
 import { cuando, enlaceWhatsApp, fechaLarga, pesos, soloDigitos } from '/admin/modulos/formatos.js';
 import { recargarVistaActual } from '/admin/modulos/hoy.js';
+import { escribirAlCliente } from '/admin/modulos/mensajes.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
 
 // ---- Clientes (D53): una ficha por cliente, con sus teléfonos, direcciones y pedidos ----
@@ -194,6 +195,13 @@ export function fichaDelCliente(cliente, pedidos, fijo, atencion = []) {
     { clase: 'ficha' },
     h('h3', {}, 'Teléfonos'),
     h('div', { clase: 'cliente' }, ...cliente.telefonos.map(enlaceWhatsApp)),
+    cliente.telefonos.length > 0
+      ? h(
+          'div',
+          { clase: 'fila-ficha' },
+          boton('Escribirle', 'boton boton-chico', () => escribirAlCliente({ telefono: cliente.telefonos[0], nombre: cliente.nombre })),
+        )
+      : null,
     h(
       'div',
       { clase: 'fila-ficha' },

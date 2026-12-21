@@ -166,6 +166,40 @@ describe('la copia de los feriados para el panel (D166)', () => {
   });
 });
 
+describe('la copia de los datos de transferencia para el panel (D183)', () => {
+  const guardado = (db: Base) =>
+    db.sql("SELECT valor FROM estado_sistema WHERE clave = 'datos_transferencia'").map((f) => (f as { valor: string }).valor);
+  const conDatos = (datos: string) => ({
+    hojas: {
+      CONFIGURACION: [
+        ['BOT_ACTIVO', 'SI'],
+        ['DATOS_TRANSFERENCIA', datos],
+      ],
+    },
+  });
+  const correr = async (env: Env, instante: string) => {
+    olvidarHojas();
+    vi.setSystemTime(new Date(instante));
+    await tareaProgramada(env, new Date(instante));
+  };
+
+  it('sigue a la hoja: la copia, la cambia y la borra; si la hoja no se puede leer, no toca nada', async () => {
+    const env = await entorno();
+    stubMundo(conDatos('Banco Prueba\nCuenta 000000'));
+    await correr(env, '2026-11-10T10:10:00-03:00');
+    expect(guardado(env.DB)).toEqual(['Banco Prueba\nCuenta 000000']);
+    stubMundo({ hojas: { CONFIGURACION: 'falla' } });
+    await correr(env, '2026-11-10T10:40:00-03:00');
+    expect(guardado(env.DB)).toEqual(['Banco Prueba\nCuenta 000000']);
+    stubMundo(conDatos('Banco Nuevo\nCuenta 111111'));
+    await correr(env, '2026-11-10T11:10:00-03:00');
+    expect(guardado(env.DB)).toEqual(['Banco Nuevo\nCuenta 111111']);
+    stubMundo(conDatos(''));
+    await correr(env, '2026-11-10T11:40:00-03:00');
+    expect(guardado(env.DB)).toEqual(['']);
+  });
+});
+
 describe('los pedidos fijos que se crean avisan al teléfono (D152)', () => {
   it('un solo aviso por corrida, aunque se creen varios; si no se crea ninguno, nada', async () => {
     stubMundo({ hojas: HOJAS });

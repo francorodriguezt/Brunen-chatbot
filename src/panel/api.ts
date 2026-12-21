@@ -55,7 +55,8 @@ import {
 import { textoDelResumen } from '../resumenDelDia';
 import { leerPedidoPegado } from '../pegado';
 import { POSICION_EN_VIVO_S, estimarElDia, type RepositorioSeguimiento } from '../seguimiento';
-import { TABLA_PRECIOS, type TipoBidon } from '../precios';
+import { datosDeTransferenciaCopiados } from '../configuracion';
+import { cargaInicialEnPalabras, TABLA_PRECIOS, type TipoBidon } from '../precios';
 import { MAX_SOBRANTES, aBidones, cuantosSacar, deberianQuedar, type Bidones, type RepositorioSobrantes } from '../sobrantes';
 import { normalizarTelefono } from '../whatsapp';
 
@@ -305,7 +306,11 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
       // de la copia que deja el bot (D166): el panel no tiene acceso a Google.
       // Lecturas que nunca lanzan: si la tabla falla (o falta la migración 0014), el panel carga igual, sin días cerrados.
       const hoy = fechaHoraLocal(new Date(ahoraSegundos * 1000)).fecha;
-      const [proximos, feriados] = await Promise.all([cargarDiasCerrados(ctx.dias?.db, hoy), feriadosCopiados(ctx.dias?.db)]);
+      const [proximos, feriados, transferencia] = await Promise.all([
+        cargarDiasCerrados(ctx.dias?.db, hoy),
+        feriadosCopiados(ctx.dias?.db),
+        datosDeTransferenciaCopiados(ctx.dias?.db),
+      ]);
       const cerrados = new Set(proximos.keys());
       const sugerida = calcularFechaEntrega(new Date(ahoraSegundos * 1000), { feriados: cerrados });
       // `precios`: la lista por tramos para sugerir el precio de un pedido (D71). La persona lo acepta o lo cambia.
@@ -316,6 +321,9 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
         precios: TABLA_PRECIOS,
         diasSinReparto: Object.fromEntries(proximos),
         feriados: feriados.fechas.filter((f) => f >= hoy),
+        // Para los mensajes listos (D183).
+        transferencia,
+        cargaInicial: cargaInicialEnPalabras(),
         ...OPCIONES_DE_PEDIDO,
       });
     }

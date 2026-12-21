@@ -68,11 +68,12 @@ export function avisar(texto, esError = false, accion = null) {
     mensaje.hidden = true;
   };
   mensaje.replaceChildren(h('span', {}, texto));
-  if (accion) {
+  // Una acción o varias ("Avisar al cliente" y "Deshacer").
+  for (const una of [accion].flat().filter(Boolean)) {
     mensaje.append(
-      boton(accion.texto, 'boton boton-chico boton-en-mensaje', () => {
+      boton(una.texto, 'boton boton-chico boton-en-mensaje', () => {
         cerrar();
-        accion.alHacerClic();
+        una.alHacerClic();
       }),
     );
   }
