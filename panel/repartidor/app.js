@@ -502,18 +502,19 @@ const NOMBRE_DE_PAGO = {
   otro: 'otro medio',
 };
 
+/** Las entregadas que el repartidor desplegó: la lista se vuelve a dibujar con cada cambio y no se le cierran solas. */
+const desplegadas = new Set();
+
+/**
+ * Una parada ya entregada queda en una línea y se toca para ver el resto o corregirla (D196): a mitad de ruta, las que
+ * faltan son lo que se busca. Si la oficina la rechazó o se está corrigiendo, se ve entera.
+ */
 function tarjeta(p, esSiguiente = false) {
   const { lugar, google: enGoogle, waze: enWaze } = enlacesDe(p);
   const formulario = abierta?.id === p.idPedido ? (abierta.tipo === 'entregado' ? formularioEntregado(p) : formularioNoSePudo(p)) : null;
-  return h(
-    'article',
-    { clase: `tarjeta parada parada-${p.estado}${esSiguiente ? ' parada-siguiente' : ''}`, id: `parada-${p.idPedido}` },
-    h(
-      'div',
-      { clase: 'tarjeta-cabecera' },
-      h('span', { clase: 'persona-nombre' }, `${p.orden}. ${p.nombre || 'Sin nombre'}`),
-      insignia(p, esSiguiente),
-    ),
+  const cabecera = [h('span', { clase: 'persona-nombre' }, `${p.orden}. ${p.nombre || 'Sin nombre'}`), insignia(p, esSiguiente)];
+  const atributos = { clase: `tarjeta parada parada-${p.estado}${esSiguiente ? ' parada-siguiente' : ''}`, id: `parada-${p.idPedido}` };
+  const cuerpo = [
     h(
       'div',
       { clase: 'datos' },
@@ -551,6 +552,20 @@ function tarjeta(p, esSiguiente = false) {
       p.estado === 'pendiente' ? boton('No se pudo', 'boton', () => abrir(p.idPedido, 'no-se-pudo')) : null,
     ),
     formulario,
+  ];
+  if (p.estado !== 'entregado' || p.rechazo || formulario) {
+    return h('article', atributos, h('div', { clase: 'tarjeta-cabecera' }, ...cabecera), ...cuerpo);
+  }
+  const alDesplegar = (evento) => (evento.currentTarget.open ? desplegadas.add(p.idPedido) : desplegadas.delete(p.idPedido));
+  return h(
+    'article',
+    atributos,
+    h(
+      'details',
+      { clase: 'parada-lista', open: desplegadas.has(p.idPedido), ontoggle: alDesplegar },
+      h('summary', { clase: 'tarjeta-cabecera' }, ...cabecera),
+      ...cuerpo,
+    ),
   );
 }
 

@@ -522,6 +522,36 @@ a {
 .parada.hecha .orden {
   background: var(--ok);
 }
+/* Una entrega lista ocupa una línea; se toca para verla entera o corregirla (D196). */
+.parada:has(> .parada-lista:not([open])) {
+  padding-block: 0.2rem;
+}
+.parada-lista[open] > :not(summary) {
+  margin-top: 0.6rem;
+}
+.parada-lista > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+}
+.parada-lista > summary::-webkit-details-marker {
+  display: none;
+}
+.parada-lista > summary::before {
+  content: '';
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid var(--suave);
+  border-bottom: 2px solid var(--suave);
+  transform: rotate(-45deg);
+}
+.parada-lista[open] > summary::before {
+  transform: rotate(45deg);
+}
 
 .acciones {
   display: flex;
