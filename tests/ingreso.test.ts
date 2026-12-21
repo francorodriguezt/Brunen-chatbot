@@ -116,6 +116,7 @@ describe('lo público: la portada y los archivos de la aplicación', () => {
     ['/repartidor/app.js'],
     ['/repartidor/cola.js'],
     ['/repartidor/cambios.js'],
+    ['/repartidor/avance.js'],
     ['/iconos/icono-192.png'],
   ])('%s se sirve sin sesión', async (ruta) => {
     const { env, archivos } = await entorno();

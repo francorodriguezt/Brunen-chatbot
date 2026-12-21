@@ -8,6 +8,7 @@
 
 import { mostrarIngreso, pedir, registrarAplicacion } from '/ingreso.js';
 import { agregar, cuerpoParaEnviar, enviarPendientes, normalizar, nuevaMarca, pendientes, quitar, rechazadas } from './cola.js';
+import { avanceDeRuta } from './avance.js';
 import { firmaDeCambios, textoBidones, textoDeCambios } from './cambios.js';
 
 const $ = (id) => document.getElementById(id);
@@ -274,6 +275,7 @@ function pintar() {
   pintarNoAnotadas();
   pintarCambioDeRuta();
   pintarSincronizacion();
+  pintarAvance();
   const lista = $('paradas');
   const cifras = $('cifras-ruta');
   if (!ruta || ruta.paradas.length === 0) {
@@ -284,13 +286,10 @@ function pintar() {
     );
     return;
   }
-  const hechas = ruta.paradas.filter((p) => p.estado !== 'pendiente').length;
   const cifra = (numero, palabra) => h('li', {}, h('b', {}, String(numero)), ` ${palabra}`);
   // replaceChildren escribe "null" si recibe null: se filtran los que no van.
   cifras.replaceChildren(
     ...[
-      // El avance primero, como "1 de 6" (D90).
-      cifra(`${hechas} de ${ruta.paradas.length}`, ruta.paradas.length === 1 ? 'lista' : 'listas'),
       cifra(ruta.totalBidones, ruta.totalBidones === 1 ? 'bidón' : 'bidones'),
       ruta.cargas.length > 1 ? cifra(ruta.cargas.length, 'viajes') : null,
     ].filter(Boolean),
@@ -308,6 +307,17 @@ function pintar() {
       return titulo ? [titulo, esta] : [esta];
     }),
   );
+}
+
+/** El avance en la cabecera: "5 de 12 listas" y su barra. Sin paradas no se muestra. */
+function pintarAvance() {
+  const avance = avanceDeRuta(ruta?.paradas ?? []);
+  $('avance-ruta').hidden = !avance;
+  $('avance-barra').hidden = !avance;
+  if (!avance) return;
+  $('avance-cuenta').textContent = avance.cuenta;
+  $('avance-palabra').textContent = avance.palabra;
+  $('avance-relleno').style.width = `${avance.porcentaje}%`; // CSSOM: la política no deja estilo en línea
 }
 
 /** La siguiente parada, arriba y destacada (D90): a quién, dónde, y botones para navegar o ir a su tarjeta. */
@@ -505,7 +515,9 @@ function tarjeta(p, esSiguiente = false) {
       h('a', { clase: 'boton', href: enGoogle, target: '_blank', rel: 'noopener noreferrer' }, 'Navegar'),
       h('a', { clase: 'boton', href: enWaze, target: '_blank', rel: 'noopener noreferrer' }, 'Waze'),
       p.telefono ? h('a', { clase: 'boton', href: `tel:+${p.telefono}` }, 'Llamar') : null,
-      boton(p.estado === 'entregado' ? 'Corregir' : 'Entregado', 'boton boton-principal', () => abrir(p.idPedido, 'entregado')),
+      p.estado === 'entregado'
+        ? boton('Corregir', 'boton', () => abrir(p.idPedido, 'entregado')) // ya está lista: no compite con la que sigue
+        : boton('Entregado', 'boton boton-principal', () => abrir(p.idPedido, 'entregado')),
       p.estado === 'pendiente' ? boton('No se pudo', 'boton', () => abrir(p.idPedido, 'no-se-pudo')) : null,
     ),
     formulario,

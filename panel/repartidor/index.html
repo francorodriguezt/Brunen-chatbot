@@ -40,8 +40,14 @@
 
       <section id="ruta" hidden>
         <div class="resumen-reparto">
-          <h2 class="titulo-reparto">Ruta de hoy</h2>
-          <p class="suave" id="fecha-de-hoy"></p>
+          <div class="cabecera-ruta">
+            <div>
+              <h2 class="titulo-reparto">Ruta de hoy</h2>
+              <p id="fecha-de-hoy"></p>
+            </div>
+            <p class="avance-ruta" id="avance-ruta" hidden><b id="avance-cuenta"></b> <span id="avance-palabra"></span></p>
+            <div class="avance-barra" id="avance-barra" aria-hidden="true" hidden><div id="avance-relleno"></div></div>
+          </div>
           <ul class="cifras" id="cifras-ruta"></ul>
           <p class="suave sincronizacion" id="estado-sincronizacion" role="status"></p>
           <p class="revision" id="aviso-conexion" hidden></p>
