@@ -1523,6 +1523,15 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D189 · 2026-12-21 · El mapa de hoy en la app del repartidor (P20)
+Ítem 42. En su app, **"Ver el mapa de hoy"** muestra sus paradas numeradas en el orden de la ruta: la siguiente grande y naranja, las hechas (entregadas o que no se pudieron) en gris. Tocar una lleva a su tarjeta.
+- **Misma biblioteca que la administración** (MapLibre en `panel/admin/vendor`), sin copiarla: la dirección pública entrega solo esos tres archivos en `/repartidor/vendor/`, porque `/admin` está detrás de Access. Mosaicos de OpenFreeMap, como en Reparto: gratis, sin clave y sin enviar nombres ni direcciones.
+- **Se baja solo al abrir el mapa** (el código del mapa y la biblioteca, más de 1 MB). Cerrado, la app pesa y abre igual que antes, y sin señal sigue igual: el mapa dice "Sin conexión no se puede cargar el mapa" y la lista sirve como siempre.
+- **La política de contenido** de `/repartidor` suma exactamente lo de la administración (mosaicos y `blob:` para imágenes). La portada, el seguimiento del cliente y la privacidad siguen sin ellos.
+- **Solo las paradas con su punto exacto** salen en el mapa: ponerlas en el centro de su comuna lo llevaría a otro lado. Debajo dice cuántas faltan; están en la lista. Sin ruta publicada (van por comuna) ninguna se destaca, igual que en la lista (D97).
+- Marcar una entrega apaga su número sin mover el mapa; solo se vuelve a encuadrar si cambian las paradas.
+- Probado en un navegador con datos inventados (los mosaicos no se pudieron bajar desde el entorno de pruebas). Falta verlo en el teléfono del repartidor el día de prueba.
+
 ### D188 · 2026-12-21 · Telegram, fuera del código (P19)
 Cierra lo que D187 dejó apagado. Se borraron `src/telegram.ts`, sus pruebas y `scripts/telegram-chat-id.mjs`, y las variables `TELEGRAM_*`.
 - **Un aviso urgente** (reclamo, falla del sistema, problema del reparto) queda en el panel y sale como notificación a los teléfonos que la activaron (D115). Como Telegram nunca se configuró, en producción no cambia nada.

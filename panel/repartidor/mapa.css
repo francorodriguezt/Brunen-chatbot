@@ -1,0 +1,22 @@
+/* El mapa de la app del repartidor (D189). Se carga solo al abrir el mapa; la base de .marcador está en estilos.css. */
+.parada-mapa {
+  cursor: pointer;
+}
+.parada-mapa.siguiente {
+  min-width: 2.3rem;
+  height: 2.3rem;
+  border-width: 3px;
+  background: #d9480f;
+  font-size: 1rem;
+  box-shadow:
+    0 0 0 4px rgba(217, 72, 15, 0.35),
+    0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.parada-mapa.hecha {
+  background: #8094a7;
+  color: #eef2f5;
+  box-shadow: none;
+}
+.nota-mapa {
+  margin: 0.25rem 0 0;
+}

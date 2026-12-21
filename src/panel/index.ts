@@ -85,16 +85,28 @@ function administracionAparte(env: EntornoPanel): string | null {
  * en un archivo `_headers` para que valgan igual en producción y en local, y para poder probarlas.
  *
  * Dos zonas piden un permiso más y solo ellas lo tienen (D63):
- * - La administración dibuja el mapa de la ruta: sus mosaicos vienen de OpenFreeMap (gratis, sin clave). Por esa dirección
- *   no sale ninguna dirección ni nombre de cliente; solo se piden los mosaicos de la zona que se está mirando.
+ * - La administración y la app del repartidor (D189) dibujan el mapa de la ruta: sus mosaicos vienen de OpenFreeMap
+ *   (gratis, sin clave). Por esa dirección no sale ninguna dirección ni nombre de cliente; solo se piden los mosaicos de
+ *   la zona que se está mirando. La portada, el seguimiento del cliente y lo demás no lo tienen.
  * - El repartidor puede dejar que el teléfono diga dónde está al confirmar una entrega (una sola lectura).
  */
 const MAPA_EXTERNO = 'https://tiles.openfreemap.org';
 const politica = (imagenes = '', conexiones = ''): string =>
   `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:${imagenes}; connect-src 'self'${conexiones}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`;
 const POLITICA_BASE = politica();
-// El "worker" del mapa es un archivo propio (/admin/vendor): lo cubre script-src 'self', sin abrir nada más.
-const POLITICA_ADMIN = politica(` blob: ${MAPA_EXTERNO}`, ` ${MAPA_EXTERNO}`);
+// El "worker" del mapa es un archivo propio (/admin/vendor o /repartidor/vendor): lo cubre script-src 'self', sin abrir nada más.
+const POLITICA_CON_MAPA = politica(` blob: ${MAPA_EXTERNO}`, ` ${MAPA_EXTERNO}`);
+
+/**
+ * La biblioteca del mapa para la app del repartidor (D189). Es la misma copia de `panel/admin/vendor`, que en la dirección
+ * pública no se sirve (está detrás de Access): aquí se entregan solo estos tres archivos, que son código abierto y no
+ * traen datos.
+ */
+const BIBLIOTECA_DEL_REPARTIDOR: Readonly<Record<string, string>> = {
+  '/repartidor/vendor/maplibre-gl.mjs': '/admin/vendor/maplibre-gl.mjs',
+  '/repartidor/vendor/maplibre-gl-worker.mjs': '/admin/vendor/maplibre-gl-worker.mjs',
+  '/repartidor/vendor/maplibre-gl.css': '/admin/vendor/maplibre-gl.css',
+};
 const CABECERAS_DE_SEGURIDAD: Readonly<Record<string, string>> = {
   'content-security-policy': POLITICA_BASE,
   'x-content-type-options': 'nosniff',
@@ -116,6 +128,9 @@ const ESTATICOS_PUBLICOS: ReadonlySet<string> = new Set([
   '/repartidor/cola.js',
   '/repartidor/cambios.js',
   '/repartidor/avance.js',
+  '/repartidor/marcas.js',
+  '/repartidor/mapa.js',
+  '/repartidor/mapa.css',
   '/seguir',
   '/seguir.js',
   '/seguir.css',
@@ -127,7 +142,7 @@ const esDeZona = (ruta: string, zona: string): boolean => ruta === zona || ruta.
 function conCabeceras(respuesta: Response, ruta: string): Response {
   const protegida = new Response(respuesta.body, respuesta); // copia con cabeceras que se pueden cambiar
   for (const [nombre, valor] of Object.entries(CABECERAS_DE_SEGURIDAD)) protegida.headers.set(nombre, valor);
-  if (esDeZona(ruta, '/admin')) protegida.headers.set('content-security-policy', POLITICA_ADMIN);
+  if (esDeZona(ruta, '/admin') || esDeZona(ruta, '/repartidor')) protegida.headers.set('content-security-policy', POLITICA_CON_MAPA);
   if (ruta === '/conectar') protegida.headers.set('content-security-policy', POLITICA_CONECTAR);
   if (esDeZona(ruta, '/repartidor')) protegida.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(self)');
   return protegida;
@@ -325,6 +340,8 @@ async function atender(request: Request, env: EntornoPanel, segundoPlano: Segund
   if (ruta.startsWith('/api/')) return apiPublica(request, url, env, ahoraSegundos, segundoPlano);
   if (!esLectura(request)) return texto(405, 'Método no permitido.');
   if (ESTATICOS_PUBLICOS.has(ruta) || ES_ICONO.test(ruta)) return env.ASSETS.fetch(request);
+  const deLaBiblioteca = BIBLIOTECA_DEL_REPARTIDOR[ruta];
+  if (deLaBiblioteca) return archivo(env, url, deLaBiblioteca);
   if (ruta === '/privacidad') return paginaDePrivacidad(url, env);
   if (ruta === '/conectar' || ruta === '/conectar.js') return paginaDeConexion(url, env);
   return texto(404, 'No existe.');

@@ -81,6 +81,11 @@
             ><input type="checkbox" id="pantalla-encendida" /> Mantener la pantalla encendida mientras reparto</label
           >
         </div>
+        <details id="mapa-de-hoy" class="ruta-del-dia">
+          <summary>Ver el mapa de hoy</summary>
+          <div id="lienzo-mapa" class="mapa-ruta" role="region" aria-label="Mapa de las paradas de hoy"></div>
+          <p id="nota-mapa" class="suave nota-mapa" role="status" hidden></p>
+        </details>
         <div id="paradas" class="lista"></div>
         <details id="prueba-ubicacion" class="ruta-del-dia prueba-ubicacion">
           <summary>Probar la ubicación en este teléfono</summary>
