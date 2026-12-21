@@ -22,7 +22,7 @@ import type { BusquedaCliente } from './clientes';
 import type { DireccionEnUso } from './fichas';
 import { detectarComuna, esComunaAtendida } from './comunas';
 import type { EstadoConversacion } from './conversacion';
-import { direccionEnElPedido, nombreEnElPedido, type DatosDelCliente } from './datos';
+import { direccionEnElPedido, nombreEnElPedido, soloUnNombre, type DatosDelCliente } from './datos';
 import { fechaHoraLocal, sumarDias } from './despacho';
 import type { PropuestaEntrega } from './entrega';
 import {
@@ -940,6 +940,16 @@ export function decidir(entrada: EntradaMotor): Decision {
 
 /** Se repite la pregunta una sola vez; si tampoco, queda para una persona y el bot deja de preguntar (D37). */
 function repreguntarDatos(e: EntradaMotor, pendiente: NonNullable<EntradaMotor['pendienteDeDatos']>): Decision {
+  // Mandó solo su nombre antes de la dirección (D193): se anota en el pedido y se le pide la dirección, sin contarlo como un intento.
+  const nombre = pendiente.intentos === 0 ? soloUnNombre(e.texto) : null;
+  if (nombre !== null) {
+    return {
+      intencion: 'datos_cliente',
+      respuesta: textos.pedirLaDireccion(nombre),
+      memoria: { accion: 'guardar', estado: { espera: 'datos', items: [], id_pedido: pendiente.idPedido, intentos: pendiente.intentos } },
+      completarPedido: { idPedido: pendiente.idPedido, nombre },
+    };
+  }
   if (pendiente.intentos >= 1) {
     return escalar(e, 'no_entendido', 'No entendió la dirección que se le pidió, dos veces', textos.recibidoEscalar(), BORRAR);
   }

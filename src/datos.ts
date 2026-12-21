@@ -121,6 +121,18 @@ function esNombreSuelto(segmento: string): boolean {
 }
 
 /**
+ * El mensaje es solo un nombre ("Juan Inventado"), sin dirección (D193). Un nombre propio va con mayúscula en cada palabra:
+ * así "no sé", "gracias" o "ok" no se toman por uno. null si es otra cosa.
+ */
+export function soloUnNombre(texto: string): string | null {
+  const limpio = texto.replace(/\s+/g, ' ').trim();
+  if (limpio === '' || limpio.length > 60 || /\d/.test(limpio)) return null;
+  if (!limpio.split(' ').every((palabra) => /^\p{Lu}\p{L}+$/u.test(palabra))) return null;
+  if (!esNombreSuelto(limpio) || SOLO_CORTESIA.test(normalizar(limpio))) return null;
+  return limpio;
+}
+
+/**
  * Un nombre con su dirección, o el nombre de un edificio, son cortos. Más largo que esto no se analiza (lo ve una persona):
  * con miles de espacios o signos seguidos, estas expresiones gastaban casi los 10 ms de CPU del plan gratis (D124).
  */

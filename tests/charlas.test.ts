@@ -432,11 +432,12 @@ describe('charlas: cliente nuevo', () => {
     expect(r.pedidos[0]!.estado).toBe('Pendiente_Confirmacion');
   });
 
-  // F1: el nombre que el cliente nuevo manda solo, antes de la dirección, se pierde. El bot
-  // contesta que no entendió la dirección y el pedido queda sin nombre.
-  it.fails('F1: el nombre mandado solo antes de la dirección queda en el pedido', async () => {
+  // F1 (arreglado en D193): el nombre mandado solo se anota y no cuenta como una dirección mal escrita.
+  it('F1: el nombre mandado solo antes de la dirección queda en el pedido', async () => {
     const r = await charla(MIERCOLES, NUEVO, ['hola, quiero 2 de 20 para el viernes', 'Juan Inventado', 'Los Aromos 55', 'Macul']);
     expect(r.pedidos[0]!.nombre).toBe('Juan Inventado');
+    expect(r.pedidos[0]!.direccion).toBe('Los Aromos 55');
+    expect(r.respuestas[1]).not.toMatch(/no alcanc/i);
   });
 });
 
