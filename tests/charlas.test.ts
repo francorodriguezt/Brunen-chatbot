@@ -642,7 +642,7 @@ describe('charlas de la auditoría (D198)', () => {
 
   it.each(['trabajan el 25?', 'atienden el viernes?', 'van a repartir en navidad?'])('"%s": es feriado y lo dice', async (texto) => {
     const r = await deAna(texto);
-    expect(r.respuestas[0]).toMatch(/feriado/);
+    expect(r.respuestas[0]).toMatch(/El viernes 25 de diciembre es feriado/);
     expect(r.respuestas[0]).toContain('sábado 26 de diciembre');
     expect(r.avisos).toHaveLength(0);
   });

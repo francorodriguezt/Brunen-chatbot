@@ -1532,7 +1532,7 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 
 ### D198 · 2026-12-21 · Lo que mostró la ronda de 30 charlas de la auditoría
 - **Se arrepiente de cancelar** ("ya perdona, sí los quiero", "no lo canceles"): el bot seguía con la cancelación. Ahora le dice que no se cancela y deja el aviso para que una persona lo confirme de nuevo.
-- **"¿Reparten el 24?", "¿trabajan en Navidad?":** contesta sí o no para ese día, con los feriados y los días sin reparto. Antes mandaba el horario general o un "te responderemos". Si un 24 o un 31 no se va a repartir, hay que marcarlo en Reparto ▸ Días sin reparto: el bot lo toma de ahí.
+- **"¿Reparten el 24?", "¿trabajan en Navidad?":** contesta sí o no para ese día y nombra el feriado ("El viernes 25 de diciembre es feriado"), con los feriados y los días sin reparto. Antes mandaba el horario general o un "te responderemos". Si un 24 o un 31 no se va a repartir, hay que marcarlo en Reparto ▸ Días sin reparto: el bot lo toma de ahí.
 - **"2 para mañana después de las 3 porque trabajo"** se anota con su hora y lo confirma una persona. Antes no se anotaba.
 - **Un pedido que se repite** ("3 de 20 todos los miércoles") se confirmaba como uno solo. Ahora se anota el primero y el aviso pide crear el pedido fijo.
 - **"¿Cuánto vale el primero si no tengo envase?"** ya no muestra solo el precio de recarga: explica la carga inicial y una persona da el valor (D148).

@@ -1070,7 +1070,9 @@ describe('la fecha de entrega', () => {
   it('un sábado que es feriado se explica como feriado, porque los sábados sí se despacha', async () => {
     // El sábado 31 de octubre de 2026 es el Día de las Iglesias Evangélicas.
     const d = await conversacion().decir('quiero 2 de 20 para el sábado');
-    expect(d.respuesta).toContain('Ese día es feriado y no despachamos; la entrega más cercana es el lunes 2 de noviembre.');
+    expect(d.respuesta).toContain(
+      'El sábado 31 de octubre es feriado y no despachamos; la entrega más cercana es el lunes 2 de noviembre.',
+    );
   });
 
   it('"hoy" después del corte de las 9:00 no alcanza', async () => {

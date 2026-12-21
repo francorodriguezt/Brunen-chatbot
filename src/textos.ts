@@ -234,7 +234,8 @@ function porQueNoHayReparto({ fechaPedida, motivoSinReparto }: PropuestaEntrega)
   // Un día marcado en el panel (D74) lleva su motivo, escrito para el cliente.
   if (fechaPedida && motivoSinReparto !== undefined)
     return `El ${fechaEnPalabras(fechaPedida)} no hay reparto${motivoSinReparto ? ` (${motivoSinReparto})` : ''}`;
-  return fechaPedida && diaSemana(fechaPedida) === 0 ? 'Los domingos no despachamos' : 'Ese día es feriado y no despachamos';
+  if (fechaPedida && diaSemana(fechaPedida) === 0) return 'Los domingos no despachamos';
+  return fechaPedida ? `El ${fechaEnPalabras(fechaPedida)} es feriado y no despachamos` : 'Ese día es feriado y no despachamos';
 }
 
 /** "¿Reparten el 24?", "¿trabajan en Navidad?" (D198): sí o no para ese día, con los feriados y los días sin reparto de verdad. */
