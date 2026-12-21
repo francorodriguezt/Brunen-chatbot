@@ -45,3 +45,18 @@ La pidió Franco: revisar todo el proyecto, buscar qué falta y qué se puede me
 1. ✅ `src/negocio.ts`: hecho (D197), con la guía `docs/OTRA_EMPRESA.md`. Falta que las pantallas del panel también tomen el nombre de ahí.
 2. Foto opcional al entregar, que funcione también sin señal y se borre sola.
 3. Otra ronda de charlas largas con el bot.
+
+## Ronda de 30 charlas nuevas (16:55)
+Se simulan con `node .wrangler/medir/charlas.mjs .wrangler/medir/charlas-4.json` (base inventada). Lo que hay que corregir, primero lo más grave:
+
+1. "Cancela" y después "ya perdona, sí los quiero": el bot contesta que gestiona la cancelación. Tiene que entender que se arrepintió.
+2. "2 para mañana pero después de las 3 porque trabajo": no anota el pedido.
+3. "¿Van a repartir el 24?", "¿trabajan el 25?": no contesta, y es la pregunta de esta semana.
+4. "¿Cuánto vale el primero si no tengo envase?": muestra la tabla de recargas, que no es lo que va a pagar.
+5. "El agua tiene gusto raro", "no tocaron el timbre": son reclamos y quedan como "no entendido".
+6. "¿Para hoy se puede?" justo después de pedir: vuelve a preguntar cuántos bidones.
+7. "Me llamo Pedro" después de dar la dirección: no lo anota.
+8. "Una docena de 20": no entiende la cantidad.
+9. "Borren mi número": pide borrar sus datos y el aviso no lo dice.
+10. "Quiero 3 todos los miércoles": es un pedido fijo y el aviso no lo dice.
+11. "Feliz Navidad": contesta "una persona te responderá" y deja un aviso.
