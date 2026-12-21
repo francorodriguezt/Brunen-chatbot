@@ -3,6 +3,7 @@
 Separados por quién decide o actúa. Franco decide lo que no es de dinero, de número ni de cómo se presenta Brunen; al dueño solo se le consulta lo muy importante, en un documento que Franco le envía ("Chatbot de WhatsApp de Brunen: lo que necesito de ti", en Claude Docs; no vive en este repositorio).
 
 ## Próxima sesión
+ACTUALIZACIÓN 2026-12-21 (D189, P20, **sin publicar**): mapa de las paradas de hoy en la app del repartidor. Sin migración. Probarlo en su teléfono el día de prueba.
 ACTUALIZACIÓN 2026-12-21 (D188, P19, **sin publicar**): Telegram quitado del código, las pruebas, la página de privacidad y los documentos. Sin migración. Al publicar, nada cambia para el cliente; si existen los secretos `TELEGRAM_*`, borrarlos.
 ACTUALIZACIÓN 2026-12-21 (D176 a D178, **subido y publicado**: bot `df5abf30`; antes de esa noche `452ed8ca`; sin migración): pedidos sin tamaño, una respuesta por varias fotos y clientes con varias direcciones. Rinde con el Excel cargado.
 ACTUALIZACIÓN 2026-12-20 (D172 a D174, **subido y publicado**: administración `e5e90607`, pública `4adc3704`, bot `452ed8ca`; antes de esta noche `4b5f8675`, `cb303c1d` y `5feee08f`; sin migración; `npm run comprobar` 9 de 9): el panel como tablero (barra lateral, cifras de Hoy, pestaña Finanzas con métricas), `PRODUCT.md`, `DESIGN.md` y el plan de la semana en [SUPER_PROMPT.md](SUPER_PROMPT.md). Sin migración. Pendiente de esta parte: roles para que no todos vean las finanzas (ítem 44).

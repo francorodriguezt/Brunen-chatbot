@@ -30,6 +30,8 @@ let envioEnCurso = null;
 /** Cuándo confirmó el servidor la ruta por última vez (ms) y si el último intento falló por falta de señal (D90). */
 let ultimaSincronizacion = null;
 let sinConexion = false;
+/** El mapa de hoy (D189): se crea al abrirlo por primera vez, con su código y su biblioteca bajados en ese momento. */
+let mapaDeHoy = null;
 
 // ---- Utilidades ----
 
@@ -278,6 +280,7 @@ function pintar() {
   pintarAvance();
   const lista = $('paradas');
   const cifras = $('cifras-ruta');
+  $('mapa-de-hoy').hidden = !ruta || ruta.paradas.length === 0;
   if (!ruta || ruta.paradas.length === 0) {
     cifras.replaceChildren();
     pintarSiguiente(null);
@@ -298,6 +301,7 @@ function pintar() {
   // Sin ruta publicada (van por comuna) no hay orden, y no se destaca ninguna (D97).
   const siguiente = ruta.publicada === false ? null : (ruta.paradas.find((p) => p.estado === 'pendiente') ?? null);
   pintarSiguiente(siguiente);
+  ponerAlDiaElMapa();
   lista.replaceChildren(
     ...ruta.paradas.flatMap((parada) => {
       // Cada viaje lleva su encabezado (aunque sea uno solo): qué cargar, dónde recargar y su ruta en Maps.
@@ -307,6 +311,32 @@ function pintar() {
       return titulo ? [titulo, esta] : [esta];
     }),
   );
+}
+
+/** Si el mapa está abierto, lo pone al día (una entrega marcada se apaga). Cerrado, no hace nada ni baja nada. */
+function ponerAlDiaElMapa() {
+  if ($('mapa-de-hoy').open && mapaDeHoy) void mapaDeHoy.mostrar(ruta);
+}
+
+/** Al abrir "Ver el mapa de hoy" se baja su código (no antes: sin señal la app abre igual que siempre). */
+async function abrirMapa() {
+  if (!$('mapa-de-hoy').open) return;
+  const nota = $('nota-mapa');
+  if (!mapaDeHoy) {
+    try {
+      const { crearMapaDeRuta } = await import('/repartidor/mapa.js');
+      mapaDeHoy ??= crearMapaDeRuta({
+        lienzo: $('lienzo-mapa'),
+        nota,
+        alTocar: (id) => document.getElementById(`parada-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      });
+    } catch {
+      nota.textContent = 'Sin conexión no se puede cargar el mapa. La lista de abajo sirve igual.';
+      nota.hidden = false;
+      return;
+    }
+  }
+  await mapaDeHoy.mostrar(ruta);
 }
 
 /** El avance en la cabecera: "5 de 12 listas" y su barra. Sin paradas no se muestra. */
@@ -999,6 +1029,7 @@ async function iniciar() {
   $('formulario-incidencia').addEventListener('submit', (evento) => void avisarIncidencia(evento));
   prepararPantalla();
   $('probar-ubicacion').addEventListener('click', alternarPrueba);
+  $('mapa-de-hoy').addEventListener('toggle', () => void abrirMapa());
   document.addEventListener('visibilitychange', () => {
     anotarPrueba('vista', document.visibilityState === 'visible' ? 'Volviste a la app.' : 'Saliste de la app.');
     ajustarSeguimiento();

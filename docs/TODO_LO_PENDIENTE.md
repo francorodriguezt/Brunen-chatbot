@@ -134,7 +134,7 @@ Decididas el 2026-12-21 con la autorización de Franco y del dueño (D187). Las 
 |---|---|---|---|
 | 40 | ✅ Respuestas de los chats aplicadas y horario del cliente en la ruta (D185, D186) | — | — |
 | 41 | Elegir juntos dónde cortar viajes y recargar (79); tiempo entre paradas por zona y hora (81) | Día de prueba | Proyecto |
-| 42 | Mapa dentro de la app del repartidor (82); distancia real de calle (77) | Día de prueba | Proyecto |
+| 42 | ~~Mapa dentro de la app del repartidor (82)~~ hecho (D189); distancia real de calle (77) | Día de prueba | Proyecto |
 | 43 | ✅ Incidencias sin parada, desde la app del repartidor (D184) | — | — |
 | 44 | Roles de operadora y despacho en el panel (33, 101). **No hacen falta por ahora (2026-12-21):** la contabilidad la llevan el dueño y la operadora (D83), así que los tres que entran necesitan ver Finanzas. Se retoma si entra otra persona | — | — |
 | 45 | Promociones (75) | D12 | Proyecto |

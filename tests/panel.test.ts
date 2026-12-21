@@ -400,7 +400,7 @@ describe('el Worker del panel', () => {
     }
   });
 
-  it('el mapa y la ubicación se permiten solo en su zona: mosaicos en /admin y GPS en /repartidor (D63)', async () => {
+  it('el mapa y la ubicación se permiten solo en su zona: mosaicos en /admin y /repartidor, GPS en /repartidor (D63, D189)', async () => {
     const { env } = await entornoPanel();
     const admin = await pedir(env, '/');
     const politica = admin.headers.get('content-security-policy') ?? '';
@@ -415,9 +415,51 @@ describe('el Worker del panel', () => {
     expect(portada.headers.get('content-security-policy')).not.toContain('openfreemap');
     expect(portada.headers.get('permissions-policy')).toContain('geolocation=()');
 
+    // La app del repartidor dibuja su mapa (D189): el mismo permiso que la administración, nada más.
     const repartidor = await panel.fetch(new Request('https://panel.example/repartidor'), env);
     expect(repartidor.headers.get('permissions-policy')).toContain('geolocation=(self)');
-    expect(repartidor.headers.get('content-security-policy')).not.toContain('openfreemap');
+    expect(repartidor.headers.get('content-security-policy')).toBe(politica);
+    const conBarra = await panel.fetch(new Request('https://panel.example/repartidor/'), env);
+    expect(conBarra.headers.get('content-security-policy')).toBe(politica);
+
+    // Lo demás de la dirección pública sigue sin mosaicos: la portada, el seguimiento del cliente y la privacidad.
+    for (const ruta of ['/seguir', '/privacidad', '/no-existe', '/repartidores'])
+      expect(
+        (await panel.fetch(new Request(`https://panel.example${ruta}`), env)).headers.get('content-security-policy'),
+        ruta,
+      ).not.toContain('openfreemap');
+  });
+
+  describe('la biblioteca del mapa para el repartidor (D189)', () => {
+    const ADMIN = 'https://brunen-admin.ejemplo.workers.dev';
+    const BIBLIOTECA = ['maplibre-gl.mjs', 'maplibre-gl-worker.mjs', 'maplibre-gl.css'];
+
+    it('se sirve en /repartidor/vendor desde la misma copia de la administración, sin Access y sin sesión', async () => {
+      const { env, archivos } = await entornoPanel({ PANEL_ADMIN_URL: ADMIN });
+      for (const nombre of BIBLIOTECA) {
+        const r = await panel.fetch(new Request(`https://panel.example/repartidor/vendor/${nombre}`), env);
+        expect(r.status, nombre).toBe(200);
+        expect(r.headers.get('content-security-policy')).toContain('https://tiles.openfreemap.org'); // el worker del mapa pide mosaicos
+      }
+      expect(archivos).toEqual(BIBLIOTECA.map((nombre) => `/admin/vendor/${nombre}`));
+    });
+
+    it('solo esos tres archivos: lo demás de la administración sigue cerrado en la dirección pública', async () => {
+      const { env, archivos } = await entornoPanel({ PANEL_ADMIN_URL: ADMIN });
+      for (const ruta of ['/repartidor/vendor/LICENSE-maplibre.txt', '/repartidor/vendor/README.md', '/admin/vendor/maplibre-gl.mjs'])
+        expect((await panel.fetch(new Request(`https://panel.example${ruta}`), env)).status, ruta).toBe(404);
+      expect(
+        (await panel.fetch(new Request('https://panel.example/repartidor/vendor/maplibre-gl.mjs', { method: 'POST' }), env)).status,
+      ).toBe(405);
+      expect(archivos).toEqual([]);
+    });
+
+    it('los archivos del mapa de la app son públicos, como el resto de la app', async () => {
+      const { env, archivos } = await entornoPanel({ PANEL_ADMIN_URL: ADMIN });
+      for (const ruta of ['/repartidor/mapa.js', '/repartidor/marcas.js', '/repartidor/mapa.css'])
+        expect((await panel.fetch(new Request(`https://panel.example${ruta}`), env)).status, ruta).toBe(200);
+      expect(archivos).toEqual(['/repartidor/mapa.js', '/repartidor/marcas.js', '/repartidor/mapa.css']);
+    });
   });
 });
 
