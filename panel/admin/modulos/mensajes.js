@@ -196,4 +196,5 @@ export function avisarALosQueFaltan(paradas) {
   };
   pintar();
   $('dialogo-mensajes').showModal();
+  $('lista-mensajes').scrollTop = 0;
 }
