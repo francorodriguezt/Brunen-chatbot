@@ -11,3 +11,16 @@ La pidió Franco: revisar todo el proyecto, buscar qué falta y qué se puede me
 
 ## Qué se revisó
 - GitHub: 0 secretos expuestos, 0 dependencias con fallas conocidas, checks en verde.
+- Seguridad del código: ninguna pantalla arma HTML con texto de un cliente, las consultas a la base llevan sus datos como parámetros, las 18 rutas que escriben comprueban su origen, el ingreso se bloquea al quinto intento y los registros nunca muestran un teléfono completo.
+
+## Plan de la auditoría (en orden)
+1. ✅ Alertas de GitHub, secretos, dependencias y patrones de seguridad.
+2. Recorrer el panel sección por sección (Hoy, Pedidos, Clientes, Reparto, Finanzas, Avisos, Bot, Equipo) y la app del repartidor, en computador y a 390 px, con la base ficticia `panel-carga`: textos cortados, contraste, pasos de más, estados vacíos y de error.
+3. Buscar en internet: cambios de Meta y Cloudflare que nos afecten, y qué ofrecen los sistemas de reparto de agua que se venden hoy.
+4. Bot: otra ronda de charlas largas (`.wrangler/medir/charlas.mjs`), con mayoristas, empresas y clientes nuevos.
+5. **Para venderlo:** juntar en un solo archivo (`src/negocio.ts`) lo que cambia de un negocio a otro (nombre, web, comunas con su centro, plantas, capacidad del furgón, horarios, corte, precios, carga inicial) y que las pantallas tomen el nombre de ahí. Hoy está repartido en 38 archivos. Sin cambiar cómo funciona Brunen: las pruebas actuales tienen que pasar igual. Con una guía para instalarlo en otra empresa.
+6. Documentos: hay 47 en `docs/`; marcar o juntar los que ya son historia.
+7. Publicar solo con `bash .wrangler/publicar.sh "mensaje" bot admin publica`, que se detiene si algo falla.
+
+## Para que decida Franco
+- Unir los pull requests 29 y 30 (actualizaciones de librerías, con sus pruebas en verde): el control automático no me dejó hacerlo.
