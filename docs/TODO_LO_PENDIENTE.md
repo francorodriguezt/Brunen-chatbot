@@ -22,7 +22,7 @@ Revisado el 2026-12-21 contra el código y la base real (solo conteos). **El có
 
 Lista completa, al 2026-12-17. **Esta es la lista vigente.** Reúne lo que seguía abierto en `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md`, `MEJORAS.md`, `ETAPAS.md`, `AVISO_PRIVACIDAD.md`, `REGISTRO_TRATAMIENTOS.md`, `TECH_PROVIDER.md` y `LO_QUE_DICEN_LOS_CHATS.md`; lo que esos documentos antiguos marcan como pendiente y no está aquí, ya está hecho. Entre paréntesis, el número de `LO_QUE_FALTA.md`.
 
-**Estado:** publicado hasta D179 (2026-12-21) con las migraciones 0001 a 0031. El orden y las fechas están en [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md). La base real tiene solo datos de prueba (32 pedidos ficticios). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**.
+**Estado:** publicado hasta D181 (2026-12-21) con las migraciones 0001 a 0031. El orden y las fechas están en [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md). La base real tiene solo datos de prueba (32 pedidos ficticios). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**.
 
 Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este computador (Claude, con tu permiso) · **Proyecto** = pull requests.
 

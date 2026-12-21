@@ -2,6 +2,16 @@
 
 Una entrada por día, como pide [SUPER_PROMPT.md](SUPER_PROMPT.md). Lo más nuevo, arriba.
 
+## Lunes 21, 01:45
+
+**Hecho: el bot en charlas completas (D181).** Un "¿cuánto es?" real contestó el total de otro pedido. Se simularon 58 conversaciones de varios turnos y se corrigieron unas 20 fallas; las graves: "lunes 11 de enero" iba al próximo lunes, una mudanza avisada no detenía la confirmación a la casa anterior y "¿el caballero de siempre viene?" creaba un pedido.
+
+**Publicado:** bot `889828e2` (antes `4f822df1`, `d9f4c3c5` y `df5abf30`), sin migraciones. 2.922 pruebas; `npm run comprobar`, 9 de 9.
+
+**Probado en WhatsApp real:** pedido sin tamaño (se confirma solo de 20 L), "¿cuánto es?" con varios pedidos, "y agrégame uno de 12", "el timbre está malo" y "gracias". La base real quedó con 34 pedidos, todos de prueba.
+
+**Sin comprobar:** lo demás de D181 solo se vio en la simulación, sin la IA de respaldo y con clientes inventados.
+
 ## Lunes 21, 00:58 (publicación y revisión del Proyecto)
 
 - **Publicado con el sí de Franco:** administración `d91fd4be` (antes `e5e90607`) y pública `d96ff55d` (antes `4adc3704`), con D175 y D179. `npm run comprobar`: 9 de 9.

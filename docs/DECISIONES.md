@@ -1523,6 +1523,15 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D181 · 2026-12-21 · Charlas completas, no solo mensajes sueltos
+Un "¿cuánto es?" por WhatsApp real, justo después de pedir, contestó el total de otro pedido. Las 2.800 pruebas no lo veían porque miran un mensaje a la vez. Se simularon 58 conversaciones de varios turnos contra el bot completo y se leyeron las respuestas.
+- **Anotaba o confirmaba mal (lo grave):** "2 de 20 para el lunes 11 de enero" iba al próximo lunes; quien avisaba "me cambié de casa" y después pedía recibía la confirmación con la dirección anterior; "¿el mismo caballero de siempre viene?" y "excelente como siempre" repetían el último pedido; "*4" (así se corrige en WhatsApp) creaba otro pedido; "para el lunes 4" eran 4 bidones; "y agrégame uno de 12" iba para hoy y no para el día de su pedido.
+- **"¿Cuánto es?"** con varios pedidos los muestra todos, con su día y su valor.
+- **Después de pedir:** "el timbre está malo" o "no voy a estar, déjalos en conserjería" va a las notas del repartidor ("Anotado para el repartidor"); si la entrega es hoy, queda además un aviso.
+- **Cliente nuevo:** si no dice la comuna, se le pregunta una vez, junto con el edificio si falta. La calle y el nombre dentro del pedido se toman aunque no haya comas. "¿Cómo funciona?" recibe precios, envases y qué contestar. "No tengo envases" recibe la explicación de la carga inicial y deja un aviso.
+- **Entiende más:** "15 para mañana" (10, 12 y 20 no, porque pueden ser el tamaño), "dame 4", "3 para el 24", "¿tienen agua?", "¿trabajan el 24?", "¿lo anotaste?", "¿entonces son 6600?". "Feliz navidad" no gasta una respuesta.
+- **Textos nuevos**, por aprobar con los demás (D5): "Tienes N pedidos anotados", "¿En qué comuna es?" y "Anotado para el repartidor".
+
 ### D180 · 2026-12-21 · Freno contra respuestas automáticas
 Al revisar todo lo trabajado en el Proyecto quedaba un punto sin construir: el límite de respuestas por número, "contra bucles y abuso" (lista de tareas del 2026-10-27, etapa 4).
 - **El riesgo:** un minimarket o una empresa con respuesta automática en su WhatsApp ("Gracias por comunicarte con…") y el bot se contestan entre sí. Probado: el bot respondía a cada una. Un solo chat se podía llevar los 1.000 mensajes gratis del mes.
