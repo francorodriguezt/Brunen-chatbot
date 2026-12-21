@@ -145,6 +145,7 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
     ...(db && {
       buscarPedidoAnterior: (telefono: string) => new RepositorioD1(db).datosDelUltimoPedido(telefono),
       buscarUltimoPedidoGuardado: (telefono: string) => new RepositorioD1(db).itemsDelUltimoPedido(telefono),
+      tamanoDeSiempre: (telefono: string) => new RepositorioD1(db).tamanoDeSiempre(telefono, Math.floor(ahora.getTime() / 1000)),
     }),
     cargarPrecios: () => cargarTablaPrecios(env),
     // Los días que se marcaron sin reparto en el panel (D74) se saltan como un feriado. Si D1 falla, no se salta ninguno.
@@ -450,6 +451,19 @@ async function guardarUbicacionDelCliente(
   }
 }
 
+/** Dentro de cuánto rato otra foto o archivo del mismo cliente es parte de la misma ráfaga (D177). */
+const RAFAGA_DE_ARCHIVOS_SEGUNDOS = 10 * 60;
+async function yaMandoOtroArchivo(env: EntornoAtencion, mensaje: MensajeEntrante, ahoraSegundos: number): Promise<boolean> {
+  if (!env.DB) return false;
+  try {
+    return await new RepositorioD1(env.DB).mandoArchivoDesde(mensaje.de, ahoraSegundos - RAFAGA_DE_ARCHIVOS_SEGUNDOS, mensaje.id);
+  } catch (falla) {
+    // Ante la duda se responde: es peor dejar al cliente sin respuesta que gastar un mensaje.
+    console.error('No se pudo ver si ya había mandado otro archivo:', falla instanceof Error ? falla.message : falla);
+    return false;
+  }
+}
+
 /** Las reacciones y los stickers se tratan como un "ok": ni respuesta ni aviso. */
 const SIN_RESPUESTA_NI_AVISO: ReadonlySet<string> = new Set(['reaction', 'sticker']);
 
@@ -509,8 +523,10 @@ export async function atenderNoTexto(mensaje: MensajeEntrante, env: EntornoAtenc
     // Telegram está configurado, se reenvía al grupo (D68).
     const guardado = await guardarYReenviar(env, mensaje, Math.floor(ahora.getTime() / 1000));
     const queEs = mensaje.tipo === 'image' ? 'una imagen' : 'un archivo';
+    // Varias fotos seguidas se contestan una vez (D177): cada respuesta gasta un mensaje. El aviso de cada una queda igual.
+    const yaContestada = await yaMandoOtroArchivo(env, mensaje, Math.floor(ahora.getTime() / 1000));
     efectos = {
-      respuesta: mensaje.tipo === 'image' ? textos.imagenRecibida() : textos.archivoRecibido(),
+      respuesta: yaContestada ? null : mensaje.tipo === 'image' ? textos.imagenRecibida() : textos.archivoRecibido(),
       alerta: {
         ...aviso('pago', `Envió ${queEs} (posible comprobante de pago).${dondeVerlo(guardado)}`),
         ...(mensaje.pie && { texto: mensaje.pie }),

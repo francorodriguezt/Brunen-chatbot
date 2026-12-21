@@ -91,6 +91,8 @@ export interface EntradaMotor {
   cliente: BusquedaCliente;
   /** Último pedido completo del cliente, para "lo de siempre". */
   ultimoPedido: ItemInterpretado[] | null;
+  /** El único tamaño de sus últimos pedidos (tres o más): con él, un pedido sin tamaño es seguro (D176). */
+  tamanoDeSiempre?: TipoBidon;
   precios: TablaPrecios;
   /** Entrega propuesta (entrega.ts), calculada para el día que pidió el cliente. */
   entrega: PropuestaEntrega;
@@ -335,7 +337,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   // "5 para Las Condes" sin tamaño (D103): si siempre pide del mismo tamaño, se anota de ese en vez de gastar un mensaje
   // preguntando. Lo revisa una persona y al cliente no se le promete el precio: ve el tamaño en la respuesta y puede corregirlo.
   let tamanoSupuesto: TipoBidon | null = null;
-  const tamanosUsuales = new Set(usual.map((i) => i.tipo));
+  const tamanosUsuales = new Set(e.tamanoDeSiempre ? [e.tamanoDeSiempre] : usual.map((i) => i.tipo));
   // "2 de las grandes" de quien pidió 12 L, o "los chicos" de quien pide 20 L: lo que dijo contradice lo usual, se pregunta (D157).
   const contradice = tamanosUsuales.has('20L') ? pideBidonChico(e.texto) : pideBidonGrande(e.texto);
   if (falta === 'preguntar_tipo' && !repite && !contradice && tamanosUsuales.size === 1 && items.every((i) => i.cantidad !== null)) {
@@ -391,7 +393,11 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     precioSeguro = false;
     motivos.push(...cliente.avisos.map((aviso) => `Ficha del cliente: ${aviso}`));
   }
-  if (tamanoSupuesto) {
+  // Con tres pedidos o más, todos de ese tamaño, no hay duda que revisar (D176): se le dice el tamaño por si quiere otro.
+  const tamanoSeguro = tamanoSupuesto !== null && tamanoSupuesto === e.tamanoDeSiempre;
+  if (tamanoSeguro) {
+    notas.push(`No dijo el tamaño: se anotó de ${tamanoSupuesto?.replace('L', ' L')}, el de sus últimos pedidos.`);
+  } else if (tamanoSupuesto) {
     precioSeguro = false;
     motivos.push(`No dijo el tamaño: se anotó de ${tamanoSupuesto.replace('L', ' L')}, como su último pedido. Confírmalo.`);
   }
@@ -673,6 +679,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
       vaciosPendientes:
         e.interpretacion.pide_envase || (pedido.envasesARetirar === 0 && hablaDeLosVacios(e.texto)) ? null : pedido.envasesARetirar,
       nombre: pedido.nombre,
+      ...(tamanoSeguro && tamanoSupuesto && { tamanoDeSiempre: tamanoSupuesto }),
       ...(horarioPedido && { horarioPedido }),
       ...(indicacion !== null && { indicacion: true }),
       // Cómo va a pagar (D126): se le pregunta en el mismo mensaje, salvo que ya haya preguntado por el pago (lo contesta `extra`).

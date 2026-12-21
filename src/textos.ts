@@ -342,6 +342,8 @@ export function pedidoAnotado(datos: {
    * envases: carga inicial). Chats reales (D110): varios clientes "no alcanzaron a dejar los vacíos" y la visita se perdió.
    */
   vaciosPendientes?: number | null;
+  /** No dijo el tamaño y se anotó el que pide siempre (D176): se le dice, para que lo corrija si esta vez es otro. */
+  tamanoDeSiempre?: TipoBidon;
 }): string {
   const conPrecio = datos.total !== null;
   const filas = datos.lineas.map((l) => `- ${itemTexto(l)}${conPrecio && l.subtotal !== null ? `: ${formatearCLP(l.subtotal)}` : ''}`);
@@ -349,6 +351,12 @@ export function pedidoAnotado(datos: {
   const partes = [datos.confirmado ? `¡Listo${nombre}! ✅ Tu pedido quedó confirmado:` : '📝 Anotamos tu pedido:', ...filas];
   if (datos.total !== null && datos.lineas.length > 1) partes.push(`Total: ${formatearCLP(datos.total)}`);
   if (!conPrecio) partes.push('El valor te lo confirmamos a la brevedad.');
+  if (datos.tamanoDeSiempre) {
+    const uno = datos.lineas.reduce((suma, l) => suma + l.cantidad, 0) === 1;
+    partes.push(
+      `${uno ? 'Lo anotamos' : 'Los anotamos'} de ${litros(datos.tamanoDeSiempre)}, como siempre. Si necesitas otro tamaño, escríbenos.`,
+    );
+  }
 
   if (!datos.fechaSegura) {
     partes.push('📅 La fecha de entrega te la confirmamos a la brevedad.');

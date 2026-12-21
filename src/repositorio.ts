@@ -363,6 +363,27 @@ export interface PublicacionDeRuta {
   vistaEn: number | null;
 }
 
+/** Para el tamaño de siempre (D176): cuántos pedidos se miran y cuántos hacen falta para darlo por seguro. */
+const PEDIDOS_QUE_SE_MIRAN = 5;
+const PEDIDOS_PARA_ASEGURAR = 3;
+
+/** Los bidones de un pedido guardado; lista vacía si las líneas están dañadas. */
+function itemsDeLasLineas(guardadas: unknown): ItemPedido[] {
+  let lineas: unknown;
+  try {
+    lineas = JSON.parse(texto(guardadas));
+  } catch {
+    return [];
+  }
+  return (Array.isArray(lineas) ? lineas : [])
+    .map((l) => l as { tipo?: unknown; cantidad?: unknown })
+    .filter(
+      (l): l is ItemPedido =>
+        (l.tipo === '20L' || l.tipo === '12L' || l.tipo === '10L') && Number.isInteger(l.cantidad) && (l.cantidad as number) > 0,
+    )
+    .map((l) => ({ tipo: l.tipo, cantidad: l.cantidad }));
+}
+
 export class RepositorioD1 {
   constructor(
     private readonly db: BaseDatos,
@@ -606,20 +627,41 @@ export class RepositorioD1 {
       ahoraSegundos - VIGENCIA_DEL_PEDIDO_ANTERIOR_SEGUNDOS,
     );
     if (!fila) return null;
-    let lineas: unknown;
-    try {
-      lineas = JSON.parse(texto(fila.lineas));
-    } catch {
-      return null;
-    }
-    const items = (Array.isArray(lineas) ? lineas : [])
-      .map((l) => l as { tipo?: unknown; cantidad?: unknown })
-      .filter(
-        (l): l is ItemPedido =>
-          (l.tipo === '20L' || l.tipo === '12L' || l.tipo === '10L') && Number.isInteger(l.cantidad) && (l.cantidad as number) > 0,
-      )
-      .map((l) => ({ tipo: l.tipo, cantidad: l.cantidad }));
+    const items = itemsDeLasLineas(fila.lineas);
     return items.length > 0 ? items : null;
+  }
+
+  /**
+   * El tamaño que este teléfono pide siempre (D176): el de sus últimos pedidos (de `MINIMO` a `MIRAR`, del último año, sin
+   * cancelados ni fuera de zona), solo si todos son de ese único tamaño. null si hay poca historia o pide de varios.
+   */
+  async tamanoDeSiempre(telefono: string, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<TipoBidon | null> {
+    const filas = await this.filas(
+      `SELECT lineas FROM pedidos WHERE telefono = ?1 AND estado NOT IN ('Cancelado', 'Fuera_de_zona') AND creado_en >= ?2
+       ORDER BY creado_en DESC, rowid DESC LIMIT ${PEDIDOS_QUE_SE_MIRAN}`,
+      telefono,
+      ahoraSegundos - VIGENCIA_DEL_PEDIDO_ANTERIOR_SEGUNDOS,
+    );
+    if (filas.length < PEDIDOS_PARA_ASEGURAR) return null;
+    const tamanos = new Set<TipoBidon>();
+    for (const fila of filas) {
+      const items = itemsDeLasLineas(fila.lineas);
+      if (items.length === 0) return null; // un pedido que no se puede leer no asegura nada
+      for (const { tipo } of items) tamanos.add(tipo);
+    }
+    return tamanos.size === 1 ? ([...tamanos][0] as TipoBidon) : null;
+  }
+
+  /** ¿Este teléfono ya mandó una foto o un archivo desde `desde`? Para contestar una sola vez una ráfaga (D177). */
+  async mandoArchivoDesde(telefono: string, desde: number, origen: string): Promise<boolean> {
+    const filas = await this.filas(
+      `SELECT 1 AS hay FROM avisos WHERE telefono = ?1 AND creado_en >= ?2 AND tipo = 'pago' AND resumen LIKE 'Envió un%'
+         AND origen IS NOT NULL AND origen != ?3 LIMIT 1`,
+      telefono,
+      desde,
+      origen,
+    );
+    return filas.length > 0;
   }
 
   /**

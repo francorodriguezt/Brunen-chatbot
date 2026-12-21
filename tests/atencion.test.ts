@@ -511,6 +511,19 @@ describe('lo que no es texto', () => {
     expect(avisosEn(env)).toEqual([{ tipo: 'pago', telefono: CLIENTE, estado: 'abierto' }]);
   });
 
+  it('varias fotos seguidas reciben una sola respuesta, y cada una deja su aviso (D177)', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    for (const id of ['wamid.RAF1', 'wamid.RAF2', 'wamid.RAF3'])
+      await enviarAviso(env, { id, from: CLIENTE, timestamp: '1793000000', type: id === 'wamid.RAF3' ? 'document' : 'image' });
+    expect(mundo.enviados.map((e) => e.texto)).toEqual(['Recibimos tu imagen 📸. Una persona del equipo la revisará.']);
+    expect(avisosEn(env)).toHaveLength(3);
+    // Pasado un rato es otra cosa: se le vuelve a responder.
+    vi.setSystemTime(new Date(HORA.getTime() + 11 * 60_000));
+    await enviarAviso(env, { id: 'wamid.RAF4', from: CLIENTE, timestamp: '1793000000', type: 'image' });
+    expect(mundo.enviados).toHaveLength(2);
+  });
+
   it('un documento (los bancos mandan el comprobante en PDF): se responde y queda un aviso de posible comprobante', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();
@@ -953,5 +966,43 @@ describe('lo que ve el panel después', () => {
     const confirmado = await repositorio.cambiarEstado(pedido?.id ?? '', 'Confirmado', 'operadora@brunen.test', 1793000100);
     expect(confirmado).toMatchObject({ ok: true, valor: { estado: 'Confirmado', confirmadoPor: 'operadora@brunen.test' } });
     expect(await repositorio.resumen()).toMatchObject({ porConfirmar: 0, avisosAbiertos: 0 });
+  });
+});
+
+describe('el tamaño de siempre, de punta a punta (D176)', () => {
+  it('con tres pedidos de 20 L en su historia, "me traes 3 para el viernes" queda confirmado solo', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    const r = new RepositorioD1(env.DB);
+    const ahora = Math.floor(HORA.getTime() / 1000);
+    for (const [i, hace] of [40, 25, 10].entries())
+      await r.guardarPedido(
+        {
+          idPedido: `P2610-SIEMPRE${i}`,
+          telefono: CLIENTE,
+          nombre: 'Ana Prueba',
+          lineas: [{ tipo: '20L', cantidad: 4, precioUnitario: 2750, subtotal: 11000 }],
+          fechaEntrega: '2026-10-10',
+          estado: 'Entregado' as 'Pendiente_Confirmacion',
+          comuna: 'Ñuñoa',
+          direccion: 'Calle Falsa 123',
+          notasRepartidor: '',
+          envasesARetirar: 0,
+          observaciones: '',
+        },
+        ahora - hace * 86_400,
+      );
+    await enviarAviso(env, {
+      id: 'wamid.SIEMPRE',
+      from: CLIENTE,
+      timestamp: '1793000000',
+      type: 'text',
+      text: { body: 'hola, me traes 3 para el viernes porfa' },
+    });
+    expect(mundo.enviados).toHaveLength(1);
+    expect(mundo.enviados[0]?.texto).toContain('Los anotamos de 20 L, como siempre.');
+    expect(env.DB.sql("SELECT estado, confirmado_por, total FROM pedidos WHERE fecha_entrega = '2026-10-30'")).toEqual([
+      { estado: 'Confirmado', confirmado_por: 'bot', total: 9900 },
+    ]);
   });
 });

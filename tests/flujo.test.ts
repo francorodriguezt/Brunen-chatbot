@@ -2252,3 +2252,60 @@ describe('"¿cuánto es?" con un pedido anotado (D174)', () => {
     expect(d.respuesta).toContain('Estos son nuestros valores');
   });
 });
+
+describe('cantidad sin tamaño de quien pide siempre el mismo (D176)', () => {
+  const SERVICIO_QUE_CONFIRMA = { reducido: false, mensajeExcepcion: '', confirmarSolo: true };
+  const conHistoria = (tamano: '20L' | '12L' | null, cambios: Opciones = {}) =>
+    conversacion({ servicio: SERVICIO_QUE_CONFIRMA, ...cambios, puertos: { tamanoDeSiempre: async () => tamano, ...cambios.puertos } });
+
+  it('se anota de su tamaño, con precio, se confirma solo y le dice el tamaño por si quiere otro', async () => {
+    const d = await conHistoria('20L').decir('hola, me traes 3 para el viernes porfa');
+    expect(d.pedido).toMatchObject({ lineas: [{ tipo: '20L', cantidad: 3, subtotal: 9900 }], confirmarSolo: true });
+    expect(d.respuesta).toContain('quedó confirmado');
+    expect(d.respuesta).toContain('- 3 bidones de 20 L: $9.900');
+    expect(d.respuesta).toContain('Los anotamos de 20 L, como siempre. Si necesitas otro tamaño, escríbenos.');
+    expect(d.alerta).toMatchObject({ tipo: 'pedido', motivos: [] });
+    expect(d.pedido?.observaciones).toContain('No dijo el tamaño: se anotó de 20 L, el de sus últimos pedidos.');
+  });
+
+  it('uno solo, en singular', async () => {
+    const d = await conHistoria('12L').decir('me traes 1 para el viernes');
+    expect(d.pedido?.lineas).toMatchObject([{ tipo: '12L', cantidad: 1 }]);
+    expect(d.respuesta).toContain('Lo anotamos de 12 L, como siempre.');
+  });
+
+  it('sin historia suficiente, o si la consulta falla, sigue como antes: lo revisa una persona', async () => {
+    for (const tamanoDeSiempre of [async () => null, async () => Promise.reject(new Error('base caída'))]) {
+      const d = await conversacion({
+        servicio: SERVICIO_QUE_CONFIRMA,
+        puertos: { tamanoDeSiempre, buscarUltimoPedidoGuardado: async () => [{ tipo: '20L', cantidad: 4 }] },
+      }).decir('me traes 3 para el viernes');
+      expect(d.pedido).toMatchObject({ lineas: [{ tipo: '20L', cantidad: 3 }] });
+      expect(d.pedido?.confirmarSolo).toBeUndefined();
+      expect(d.respuesta).not.toContain('como siempre');
+      expect(d.alerta?.tipo).toBe('pedido_revision');
+    }
+  });
+
+  it('si lo que dice contradice su tamaño ("de los chicos"), se pregunta', async () => {
+    const d = await conHistoria('20L').decir('quiero 2 bidones de los chicos');
+    expect(d.pedido).toBeUndefined();
+    expect(d.respuesta).toBe(textos.preguntarTipo(true));
+  });
+
+  it('si dijo el tamaño no se consulta su historia', async () => {
+    let consultas = 0;
+    const d = await conHistoria('12L', { puertos: { tamanoDeSiempre: async () => (consultas++, '12L') } }).decir(
+      'quiero 2 de 20 para el viernes',
+    );
+    expect(d.pedido?.lineas).toMatchObject([{ tipo: '20L', cantidad: 2 }]);
+    expect(d.respuesta).not.toContain('como siempre');
+    expect(consultas).toBe(0);
+  });
+
+  it('otra duda del mensaje lo sigue mandando a una persona', async () => {
+    const d = await conHistoria('20L').decir('5 para Las Condes');
+    expect(d.pedido?.confirmarSolo).toBeUndefined();
+    expect(d.alerta?.tipo).toBe('pedido_revision');
+  });
+});

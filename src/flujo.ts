@@ -49,6 +49,7 @@ import {
   type EntradaMotor,
 } from './motor';
 import type { DatosPrevios } from './pedidos';
+import type { TipoBidon } from './precios';
 import type { TablaPrecios } from './preciosHoja';
 import * as textos from './textos';
 
@@ -75,6 +76,8 @@ export interface Puertos {
    * (su historial viene del Excel, D54). Se consulta solo si la memoria del bot no lo tiene; si falla, se le pregunta.
    */
   buscarUltimoPedidoGuardado?(telefono: string): Promise<ItemInterpretado[] | null>;
+  /** El único tamaño de sus últimos pedidos, si tiene bastantes (D176). Se consulta solo si no dijo de qué tamaño los quiere. */
+  tamanoDeSiempre?(telefono: string): Promise<TipoBidon | null>;
   cargarPrecios(): Promise<TablaPrecios>;
   proponerEntrega(solicitada: string | undefined): Promise<PropuestaEntrega>;
   servicio(): Promise<EntradaMotor['servicio']>;
@@ -138,6 +141,16 @@ async function ultimoParaRepetir(p: Puertos, telefono: string): Promise<ItemInte
     return (await p.buscarUltimoPedidoGuardado?.(telefono)) ?? null;
   } catch (error) {
     console.error('No se pudo buscar el último pedido guardado:', error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+/** El tamaño de siempre (D176). Es una ayuda: si la consulta falla, el pedido lo revisa una persona como antes. */
+async function tamanoSeguroDe(p: Puertos, telefono: string): Promise<TipoBidon | null> {
+  try {
+    return (await p.tamanoDeSiempre?.(telefono)) ?? null;
+  } catch (error) {
+    console.error('No se pudo buscar el tamaño de siempre:', error instanceof Error ? error.message : error);
     return null;
   }
 }
@@ -276,7 +289,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   const repite = (intencion === 'repetir_pedido' || (intencion === 'pedido' && interpretacion.items.length === 0)) && !cancelo;
   // Un pedido sin tamaño ("5 para Las Condes", D103): su último pedido dice de qué tamaño suele pedir.
   const sinTamano = intencion === 'pedido' && interpretacion.items.some((item) => item.tipo === 'no_especificado') && !cancelo;
-  const [cliente, servicio, precios, entrega, ultimoPedido] = await Promise.all([
+  const [cliente, servicio, precios, entrega, ultimoPedido, tamanoDeSiempre] = await Promise.all([
     intencion === 'cierre' ? ({ estado: 'nuevo' } as BusquedaCliente) : p.buscarCliente(entrada.telefono),
     intencion === 'cierre' ? { reducido: false, mensajeExcepcion: '' } : p.servicio(),
     INTENCIONES_CON_PRECIOS.has(intencion) ? p.cargarPrecios() : SIN_PRECIOS,
@@ -285,6 +298,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
       ? p.proponerEntrega(interpretacion.fecha_texto)
       : undefined,
     repite || sinTamano ? ultimoParaRepetir(p, entrada.telefono) : null,
+    sinTamano ? tamanoSeguroDe(p, entrada.telefono) : null,
   ]);
 
   // Un cliente sin ficha (o con la hoja CLIENTES caída, D57) que ya pidió no vuelve a recibir la pregunta de datos (D40): se busca solo cuando va a anotar un pedido.
@@ -302,6 +316,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     ahora: entrada.ahora,
     cliente,
     ultimoPedido,
+    ...(tamanoDeSiempre && { tamanoDeSiempre }),
     precios,
     entrega: entrega ?? { fecha: '', mismoDia: false, feriadosAlDia: true },
     servicio,
