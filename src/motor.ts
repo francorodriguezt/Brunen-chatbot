@@ -919,7 +919,7 @@ function adornar(decision: Decision, e: Pick<EntradaMotor, 'ahora' | 'servicio'>
   const pideDatos =
     decision.memoria.accion === 'guardar' && decision.memoria.estado.espera === 'datos' && decision.memoria.estado.intentos === 0;
   if (pideDatos && e.servicio.paginaDePrivacidad) respuesta += `\n\n${textos.avisoDePrivacidad(e.servicio.paginaDePrivacidad)}`;
-  return { ...decision, respuesta };
+  return { ...decision, respuesta: textos.datosAlFinal(respuesta) };
 }
 
 export function decidir(entrada: EntradaMotor): Decision {

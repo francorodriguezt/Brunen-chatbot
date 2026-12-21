@@ -107,7 +107,7 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
     const d = await confirmando().decir('quiero 2 de 20 para el viernes');
     expect(d.pedido).toMatchObject({ estado: 'Pendiente_Confirmacion', confirmarSolo: true });
     expect(d.respuesta).toBe(
-      '¡Listo Ana! ✅ Tu pedido quedó confirmado:\n- 2 bidones de 20 L: $6.600\n📅 Lo recibes viernes 30 de octubre.\n🕙 Despachamos entre las 10:00 y las 18:00 (no podemos dar una hora exacta).\n📍 Entrega en: Calle Falsa 123, Ñuñoa. Si cambiaste de dirección, escríbenos la nueva.\n♻️ Deja tus bidones vacíos listos para retirarlos al entregar (en conserjería si no vas a estar).\n¿Cómo prefieres pagar? 💳 Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega.\nDatos para transferir:\nBanco Prueba\nCuenta 000000\nSi transfieres, envíanos el comprobante por aquí. 🧾\nSi algo cambia, te avisamos por aquí. 🙌',
+      '¡Listo Ana! ✅ Tu pedido quedó confirmado:\n- 2 bidones de 20 L: $6.600\n📅 Lo recibes viernes 30 de octubre.\n🕙 Despachamos entre las 10:00 y las 18:00 (no podemos dar una hora exacta).\n📍 Entrega en: Calle Falsa 123, Ñuñoa. Si cambiaste de dirección, escríbenos la nueva.\n♻️ Deja tus bidones vacíos listos para retirarlos al entregar (en conserjería si no vas a estar).\n¿Cómo prefieres pagar? 💳 Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega. Si transfieres, los datos están abajo 👇 y nos mandas el comprobante por aquí. 🧾\nSi algo cambia, te avisamos por aquí. 🙌\n\n━━━━━━━━━━━━━━━\n*Datos para transferir*\nBanco Prueba\nCuenta 000000\nMonto: $6.600\n━━━━━━━━━━━━━━━',
     );
     // Si al guardar resulta que ya tenía otro pedido ese día, se le dice la versión "en revisión".
     expect(d.respuestaSiNoSeConfirma).toContain('📝 Anotamos tu pedido:');
@@ -157,7 +157,36 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
     expect(efectivo.respuesta).toContain('💵 Anotamos que pagas en efectivo al recibir.');
     expect(efectivo.respuesta).not.toContain('¿Cómo prefieres pagar?');
     const transferencia = await confirmando().decir('quiero 2 de 20, pago por transferencia');
-    expect(transferencia.respuesta).toContain('💳 Anotamos que pagas por transferencia:\nBanco Prueba\nCuenta 000000');
+    expect(transferencia.respuesta).toContain('💳 Anotamos que pagas por transferencia. Los datos están abajo 👇');
+    expect(transferencia.respuesta).toMatch(/\n\n━+\n\*Datos para transferir\*\nBanco Prueba\nCuenta 000000\nMonto: \$6\.600\n━+$/);
+  });
+
+  it('los datos para transferir van siempre al final, solos y entre dos líneas, para copiarlos (D182)', async () => {
+    const BLOQUE = /\n\n━+\n\*Datos para transferir\*\nBanco Prueba\nCuenta 000000\n(?:Monto: [^\n]+\n)?━+$/;
+    const reducido = {
+      reducido: true,
+      mensajeExcepcion: 'Hoy vamos con atraso.',
+      confirmarSolo: true,
+      datosDeTransferencia: 'Banco Prueba\nCuenta 000000',
+    };
+    for (const texto of [
+      'quiero 2 de 20',
+      'quiero 2 de 20, como les pago?',
+      'como pago?',
+      'por transferencia',
+      'cuánto salen 3 de 20? y como pago',
+    ]) {
+      const d = await confirmando({ servicio: reducido }).decir(texto);
+      expect(d.respuesta, texto).toMatch(BLOQUE);
+      expect(d.respuesta, texto).toContain('Hoy vamos con atraso.');
+      expect(d.respuesta?.match(/Banco Prueba/g), texto).toHaveLength(1);
+    }
+    // También en la versión que se manda si al guardar no se pudo confirmar.
+    expect((await confirmando().decir('quiero 2 de 20')).respuestaSiNoSeConfirma).toMatch(BLOQUE);
+    // Sin un precio seguro no se dice un monto.
+    const enRevision = await confirmando({ servicio: reducido }).decir('quiero 2 de 20 para la oficina');
+    expect(enRevision.respuesta).toMatch(BLOQUE);
+    expect(enRevision.respuesta).not.toContain('Monto:');
   });
 
   it('si además pregunta cómo pagar, no se repite la pregunta del pago', async () => {
@@ -1437,8 +1466,8 @@ describe('preguntas', () => {
     const d = await conversacion({ servicio: { reducido: false, mensajeExcepcion: '', datosDeTransferencia: DATOS } }).decir(
       'a que cuenta les transfiero?',
     );
-    expect(d.respuesta).toContain('Datos para transferir:\nBanco Prueba\nCuenta corriente 000000\nTitular: Brunen de Prueba');
-    expect(d.respuesta).toContain('envíanos el comprobante');
+    expect(d.respuesta).toContain('*Datos para transferir*\nBanco Prueba\nCuenta corriente 000000\nTitular: Brunen de Prueba');
+    expect(d.respuesta).toContain('nos mandas el comprobante');
     expect(d.alerta).toBeUndefined();
   });
 

@@ -227,7 +227,22 @@ export function cuandoPuedenEntregar(entrega: PropuestaEntrega): string {
 /** Contestó cómo va a pagar, después de que el bot se lo preguntó (D127): se anota en su pedido. */
 export function formaDePagoAnotada(forma: 'efectivo' | 'transferencia', datosDeTransferencia = ''): string {
   if (forma === 'efectivo') return '💵 ¡Anotado! Pagas en efectivo al recibir. ¡Gracias!';
-  return `💳 ¡Anotado! Pagas por transferencia. Estos son los datos:\n${datosDeTransferencia}\nEnvíanos el comprobante por aquí. 🧾`;
+  return `💳 ¡Anotado! Pagas por transferencia. Los datos están abajo 👇 y nos mandas el comprobante por aquí. 🧾${bloqueDeDatos(datosDeTransferencia)}`;
+}
+
+const SEPARADOR = '━'.repeat(15);
+/**
+ * Los datos de transferencia, solos y entre dos líneas (D182): un dato por renglón, sin emojis ni frases en medio. Así se
+ * copian fácil y las aplicaciones de banco que llenan el destinatario al pegar no reciben otra cosa.
+ */
+const bloqueDeDatos = (datos: string, total?: number | null): string =>
+  `\n\n${SEPARADOR}\n*Datos para transferir*\n${datos.trim()}${total ? `\nMonto: ${formatearCLP(total)}` : ''}\n${SEPARADOR}`;
+const BLOQUE_DE_DATOS = new RegExp(String.raw`\n\n${SEPARADOR}\n[\s\S]*?\n${SEPARADOR}`);
+
+/** Deja el bloque de datos al final del mensaje, después de todo lo que se le haya agregado. */
+export function datosAlFinal(respuesta: string): string {
+  const bloque = BLOQUE_DE_DATOS.exec(respuesta)?.[0];
+  return bloque === undefined ? respuesta : `${respuesta.replace(bloque, () => '')}${bloque}`;
 }
 
 /** Pregunta si puede pagar con tarjeta u otro medio: el conocimiento solo dice efectivo y transferencia, así que lo confirma una persona. */
@@ -242,24 +257,28 @@ export const horarioDelReparto = (): string =>
   `${reloj(10)} Repartimos entre las 10:00 y las 18:00 (los sábados hasta las 15:00); no podemos darte una hora exacta.`;
 
 /** "¿Cómo pago?" dentro de la respuesta de un pedido (D95). Pagos: conocimiento, sección 7. Los datos los envía una persona. */
-export const comoPagar = (datosDeTransferencia = ''): string =>
+export const comoPagar = (datosDeTransferencia = '', total?: number | null): string =>
   datosDeTransferencia
-    ? `💳 Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega.\nDatos para transferir:\n${datosDeTransferencia}\nSi transfieres, envíanos el comprobante por aquí. 🧾`
+    ? `💳 Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega. Si transfieres, los datos están abajo 👇 y nos mandas el comprobante por aquí. 🧾${bloqueDeDatos(datosDeTransferencia, total)}`
     : '💳 Puedes pagar en efectivo al recibir o por transferencia, antes o después de la entrega. Si quieres transferir, te enviamos los datos.';
 
 /**
  * Al final de la respuesta de un pedido (D126): le pregunta cómo va a pagar y le da de una vez los datos de transferencia,
  * en el mismo mensaje (un solo mensaje por pedido). Si ya dijo cómo paga, lo anota en vez de preguntar.
  */
-export function pagoDelPedido(datosDeTransferencia = '', forma?: 'efectivo' | 'transferencia' | 'redcompra'): string {
+export function pagoDelPedido(
+  datosDeTransferencia = '',
+  forma?: 'efectivo' | 'transferencia' | 'redcompra',
+  total?: number | null,
+): string {
   if (forma === 'efectivo') return '💵 Anotamos que pagas en efectivo al recibir.';
   if (forma === 'redcompra') return '💳 Anotamos que pagas con tarjeta al recibir.';
   if (forma === 'transferencia') {
     return datosDeTransferencia
-      ? `💳 Anotamos que pagas por transferencia:\n${datosDeTransferencia}\nEnvíanos el comprobante por aquí. 🧾`
+      ? `💳 Anotamos que pagas por transferencia. Los datos están abajo 👇 y nos mandas el comprobante por aquí. 🧾${bloqueDeDatos(datosDeTransferencia, total)}`
       : '💳 Anotamos que pagas por transferencia: te enviamos los datos.';
   }
-  return `¿Cómo prefieres pagar? ${comoPagar(datosDeTransferencia)}`;
+  return `¿Cómo prefieres pagar? ${comoPagar(datosDeTransferencia, total)}`;
 }
 
 /**
@@ -403,7 +422,7 @@ export function pedidoAnotado(datos: {
         : '♻️ Deja tus bidones vacíos listos para retirarlos al entregar (en conserjería si no vas a estar).',
     );
   }
-  if (datos.pago) partes.push(pagoDelPedido(datos.pago.datos, datos.pago.forma));
+  if (datos.pago) partes.push(pagoDelPedido(datos.pago.datos, datos.pago.forma, datos.total));
   if (!datos.confirmado) {
     // Para hoy no se promete (D128): se confirma si la agenda del día alcanza.
     partes.push(
@@ -413,7 +432,7 @@ export function pedidoAnotado(datos: {
     );
   }
   partes.push('Si algo cambia, te avisamos por aquí. 🙌');
-  return partes.join('\n');
+  return datosAlFinal(partes.join('\n'));
 }
 
 /** Cliente sin ficha: se anota el pedido y, en un solo mensaje, se le pide lo que falta para coordinar la entrega (D37). */
