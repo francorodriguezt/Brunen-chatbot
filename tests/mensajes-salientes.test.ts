@@ -62,7 +62,7 @@ describe('registrarMensajeEnviado', () => {
     expect(avisos(db)).toEqual([]);
   });
 
-  it('en el 800 deja un aviso en el panel y devuelve la alerta para Telegram, una sola vez', async () => {
+  it('en el 800 deja un aviso en el panel y devuelve la alerta para el teléfono, una sola vez', async () => {
     const db = crearBaseSqlite();
     db.sql("INSERT INTO uso_mensajes (mes, enviados) VALUES ('2026-11', 799)");
     const alerta = await registrarMensajeEnviado(db, NOVIEMBRE);

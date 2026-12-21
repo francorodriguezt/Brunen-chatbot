@@ -68,7 +68,7 @@ export function alertaDeUmbral(umbral: Umbral, enviados: number): Alerta {
 
 /**
  * Cuenta un mensaje que ya salió y, si con él se cruza el 800 o el tope, deja un aviso en el panel (una sola vez por mes:
- * el aviso tiene un origen fijo) y devuelve la alerta nueva para que quien llama la mande también por Telegram.
+ * el aviso tiene un origen fijo) y devuelve la alerta nueva para que quien llama la mande también como notificación.
  * Nunca lanza errores: contar no debe romper la respuesta al cliente.
  */
 export async function registrarMensajeEnviado(db: BaseDatos, ahoraSegundos: number): Promise<Alerta | null> {

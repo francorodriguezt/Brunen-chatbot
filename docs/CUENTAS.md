@@ -36,7 +36,7 @@ Fuentes (revisadas el 2026-11-18): [crear la organización](https://developers.c
 | Meta (WhatsApp) | El número, la aplicación y la verificación de la empresa | En el portafolio de negocio, agregar el correo de Brunen como administrador con control total. La verificación de la empresa va a nombre de Brunen SpA. Lo decide y lo hace el dueño. |
 | Google Cloud | La cuenta de servicio que lee la planilla | En el proyecto, **IAM → Agregar** el correo de Brunen como **Propietario**. La planilla debe estar en el Drive de Brunen. |
 | Groq (IA de respaldo) | Una clave de API | Crear la cuenta con el correo de Brunen, generar una clave nueva y cargarla con `wrangler secret put GROQ_API_KEY`. Después, borrar la clave anterior. |
-| Telegram | El bot de avisos urgentes | Crearlo con @BotFather desde el teléfono del dueño o de la operadora, no desde uno personal ajeno al negocio. |
+| ~~Telegram~~ | Descartado (D187): los avisos urgentes llegan al panel y a sus notificaciones. | — |
 | OpenRouteService (ruta, fase F) | Una clave de API, cuando se use | Crear la cuenta con el correo de Brunen y revisar ahí su cupo diario y si permite uso comercial. |
 | GitHub | El código | El repositorio público es el portafolio de quien lo programó y no tiene datos de clientes: puede quedar en su cuenta. |
 

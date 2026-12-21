@@ -17,7 +17,7 @@ Brunen vende por WhatsApp el 100 % de sus pedidos: una persona recibe cada mensa
 | 2 | Deduplicación por mensaje en la base D1 y feriados | Lista |
 | 3 | Intérprete de mensajes: reglas y respaldo con IA (Groq) | Lista |
 | 4 | Flujo de pedido: cliente, precio, fecha, memoria de la conversación, registro en D1. Confirma solo los pedidos seguros | En producción solo para números de prueba; falta conectar el número de la empresa para abrirlo a clientes |
-| 5 | Panel de administración y avisos urgentes | Publicado detrás de Cloudflare Access, como tablero, con finanzas y notificaciones al teléfono. Telegram es opcional |
+| 5 | Panel de administración y avisos urgentes | Publicado detrás de Cloudflare Access, como tablero, con finanzas y notificaciones al teléfono (Telegram se descartó, D187) |
 | 6 | Comprobantes, audio y lista del día para el repartidor | Lista: audios transcritos, lista del día y foto del comprobante en el panel |
 | 7 | Producción y piloto con clientes | Pendiente: número de la empresa, aviso de privacidad aprobado y un día de prueba |
 | P | Plataforma de reparto propia: ruta optimizada con viajes y recargas, app del repartidor que funciona sin señal, seguimiento con consentimiento y hora de llegada | Publicada; falta probarla en un día real |

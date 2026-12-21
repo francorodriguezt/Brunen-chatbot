@@ -99,7 +99,7 @@ Antes de este paso: las cuentas a nombre de Brunen y Zero Trust activado ([CUENT
 
 ## Antes de abrir el bot a todos los clientes
 
-- Telegram configurado: sin él, los avisos urgentes quedan solo en el panel.
+- Las notificaciones al teléfono activadas en el panel (Equipo): sin ellas, los avisos urgentes quedan solo en el panel. Telegram se descartó (D187).
 - El panel publicado y en uso por la operadora.
 - La coexistencia del número actual resuelta (D45, D46).
 
