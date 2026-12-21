@@ -11,6 +11,7 @@
  */
 
 import { fechaEnPalabras } from './fechas';
+import { horarioEnPalabras, type HorarioDeRecepcion } from './pedidos';
 import { formatearCLP, type TipoBidon } from './precios';
 import type { EstadoDePedido, PedidoGuardado } from './repositorio';
 
@@ -45,6 +46,8 @@ export interface ParadaDeReparto {
   cobrarEnEfectivo: number | null;
   /** Versión del pedido: la pantalla la devuelve al marcarlo en ruta o entregado, para no pisar un cambio ajeno. */
   actualizadoEn: number;
+  /** El horario en que recibe, para calcular la ruta (D186); en las notas ya va en palabras. */
+  recibe?: HorarioDeRecepcion;
   /** En qué viaje del furgón va (1, 2...): el furgón lleva como máximo `CAPACIDAD_FURGON` bidones (fase C, D60). */
   carga: number;
 }
@@ -215,7 +218,8 @@ export function armarReparto(pedidos: readonly PedidoGuardado[], fecha: string, 
       totalBidones: TAMANOS.reduce((suma, tipo) => suma + bidones[tipo], 0),
       envasesARetirar: pedido.envasesARetirar,
       // El horario en que recibe va primero (D185): así llega igual a la app, a la lista, al mensaje por parada y al Excel.
-      notas: [pedido.recibe, pedido.notasRepartidor].filter(Boolean).join('. '),
+      notas: [pedido.recibe && horarioEnPalabras(pedido.recibe), pedido.notasRepartidor].filter(Boolean).join('. '),
+      ...(pedido.recibe && { recibe: pedido.recibe }),
       total: pedido.total,
       // Lo que falta por cobrar (D107): el total menos los abonos. Pagado, o informado del todo, ya no hay nada que cobrar.
       cobrarEnEfectivo: pedido.formaPago === 'efectivo' && saldoPorCobrar(pedido) !== null ? saldoPorCobrar(pedido) : null,

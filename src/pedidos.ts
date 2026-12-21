@@ -53,8 +53,14 @@ export interface DatosPrevios {
   tipoCliente?: string;
 }
 
+/** Desde y hasta qué hora recibe un cliente ("HH:MM"), o '' si da lo mismo. */
+export interface HorarioDeRecepcion {
+  desde: string;
+  hasta: string;
+}
+
 /** "Recibe de 9:00 a 13:00" (D185), o '' si recibe a cualquier hora. Lo ve el repartidor junto a las notas de la parada. */
-export function horarioEnPalabras(desde: string, hasta: string): string {
+export function horarioEnPalabras({ desde, hasta }: HorarioDeRecepcion): string {
   const corta = (h: string) => h.replace(/^0/, '');
   if (desde && hasta) return `Recibe de ${corta(desde)} a ${corta(hasta)}`;
   if (desde) return `Recibe desde las ${corta(desde)}`;

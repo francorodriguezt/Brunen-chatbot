@@ -13,11 +13,22 @@
  */
 
 import { fechaHoraLocal } from '../despacho';
+import { horarioEnPalabras } from '../pedidos';
 import { armarReparto, bidonesEnFurgon } from '../reparto';
 import type { RepositorioSeguimiento } from '../seguimiento';
 import { RepositorioPuntos, claveDePunto } from '../puntos';
 import { MAXIMO_DE_PARADAS_PUBLICADAS, type RepositorioD1 } from '../repositorio';
-import { ACTUM, CAPACIDAD_POR_VIAJE, PLANTA, evaluarOrden, optimizar, puntoDeParada, type ParadaParaRuta, type PlanDeRuta } from '../ruta';
+import {
+  ACTUM,
+  CAPACIDAD_POR_VIAJE,
+  PLANTA,
+  SALIDA_MINUTO,
+  evaluarOrden,
+  optimizar,
+  puntoDeParada,
+  type ParadaParaRuta,
+  type PlanDeRuta,
+} from '../ruta';
 import { error, esperadoComoEscritura, json, leerCuerpo } from './api';
 
 export interface ContextoRuta {
@@ -30,6 +41,17 @@ export interface ContextoRuta {
 
 const esFecha = (valor: unknown): valor is string =>
   typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor) && !Number.isNaN(Date.parse(`${valor}T00:00:00Z`));
+
+/** "09:30" → 570; '' → null. */
+const enMinutos = (hora: string): number | null => (hora ? Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3)) : null);
+
+const enHora = (minuto: number): string => `${Math.floor(minuto / 60)}:${String(minuto % 60).padStart(2, '0')}`;
+
+/** A qué minuto del día se sale: las 10:00, o ahora si la ruta de hoy se calcula con el reparto ya empezado (D186). */
+function salidaDe(fecha: string, ahoraSegundos: number): number {
+  const ahora = fechaHoraLocal(new Date(ahoraSegundos * 1000));
+  return ahora.fecha === fecha ? Math.max(SALIDA_MINUTO, ahora.hora * 60 + ahora.minuto) : SALIDA_MINUTO;
+}
 
 interface ParadaConUbicacion {
   idPedido: string;
@@ -71,7 +93,13 @@ async function cargarDelDia(ctx: ContextoRuta, fecha: string) {
     if (parada.estado === 'Entregado') entregadas.push(parada.idPedido);
     else if (!ubicacion) sinUbicar.push(parada.idPedido);
     // La capacidad del furgón cuenta solo los de 20 L (D111).
-    else paraRuta.push({ id: parada.idPedido, punto: ubicacion.punto, bidones: bidonesEnFurgon(parada) });
+    else
+      paraRuta.push({
+        id: parada.idPedido,
+        punto: ubicacion.punto,
+        bidones: bidonesEnFurgon(parada),
+        ...(parada.recibe && { recibe: { desde: enMinutos(parada.recibe.desde), hasta: enMinutos(parada.recibe.hasta) } }),
+      });
   }
   const sinOrden = new Set(pedidos.filter((p) => p.ordenRuta === null).map((p) => p.id));
   return { reparto, paradas, paraRuta, entregadas, sinUbicar, sinOrden };
@@ -99,6 +127,13 @@ function respuesta(fecha: string, datos: Awaited<ReturnType<typeof cargarDelDia>
     capacidad: CAPACIDAD_POR_VIAJE,
     plan,
     paradas: datos.paradas.map((p) => ({ ...p, carga: cargaDe.get(p.idPedido) ?? null })),
+    // A quiénes se llegaría fuera del horario de su ficha con este orden (D186), para decirlo en la pantalla.
+    fueraDeHorario: plan.fueraDeHorario.flatMap(({ id, llega }) => {
+      const parada = datos.reparto.paradas.find((p) => p.idPedido === id);
+      return parada?.recibe
+        ? [{ nombre: parada.nombre || parada.direccion, llega: enHora(llega), recibe: horarioEnPalabras(parada.recibe).toLowerCase() }]
+        : [];
+    }),
     entregadas: datos.entregadas,
     sinUbicar: datos.sinUbicar,
     /** Los kilómetros y los minutos son por línea recta con un factor de rodeo: sirven para comparar órdenes, no para prometer horas. */
@@ -125,6 +160,7 @@ export async function manejarRuta(request: Request, url: URL, ctx: ContextoRuta)
           publicado,
           CAPACIDAD_POR_VIAJE,
           new Map(datos.reparto.paradas.map((p) => [p.idPedido, p.carga])),
+          salidaDe(fecha, ctx.ahoraSegundos),
         );
       } catch {
         plan = null; // el orden publicado ya no calza con las paradas: se calcula de nuevo
@@ -149,7 +185,10 @@ export async function manejarRuta(request: Request, url: URL, ctx: ContextoRuta)
       }
     }
     if (plan) return json({ ...respuesta(fecha, datos, plan, true), repartidor });
-    return json({ ...respuesta(fecha, datos, optimizar(datos.paraRuta)), repartidor });
+    return json({
+      ...respuesta(fecha, datos, optimizar(datos.paraRuta, CAPACIDAD_POR_VIAJE, salidaDe(fecha, ctx.ahoraSegundos))),
+      repartidor,
+    });
   }
 
   if (request.method !== 'POST') return error(404, 'No encontrado.');
@@ -178,7 +217,7 @@ export async function manejarRuta(request: Request, url: URL, ctx: ContextoRuta)
     const datos = await cargarDelDia(ctx, fecha);
     let plan: PlanDeRuta;
     try {
-      plan = evaluarOrden(datos.paraRuta, cuerpo.orden as string[]);
+      plan = evaluarOrden(datos.paraRuta, cuerpo.orden as string[], CAPACIDAD_POR_VIAJE, undefined, salidaDe(fecha, ctx.ahoraSegundos));
     } catch {
       return error(422, 'El orden no coincide con las paradas de ese día: actualiza la ruta y vuelve a intentar.');
     }

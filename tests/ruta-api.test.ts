@@ -93,6 +93,22 @@ describe('GET /api/ruta (fase C, D63)', () => {
   });
 });
 
+describe('el horario de la ficha en la ruta (D186)', () => {
+  it('avisa a quién no se alcanza a llegar en su horario, con la hora aproximada; sin horarios, nada', async () => {
+    const { llamar, db } = await entorno();
+    const pedir = async () =>
+      (await ((await llamar('/api/ruta?fecha=2026-11-13&modo=optima')) as Response).json()) as {
+        fueraDeHorario: Array<Record<string, string>>;
+      };
+    expect((await pedir()).fueraDeHorario).toEqual([]);
+    db.sql("INSERT INTO clientes (id, nombre, creado_en, actualizado_en, recibe_hasta) VALUES (9, 'Ana', 1, 1, '08:00')");
+    db.sql("UPDATE pedidos SET cliente_id = 9 WHERE id = 'P261113-BBBBB'");
+    expect((await pedir()).fueraDeHorario).toEqual([
+      { nombre: expect.any(String), llega: expect.stringMatching(/^\d{1,2}:\d{2}$/), recibe: 'recibe hasta las 8:00' },
+    ]);
+  });
+});
+
 describe('publicar la ruta', () => {
   it('guarda el orden: la ruta queda publicada y el reparto la sigue; "optima" vuelve a calcular', async () => {
     const { llamar, repositorio } = await entorno();

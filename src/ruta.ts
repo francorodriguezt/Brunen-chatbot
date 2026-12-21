@@ -76,7 +76,17 @@ export interface ParadaParaRuta {
   id: string;
   punto: Punto;
   bidones: number;
+  /** Desde y hasta qué minuto del día recibe ese cliente (D186); null = da lo mismo. */
+  recibe?: { desde: number | null; hasta: number | null };
 }
+
+/** Se toma las 10:00 (Franco, 2026-11-27). */
+export const SALIDA_MINUTO = 10 * 60;
+/** Para el orden, un minuto de atraso pesa como 2 km más y uno de espera como lo que se andaría en ese rato. */
+const KM_POR_MINUTO_TARDE = 2;
+const KM_POR_MINUTO_DE_ESPERA = VELOCIDAD_KMH / 60;
+/** Llegar un poco antes no es un problema. */
+const ESPERA_TOLERADA_MINUTOS = 15;
 
 export interface TramoDeRuta {
   /** 'planta', 'actum' o el id de una parada. */
@@ -102,13 +112,45 @@ export interface PlanDeRuta {
   tramos: TramoDeRuta[];
   km: number;
   minutos: number;
+  /** A quiénes se llegaría fuera de su horario (D186), con la hora aproximada en minutos del día. */
+  fueraDeHorario: Array<{ id: string; llega: number }>;
+}
+
+/** Recorre los tramos desde la hora de salida y anota a quién se llegaría tarde o demasiado temprano. */
+function fueraDeSuHorario(
+  paradas: readonly ParadaParaRuta[],
+  tramos: readonly TramoDeRuta[],
+  salida: number,
+): Array<{ id: string; llega: number }> {
+  if (!paradas.some((p) => p.recibe?.desde != null || p.recibe?.hasta != null)) return [];
+  const porId = new Map(paradas.map((p) => [p.id, p]));
+  const fuera: Array<{ id: string; llega: number }> = [];
+  let minuto = salida;
+  for (const { hasta, km } of tramos) {
+    minuto += (km / VELOCIDAD_KMH) * 60;
+    const parada = porId.get(hasta);
+    if (!parada) {
+      minuto += MINUTOS_DE_RECARGA; // la planta o Actum
+      continue;
+    }
+    const { desde = null, hasta: cierra = null } = parada.recibe ?? {};
+    if ((cierra !== null && minuto > cierra) || (desde !== null && desde - minuto > ESPERA_TOLERADA_MINUTOS))
+      fuera.push({ id: parada.id, llega: Math.round(minuto) });
+    minuto = Math.max(minuto, desde ?? 0) + MINUTOS_POR_PARADA;
+  }
+  return fuera;
 }
 
 /**
  * Calcula las cargas, los tramos y los kilómetros de un orden dado. Parte las cargas donde el furgón se queda sin bidones,
  * o, con `viajeDe` (el viaje de cada parada en la ruta publicada, D86), donde cambia el viaje, con ese mismo número.
  */
-function planDe(paradas: readonly ParadaParaRuta[], capacidad: number, viajeDe?: ReadonlyMap<string, number>): PlanDeRuta {
+function planDe(
+  paradas: readonly ParadaParaRuta[],
+  capacidad: number,
+  viajeDe?: ReadonlyMap<string, number>,
+  salida = SALIDA_MINUTO,
+): PlanDeRuta {
   // Se llena el furgón en el orden de la ruta; cuando la siguiente parada no cabe, empieza otro viaje.
   const conViajes = viajeDe !== undefined && paradas.every((p) => viajeDe.has(p.id));
   const viajes: ParadaParaRuta[][] = [];
@@ -158,7 +200,7 @@ function planDe(paradas: readonly ParadaParaRuta[], capacidad: number, viajeDe?:
   const km = tramos.reduce((suma, t) => suma + t.km, 0);
   const recargas = Math.max(0, cargas.length - 1);
   const minutos = Math.round((km / VELOCIDAD_KMH) * 60 + paradas.length * MINUTOS_POR_PARADA + recargas * MINUTOS_DE_RECARGA);
-  return { orden: paradas.map((p) => p.id), cargas, tramos, km, minutos };
+  return { orden: paradas.map((p) => p.id), cargas, tramos, km, minutos, fueraDeHorario: fueraDeSuHorario(paradas, tramos, salida) };
 }
 
 /**
@@ -170,6 +212,7 @@ export function evaluarOrden(
   orden: readonly string[],
   capacidad: number = CAPACIDAD_POR_VIAJE,
   viajeDe?: ReadonlyMap<string, number>,
+  salida = SALIDA_MINUTO,
 ): PlanDeRuta {
   const porId = new Map(paradas.map((p) => [p.id, p]));
   if (orden.length !== paradas.length || new Set(orden).size !== orden.length || orden.some((id) => !porId.has(id))) {
@@ -179,6 +222,7 @@ export function evaluarOrden(
     orden.map((id) => porId.get(id) as ParadaParaRuta),
     capacidad,
     viajeDe,
+    salida,
   );
 }
 
@@ -191,7 +235,12 @@ const MEJORA_MINIMA_KM = 1e-6;
  * sola vez en una tabla y cada intento se mide sobre un arreglo reutilizado, sin armar el plan completo. Da los mismos
  * kilómetros que `planDe` (el mismo reparto en viajes y la misma recarga), pero sin crear objetos.
  */
-export function optimizar(paradas: readonly ParadaParaRuta[], capacidad: number = CAPACIDAD_POR_VIAJE): PlanDeRuta {
+export function optimizar(
+  paradas: readonly ParadaParaRuta[],
+  capacidad: number = CAPACIDAD_POR_VIAJE,
+  /** Minuto del día en que sale: más tarde si la ruta se recalcula con el reparto empezado. */
+  salida = SALIDA_MINUTO,
+): PlanDeRuta {
   if (paradas.length === 0) return planDe([], capacidad);
 
   // Con empate, por id, para que dé siempre lo mismo.
@@ -232,6 +281,38 @@ export function optimizar(paradas: readonly ParadaParaRuta[], capacidad: number 
     return km + (aPlanta[anterior] as number);
   };
 
+  // Con algún horario, al costo se le suma lo que se llegue tarde o se espere (D186). Sin ninguno, son solo kilómetros.
+  const conHorario = lista.some((p) => p.recibe?.desde != null || p.recibe?.hasta != null);
+  const abre = Float64Array.from(lista, (p) => p.recibe?.desde ?? 0);
+  const cierra = Float64Array.from(lista, (p) => p.recibe?.hasta ?? Infinity);
+  const castigoDe = (orden: ArrayLike<number>): number => {
+    let castigo = 0;
+    let minuto = salida;
+    let enViaje = 0;
+    for (let k = 0; k < n; k++) {
+      const actual = orden[k] as number;
+      const anterior = k > 0 ? (orden[k - 1] as number) : -1;
+      const b = bidones[actual] as number;
+      let km = anterior < 0 ? (aPlanta[actual] as number) : (entre[anterior * n + actual] as number);
+      if (anterior >= 0 && enViaje + b > capacidad) {
+        km = Math.min(
+          (aPlanta[anterior] as number) + (aPlanta[actual] as number),
+          (aActum[anterior] as number) + (aActum[actual] as number),
+        );
+        minuto += MINUTOS_DE_RECARGA;
+        enViaje = 0;
+      }
+      enViaje += b;
+      minuto += (km / VELOCIDAD_KMH) * 60;
+      castigo += Math.max(0, minuto - (cierra[actual] as number)) * KM_POR_MINUTO_TARDE;
+      const espera = Math.max(0, (abre[actual] as number) - minuto);
+      castigo += espera * KM_POR_MINUTO_DE_ESPERA;
+      minuto += espera + MINUTOS_POR_PARADA;
+    }
+    return castigo;
+  };
+  const costoDe = (orden: ArrayLike<number>): number => kmDe(orden) + (conHorario ? castigoDe(orden) : 0);
+
   // Vecino más cercano desde la planta.
   const orden = new Int32Array(n);
   const usada = new Uint8Array(n);
@@ -253,7 +334,7 @@ export function optimizar(paradas: readonly ParadaParaRuta[], capacidad: number 
   }
 
   const candidato = new Int32Array(n);
-  let mejorCosto = kmDe(orden);
+  let mejorCosto = costoDe(orden);
   for (let pasada = 0; pasada < MAXIMO_DE_PASADAS; pasada++) {
     let mejoro = false;
     // 2-opt: invertir un tramo del recorrido.
@@ -261,7 +342,7 @@ export function optimizar(paradas: readonly ParadaParaRuta[], capacidad: number 
       for (let j = i + 1; j < n; j++) {
         candidato.set(orden);
         for (let a = i, b = j; a <= j; a++, b--) candidato[a] = orden[b] as number;
-        const c = kmDe(candidato);
+        const c = costoDe(candidato);
         if (c < mejorCosto - MEJORA_MINIMA_KM) {
           orden.set(candidato);
           mejorCosto = c;
@@ -282,7 +363,7 @@ export function optimizar(paradas: readonly ParadaParaRuta[], capacidad: number 
           candidato[escrito++] = orden[k] as number;
         }
         if (escrito === j) candidato[escrito] = movida;
-        const c = kmDe(candidato);
+        const c = costoDe(candidato);
         if (c < mejorCosto - MEJORA_MINIMA_KM) {
           orden.set(candidato);
           mejorCosto = c;
@@ -295,5 +376,7 @@ export function optimizar(paradas: readonly ParadaParaRuta[], capacidad: number 
   return planDe(
     Array.from(orden, (i) => lista[i] as ParadaParaRuta),
     capacidad,
+    undefined,
+    salida,
   );
 }

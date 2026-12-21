@@ -17,8 +17,8 @@ import { sinComunaAlFinal } from './identidad';
 import type { EntregaParaContar } from './estadisticas';
 import {
   AVISO_DE_MUDANZA,
-  horarioEnPalabras,
   type CompletarPedido,
+  type HorarioDeRecepcion,
   type DatosPrevios,
   type LineaPedido,
   type PedidoARegistrar,
@@ -79,8 +79,8 @@ export interface PedidoGuardado {
   /** Lo pagado (informado o verificado) y lo verificado, en pesos (D107). Sin pagos anotados, 0. */
   montoPagado: number;
   montoVerificado: number;
-  /** "Recibe de 9:00 a 13:00" (D185): solo lo trae la lista de un día, y solo si algún cliente de ese día tiene horario. */
-  recibe?: string;
+  /** Su horario de recepción (D185). Solo lo trae la lista de un día, y solo para quien tiene uno en su ficha. */
+  recibe?: HorarioDeRecepcion;
 }
 
 /**
@@ -885,18 +885,21 @@ export class RepositorioD1 {
     );
     const pedidos = filas.map(aPedido);
     const horarios = await this.horariosDelDia(fecha);
-    return horarios.size === 0 ? pedidos : pedidos.map((p) => ({ ...p, recibe: horarios.get(p.id) ?? '' }));
+    return pedidos.map((p) => {
+      const recibe = horarios.get(p.id);
+      return recibe ? { ...p, recibe } : p;
+    });
   }
 
   /** En qué horario recibe cada cliente de ese día que tiene uno en su ficha (D185), por pedido. Nunca lanza: es una ayuda. */
-  private async horariosDelDia(fecha: string): Promise<Map<string, string>> {
+  private async horariosDelDia(fecha: string): Promise<Map<string, HorarioDeRecepcion>> {
     try {
       const filas = await this.filas(
         `SELECT p.id, c.recibe_desde, c.recibe_hasta FROM pedidos p JOIN clientes c ON c.id = p.cliente_id
          WHERE COALESCE(p.fecha_confirmada, p.fecha_entrega) = ?1 AND p.estado != 'Cancelado' AND (c.recibe_desde != '' OR c.recibe_hasta != '')`,
         fecha,
       );
-      return new Map(filas.map((f) => [String(f.id), horarioEnPalabras(String(f.recibe_desde), String(f.recibe_hasta))]));
+      return new Map(filas.map((f) => [String(f.id), { desde: String(f.recibe_desde), hasta: String(f.recibe_hasta) }]));
     } catch (falla) {
       console.error('No se pudo leer el horario de los clientes:', falla instanceof Error ? falla.message : falla);
       return new Map();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PedidoARegistrar } from '../src/pedidos';
 import type { TipoBidon } from '../src/precios';
+import { armarReparto } from '../src/reparto';
 import { RepositorioD1 } from '../src/repositorio';
 import { crearBaseSqlite } from './ayudas';
 
@@ -106,7 +107,7 @@ describe('el horario en que recibe el cliente y los bidones del día (D185)', ()
     const r = await con({ tipos: ['20L'], hace: 0 });
     const { db } = r as unknown as { db: ReturnType<typeof crearBaseSqlite> };
     db.sql("INSERT INTO clientes (id, nombre, creado_en, actualizado_en) VALUES (7, 'Ana', 1, 1)");
-    db.sql('UPDATE pedidos SET cliente_id = 7');
+    db.sql("UPDATE pedidos SET cliente_id = 7, estado = 'Confirmado'");
     expect((await r.pedidosDelDia('2026-12-21'))[0]).not.toHaveProperty('recibe');
     for (const [desde, hasta, dice] of [
       ['09:00', '13:00', 'Recibe de 9:00 a 13:00'],
@@ -114,7 +115,7 @@ describe('el horario en que recibe el cliente y los bidones del día (D185)', ()
       ['', '11:00', 'Recibe hasta las 11:00'],
     ]) {
       db.sql('UPDATE clientes SET recibe_desde = ?1, recibe_hasta = ?2', desde, hasta);
-      expect((await r.pedidosDelDia('2026-12-21'))[0]?.recibe).toBe(dice);
+      expect(armarReparto(await r.pedidosDelDia('2026-12-21'), '2026-12-21').paradas[0]?.notas).toBe(dice);
     }
   });
 

@@ -127,6 +127,44 @@ describe('cargas y recarga a mitad de ruta', () => {
   });
 });
 
+describe('el horario en que recibe cada cliente (D186)', () => {
+  const cerca = alNorte(PLANTA, 1);
+  const lejos = alNorte(PLANTA, 12);
+  const medio = alNorte(PLANTA, 6);
+
+  it('deja antes a quien recibe solo temprano, aunque se ande un poco más', () => {
+    const sin = optimizar([parada('CERCA', cerca), parada('MEDIO', medio), parada('LEJOS', lejos)]);
+    const con = optimizar([
+      parada('CERCA', cerca),
+      parada('MEDIO', medio),
+      { ...parada('LEJOS', lejos), recibe: { desde: null, hasta: 10 * 60 + 40 } }, // hasta las 10:40
+    ]);
+    expect(con.orden[0]).toBe('LEJOS');
+    expect(con.km).toBeGreaterThanOrEqual(sin.km);
+    expect(con.fueraDeHorario).toEqual([]);
+  });
+
+  it('a quien recibe tarde lo deja para el final, y si no se puede cumplir lo dice con la hora', () => {
+    const paradas = [
+      { ...parada('CERCA', cerca), recibe: { desde: 11 * 60, hasta: null } },
+      parada('MEDIO', medio),
+      parada('LEJOS', lejos),
+    ];
+    expect(optimizar(paradas).orden.at(-1)).toBe('CERCA');
+    const imposible = optimizar([{ ...parada('LEJOS', lejos), recibe: { desde: null, hasta: 9 * 60 } }]);
+    expect(imposible.fueraDeHorario).toEqual([{ id: 'LEJOS', llega: expect.any(Number) }]);
+    expect(imposible.fueraDeHorario[0]?.llega).toBeGreaterThan(10 * 60);
+    // Un orden puesto a mano también avisa.
+    expect(evaluarOrden(paradas, ['CERCA', 'MEDIO', 'LEJOS']).fueraDeHorario.map((f) => f.id)).toEqual(['CERCA']);
+  });
+
+  it('sin horarios, da exactamente la misma ruta que antes', () => {
+    const paradas = Array.from({ length: 12 }, (_, i) => parada(`P${i}`, alEste(alNorte(PLANTA, (i * 7) % 11), (i * 5) % 9)));
+    const libres = paradas.map((p) => ({ ...p, recibe: { desde: null, hasta: null } }));
+    expect(optimizar(libres)).toEqual(optimizar(paradas));
+  });
+});
+
 describe('evaluar un orden dado (para mover paradas a mano)', () => {
   it('calcula los kilómetros del orden que se le pasa, sin reordenar', () => {
     const paradas = [parada('A', alNorte(PLANTA, 1)), parada('B', alNorte(PLANTA, 5)), parada('C', alNorte(PLANTA, 2))];

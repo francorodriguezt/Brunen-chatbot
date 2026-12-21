@@ -255,6 +255,13 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
             )
           : null,
         situacion,
+        datos.fueraDeHorario?.length > 0
+          ? h(
+              'p',
+              { clase: 'revision' },
+              `Con este orden no calza el horario de ${datos.fueraDeHorario.map((f) => `${f.nombre} (${f.recibe}; llegaría cerca de las ${f.llega})`).join(', ')}. Muévelos en la lista o avísales.`,
+            )
+          : null,
         porRecorrer > 0
           ? h(
               'div',
