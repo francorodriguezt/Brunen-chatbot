@@ -17,6 +17,7 @@
 import type { BusquedaCliente } from './clientes';
 import { fusionarConEstado, responderEnContexto } from './contexto';
 import type { EstadoConversacion } from './conversacion';
+import { leerComplemento } from './datos';
 import { fechaHoraLocal } from './despacho';
 import type { PropuestaEntrega } from './entrega';
 import type { DireccionEnUso } from './fichas';
@@ -95,6 +96,8 @@ export interface Puertos {
   estadoDeMiPedido?(telefono: string): Promise<EstadoDeMiPedido | null>;
   /** Lo que suma cada pedido de este teléfono, para "¿cuánto es?" (D174, D181). Vacío si no tiene uno con precio. */
   totalesDeMisPedidos?(telefono: string): Promise<TotalDeMiPedido[]>;
+  /** true si avisó que se cambió de casa y nadie lo ha resuelto (D181). */
+  avisoQueSeMudo?(telefono: string): Promise<boolean>;
   /** El último pedido que hizo, si no ha salido a reparto: de él hablan "y agrégame uno de 12" y "el timbre está malo" (D181). */
   ultimoPedidoVivo?(telefono: string): Promise<{ id: string; fecha: string } | null>;
 }
@@ -172,6 +175,16 @@ async function direccionesDe(p: Puertos, telefono: string): Promise<DireccionEnU
   } catch (error) {
     console.error('No se pudieron buscar las direcciones del cliente:', error instanceof Error ? error.message : error);
     return [];
+  }
+}
+
+/** ¿Avisó que se mudó? Si la base falla no se sabe: sigue como siempre, y la respuesta le muestra la dirección. */
+async function seMudoHacePoco(p: Puertos, telefono: string): Promise<boolean> {
+  try {
+    return (await p.avisoQueSeMudo?.(telefono)) ?? false;
+  } catch (error) {
+    console.error('No se pudo ver si avisó una mudanza:', error instanceof Error ? error.message : error);
+    return false;
   }
 }
 
@@ -326,7 +339,10 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   const intencion = interpretacion.intencion;
 
   // "El timbre está malo", "no voy a estar, déjalos en conserjería" (D181), después de pedir: se anota en ese pedido.
-  const indicacion = !contextual && interpretacion.items.length === 0 ? indicacionSuelta(entrada.texto, intencion) : null;
+  const indicacion =
+    contextual || interpretacion.items.length > 0
+      ? null
+      : (indicacionSuelta(entrada.texto, intencion) ?? (intencion === 'desconocido' ? leerComplemento(entrada.texto) : null));
   if (indicacion && p.ultimoPedidoVivo) {
     const suyo = await p.ultimoPedidoVivo(entrada.telefono);
     if (suyo) {
@@ -344,7 +360,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   // "Y agrégame uno de 12" (D181): sin decir el día, es para el del pedido que ya hizo.
   const agrega = intencion === 'pedido' && interpretacion.items.length > 0 && !interpretacion.fecha_texto && !cancelo;
   const junto = agrega && quiereAgregar(entrada.texto) ? await entregaJuntoAlUltimo(p, entrada.telefono) : null;
-  const [cliente, servicio, precios, entrega, ultimoPedido, tamanoDeSiempre, direcciones] = await Promise.all([
+  const [cliente, servicio, precios, entrega, ultimoPedido, tamanoDeSiempre, direcciones, seMudo] = await Promise.all([
     intencion === 'cierre' ? ({ estado: 'nuevo' } as BusquedaCliente) : p.buscarCliente(entrada.telefono),
     intencion === 'cierre' ? { reducido: false, mensajeExcepcion: '' } : p.servicio(),
     INTENCIONES_CON_PRECIOS.has(intencion) ? p.cargarPrecios() : SIN_PRECIOS,
@@ -355,6 +371,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     repite || sinTamano ? ultimoParaRepetir(p, entrada.telefono) : null,
     sinTamano ? tamanoSeguroDe(p, entrada.telefono) : null,
     INTENCIONES_CON_ENTREGA.has(intencion) && !cancelo ? direccionesDe(p, entrada.telefono) : [],
+    INTENCIONES_CON_ENTREGA.has(intencion) && !cancelo ? seMudoHacePoco(p, entrada.telefono) : false,
   ]);
 
   // Un cliente sin ficha (o con la hoja CLIENTES caída, D57) que ya pidió no vuelve a recibir la pregunta de datos (D40): se busca solo cuando va a anotar un pedido.
@@ -377,6 +394,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     precios,
     entrega: entrega ?? { fecha: '', mismoDia: false, feriadosAlDia: true },
     ...(junto && { juntoAOtro: true }),
+    ...(seMudo && { seMudo }),
     servicio,
     ...(pedidoAnterior ? { pedidoAnterior } : {}),
     ...(estado?.espera === 'datos' && estado.id_pedido

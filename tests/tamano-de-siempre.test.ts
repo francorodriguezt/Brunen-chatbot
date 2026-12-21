@@ -83,3 +83,20 @@ describe('el tamaño de siempre de un cliente (D176)', () => {
     expect(await otro.tamanoDeSiempre(ANA, AHORA)).toBeNull();
   });
 });
+
+describe('avisoQueSeMudo (D181)', () => {
+  it('cuenta el aviso abierto de una mudanza, de ese teléfono y reciente; al resolverlo deja de contar', async () => {
+    const db = crearBaseSqlite();
+    const r = new RepositorioD1(db);
+    const de = '56911111111';
+    const aviso = (resumen: string, telefono = de) => ({ tipo: 'no_entendido' as const, telefono, resumen, motivos: [], texto: '' });
+    await r.guardarAviso(aviso('El bot no entendió el mensaje'), 'wamid.1', 1000);
+    await r.guardarAviso(aviso('Avisa que cambió de dirección: corrígela', '56922222222'), 'wamid.2', 1000);
+    expect(await r.avisoQueSeMudo(de, 0)).toBe(false);
+    await r.guardarAviso(aviso('Avisa que cambió de dirección: corrígela en su último pedido'), 'wamid.3', 1000);
+    expect(await r.avisoQueSeMudo(de, 0)).toBe(true);
+    expect(await r.avisoQueSeMudo(de, 1001)).toBe(false);
+    db.sql("UPDATE avisos SET estado = 'resuelto'");
+    expect(await r.avisoQueSeMudo(de, 0)).toBe(false);
+  });
+});

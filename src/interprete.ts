@@ -309,6 +309,9 @@ export function diaDePago(texto: string): string | undefined {
   return fechasEncontradas(texto, preparar(texto), false, true)[0]?.fecha;
 }
 
+const DIA_CON_NUMERO =
+  /\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo) (?:el |dia )?([1-9]|[12]\d|3[01])(?: de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre))?(?= *(?:$|[,.;!?]|por|para|gracias|en|a|y|hola))/g;
+
 /**
  * Las fechas que dice el mensaje, en el orden en que aparecen. Por defecto, la primera coincidencia válida de cada patrón (con
  * eso `extraerFecha` se queda con la primera); con `todas`, cada coincidencia ("jueves … domingo" son dos del mismo patrón).
@@ -339,6 +342,8 @@ function fechasEncontradas(texto: string, t: string, todas = false, dePago = fal
   agregar(/\bhoy\b/g, () => 'hoy');
   // "Esta mañana" no: suele contar algo que ya pasó.
   agregar(/\besta (?:tarde|noche)\b/g, () => 'hoy');
+  // "Lunes 11 de enero" es esa fecha y no el próximo lunes (D181). "Jueves 2 de 20" son 2 bidones para el jueves.
+  agregar(DIA_CON_NUMERO, (m) => `${DIAS_SEMANA[m[1] ?? '']} ${Number(m[2])}${m[3] ? ` de ${m[3]}` : ''}`);
   agregar(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/g, (m) => DIAS_SEMANA[m[1] ?? ''] ?? null);
   // "Av. 10 de Julio 450" es una calle, no el 10 de julio.
   agregar(
@@ -445,6 +450,8 @@ export function fechasPedidasDistintas(texto: string): string[] | null {
     // El mismo día repetido ("para el viernes, repito, para el viernes") es uno solo.
     if (distintas.some((d) => d.fecha === c.fecha)) continue;
     const anterior = distintas[distintas.length - 1];
+    // "Viernes" y "11 de diciembre" dentro de "viernes 11 de diciembre" son la misma fecha.
+    if (anterior && c.posicion < anterior.fin) continue;
     if (anterior) {
       const entre = t.slice(anterior.fin, c.posicion);
       // Un número de día pegado a un día o a una fecha dice lo mismo ("viernes 11 de diciembre", "viernes el 11"); dos palabras
@@ -966,6 +973,8 @@ const PAGO_DE_ALGO = /\b(?:pague|transferi|transferimos|transferir|deposite|abon
 // "Mándenme 2", "necesito 3 para mañana": cuántos, sin decir el tamaño. Solo de 1 a 9, para no leer "quiero 12" como doce.
 // "¿Me puedes traer 3 mañana?", "me mandas 4", "agéndame 3 para el lunes" (D176): de tú o de usted, y con el día pegado.
 const DIA_DICHO = '(?:hoy|pasado ma[nñ]ana|ma[nñ]ana|(?:el |este )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo))';
+/** Cuántos, sin tamaño: 1 a 9, o dos cifras que no sean un tamaño de bidón (10, 12 y 20 no se sabe qué son). */
+const CUANTOS = String.raw`[1-9]|1[13-9]|2[1-9]|[3-9]\d`;
 const PIDE_ALGO = [
   'quiero|necesito|necesitamos|manda|manden|mandame|mandeme|mandenme|traigan|traeme|traigame|traiganme',
   'enviame|envieme|envienme|envien|dejame|agendame|anotame|anoteme|puede ser|pueden ser',
@@ -974,7 +983,7 @@ const PIDE_ALGO = [
   '(?:me|nos) (?:puedes?|pueden|podrias?|podrian) (?:traer|mandar|enviar|dejar)',
 ].join('|');
 const CANTIDAD_SUELTA = new RegExp(
-  String.raw`\b(?:${PIDE_ALGO}) ([1-9])(?= ?(?:[?!.]*$|\?|porfa|porfis|porfavor|por favor|x favor|para |pa |${DIA_DICHO}\b))`,
+  String.raw`\b(?:${PIDE_ALGO}) (?:(?:hoy|ma[nñ]ana) )?(${CUANTOS})(?: mas(?= (?:para |pa |${DIA_DICHO})))?(?= ?(?:[?!.]*$|\?|porfa|porfis|porfavor|por favor|x favor|para |pa |${DIA_DICHO}\b))`,
 );
 /** "¿A qué hora me traes 3?", "¿cuándo me traen 2?" preguntan por lo que ya pidió: ese número no es un pedido nuevo (D176). */
 const PREGUNTA_ANTES_DEL_VERBO = /\b(?:a que hora|cuando|que dia|cuanto|cuantos) (?:me|nos) /;
@@ -1520,7 +1529,7 @@ const RELLENO = new RegExp(
 
 // Mensajes que solo cierran la conversación: no se responden (cada respuesta gasta el cupo gratis).
 const PALABRAS_CIERRE = new RegExp(
-  String.raw`\b(?:muchas|mil|gracias|ok+|okey|oka|listo|dale|perfecto|vale|genial|excelente|bacan|buenisimo|super|ya|de acuerdo|entendido|recibido|recibidas?|recibidos|nada mas|eso es todo|eso seria todo|eso nomas|por todo|saludos|si|no hay problema|sin problema|recargas recibidas|po|sipo|sip|yapo|ja(?:ja)+|je(?:je)+|jiji|nos vemos|chao+|chau|adios|hasta luego|hasta pronto|que (?:este|estes|esten) bien|buen finde|buen fin de semana|buena semana|igualmente|un abrazo|que tengas?n?|bonito dia|lindo dia|(?:quedo|quedamos) atent[oa]s?|esperare|(?:los|las|te|les) espero)\b`,
+  String.raw`\b(?:feliz (?:navidad|a[nñ]o(?: nuevo)?)|felices fiestas|(?:y )?prospero a[nñ]o(?: nuevo)?|muchas|mil|gracias|ok+|okey|oka|listo|dale|perfecto|vale|genial|excelente|bacan|buenisimo|super|ya|de acuerdo|entendido|recibido|recibidas?|recibidos|nada mas|eso es todo|eso seria todo|eso nomas|por todo|saludos|si|no hay problema|sin problema|recargas recibidas|po|sipo|sip|yapo|ja(?:ja)+|je(?:je)+|jiji|nos vemos|chao+|chau|adios|hasta luego|hasta pronto|que (?:este|estes|esten) bien|buen finde|buen fin de semana|buena semana|igualmente|un abrazo|que tengas?n?|bonito dia|lindo dia|(?:quedo|quedamos) atent[oa]s?|esperare|(?:los|las|te|les) espero)\b`,
   'g',
 );
 // "Gracias!! ya llegó", "ya los recibí, muchas gracias" (D164). Con "?" está preguntando: no se usa.
@@ -1538,12 +1547,17 @@ export const esVistoBueno = (texto: string): boolean => /^(?:\s|👍|👌|✅|�
 
 /** "Buenas, 4 para el jueves", "para mañana 3" (D176): sin verbo, pero no dice nada más que cuántos y qué día. */
 const CUANTOS_Y_QUE_DIA = new RegExp(
-  String.raw`^(?:(?:y|ya|ok|dale|bueno|entonces|perfecto|listo) )*(?:otr[oa]s )?(?:([1-9])(?: mas)? (?:para |pa )${DIA_DICHO}|(?:para |pa )?${DIA_DICHO} ([1-9])|(?:(?:agregame|agregale|agrega|sumame|sumale) )?([1-9]) (?:mas|extra|adicional|adicionales))$`,
+  String.raw`^(?:(?:y|ya|ok|dale|bueno|entonces|perfecto|listo) )*(?:otr[oa]s )?(?:(${CUANTOS})(?: mas)? (?:para |pa )(?:${DIA_DICHO}|el \d{1,2})|(?:para |pa )?(?:hoy|pasado ma[nñ]ana|ma[nñ]ana) ([1-9])|(?:(?:agregame|agregale|agrega|sumame|sumale) )?([1-9]) (?:mas|extra|adicional|adicionales))$`,
 );
 /** "Y agrégame uno de 12", "también 2 de 20", "otros 3" (D181): lo suma a lo que ya pidió. */
 const QUIERE_AGREGAR = /^(?:y|\+) |\b(?:agreg[a-z]*|sum(?:a|ale|ame|en|enle|enme)|a[nñ]ad[a-z]*|ademas|tambien|otr[oa]s? \d|\d{1,2} mas)\b/;
 export const quiereAgregar = (texto: string): boolean => QUIERE_AGREGAR.test(preparar(texto).trim());
-function cuantosYQueDia(t: string): string | undefined {
+function cuantosYQueDia(texto: string): string | undefined {
+  // "2 para el miércoles, dejar en conserjería" (D181): si lo demás es solo una indicación o una cortesía, vale la primera parte.
+  const [primera = '', ...resto] = texto.split(/[,;\n]+/);
+  const loDemas = preparar(resto.join(' '));
+  const soloCortesia = loDemas.trim() === '' || INDICACION_CLARA.test(loDemas) || esSoloCierre(loDemas);
+  const t = preparar(soloCortesia ? primera : texto);
   const solo = t
     .replace(SALUDOS, ' ')
     .replace(RELLENO, ' ')
@@ -1603,6 +1617,7 @@ const PREGUNTA_ENTREGA = new RegExp(
     String.raw`(?:para|pa) (?:hoy|manana) (?:se puede|aun|todavia|sera posible|hay)`,
     String.raw`(?:se )?puede(?:n)? (?:ser )?(?:(?:para|pa) )?(?:el )?${UN_DIA_DE_LA_SEMANA}`,
     String.raw`(?:para |pa )?el ${UN_DIA_DE_LA_SEMANA} (?:se puede|pueden|sera posible|atienden|reparten)`,
+    String.raw`(?:trabajan|atienden|reparten|despachan|entregan|(?:hay|habra) (?:reparto|despacho|entregas?)) (?:para )?el \d{1,2}`,
     String.raw`alcanzo|alcanzamos|alcanza(?:n)? (?:para|pa)`,
     String.raw`(?:aun|todavia) (?:alcanzo|se puede|puedo pedir|estoy a tiempo|llego)`,
     String.raw`a tiempo (?:para|pa) (?:hoy|manana)`,
@@ -1749,7 +1764,11 @@ export function indicacionDeEntrega(texto: string): string | null {
 }
 
 const INDICACION_CLARA =
-  /\b(?:timbre|conserjeria|conserje|porteria|citofono|toquen|toque|golpeen|recepcion|(?:avis|llam)[a-z]+ (?:al llegar|cuando lleguen?|antes de llegar)|(?:dej|dejar)[a-z]* (?:en|con|afuera|abajo))\b/;
+  /\b(?:timbre|conserjeria|conserje|porteria|citofono|toquen|toque|golpeen|recepcion|(?:avis|llam)[a-z]+ (?:al llegar|cuando lleguen?|antes de llegar)|dej[a-z]* (?:(?:en|con) (?!\d|1\b)|afuera|abajo))/;
+/** "Quiero hablar con una persona", "¿me pueden llamar?" (D181). */
+const PIDE_UNA_PERSONA =
+  /\b(?:hablar|conversar|comunicarme|contactarme) con (?:1 |una |un |la |el |alguien|algun|ustedes)|\bme (?:puede|pueden|podrian|podria) (?:llamar|contactar)\b|\bllamenme\b|\bcontactenme\b/;
+export const pideUnaPersona = (texto: string): boolean => PIDE_UNA_PERSONA.test(preparar(texto));
 /**
  * Un mensaje que es solo una indicación para la entrega (D181). Con una pregunta no, y si además avisa un cambio ("no voy a
  * estar") solo cuando dice dónde dejarlo. null si no lo es.
@@ -1757,7 +1776,7 @@ const INDICACION_CLARA =
 export function indicacionSuelta(texto: string, intencion: Intencion): string | null {
   const t = preparar(texto);
   if (texto.length > 160 || t.includes('?') || !INDICACION_CLARA.test(t) || /\bvaci|\benvases?\b/.test(t)) return null;
-  const diceDonde = /\bdej[a-z]* (?:en|con|afuera|abajo)\b/.test(t);
+  const diceDonde = /\bdej[a-z]* (?:(?:en|con) (?!\d)|afuera|abajo)/.test(t);
   if (intencion !== 'desconocido' && !(intencion === 'cambio' && diceDonde && !quiereCancelar(texto))) return null;
   return texto.replace(/\s+/g, ' ').trim();
 }
@@ -1997,7 +2016,7 @@ export function interpretar(texto: string): Interpretacion {
   const comuna = detectarComuna(texto);
   const soloCuantos =
     nombrados.length === 0 && !PREGUNTA_ANTES_DEL_VERBO.test(t) && !(REPETIR.test(t) && /\b(?:agreg|sum)/.test(t))
-      ? (CANTIDAD_SUELTA.exec(t)?.[1] ?? cuantosYQueDia(t) ?? (comuna !== null ? CANTIDAD_A_COMUNA.exec(t)?.[1] : undefined))
+      ? (CANTIDAD_SUELTA.exec(t)?.[1] ?? cuantosYQueDia(texto) ?? (comuna !== null ? CANTIDAD_A_COMUNA.exec(t)?.[1] : undefined))
       : undefined;
   const items: ItemInterpretado[] = soloCuantos ? [{ tipo: 'no_especificado', cantidad: Number(soloCuantos) }] : nombrados;
   const fecha = extraerFecha(texto);

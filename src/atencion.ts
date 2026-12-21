@@ -146,6 +146,8 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
       buscarPedidoAnterior: (telefono: string) => new RepositorioD1(db).datosDelUltimoPedido(telefono),
       buscarUltimoPedidoGuardado: (telefono: string) => new RepositorioD1(db).itemsDelUltimoPedido(telefono),
       direccionesEnUso: (telefono: string) => new RepositorioClientes(db).direccionesEnUso(telefono, Math.floor(ahora.getTime() / 1000)),
+      avisoQueSeMudo: (telefono: string) =>
+        new RepositorioD1(db).avisoQueSeMudo(telefono, Math.floor(ahora.getTime() / 1000) - VIGENCIA_DE_LA_MUDANZA_SEGUNDOS),
       tamanoDeSiempre: (telefono: string) => new RepositorioD1(db).tamanoDeSiempre(telefono, Math.floor(ahora.getTime() / 1000)),
     }),
     cargarPrecios: () => cargarTablaPrecios(env),
@@ -358,6 +360,9 @@ async function anotarLoQuePaso(
     console.error('No se pudo avisar de un pedido a medias:', error instanceof Error ? error.message : error);
   }
 }
+
+/** Pasados 30 días, el aviso de una mudanza que nadie cerró ya no detiene los pedidos (D181). */
+const VIGENCIA_DE_LA_MUDANZA_SEGUNDOS = 30 * 86_400;
 
 /** El mismo mensaje largo, contestado tantas veces en un día, es una respuesta automática y no una persona. */
 const VECES_EL_MISMO_MENSAJE = 3;

@@ -1145,3 +1145,54 @@ describe('no inventa pedidos ni malentiende lo que sigue (D181)', () => {
     for (const texto of ['xfa', 'porfa', 'porfavor']) expect(interpretar(texto).intencion, texto).toBe('cierre');
   });
 });
+
+describe('el día con su número es una fecha (D181)', () => {
+  it.each([
+    ['2 de 20 para el lunes 4', 'lunes 4'],
+    ['2 de 20 para el lunes 11 de enero', 'lunes 11 de enero'],
+    ['3 de 20 martes 5 porfa', 'martes 5'],
+    ['2 de 20 el jueves 24', 'jueves 24'],
+    ['para el jueves 2 de 20', 'jueves'],
+    ['para el jueves 2 bidones de 20', 'jueves'],
+    ['2 de 20 para el lunes', 'lunes'],
+    ['2 de 20 para mañana martes 22', 'mañana'],
+  ])('"%s" → %s', (texto, fecha) => {
+    expect(interpretar(texto)).toMatchObject({ intencion: 'pedido', fecha_texto: fecha });
+  });
+
+  it('"para el lunes 4", solo, no son 4 bidones; "para mañana 3" sí', () => {
+    expect(interpretar('para el lunes 4').items).toEqual([]);
+    expect(interpretar('para mañana 3').items).toEqual([{ tipo: 'no_especificado', cantidad: 3 }]);
+  });
+});
+
+describe('más formas de decir cuántos y cuándo (D181)', () => {
+  it.each([
+    ['15 para mañana porfa', 15],
+    ['necesito 30 para el lunes', 30],
+    ['me traes 2 más el lunes?', 2],
+    ['se me acabó el agua, me pueden traer hoy 2?', 2],
+    ['ya 3 para el 24', 3],
+    ['2 para el miércoles, dejar en conserjería si no estoy', 2],
+    ['3 para mañana, gracias!', 3],
+  ])('"%s" pide %i sin tamaño', (texto, cantidad) => {
+    expect(interpretar(texto)).toMatchObject({ intencion: 'pedido', items: [{ tipo: 'no_especificado', cantidad }] });
+  });
+
+  it.each(['necesito 20 para mañana', '12 para el jueves', '10 para mañana', '2 para el miércoles, o no, mejor nada', 'son 15 para las 9'])(
+    '"%s" es dudoso (un tamaño, una hora o algo más): no se anota',
+    (texto) => {
+      expect(interpretar(texto).items.some((i) => i.tipo === 'no_especificado' && i.cantidad !== null)).toBe(false);
+    },
+  );
+
+  it('"¿trabajan el 24?" pregunta por la entrega de ese día', () => {
+    for (const texto of ['ustedes trabajan el 24?', 'hay reparto el 31?', 'trabajan el 24 de diciembre?'])
+      expect(interpretar(texto), texto).toMatchObject({ intencion: 'pregunta', tipo_pregunta: 'entrega' });
+  });
+
+  it('un saludo de fiestas no espera respuesta', () => {
+    for (const texto of ['feliz navidad!', 'Felices fiestas 🎄', 'feliz año nuevo', 'feliz navidad y próspero año nuevo, gracias'])
+      expect(interpretar(texto).intencion, texto).toBe('cierre');
+  });
+});

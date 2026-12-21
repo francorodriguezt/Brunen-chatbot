@@ -73,3 +73,13 @@ describe('resolverFechaTexto', () => {
     }
   });
 });
+
+describe('el día con su número (D181)', () => {
+  it('vale si coinciden; si no, no se adivina', () => {
+    expect(resolverFechaTexto('lunes 4', '2026-12-21')).toBe('2027-01-04');
+    expect(resolverFechaTexto('lunes 11 de enero', '2026-12-21')).toBe('2027-01-11');
+    expect(resolverFechaTexto('jueves 24', '2026-12-21')).toBe('2026-12-24');
+    expect(resolverFechaTexto('lunes 5', '2026-12-21')).toBeNull(); // el 5 es martes
+    expect(resolverFechaTexto('viernes 40', '2026-12-21')).toBeNull();
+  });
+});

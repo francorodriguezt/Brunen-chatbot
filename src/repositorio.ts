@@ -15,7 +15,7 @@ import type { BaseDatos } from './almacen';
 import { fechaHoraLocal, sumarDias } from './despacho';
 import { sinComunaAlFinal } from './identidad';
 import type { EntregaParaContar } from './estadisticas';
-import type { CompletarPedido, DatosPrevios, LineaPedido, PedidoARegistrar } from './pedidos';
+import { AVISO_DE_MUDANZA, type CompletarPedido, type DatosPrevios, type LineaPedido, type PedidoARegistrar } from './pedidos';
 import type { ItemPedido, TipoBidon } from './precios';
 
 export type EstadoDePedido = 'Pendiente_Confirmacion' | 'Fuera_de_zona' | 'Confirmado' | 'En_Ruta' | 'Entregado' | 'Cancelado';
@@ -650,6 +650,16 @@ export class RepositorioD1 {
       for (const { tipo } of items) tamanos.add(tipo);
     }
     return tamanos.size === 1 ? ([...tamanos][0] as TipoBidon) : null;
+  }
+
+  /** ¿Avisó desde `desde` que se cambió de casa y todavía nadie lo resolvió? Su dirección de siempre ya no vale (D181). */
+  async avisoQueSeMudo(telefono: string, desde: number): Promise<boolean> {
+    const filas = await this.filas(
+      `SELECT 1 AS hay FROM avisos WHERE telefono = ?1 AND creado_en >= ?2 AND estado = 'abierto' AND resumen LIKE '${AVISO_DE_MUDANZA}%' LIMIT 1`,
+      telefono,
+      desde,
+    );
+    return filas.length > 0;
   }
 
   /** ¿Este teléfono ya mandó una foto o un archivo desde `desde`? Para contestar una sola vez una ráfaga (D177). */

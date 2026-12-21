@@ -52,12 +52,20 @@ import {
   quiereCancelar,
   sinVaciosListos,
   diceQueNoTieneEnvases,
+  pideUnaPersona,
   type AccionSugerida,
   type Intencion,
   type Interpretacion,
   type ItemInterpretado,
 } from './interprete';
-import { generarIdPedido, type CompletarPedido, type DatosPrevios, type LineaPedido, type PedidoARegistrar } from './pedidos';
+import {
+  AVISO_DE_MUDANZA,
+  generarIdPedido,
+  type CompletarPedido,
+  type DatosPrevios,
+  type LineaPedido,
+  type PedidoARegistrar,
+} from './pedidos';
 import { cotizarPedido, ErrorPrecio, type Cotizacion, type TipoBidon } from './precios';
 import type { TablaPrecios } from './preciosHoja';
 import { normalizar } from './texto';
@@ -95,6 +103,8 @@ export interface EntradaMotor {
   ultimoPedido: ItemInterpretado[] | null;
   /** El único tamaño de sus últimos pedidos (tres o más): con él, un pedido sin tamaño es seguro (D176). */
   tamanoDeSiempre?: TipoBidon;
+  /** Avisó hace poco que se cambió de casa y nadie lo ha resuelto (D181): su dirección de siempre no vale. */
+  seMudo?: boolean;
   /** Lo sumó a un pedido que ya tenía ("y agrégame uno de 12", D181): `entrega` es la de ese pedido. */
   juntoAOtro?: boolean;
   /** Las direcciones que usa (D178): para elegir la de la comuna que nombra, o preguntar si no dice cuál. */
@@ -490,8 +500,12 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     }
   }
   // Avisó que se mudó dentro del pedido (D148): la dirección de su ficha ya no vale. Se anota igual y una persona la corrige.
-  const seMudo = Boolean(conocido) && CAMBIO_DE_DIRECCION.test(e.texto);
-  if (seMudo) motivos.push('Avisa que cambió de dirección: corrígela en este pedido y en su ficha de cliente antes de confirmarlo.');
+  // También si lo dijo antes y nadie ha resuelto ese aviso (D181): "2 para el jueves" iba a la casa anterior.
+  const loDijoAntes = Boolean(conocido) && e.seMudo === true;
+  const seMudo = loDijoAntes || (Boolean(conocido) && CAMBIO_DE_DIRECCION.test(e.texto));
+  if (loDijoAntes)
+    motivos.push('Hace poco avisó que cambió de dirección y el aviso sigue abierto: corrígela en este pedido y en su ficha.');
+  else if (seMudo) motivos.push(`${AVISO_DE_MUDANZA}: corrígela en este pedido y en su ficha de cliente antes de confirmarlo.`);
   const otraCalle = Boolean(conocido) && !seMudo && !otroLugar && otraDireccionQueLaDeLaFicha(e.texto, conocido?.direccion);
   if (otraCalle) {
     precioSeguro = false;
@@ -853,7 +867,7 @@ function decidirBase(e: EntradaMotor): Decision {
         return escalar(
           e,
           'no_entendido',
-          'Avisa que cambió de dirección: corrígela en su último pedido y en su ficha de cliente',
+          `${AVISO_DE_MUDANZA}: corrígela en su último pedido y en su ficha de cliente`,
           textos.cambioDeDireccion(),
         );
       if (i.forma_pago) {
@@ -886,7 +900,7 @@ function decidirBase(e: EntradaMotor): Decision {
           textos.pagoConOtroMedio(),
         );
       }
-      return escalar(e, 'no_entendido', 'El bot no entendió el mensaje');
+      return escalar(e, 'no_entendido', pideUnaPersona(e.texto) ? 'Pide hablar con una persona' : 'El bot no entendió el mensaje');
   }
 }
 

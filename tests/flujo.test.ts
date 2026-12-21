@@ -2254,6 +2254,34 @@ describe('mensajes reales de los 6 chats (P16)', () => {
   });
 });
 
+describe('avisó que se cambió de casa y después pide (D181)', () => {
+  const seCambio = (avisado: boolean) =>
+    conversacion({
+      servicio: { reducido: false, mensajeExcepcion: '', confirmarSolo: true },
+      puertos: { avisoQueSeMudo: async () => avisado },
+    });
+
+  it('no se confirma solo ni se le promete la dirección anterior, mientras el aviso siga abierto', async () => {
+    const d = await seCambio(true).decir('2 de 20 para el viernes');
+    expect(d.pedido?.confirmarSolo).toBeUndefined();
+    expect(d.respuesta).not.toContain('Entrega en');
+    expect(d.alerta?.motivos).toEqual(expect.arrayContaining([expect.stringContaining('cambió de dirección')]));
+  });
+
+  it('sin ese aviso, o ya resuelto, todo sigue igual', async () => {
+    const d = await seCambio(false).decir('2 de 20 para el viernes');
+    expect(d.pedido?.confirmarSolo).toBe(true);
+    expect(d.respuesta).toContain('Entrega en: Calle Falsa 123');
+  });
+});
+
+describe('cuando pide hablar con alguien (D181)', () => {
+  it('el aviso lo dice, en vez de "no entendió"', async () => {
+    for (const texto of ['quiero hablar con una persona', 'me pueden llamar?', 'necesito hablar con alguien'])
+      expect((await conversacion().decir(texto)).alerta, texto).toMatchObject({ resumen: 'Pide hablar con una persona' });
+  });
+});
+
 describe('información general (D181)', () => {
   it('a "¿cómo funciona?" le cuenta los precios, los envases y qué contestar, en un solo mensaje', async () => {
     const d = await conversacion({ cliente: { estado: 'nuevo' } }).decir('hola, cómo funciona?');
@@ -2293,6 +2321,8 @@ describe('agregar a un pedido ya hecho (D181)', () => {
     for (const texto of [
       'que me llamen por favor',
       'no voy a estar mañana',
+      'no, déjalo en 2',
+      'déjalos en 3 mejor',
       'puedo dejar los vacíos en conserjería?',
       'el portero me dijo que no vinieron',
     ])

@@ -79,6 +79,14 @@ export function resolverFechaTexto(texto: string, hoy: string): string | null {
   const dia = DIAS[t];
   if (dia !== undefined) return sumarDias(hoy, (dia - diaSemana(hoy) + 7) % 7 || 7);
 
+  // "lunes 4", "lunes 11 de enero" (D181): vale si ese número cae en ese día; si no, lo aclara una persona.
+  const conNumero = /^([a-z]+) (\d{1,2}(?: de [a-z]+)?)$/.exec(t);
+  const suDia = DIAS[conNumero?.[1] ?? ''];
+  if (conNumero && suDia !== undefined) {
+    const fecha = resolverFechaTexto(conNumero[2] ?? '', hoy);
+    return fecha !== null && diaSemana(fecha) === suDia ? fecha : null;
+  }
+
   const conMes = /^(\d{1,2}) de ([a-z]+)$/.exec(t);
   if (conMes) {
     const mes = MESES[conMes[2] ?? ''];

@@ -53,6 +53,9 @@ export interface DatosPrevios {
   tipoCliente?: string;
 }
 
+/** Con esto empieza el aviso de que un cliente cambió de dirección; el bot lo busca antes de confirmar solo (D181). */
+export const AVISO_DE_MUDANZA = 'Avisa que cambió de dirección';
+
 /** Lo que el bot agrega a un pedido ya anotado cuando el cliente le da sus datos (D37). */
 export interface CompletarPedido {
   idPedido: string;
