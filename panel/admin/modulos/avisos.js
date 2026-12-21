@@ -37,7 +37,14 @@ export function tarjetaDeAviso(aviso) {
           aviso.motivos.map((m) => h('li', {}, m)),
         )
       : null,
-    aviso.texto ? h('blockquote', { clase: 'cita' }, h('small', {}, 'El cliente escribió'), h('div', {}, aviso.texto)) : null,
+    aviso.texto
+      ? h(
+          'blockquote',
+          { clase: 'cita' },
+          h('small', {}, aviso.tipo === 'incidencia' ? 'El repartidor escribió' : 'El cliente escribió'),
+          h('div', {}, aviso.texto),
+        )
+      : null,
     aviso.idPedido
       ? h(
           'p',
