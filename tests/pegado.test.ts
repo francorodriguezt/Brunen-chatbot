@@ -55,4 +55,30 @@ describe('pedido rápido: leer un mensaje pegado desde WhatsApp (D64)', () => {
     const p = await leerPedidoPegado(`2 de 20 ${'x'.repeat(5000)}`, MIERCOLES_10);
     expect(p.texto.length).toBeLessThanOrEqual(2000);
   });
+
+  it('saca el nombre y la dirección que el cliente escribió en el mensaje', async () => {
+    const p = await leerPedidoPegado(
+      'Hola! quiero 3 de 20. Soy Ana Ficticia, Calle Inventada 777, Ñuñoa. +56 9 0007 7777. Pago en efectivo',
+      MIERCOLES_10,
+    );
+    expect(p).toMatchObject({ nombre: 'Ana Ficticia', direccion: 'Calle Inventada 777', comuna: 'Ñuñoa', telefono: '56900077777' });
+  });
+
+  it('no pierde el departamento que viene después de la calle', async () => {
+    const p = await leerPedidoPegado('2 de 20\nCalle Falsa 123, depto 45, torre B\nMacul', MIERCOLES_10);
+    expect(p.direccion).toBe('Calle Falsa 123, depto 45, torre B');
+  });
+
+  it.each(['2 de 20, mi número es 9 3333 4444', '2 de 20, te pago $9000', '2 de 20, te transferí 9.900', '2 de 20 para el viernes'])(
+    'no inventa una dirección con un teléfono, un monto o una fecha: %s',
+    async (mensaje) => {
+      expect((await leerPedidoPegado(mensaje, MIERCOLES_10)).direccion).toBeNull();
+    },
+  );
+
+  it('el nombre del contacto de WhatsApp manda sobre el del texto, y "soy de Macul" no es un nombre', async () => {
+    expect((await leerPedidoPegado('[10:30, 28/10/2026] Ana Prueba: 2 de 20, soy Pedro Otro', MIERCOLES_10)).nombre).toBe('Ana Prueba');
+    expect((await leerPedidoPegado('2 de 20, soy de Macul', MIERCOLES_10)).nombre).toBeNull();
+    expect((await leerPedidoPegado('2 de 20, soy Macul', MIERCOLES_10)).nombre).toBeNull();
+  });
 });
