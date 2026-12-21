@@ -17,6 +17,7 @@
 - Tus pedidos: qué pediste, cuándo, el precio, cómo pagaste y si pediste boleta o factura.
 - Lo que nos escribes por WhatsApp para hacer o cambiar un pedido.
 - Los comprobantes de pago que nos envías.
+- A veces, una foto de los bidones entregados, sin personas, por si hay dudas con la entrega. Se borra sola a los 30 días. (D199)
 - Los audios que nos mandas: se pasan a texto para que una persona los atienda.
 - La ubicación, solo si tú nos la compartes por WhatsApp.
 
@@ -80,6 +81,7 @@ Lo que pide la Ley 21.719 como "registro": qué datos, para qué, dónde y por c
 | Último pedido por teléfono | Ofrecer "lo de siempre" | D1 (`ultimos_pedidos`) | Nadie: los usa el sistema | 6 meses desde ese pedido |
 | Mensajes ya procesados (identificador y teléfono) | No responder dos veces | D1 (`mensajes_procesados`) | Nadie | 7 días |
 | Comprobantes de pago (foto o PDF) | Verificar pagos | Cloudflare KV (panel, D132) | Administradores del panel | 60 días en el panel, se borran solos (D132); en el chat, hasta que el cliente pida borrarlos |
+| Foto de la entrega (opcional) | Responder dudas sobre una entrega | Cloudflare KV (panel, D199) | Administradores del panel | 30 días, se borra sola |
 | Audios | Que la operadora sepa de qué se trata | Se transcriben en Cloudflare; no se guardan | Dueño, operadora (el texto) | Como los avisos |
 | Ubicación que comparte el cliente | Punto de la dirección en el mapa | D1 (`puntos`) | Dueño, operadora, repartidor | Mientras exista la dirección |
 | Cuentas del panel (RUT, nombre, huella de la clave) | Entrar al panel | D1 (`usuarios`, `sesiones`) | Administradores | Mientras la cuenta exista |

@@ -126,6 +126,9 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 55 | `cómo les pago?` (D182). Copia los datos y pégalos en la app de tu banco | Los datos van al final, solos y entre dos líneas | |
 | 56 | En la app del repartidor: **Tengo un problema con el reparto** ▸ Falló el furgón (D184) | "Listo: la oficina ya lo ve en el panel" | Un aviso rojo con "Avisar a los que faltan", que abre el chat de cada cliente |
 | 57 | En la ficha de un cliente, **Recibe hasta las 11:00**, y después Reparto ▸ Ruta eficiente (D185, D186) | | El horario sale en la parada y ese cliente queda entre los primeros |
+| 58 | En la app del repartidor, al marcar **Entregado**, toca **Agregar foto** y saca una (D199) | "Foto lista ✓" | En Reparto y en el pedido aparece **Ver la foto de la entrega**. Sin señal, la foto espera en el teléfono y sale sola |
+| 59 | Escribe **¿reparten el 24?** y después **¿trabajan el 25?** (D198) | Sí para el jueves 24; el 25 es feriado y ofrece el sábado 26 | Sin avisos nuevos |
+| 60 | Pide, escribe **cancela** y después **no, sí lo quiero** (D198) | "Entonces no cancelamos tu pedido" | Un aviso "Se arrepintió de cancelar" y el pedido en Por confirmar |
 
 Después de un rato, tu número ya tiene ficha, pero sin tipo de cliente: el bot todavía lo trata como nuevo. En **Pedidos ▸ Por confirmar**, toca "Hogar" en la tarjeta (D159). Repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 

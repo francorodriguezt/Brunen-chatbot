@@ -203,6 +203,8 @@ El repartidor lo avisa desde su app, en **Tengo un problema con el reparto**, y 
 ## Avisos
 Lo que el bot no resuelve solo y deja para una persona: reclamos, facturas, comprobantes de pago, audios, mensajes que no entendió y fallas del sistema. Atiende el caso por WhatsApp y toca "Marcar resuelto". Si te equivocaste, toca "Deshacer" en el momento, o "Reabrir" en el aviso ya resuelto (D117). Los de borde rojo son urgentes. Para que lleguen al teléfono, actívalos en **Equipo ▸ Avisos en este teléfono** (ver arriba); si nadie del equipo los tiene activados, la pestaña Avisos lo dice (D131).
 
+**Ver la foto de la entrega (D199).** Si el repartidor dejó una, aparece en su parada (Reparto) y en el pedido. Sirve para responder un "no me ha llegado". Se borra sola a los 30 días.
+
 **Ver comprobante (D132).** Cuando un cliente manda una foto o un PDF, el bot le responde que una persona lo revisará y deja un aviso de pago con el botón **Ver comprobante**:
 1. Toca **Ver comprobante**: se abre la foto, o se descarga el PDF, tal como la mandó el cliente.
 2. Revisa que el monto, la fecha y la cuenta de destino calcen. Si no es un comprobante (una foto cualquiera), igual marca el aviso como resuelto.

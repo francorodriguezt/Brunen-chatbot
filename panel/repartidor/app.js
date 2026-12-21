@@ -645,6 +645,9 @@ function formularioEntregado(p) {
       : null,
     observacion,
     corrigiendo ? null : botonDeFoto(p),
+    corrigiendo || !ruta?.fotos
+      ? null
+      : h('p', { clase: 'suave nota-ubicacion' }, 'La foto es opcional: de los bidones o la puerta, sin personas.'),
     h(
       'div',
       { clase: 'acciones' },

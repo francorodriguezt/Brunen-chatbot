@@ -37,13 +37,13 @@ La pidió Franco: revisar todo el proyecto, buscar qué falta y qué se puede me
 | Pedidos fijos | Sí | ✅ |
 | Control de envases | Solo los hechos para agua | ✅ |
 | Seguimiento para el cliente | Sí | ✅ (enlace sin instalar nada) |
-| **Foto como prueba de entrega** | **Los 8** | ❌ lo primero por construir |
+| **Foto como prueba de entrega** | **Los 8** | ✅ desde el 21 de diciembre (D199) |
 | Pago en línea y factura automática | Los hechos para agua | ❌ tiene costo o trámite: decide el dueño |
 | Que el cliente pause o mueva su pedido fijo solo | Los hechos para agua | ❌ hoy lo pide por WhatsApp |
 
 ## Lo que sigue
 1. ✅ `src/negocio.ts`: hecho (D197), con la guía `docs/OTRA_EMPRESA.md`. Falta que las pantallas del panel también tomen el nombre de ahí.
-2. Foto opcional al entregar, que funcione también sin señal y se borre sola.
+2. ✅ Foto opcional al entregar, que funciona también sin señal y se borra sola (D199).
 3. ✅ Otra ronda de charlas largas con el bot: 31 pruebas nuevas (D198).
 
 ## Ronda de 30 charlas nuevas (16:55)

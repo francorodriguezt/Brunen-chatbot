@@ -1523,6 +1523,13 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D199 · 2026-12-21 · Foto opcional al entregar
+- **Por qué:** los 8 sistemas de reparto que se compararon la tienen, y resuelve un "no me ha llegado" cuando el pedido queda en conserjería o no había nadie.
+- **Cómo:** en "Entregado" y en "No se pudo" hay un botón "Agregar foto". El teléfono la achica (de varios MB a unos 200 KB) y al hacerlo le quita la ubicación. La entrega va primero y por su propia cola: si la foto falla, la entrega queda igual. Sin señal espera en el teléfono hasta 3 días.
+- **Dónde:** un espacio de Workers KV propio (`FOTOS_ENTREGA`, gratis), aparte del de los comprobantes: la dirección pública puede guardar fotos y sigue sin poder ver un comprobante de pago. Se borran solas a los 30 días, y antes si el cliente pide borrar sus datos. En la base queda solo la hora (migración 0033).
+- **Quién la ve:** solo la administración, en la parada y en el pedido. Al cliente no se le manda.
+- **Falta:** probarla con la cámara del teléfono del repartidor. En la vista previa se probó con una imagen generada.
+
 ### D198 · 2026-12-21 · Lo que mostró la ronda de 30 charlas de la auditoría
 - **Se arrepiente de cancelar** ("ya perdona, sí los quiero", "no lo canceles"): el bot seguía con la cancelación. Ahora le dice que no se cancela y deja el aviso para que una persona lo confirme de nuevo.
 - **"¿Reparten el 24?", "¿trabajan en Navidad?":** contesta sí o no para ese día, con los feriados y los días sin reparto. Antes mandaba el horario general o un "te responderemos". Si un 24 o un 31 no se va a repartir, hay que marcarlo en Reparto ▸ Días sin reparto: el bot lo toma de ahí.
