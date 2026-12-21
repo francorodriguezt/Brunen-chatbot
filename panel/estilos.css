@@ -529,7 +529,7 @@ a {
 .parada-lista[open] > :not(summary) {
   margin-top: 0.6rem;
 }
-.parada-lista > summary {
+.parada .parada-lista > summary {
   display: flex;
   align-items: center;
   gap: 0.6rem;
