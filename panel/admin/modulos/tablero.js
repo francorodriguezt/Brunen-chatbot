@@ -96,7 +96,7 @@ export function graficoDeBarras({ puntos, formato = (n) => n.toLocaleString('es-
     const verEtiqueta = (puntos.length - 1 - i) % cadaCuanto === 0;
     return s(
       'g',
-      { clase: p.resaltado ? 'barra resaltada' : 'barra' },
+      { clase: p.resaltado ? 'columna resaltada' : 'columna' },
       s('title', {}, p.titulo),
       p.parte === undefined ? null : s('rect', { x, y: base - altoTotal, width: grosor, height: altoTotal, rx: 3, clase: 'barra-resto' }),
       s('rect', { x, y: base - altoParte, width: grosor, height: altoParte, rx: 3, clase: 'barra-valor' }),

@@ -260,8 +260,7 @@ button.cifra:active {
   font-variant-numeric: tabular-nums;
 }
 .grafico-barras .eje-suave {
-  font-size: 10.5px;
-  font-size: 0.68rem;
+  font-size: 11px;
 }
 .grafico-barras .barra-valor {
   fill: var(--barra-grafico);
@@ -269,7 +268,7 @@ button.cifra:active {
 .grafico-barras .barra-resto {
   fill: var(--barra-clara);
 }
-.grafico-barras .barra:has(.barra-resto) .barra-valor,
+.grafico-barras .columna:has(.barra-resto) .barra-valor,
 .grafico-barras .resaltada .barra-valor {
   fill: var(--acento);
 }
@@ -610,8 +609,11 @@ button.cifra:active {
     color: #ffffff;
     border-color: rgba(255, 255, 255, 0.45);
   }
+  /* Sobre el azul, el botón marcado conserva el texto blanco: el color general de «marcado» es este mismo azul. */
   .barra-derecha #ir-equipo[aria-pressed='true'] {
     background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    border-color: #ffffff;
   }
 }
 
