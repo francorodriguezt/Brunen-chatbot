@@ -67,6 +67,19 @@ export interface FichaParaBot extends CondicionesDeFicha {
   comuna: string;
 }
 
+/** Una dirección que el cliente usa (D178): dos pedidos o más en el último año. */
+export interface DireccionEnUso {
+  direccion: string;
+  comuna: string;
+  /** Lo que sabe el repartidor de ese lugar. */
+  notas: string;
+  /** La usó en los últimos 90 días: si hay dos así, no se sabe a cuál va un pedido que no lo dice. */
+  reciente: boolean;
+}
+const UN_DIA = 86_400;
+const DIRECCION_EN_USO_SEGUNDOS = 365 * UN_DIA;
+const DIRECCION_RECIENTE_SEGUNDOS = 90 * UN_DIA;
+
 export type ErrorDeCliente =
   'no_existe' | 'datos_invalidos' | 'telefono_invalido' | 'telefono_de_otro' | 'mismo_cliente' | 'pedidos_vivos' | 'falta_migracion';
 
@@ -571,6 +584,23 @@ export class RepositorioClientes {
    * La ficha de un teléfono para el bot (D104), en una sola consulta: su tipo, sus condiciones y su dirección vigente.
    * null si el teléfono no es de ninguna ficha.
    */
+  /** Las direcciones que usa el cliente de este teléfono, de la más reciente a la más antigua (D178). */
+  async direccionesEnUso(telefono: string, ahora: number): Promise<DireccionEnUso[]> {
+    const filas = await this.filas(
+      `SELECT d.direccion, d.comuna, d.notas_repartidor, d.ultimo_uso FROM telefonos_cliente t
+       JOIN direcciones_cliente d ON d.cliente_id = t.cliente_id
+       WHERE t.telefono = ?1 AND d.usos >= 2 AND d.ultimo_uso >= ?2 ORDER BY d.ultimo_uso DESC, d.id DESC LIMIT 20`,
+      telefono,
+      ahora - DIRECCION_EN_USO_SEGUNDOS,
+    );
+    return filas.map((f) => ({
+      direccion: texto(f.direccion),
+      comuna: texto(f.comuna),
+      notas: texto(f.notas_repartidor),
+      reciente: numero(f.ultimo_uso) >= ahora - DIRECCION_RECIENTE_SEGUNDOS,
+    }));
+  }
+
   async paraBot(telefono: string): Promise<FichaParaBot | null> {
     const [f] = await this.filas(
       `SELECT c.*, d.direccion AS d_direccion, d.comuna AS d_comuna FROM telefonos_cliente t

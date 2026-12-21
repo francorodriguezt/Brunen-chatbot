@@ -19,6 +19,7 @@
 
 import { SIN_ESPERA_HUMANA, type Alerta, type TipoAlerta } from './alertas';
 import type { BusquedaCliente } from './clientes';
+import type { DireccionEnUso } from './fichas';
 import { detectarComuna, esComunaAtendida } from './comunas';
 import type { EstadoConversacion } from './conversacion';
 import { direccionEnElPedido, type DatosDelCliente } from './datos';
@@ -93,6 +94,8 @@ export interface EntradaMotor {
   ultimoPedido: ItemInterpretado[] | null;
   /** El único tamaño de sus últimos pedidos (tres o más): con él, un pedido sin tamaño es seguro (D176). */
   tamanoDeSiempre?: TipoBidon;
+  /** Las direcciones que usa (D178): para elegir la de la comuna que nombra, o preguntar si no dice cuál. */
+  direcciones?: readonly DireccionEnUso[];
   precios: TablaPrecios;
   /** Entrega propuesta (entrega.ts), calculada para el día que pidió el cliente. */
   entrega: PropuestaEntrega;
@@ -154,6 +157,34 @@ function otraDireccionQueLaDeLaFicha(texto: string, guardada: string | undefined
   const numero = CALLE_CON_NUMERO.exec(t)?.[1];
   if (numero === undefined) return false;
   return !new RegExp(String.raw`\b${numero}\b`).test(normalizar(guardada ?? ''));
+}
+
+const numeroDeCalle = (texto: string): string | undefined => CALLE_CON_NUMERO.exec(normalizar(texto))?.[1];
+/** Las que son lugares distintos: la misma calle y número en la misma comuna, escrita de dos formas, cuenta una vez (D178). */
+function lugaresDistintos(direcciones: readonly DireccionEnUso[]): DireccionEnUso[] {
+  const vistos = new Map<string, DireccionEnUso>();
+  for (const d of direcciones) {
+    const clave = `${normalizar(d.comuna)}|${/\d+/.exec(d.direccion)?.[0] ?? normalizar(d.direccion)}`;
+    if (!vistos.has(clave)) vistos.set(clave, d);
+  }
+  return [...vistos.values()];
+}
+/**
+ * La dirección de este pedido cuando no es la de la ficha pero el cliente ya la usa (D178): la única que tiene en la comuna
+ * que nombró, o la única con el número de calle que escribió. undefined si no hay una sola: la elige una persona.
+ */
+function direccionQueYaUsa(e: EntradaMotor, guardada: { direccion: string; comuna: string }): DireccionEnUso | undefined {
+  const { comuna_mencionada: comuna } = e.interpretacion;
+  const deEsaComuna = (e.direcciones ?? []).filter((d) => !comuna || detectarComuna(d.comuna)?.nombre === comuna);
+  const numero = numeroDeCalle(e.texto);
+  const otroNumero = numero !== undefined && !new RegExp(String.raw`\b${numero}\b`).test(normalizar(guardada.direccion));
+  if (otroNumero) {
+    const conEseNumero = lugaresDistintos(deEsaComuna.filter((d) => new RegExp(String.raw`\b${numero}\b`).test(normalizar(d.direccion))));
+    return conEseNumero.length === 1 ? conEseNumero[0] : undefined;
+  }
+  if (!comuna || comuna === detectarComuna(guardada.comuna)?.nombre || !esComunaAtendida(comuna)) return undefined;
+  const lugares = lugaresDistintos(deEsaComuna);
+  return lugares.length === 1 ? lugares[0] : undefined;
 }
 
 const MANTENER: AccionMemoria = { accion: 'mantener' };
@@ -414,7 +445,11 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
 
   // Comuna: la de la ficha o la del pedido anterior; si es un cliente nuevo, la que mencionó.
   const mencionada = e.interpretacion.comuna_mencionada;
-  const conocido = cliente ?? previo;
+  // Un cliente con sucursales que dice para cuál (D178): se usa esa dirección, que él ya usa, y la respuesta se la muestra.
+  const yaUsada = cliente && !e.interpretacion.lugar_mencionado ? direccionQueYaUsa(e, cliente) : undefined;
+  if (yaUsada)
+    notas.push(`Pidió para ${mencionada ?? yaUsada.direccion}: se usó su dirección${mencionada ? ' de esa comuna' : ' ya conocida'}.`);
+  const conocido = yaUsada ?? cliente ?? previo;
   const detectada = conocido ? detectarComuna(conocido.comuna) : null;
   let fueraDeZona = false;
   if (conocido) {
@@ -453,6 +488,14 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   if (otraCalle) {
     precioSeguro = false;
     motivos.push('Escribió otra calle o dijo "otra dirección": puede no ser la de su ficha; confirma dónde se entrega.');
+  }
+  // Viene recibiendo en dos lugares distintos y no dijo en cuál (D178): el último usado puede no ser el de este pedido.
+  if (cliente && !yaUsada && !otroLugar && !otraCalle && !seMudo && numeroDeCalle(e.texto) === undefined) {
+    const enUso = lugaresDistintos(
+      (e.direcciones ?? []).filter((d) => d.reciente && (!mencionada || detectarComuna(d.comuna)?.nombre === mencionada)),
+    );
+    if (enUso.length > 1 && (!mencionada || mencionada === detectada?.nombre))
+      motivos.push(`Recibe en ${enUso.length} direcciones y no dijo en cuál: se anotó la última que usó. Confirma dónde se entrega.`);
   }
   // Con otro lugar, otra calle, otra comuna o una mudanza, la respuesta no promete la dirección de siempre.
   const direccionDistinta =
@@ -619,7 +662,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     fechaSegura &&
     !direccionDistinta &&
     detectada?.atendida === true &&
-    Boolean(cliente.direccion) &&
+    Boolean(conocido?.direccion) &&
     !e.interpretacion.menciona_vacios;
 
   const idPedido = generarIdPedido(e.wamid, fechaHoraLocal(e.ahora).fecha);
@@ -631,10 +674,10 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
     fechaEntrega: e.entrega.fecha,
     estado: fueraDeZona ? 'Fuera_de_zona' : 'Pendiente_Confirmacion',
     comuna,
-    direccion: cliente?.direccion ?? previo?.direccion ?? direccionNueva,
+    direccion: conocido?.direccion ?? direccionNueva,
     notasRepartidor: [
       cliente
-        ? [cliente.notas, cliente.avisoHora ? 'Avisar hora aproximada de entrega' : ''].filter(Boolean).join('. ')
+        ? [cliente.notas, yaUsada?.notas, cliente.avisoHora ? 'Avisar hora aproximada de entrega' : ''].filter(Boolean).join('. ')
         : (previo?.notasRepartidor ?? ''),
       horarioPedido ? `Pidió horario: «${horarioPedido}»` : '',
       indicacion ? `Cliente dice: «${indicacion}»` : '',

@@ -2309,3 +2309,84 @@ describe('cantidad sin tamaño de quien pide siempre el mismo (D176)', () => {
     expect(d.alerta?.tipo).toBe('pedido_revision');
   });
 });
+
+describe('un cliente con varias direcciones (D178)', () => {
+  const QUE_CONFIRMA = { reducido: false, mensajeExcepcion: '', confirmarSolo: true };
+  const DE_LA_FICHA = { direccion: 'Calle Falsa 123', comuna: 'Ñuñoa', notas: '', reciente: true };
+  const SUCURSAL = { direccion: 'Av. Inventada 900, local 4', comuna: 'Las Condes', notas: 'Por el estacionamiento', reciente: true };
+  const con = (direcciones: Array<typeof SUCURSAL>, cambios: Opciones = {}) =>
+    conversacion({ servicio: QUE_CONFIRMA, ...cambios, puertos: { direccionesEnUso: async () => direcciones, ...cambios.puertos } });
+
+  it('si nombra una comuna donde tiene una sola dirección, se usa esa, se la muestra y se confirma solo', async () => {
+    const d = await con([DE_LA_FICHA, SUCURSAL]).decir('quiero 2 de 20 para Las Condes el viernes');
+    expect(d.pedido).toMatchObject({
+      direccion: 'Av. Inventada 900, local 4',
+      comuna: 'Las Condes',
+      notasRepartidor: 'Por el estacionamiento',
+      confirmarSolo: true,
+    });
+    expect(d.respuesta).toContain('📍 Entrega en: Av. Inventada 900, local 4, Las Condes.');
+    expect(d.pedido?.observaciones).toContain('Pidió para Las Condes: se usó su dirección de esa comuna.');
+    expect(d.alerta?.motivos).toEqual([]);
+  });
+
+  it('con dos direcciones en esa comuna, o ninguna, la elige una persona', async () => {
+    const otra = { ...SUCURSAL, direccion: 'Pasaje Inventado 15' };
+    for (const direcciones of [[DE_LA_FICHA, SUCURSAL, otra], [DE_LA_FICHA], []]) {
+      const d = await con(direcciones).decir('quiero 2 de 20 para Las Condes el viernes');
+      expect(d.pedido?.confirmarSolo).toBeUndefined();
+      expect(d.respuesta).not.toContain('Entrega en');
+      expect(d.alerta?.motivos.join(' ')).toContain('Pidió entrega en Las Condes');
+    }
+  });
+
+  it('si viene usando dos lugares distintos y no dice cuál, no se confirma solo', async () => {
+    const d = await con([DE_LA_FICHA, SUCURSAL]).decir('quiero 2 de 20 para el viernes');
+    expect(d.pedido?.confirmarSolo).toBeUndefined();
+    expect(d.pedido?.direccion).toBe('Calle Falsa 123');
+    expect(d.alerta?.motivos).toEqual([expect.stringContaining('Recibe en 2 direcciones y no dijo en cuál')]);
+  });
+
+  it('una dirección que ya no usa, o la misma escrita distinto, no cuenta como otro lugar', async () => {
+    for (const direcciones of [
+      [DE_LA_FICHA, { ...SUCURSAL, reciente: false }],
+      [DE_LA_FICHA, { ...DE_LA_FICHA, direccion: 'Calle Falsa 123 depto 4' }],
+      [DE_LA_FICHA],
+    ]) {
+      const d = await con(direcciones).decir('quiero 2 de 20 para el viernes');
+      expect(d.pedido?.confirmarSolo, JSON.stringify(direcciones)).toBe(true);
+    }
+  });
+
+  it('si la consulta falla, sigue como antes', async () => {
+    const d = await conversacion({
+      servicio: QUE_CONFIRMA,
+      puertos: { direccionesEnUso: async () => Promise.reject(new Error('base caída')) },
+    }).decir('quiero 2 de 20 para el viernes');
+    expect(d.pedido?.confirmarSolo).toBe(true);
+  });
+});
+
+describe('la dirección por su número de calle (D178)', () => {
+  const direcciones = [
+    { direccion: 'Calle Falsa 123', comuna: 'Ñuñoa', notas: '', reciente: true },
+    { direccion: 'Av. Inventada 900', comuna: 'Las Condes', notas: '', reciente: true },
+  ];
+  const charla = () =>
+    conversacion({
+      servicio: { reducido: false, mensajeExcepcion: '', confirmarSolo: true },
+      puertos: { direccionesEnUso: async () => direcciones },
+    });
+
+  it('si escribe el número de otra dirección que ya usa, es esa', async () => {
+    const d = await charla().decir('quiero 2 de 20 a Av. Inventada 900 el viernes');
+    expect(d.pedido).toMatchObject({ direccion: 'Av. Inventada 900', comuna: 'Las Condes' });
+    expect(d.respuesta).toContain('Entrega en: Av. Inventada 900, Las Condes.');
+  });
+
+  it('un número que no conoce lo ve una persona, como antes', async () => {
+    const d = await charla().decir('quiero 2 de 20 a Av. Otra 555 el viernes');
+    expect(d.pedido?.confirmarSolo).toBeUndefined();
+    expect(d.alerta?.motivos.join(' ')).toContain('Escribió otra calle');
+  });
+});

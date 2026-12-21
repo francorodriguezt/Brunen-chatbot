@@ -571,3 +571,29 @@ describe('cuántas fichas hay (la lista muestra 50)', () => {
     expect(await clientes.contar('nadie')).toBe(0);
   });
 });
+
+describe('las direcciones que un cliente usa (D178)', () => {
+  it('trae las usadas dos veces o más en el último año, y dice cuáles son recientes', async () => {
+    const db = crearBaseSqlite();
+    const fichas = new RepositorioClientes(db);
+    const ahora = 1_790_000_000;
+    const dia = 86_400;
+    db.sql("INSERT INTO clientes (id, nombre, creado_en, actualizado_en) VALUES (1, 'Cliente Ficticio', 1, 1), (2, 'Otro Ficticio', 1, 1)");
+    db.sql("INSERT INTO telefonos_cliente (telefono, cliente_id, agregado_en) VALUES ('56911111111', 1, 1), ('56922222222', 2, 1)");
+    const usar = async (cliente: number, direccion: string, comuna: string, ...hace: number[]) => {
+      for (const d of hace) await fichas.registrarDireccion(cliente, direccion, comuna, '', ahora - d * dia);
+    };
+    await usar(1, 'Calle Falsa 123', 'Ñuñoa', 40, 10);
+    await usar(1, 'Av. Inventada 900', 'Las Condes', 60, 30, 5);
+    await usar(1, 'Pasaje Viejo 1', 'Macul', 200, 180);
+    await usar(1, 'Solo Una Vez 7', 'Recoleta', 3);
+    await usar(1, 'Hace Años 9', 'Vitacura', 800, 700);
+    await usar(2, 'De Otro Cliente 5', 'Macul', 5, 4);
+    expect((await fichas.direccionesEnUso('56911111111', ahora)).map((d) => [d.direccion, d.comuna, d.reciente])).toEqual([
+      ['Av. Inventada 900', 'Las Condes', true],
+      ['Calle Falsa 123', 'Ñuñoa', true],
+      ['Pasaje Viejo 1', 'Macul', false],
+    ]);
+    expect(await fichas.direccionesEnUso('56933333333', ahora)).toEqual([]);
+  });
+});

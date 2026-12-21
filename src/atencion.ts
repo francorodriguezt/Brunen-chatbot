@@ -145,6 +145,7 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
     ...(db && {
       buscarPedidoAnterior: (telefono: string) => new RepositorioD1(db).datosDelUltimoPedido(telefono),
       buscarUltimoPedidoGuardado: (telefono: string) => new RepositorioD1(db).itemsDelUltimoPedido(telefono),
+      direccionesEnUso: (telefono: string) => new RepositorioClientes(db).direccionesEnUso(telefono, Math.floor(ahora.getTime() / 1000)),
       tamanoDeSiempre: (telefono: string) => new RepositorioD1(db).tamanoDeSiempre(telefono, Math.floor(ahora.getTime() / 1000)),
     }),
     cargarPrecios: () => cargarTablaPrecios(env),

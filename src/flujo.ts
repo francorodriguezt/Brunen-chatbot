@@ -18,6 +18,7 @@ import type { BusquedaCliente } from './clientes';
 import { fusionarConEstado, responderEnContexto } from './contexto';
 import type { EstadoConversacion } from './conversacion';
 import type { PropuestaEntrega } from './entrega';
+import type { DireccionEnUso } from './fichas';
 import {
   extraerItems,
   hablaDeLosVacios,
@@ -76,6 +77,8 @@ export interface Puertos {
    * (su historial viene del Excel, D54). Se consulta solo si la memoria del bot no lo tiene; si falla, se le pregunta.
    */
   buscarUltimoPedidoGuardado?(telefono: string): Promise<ItemInterpretado[] | null>;
+  /** Las direcciones que usa este cliente (D178), para saber a cuál va un pedido. Se consulta solo al anotar uno. */
+  direccionesEnUso?(telefono: string): Promise<DireccionEnUso[]>;
   /** El único tamaño de sus últimos pedidos, si tiene bastantes (D176). Se consulta solo si no dijo de qué tamaño los quiere. */
   tamanoDeSiempre?(telefono: string): Promise<TipoBidon | null>;
   cargarPrecios(): Promise<TablaPrecios>;
@@ -152,6 +155,16 @@ async function tamanoSeguroDe(p: Puertos, telefono: string): Promise<TipoBidon |
   } catch (error) {
     console.error('No se pudo buscar el tamaño de siempre:', error instanceof Error ? error.message : error);
     return null;
+  }
+}
+
+/** Las direcciones que usa (D178). Es una ayuda: si la consulta falla, se sigue con la de la ficha, como antes. */
+async function direccionesDe(p: Puertos, telefono: string): Promise<DireccionEnUso[]> {
+  try {
+    return (await p.direccionesEnUso?.(telefono)) ?? [];
+  } catch (error) {
+    console.error('No se pudieron buscar las direcciones del cliente:', error instanceof Error ? error.message : error);
+    return [];
   }
 }
 
@@ -289,7 +302,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   const repite = (intencion === 'repetir_pedido' || (intencion === 'pedido' && interpretacion.items.length === 0)) && !cancelo;
   // Un pedido sin tamaño ("5 para Las Condes", D103): su último pedido dice de qué tamaño suele pedir.
   const sinTamano = intencion === 'pedido' && interpretacion.items.some((item) => item.tipo === 'no_especificado') && !cancelo;
-  const [cliente, servicio, precios, entrega, ultimoPedido, tamanoDeSiempre] = await Promise.all([
+  const [cliente, servicio, precios, entrega, ultimoPedido, tamanoDeSiempre, direcciones] = await Promise.all([
     intencion === 'cierre' ? ({ estado: 'nuevo' } as BusquedaCliente) : p.buscarCliente(entrada.telefono),
     intencion === 'cierre' ? { reducido: false, mensajeExcepcion: '' } : p.servicio(),
     INTENCIONES_CON_PRECIOS.has(intencion) ? p.cargarPrecios() : SIN_PRECIOS,
@@ -299,6 +312,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
       : undefined,
     repite || sinTamano ? ultimoParaRepetir(p, entrada.telefono) : null,
     sinTamano ? tamanoSeguroDe(p, entrada.telefono) : null,
+    INTENCIONES_CON_ENTREGA.has(intencion) && !cancelo ? direccionesDe(p, entrada.telefono) : [],
   ]);
 
   // Un cliente sin ficha (o con la hoja CLIENTES caída, D57) que ya pidió no vuelve a recibir la pregunta de datos (D40): se busca solo cuando va a anotar un pedido.
@@ -317,6 +331,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     cliente,
     ultimoPedido,
     ...(tamanoDeSiempre && { tamanoDeSiempre }),
+    ...(direcciones.length > 0 && { direcciones }),
     precios,
     entrega: entrega ?? { fecha: '', mismoDia: false, feriadosAlDia: true },
     servicio,
