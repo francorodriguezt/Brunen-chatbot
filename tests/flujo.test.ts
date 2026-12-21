@@ -1753,6 +1753,58 @@ describe('un cliente nuevo da su nombre y su dirección (D37)', () => {
     expect(e.memoria).toEqual({ accion: 'borrar' });
   });
 
+  it('sin la comuna, la pregunta una vez: puede estar fuera de zona (D181)', async () => {
+    const { c, idPedido } = await yaPregunto();
+    const d = await c.decir('av prueba 1000');
+    expect(d.respuesta).toBe('Gracias, anotamos tu dirección 📍. ¿En qué comuna es? Una persona del equipo confirmará tu pedido.');
+    expect(d.completarPedido).toMatchObject({ idPedido, direccion: 'av prueba 1000' });
+    expect(d.memoria).toEqual({ accion: 'guardar', estado: { espera: 'comuna', items: [], id_pedido: idPedido } });
+
+    // El departamento llega aparte: se anota sin contestar y se sigue esperando la comuna.
+    const depto = await c.decir('depto 45');
+    expect(depto.respuesta).toBeNull();
+    expect(depto.completarPedido).toEqual({ idPedido, notasRepartidor: 'depto 45' });
+    expect(depto.alerta).toBeUndefined();
+
+    const comuna = await c.decir('providencia');
+    expect(comuna.respuesta).toBe(CONFIRMA);
+    expect(comuna.completarPedido).toMatchObject({ idPedido, comuna: 'Providencia' });
+    expect(comuna.memoria).toEqual({ accion: 'borrar' });
+  });
+
+  it('sin comuna ni edificio, pregunta los dos en el mismo mensaje; fuera de zona, se lo dice', async () => {
+    const { c } = await yaPregunto();
+    const d = await c.decir('Ana Torres, Av. Prueba 2345 depto 502');
+    expect(d.respuesta).toBe(
+      'Gracias, anotamos tu dirección 📍. ¿En qué comuna es y cómo se llama el edificio? Una persona del equipo confirmará tu pedido.',
+    );
+    const fuera = await c.decir('Maipú');
+    expect(fuera.respuesta).toContain('no despachamos a Maipú');
+    expect(fuera.completarPedido).toMatchObject({ estado: 'Fuera_de_zona', comuna: 'Maipú' });
+  });
+
+  it('si en vez de la comuna dice otra cosa, sigue el camino de siempre', async () => {
+    const { c } = await yaPregunto();
+    await c.decir('av prueba 1000');
+    expect((await c.decir('cuánto cuesta el de 20?')).respuesta).toContain('Estos son nuestros valores');
+    expect((await c.decir('el agua llegó con mal olor')).alerta?.tipo).toBe('reclamo');
+  });
+
+  it('la dirección y el nombre dentro del pedido no se vuelven a preguntar, aunque vayan sin comas (D181)', async () => {
+    const d = await conversacion({ cliente: NUEVO }).decir('ya, 3 de 20 para calle prueba 456 macul, soy Pedro Prueba');
+    expect(d.pedido).toMatchObject({ nombre: 'Pedro Prueba', direccion: 'calle prueba 456, Macul', comuna: 'Macul' });
+    expect(d.respuesta).not.toContain('¿me dices tu nombre');
+    expect(d.alerta?.tipo).toBe('cliente_nuevo');
+  });
+
+  it('"no tengo envases": le explica la carga inicial y deja el aviso (D181)', async () => {
+    const { c } = await yaPregunto();
+    await c.decir('Juan Pérez, Los Leones 123, Providencia');
+    const d = await c.decir('no tengo envases');
+    expect(d.respuesta).toContain('Si aún no tienes bidones');
+    expect(d.alerta).toMatchObject({ tipo: 'envases', resumen: expect.stringContaining('carga inicial') });
+  });
+
   it('si dice que el edificio no tiene nombre, se anota para la operadora: sin responderle y sin avisar "no entendido"', async () => {
     const { c, idPedido } = await yaPregunto();
     await c.decir('Ana Torres, Av. Irarrázaval 2345 depto 502, Ñuñoa');
@@ -2199,6 +2251,25 @@ describe('mensajes reales de los 6 chats (P16)', () => {
     const d = await conversacion({ cliente: { estado: 'nuevo' } }).decir('El que me trae el agua\nEl sabe\nEl me lo mostró');
     expect(d.pedido).toBeUndefined();
     expect(d.intencion).not.toBe('pedido');
+  });
+});
+
+describe('agregar a un pedido ya hecho (D181)', () => {
+  const conPedido = (fecha: string | null) => conversacion({ puertos: { fechaDelUltimoPedidoVivo: async () => fecha } });
+
+  it('"y agrégame uno de 12" va para el día del pedido que ya tiene, no para el próximo despacho', async () => {
+    for (const texto of ['y agrégame uno de 12 porfa', 'también 1 de 12', 'súmale 1 de 12', 'además quiero 1 de 12']) {
+      const d = await conPedido('2026-11-03').decir(texto);
+      expect(d.pedido, texto).toMatchObject({ fechaEntrega: '2026-11-03', lineas: [{ tipo: '12L', cantidad: 1 }] });
+      expect(d.pedido?.observaciones, texto).toContain('Lo pidió junto a otro pedido suyo');
+      expect(d.pedido?.observaciones, texto).not.toContain('Pidió "');
+    }
+  });
+
+  it('con un día dicho manda ese día; sin otro pedido o si no agrega, el próximo despacho', async () => {
+    expect((await conPedido('2026-11-03').decir('agrégame 1 de 12 para el viernes')).pedido?.fechaEntrega).toBe('2026-10-30');
+    expect((await conPedido(null).decir('y agrégame uno de 12')).pedido?.fechaEntrega).toBe('2026-10-29');
+    expect((await conPedido('2026-11-03').decir('quiero 1 de 12')).pedido?.fechaEntrega).toBe('2026-10-29');
   });
 });
 

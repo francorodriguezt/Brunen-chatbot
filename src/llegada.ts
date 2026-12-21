@@ -51,6 +51,9 @@ const PREGUNTA_LLEGADA = new RegExp(
     // "¿Me confirman el pedido?", "¿quedó agendado?" (D127): quiere saber si está confirmado.
     String.raw`\b(?:me confirman|me confirmas|me pueden confirmar|pueden confirmar|puedes confirmar|confirmenme|confirmame) (?:el |mi |la )?(?:pedido|orden|encargo|entrega)\b`,
     String.raw`\b(?:esta|ya esta|quedo|ya quedo) (?:anotado|agendado|confirmado|registrado)\b`,
+    // "¿Lo anotaste?", "¿tomaron el pedido?" (D181), sin nada después: "lo anotaron para el lunes y era el martes" es otra cosa.
+    String.raw`\b(?:lo|los|la|las) (?:anotaste|anotaron|agendaste|agendaron|registraste|registraron) *$`,
+    String.raw`\b(?:anotaste|anotaron|agendaste|agendaron|registraron|tomaste|tomaron) (?:el|mi|nuestro) pedido *$`,
     // "¿Qué pasó con mi pedido?" no está: suele ser un reclamo y lo ve una persona.
     String.raw`\b(?:alguna novedad|hay novedades|como va) (?:con |de )?(?:el |mi )?pedido\b`,
   ].join('|'),
@@ -87,13 +90,14 @@ export interface PedidoPorSeguir {
   total?: number | null;
   /** Las líneas tal como se guardaron (JSON). */
   lineas?: string;
+  creado_en?: number;
 }
 
 /** Los pedidos vivos de ese teléfono de hoy en adelante y los entregados hoy, por fecha de entrega. */
 async function pedidosDesdeHoy(db: BaseDatos, telefono: string, hoy: string): Promise<PedidoPorSeguir[]> {
   const r = await db
     .prepare(
-      `SELECT id, estado, COALESCE(fecha_confirmada, fecha_entrega) AS fecha, total, lineas FROM pedidos
+      `SELECT id, estado, COALESCE(fecha_confirmada, fecha_entrega) AS fecha, total, lineas, creado_en FROM pedidos
        WHERE telefono = ?1 AND COALESCE(fecha_confirmada, fecha_entrega) >= ?2 AND estado != 'Cancelado'
        ORDER BY COALESCE(fecha_confirmada, fecha_entrega), creado_en LIMIT 10`,
     )
@@ -107,6 +111,15 @@ async function pedidosDesdeHoy(db: BaseDatos, telefono: string, hoy: string): Pr
 export async function pedidoPorSeguir(db: BaseDatos, telefono: string, hoy: string): Promise<PedidoPorSeguir | null> {
   const pedidos = await pedidosDesdeHoy(db, telefono, hoy);
   return pedidos.find((p) => VIVOS.has(p.estado)) ?? pedidos[0] ?? null;
+}
+
+/**
+ * El día del último pedido que hizo ese teléfono, si sigue vivo y no salió a reparto (D181): "y agrégame uno de 12" es para ese
+ * mismo día. null si no tiene.
+ */
+export async function fechaDelUltimoPedidoVivo(db: BaseDatos, telefono: string, hoy: string): Promise<string | null> {
+  const porSumar = (await pedidosDesdeHoy(db, telefono, hoy)).filter((p) => VIVOS.has(p.estado) && p.estado !== 'En_Ruta');
+  return porSumar.sort((a, b) => (b.creado_en ?? 0) - (a.creado_en ?? 0))[0]?.fecha ?? null;
 }
 
 /**

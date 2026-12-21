@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoDeMiPedido, preguntaPorLlegada, preguntaPorTotal, totalesDeMisPedidos } from '../src/llegada';
+import { estadoDeMiPedido, fechaDelUltimoPedidoVivo, preguntaPorLlegada, preguntaPorTotal, totalesDeMisPedidos } from '../src/llegada';
 import type { PedidoARegistrar } from '../src/pedidos';
 import { RepositorioEntregas } from '../src/entregas';
 import { RepositorioPuntos } from '../src/puntos';
@@ -178,6 +178,26 @@ describe('la hora de llegada, solo para la siguiente parada (D80)', () => {
     );
     const estado = await estadoDeMiPedido(db, ANA, HOY, once);
     expect(estado).toMatchObject({ tipo: 'en_reparto', antes: 0, ventana: { desde: expect.any(Number), hasta: expect.any(Number) } });
+  });
+});
+
+describe('lo que sigue a un pedido ya hecho (D181)', () => {
+  it('"¿lo anotaste?" pregunta por su pedido; contar otra cosa, no', () => {
+    for (const texto of ['lo anotaste?', '¿Me lo anotaron?', 'anotaron mi pedido?', 'los agendaste', 'tomaron el pedido?'])
+      expect(preguntaPorLlegada(texto), texto).toBe(true);
+    for (const texto of ['anotaron mal mi pedido', 'lo anotaron para el lunes y era el martes', 'me lo anotas para mañana'])
+      expect(preguntaPorLlegada(texto), texto).toBe(false);
+  });
+
+  it('la fecha del último pedido que hizo, si sigue vivo y no salió a reparto', async () => {
+    const db = crearBaseSqlite();
+    const r = new RepositorioD1(db);
+    expect(await fechaDelUltimoPedidoVivo(db, ANA, HOY)).toBeNull();
+    await r.guardarPedido(pedido('P261118-NUEVO', ANA, { fechaEntrega: '2026-11-19' }), AHORA + 60);
+    await r.guardarPedido(pedido('P261118-LEJOS', ANA, { fechaEntrega: '2026-11-25' }), AHORA);
+    expect(await fechaDelUltimoPedidoVivo(db, ANA, HOY)).toBe('2026-11-19');
+    db.sql("UPDATE pedidos SET estado = 'En_Ruta' WHERE id = 'P261118-NUEVO'");
+    expect(await fechaDelUltimoPedidoVivo(db, ANA, HOY)).toBe('2026-11-25');
   });
 });
 

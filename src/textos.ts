@@ -422,6 +422,10 @@ export const pedirDatosDeNuevo = (): string => 'No alcancé a entender tu direcc
 
 export const datosRecibidos = (): string => 'Gracias, anotamos tu dirección 📍. Una persona del equipo confirmará tu pedido.';
 
+/** La comuna decide si se atiende: sin ella se pregunta una vez, junto con el edificio si también falta (D181). */
+export const datosRecibidosPedirComuna = (faltaEdificio: boolean): string =>
+  `Gracias, anotamos tu dirección 📍. ¿En qué comuna es${faltaEdificio ? ' y cómo se llama el edificio' : ''}? Una persona del equipo confirmará tu pedido.`;
+
 export const datosRecibidosPedirEdificio = (): string =>
   'Gracias, anotamos tu dirección 📍. ¿Cómo se llama el edificio? Una persona del equipo confirmará tu pedido.';
 

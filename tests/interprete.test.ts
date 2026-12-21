@@ -1020,3 +1020,43 @@ describe('pedir de tú o de usted, sin decir el tamaño (D176)', () => {
     expect(interpretar('la demora es inaceptable').intencion).not.toBe('cierre');
   });
 });
+
+describe('cómo sigue pidiendo un cliente en la misma charla (D181)', () => {
+  it.each([
+    ['3 para mañana porfavor', 3],
+    ['3 para mañana por fa', 3],
+    ['ya dame 4', 4],
+    ['me das 2 para el jueves?', 2],
+    ['y otros 3 para el sábado', 3],
+    ['otras 2 para mañana', 2],
+    ['2 más para el lunes', 2],
+  ])('"%s" es un pedido de %i sin tamaño', (texto, cantidad) => {
+    expect(interpretar(texto)).toMatchObject({ intencion: 'pedido', items: [{ tipo: 'no_especificado', cantidad }] });
+  });
+
+  it.each(['buenos días, tienen agua hoy?', 'hola tienen agua', 'hay agua para mañana?', 'les quedan bidones?', 'venden bidones?'])(
+    '"%s" quiere pedir: se le pregunta cuántos',
+    (texto) => {
+      expect(interpretar(texto)).toMatchObject({ intencion: 'pedido', items: [] });
+    },
+  );
+
+  it.each([
+    'tienen agua con gas?',
+    'tienen bidones de 5 litros?',
+    'venden bidones desechables?',
+    'hay agua en la calle',
+    'dame 5 minutos',
+    'me das 2000 de vuelto',
+    'dame un segundo',
+    'no hay agua en todo el edificio',
+  ])('"%s" no es un pedido', (texto) => {
+    expect(interpretar(texto).intencion).not.toBe('pedido');
+  });
+
+  it('"no tengo envases", solo, pregunta por la carga inicial; con una cantidad sigue siendo un pedido', () => {
+    for (const texto of ['no tengo envases', 'pero no tengo bidones'])
+      expect(interpretar(texto), texto).toMatchObject({ intencion: 'pregunta', tipo_pregunta: 'envases' });
+    expect(interpretar('quiero 2 de 20, no tengo envases')).toMatchObject({ intencion: 'pedido', pide_envase: true });
+  });
+});

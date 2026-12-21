@@ -22,6 +22,7 @@ import type { DireccionEnUso } from './fichas';
 import {
   extraerItems,
   hablaDeLosVacios,
+  quiereAgregar,
   sinVaciosListos,
   tieneVerboDePedido,
   type Intencion,
@@ -43,6 +44,7 @@ import type { ResultadoInterpretacion } from './llm';
 import {
   decidir,
   decidirDatos,
+  decidirComplemento,
   decidirEdificio,
   decidirMotivoDeCancelacion,
   decidirSinEdificio,
@@ -90,6 +92,8 @@ export interface Puertos {
   estadoDeMiPedido?(telefono: string): Promise<EstadoDeMiPedido | null>;
   /** Lo que suma cada pedido de este teléfono, para "¿cuánto es?" (D174, D181). Vacío si no tiene uno con precio. */
   totalesDeMisPedidos?(telefono: string): Promise<TotalDeMiPedido[]>;
+  /** El día (YYYY-MM-DD) del último pedido que hizo, si se le puede sumar algo: "y agrégame uno de 12" (D181). */
+  fechaDelUltimoPedidoVivo?(telefono: string): Promise<string | null>;
 }
 
 export interface EntradaFlujo {
@@ -168,6 +172,19 @@ async function direccionesDe(p: Puertos, telefono: string): Promise<DireccionEnU
   }
 }
 
+/** La entrega del último pedido vivo del cliente, si todavía se puede para ese día. null si no, o si la base falla. */
+async function entregaJuntoAlUltimo(p: Puertos, telefono: string): Promise<PropuestaEntrega | null> {
+  try {
+    const fecha = (await p.fechaDelUltimoPedidoVivo?.(telefono)) ?? null;
+    if (!fecha) return null;
+    const { pedida: _pedida, ...entrega } = await p.proponerEntrega(fecha.split('-').reverse().join('/'));
+    return entrega.motivoAjuste ? null : entrega;
+  } catch (error) {
+    console.error('No se pudo ver su último pedido:', error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
 /** Guarda o borra lo que el bot debe recordar de la conversación (conversacion.ts). */
 async function recordar(p: Puertos, telefono: string, decision: Decision, ahoraSegundos: number): Promise<void> {
   if (!p.memoria) return;
@@ -203,7 +220,12 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   }
 
   // El cliente contestó con su nombre y su dirección (o con su edificio): se completa el pedido que ya estaba anotado (D37).
-  if (estado && (contextual?.tipo === 'datos' || contextual?.tipo === 'edificio' || contextual?.tipo === 'sin_edificio')) {
+  const completa =
+    contextual?.tipo === 'datos' ||
+    contextual?.tipo === 'complemento' ||
+    contextual?.tipo === 'edificio' ||
+    contextual?.tipo === 'sin_edificio';
+  if (estado && completa) {
     const idPedido = estado.id_pedido as string; // `validarEstado` lo exige con estas esperas
     let decision: Decision;
     if (contextual.tipo === 'datos') {
@@ -215,6 +237,8 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
         ahora: entrada.ahora,
         servicio: await p.servicio(),
       });
+    } else if (contextual.tipo === 'complemento') {
+      decision = decidirComplemento({ idPedido, complemento: contextual.complemento });
     } else if (contextual.tipo === 'edificio') {
       decision = decidirEdificio({ idPedido, edificio: contextual.edificio });
     } else {
@@ -303,13 +327,16 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   const repite = (intencion === 'repetir_pedido' || (intencion === 'pedido' && interpretacion.items.length === 0)) && !cancelo;
   // Un pedido sin tamaño ("5 para Las Condes", D103): su último pedido dice de qué tamaño suele pedir.
   const sinTamano = intencion === 'pedido' && interpretacion.items.some((item) => item.tipo === 'no_especificado') && !cancelo;
+  // "Y agrégame uno de 12" (D181): sin decir el día, es para el del pedido que ya hizo.
+  const agrega = intencion === 'pedido' && interpretacion.items.length > 0 && !interpretacion.fecha_texto && !cancelo;
+  const junto = agrega && quiereAgregar(entrada.texto) ? await entregaJuntoAlUltimo(p, entrada.telefono) : null;
   const [cliente, servicio, precios, entrega, ultimoPedido, tamanoDeSiempre, direcciones] = await Promise.all([
     intencion === 'cierre' ? ({ estado: 'nuevo' } as BusquedaCliente) : p.buscarCliente(entrada.telefono),
     intencion === 'cierre' ? { reducido: false, mensajeExcepcion: '' } : p.servicio(),
     INTENCIONES_CON_PRECIOS.has(intencion) ? p.cargarPrecios() : SIN_PRECIOS,
     // También para "¿para hoy se puede?" (D127): se contesta con el corte de las 9:00 y los feriados de verdad.
     INTENCIONES_CON_ENTREGA.has(intencion) || (intencion === 'pregunta' && interpretacion.tipo_pregunta === 'entrega')
-      ? p.proponerEntrega(interpretacion.fecha_texto)
+      ? (junto ?? p.proponerEntrega(interpretacion.fecha_texto))
       : undefined,
     repite || sinTamano ? ultimoParaRepetir(p, entrada.telefono) : null,
     sinTamano ? tamanoSeguroDe(p, entrada.telefono) : null,
@@ -335,6 +362,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     ...(direcciones.length > 0 && { direcciones }),
     precios,
     entrega: entrega ?? { fecha: '', mismoDia: false, feriadosAlDia: true },
+    ...(junto && { juntoAOtro: true }),
     servicio,
     ...(pedidoAnterior ? { pedidoAnterior } : {}),
     ...(estado?.espera === 'datos' && estado.id_pedido

@@ -22,7 +22,7 @@ import type { BusquedaCliente } from './clientes';
 import type { DireccionEnUso } from './fichas';
 import { detectarComuna, esComunaAtendida } from './comunas';
 import type { EstadoConversacion } from './conversacion';
-import { direccionEnElPedido, type DatosDelCliente } from './datos';
+import { direccionEnElPedido, nombreEnElPedido, type DatosDelCliente } from './datos';
 import { fechaHoraLocal, sumarDias } from './despacho';
 import type { PropuestaEntrega } from './entrega';
 import {
@@ -51,6 +51,7 @@ import {
   preferenciaDeHorario,
   quiereCancelar,
   sinVaciosListos,
+  diceQueNoTieneEnvases,
   type AccionSugerida,
   type Intencion,
   type Interpretacion,
@@ -94,6 +95,8 @@ export interface EntradaMotor {
   ultimoPedido: ItemInterpretado[] | null;
   /** El único tamaño de sus últimos pedidos (tres o más): con él, un pedido sin tamaño es seguro (D176). */
   tamanoDeSiempre?: TipoBidon;
+  /** Lo sumó a un pedido que ya tenía ("y agrégame uno de 12", D181): `entrega` es la de ese pedido. */
+  juntoAOtro?: boolean;
   /** Las direcciones que usa (D178): para elegir la de la comuna que nombra, o preguntar si no dice cuál. */
   direcciones?: readonly DireccionEnUso[];
   precios: TablaPrecios;
@@ -286,7 +289,11 @@ function responderPregunta(e: EntradaMotor): Decision {
   if (tipo === 'entrega') return { intencion: 'pregunta', respuesta: textos.cuandoPuedenEntregar(e.entrega), memoria: MANTENER };
   // Sin mínimo de pedido (respuesta 43).
   if (tipo === 'minimo') return informar(textos.sinMinimo());
-  if (tipo === 'envases') return informar(textos.comoFuncionanLosEnvases());
+  if (tipo === 'envases') {
+    const respuesta = informar(textos.comoFuncionanLosEnvases());
+    if (!diceQueNoTieneEnvases(e.texto)) return respuesta;
+    return { ...respuesta, alerta: alerta(e, 'envases', 'Dice que no tiene envases: ofrécele la carga inicial y confírmale el valor') };
+  }
   // Los datos de transferencia están en la hoja CONFIGURACION (DATOS_TRANSFERENCIA) y el dueño aprobó darlos (respuesta 42).
   // Mientras la hoja no los tenga, los entrega una persona.
   if (tipo === 'pago') {
@@ -523,6 +530,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   } else if (e.entrega.pedida) {
     notas.push(`Pidió "${e.entrega.pedida}".`);
   }
+  if (e.juntoAOtro) notas.push('Lo pidió junto a otro pedido suyo: se anotó para el mismo día.');
   // Una entrega para dentro de más de tres semanas no se confirma sola (D148): casi siempre es una fecha mal escrita, como "3/12"
   // cuando ya pasó, que el bot lleva al año siguiente. La mira una persona.
   if (e.entrega.fecha > sumarDias(fechaHoraLocal(e.ahora).fecha, POLITICAS.diasMaximosAdelante)) {
@@ -669,7 +677,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   const pedido: PedidoARegistrar = {
     idPedido,
     telefono: e.telefono,
-    nombre: cliente?.nombre ?? previo?.nombre ?? '',
+    nombre: cliente?.nombre ?? previo?.nombre ?? nombreEnElPedido(e.texto) ?? '',
     lineas,
     fechaEntrega: e.entrega.fecha,
     estado: fueraDeZona ? 'Fuera_de_zona' : 'Pendiente_Confirmacion',
@@ -967,6 +975,12 @@ export function decidirDatos(e: EntradaDatos): Decision {
     );
   }
   const alertaDatos = aviso('cliente_nuevo', `Dio su nombre y su dirección${comuna ? ` · ${comuna.nombre}` : ''}`);
+  // Sin la comuna no se sabe si se atiende (D181). Se pregunta una sola vez: con `comuna` en espera, ya no se llega aquí sin ella.
+  if (comuna === null) {
+    const memoria: AccionMemoria = { accion: 'guardar', estado: { espera: 'comuna', items: [], id_pedido: e.idPedido } };
+    const respuesta = textos.datosRecibidosPedirComuna(faltaEdificio);
+    return adornar({ intencion: 'datos_cliente', respuesta, memoria, completarPedido, alerta: alertaDatos }, e);
+  }
   if (faltaEdificio) {
     const memoria: AccionMemoria = { accion: 'guardar', estado: { espera: 'edificio', items: [], id_pedido: e.idPedido } };
     return adornar(
@@ -978,6 +992,16 @@ export function decidirDatos(e: EntradaDatos): Decision {
     { intencion: 'datos_cliente', respuesta: textos.datosRecibidos(), memoria: BORRAR, completarPedido, alerta: alertaDatos },
     e,
   );
+}
+
+/** Se esperaba la comuna y llegó "depto 45" (D181): va a las notas del repartidor, sin contestar, y se sigue esperando. */
+export function decidirComplemento(e: { idPedido: string; complemento: string }): Decision {
+  return {
+    intencion: 'datos_cliente',
+    respuesta: null,
+    memoria: MANTENER,
+    completarPedido: { idPedido: e.idPedido, notasRepartidor: e.complemento },
+  };
 }
 
 /**

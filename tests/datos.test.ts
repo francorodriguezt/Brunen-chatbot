@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diceQueNoHayEdificio, direccionEnElPedido, leerDatosDelCliente, leerEdificio } from '../src/datos';
+import { diceQueNoHayEdificio, direccionEnElPedido, leerDatosDelCliente, leerEdificio, nombreEnElPedido } from '../src/datos';
 import { sinComunaAlFinal } from '../src/identidad';
 
 // Todo ficticio. Casos de lo que un cliente nuevo contesta cuando el bot le pide su nombre y su dirección (D37).
@@ -153,28 +153,28 @@ describe('direccionEnElPedido: la dirección que ya viene dentro del pedido (D12
   });
 
   it('no confunde la cantidad, la fecha ni una comuna con una dirección', () => {
-    for (const texto of [
-      '7 para Las Condes',
-      'quiero 2 de 20 para el 15',
-      'necesito 3 bidones, las condes',
-      'gracias',
-      '2 de 20 a Av Grecia 123',
-    ]) {
+    for (const texto of ['7 para Las Condes', 'quiero 2 de 20 para el 15', 'necesito 3 bidones, las condes', 'gracias']) {
       expect(direccionEnElPedido(texto), texto).toBeNull();
     }
   });
 
-  it('un segmento que nombra bidones ("4 de 20") es el pedido, no la dirección, aunque lo preceda un saludo (D148, simulador)', () => {
+  it('en el mismo segmento que los bidones, solo si la calle se nombra como tal, y sin el pedido pegado (D148, D181)', () => {
     // Sin comas, el saludo y la cantidad quedaban pegados a la calle: "Entrega en: hola 4 de 20 Av Grecia 1234 Peñalolén".
-    for (const texto of [
-      'hola 4 de 20 Av Grecia 1234 Peñalolén',
-      'buenas tardes 4 de 20 Av Grecia 1234 Peñalolén',
-      'mandame 4 de 20 a Av Grecia 1234',
-      'quisiera 3 de 12 Los Olmos 55 Macul',
-      'dos de veinte Los Aromos 77',
-    ]) {
+    for (const [texto, calle] of [
+      ['hola 4 de 20 Av Grecia 1234 Peñalolén', 'Av Grecia 1234'],
+      ['mandame 4 de 20 a Av. Grecia 1234', 'Av. Grecia 1234'],
+      ['ya, 3 de 20 para calle prueba 456 macul, soy Pedro Prueba', 'calle prueba 456'],
+      ['quiero 2 de 20 en Pasaje Los Olmos 12 depto 45 mañana', 'Pasaje Los Olmos 12 depto 45'],
+      ['2 de 20 a Av Grecia 123 para el 15', 'Av Grecia 123'],
+    ] as const)
+      expect(direccionEnElPedido(texto), texto).toBe(calle);
+    for (const texto of ['quisiera 3 de 12 Los Olmos 55 Macul', 'dos de veinte Los Aromos 77', '2 de 20 para la calle de siempre'])
       expect(direccionEnElPedido(texto), texto).toBeNull();
-    }
+  });
+
+  it('el nombre, si lo dice con mayúscula ("soy Ana Prueba")', () => {
+    expect(nombreEnElPedido('3 de 20 para calle prueba 456 macul, soy Pedro Prueba')).toBe('Pedro Prueba');
+    for (const texto of ['soy de Macul', 'soy nuevo', '2 de 20 porfa', 'soy Macul']) expect(nombreEnElPedido(texto), texto).toBeNull();
     // Con los datos en otra parte del mensaje, la dirección sí se toma.
     expect(direccionEnElPedido('hola 4 de 20, Av Grecia 1234 Peñalolén')).toBe('Av Grecia 1234 Peñalolén');
   });

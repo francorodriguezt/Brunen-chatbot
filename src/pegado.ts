@@ -7,8 +7,7 @@
  * Lo que no se entiende queda vacío y se avisa: el formulario lo revisa una persona antes de guardar.
  */
 
-import { detectarComuna } from './comunas';
-import { direccionEnElPedido } from './datos';
+import { direccionEnElPedido, nombreEnElPedido } from './datos';
 import { proponerEntrega } from './entrega';
 import { normalizarTelefono } from './identidad';
 import { interpretar, type FormaDePagoMencionada, type TipoBidonPedido } from './interprete';
@@ -22,8 +21,7 @@ const TELEFONO = /\+?\s?56[\s-]?9(?:[\s-]?\d){8}\b|\b9(?:[\s-]?\d){8}\b/;
 
 // "$9.000", "9900" o "9.900": un monto, no el número de una casa. "mil" y "lucas" no hacen falta: la calle exige un número.
 const MONTO = /\$\s?\d[\d.]*|\b(?:pag\p{L}*|transf\p{L}*|deposit\p{L}*|abon\p{L}*)[^\d\n,;]{0,20}\d[\d.]*/giu;
-// "soy Ana Prueba": solo con mayúscula, para no tomar "soy de Macul" ni "soy nuevo".
-const NOMBRE_EN_TEXTO = /(?<!\p{L})(?:[Ss]oy|[Mm]e llamo|[Mm]i nombre es|[Aa] nombre de)\s+(\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){0,3})/u;
+
 // Lo que sigue a la calle y es parte de la dirección: "Calle Falsa 123, depto 45, torre B".
 const RESTO_DE_LA_DIRECCION = /^[\s,;.]*((?:depto|dpto|departamento|torre|block|edificio|casa|oficina|of)\b\.?[^,;\n.]{0,30})/i;
 
@@ -42,11 +40,6 @@ function direccionDelTexto(texto: string): string | null {
     resto = resto.slice(parte[0].length);
   }
   return direccion.slice(0, 160);
-}
-
-function nombreDelTexto(texto: string): string | null {
-  const nombre = NOMBRE_EN_TEXTO.exec(texto)?.[1] ?? null;
-  return nombre && detectarComuna(nombre) === null ? nombre : null;
 }
 
 export interface LineaPegada {
@@ -96,7 +89,7 @@ export async function leerPedidoPegado(pegado: string, ahora: Date, diasSinRepar
   const telefonoEnTexto = TELEFONO.exec(texto);
   const telefono = telefonoDelRemitente ?? (telefonoEnTexto ? normalizarTelefono(telefonoEnTexto[0]) : null);
   const contacto = remitente && !telefonoDelRemitente && /\p{L}/u.test(remitente) ? remitente.slice(0, 80) : null;
-  const nombre = contacto ?? nombreDelTexto(texto);
+  const nombre = contacto ?? nombreEnElPedido(texto);
 
   const interpretacion = interpretar(texto);
   const lineas = interpretacion.items.map((item) => ({ tipo: item.tipo, cantidad: item.cantidad }));

@@ -963,7 +963,7 @@ const DIA_DICHO = '(?:hoy|pasado ma[nñ]ana|ma[nñ]ana|(?:el |este )?(?:lunes|ma
 const PIDE_ALGO = [
   'quiero|necesito|necesitamos|manda|manden|mandame|mandeme|mandenme|traigan|traeme|traigame|traiganme',
   'enviame|envieme|envienme|envien|dejame|agendame|anotame|anoteme|puede ser|pueden ser',
-  '(?:me|nos) (?:trae[sn]?|manda[sn]?|envia[sn]?|deja[sn]?)',
+  'dame|deme|denme|(?:me|nos) (?:trae[sn]?|manda[sn]?|envia[sn]?|deja[sn]?|da[sn]?)',
   '(?:me|nos) (?:puedes?|pueden|podrias?|podrian) (?:traer|mandar|enviar|dejar)',
 ].join('|');
 const CANTIDAD_SUELTA = new RegExp(
@@ -980,6 +980,10 @@ const NUMERO_SUELTO = /\b(\d{1,2})\b/g;
 // "Se me acabó el agua", "nos quedamos sin agua": quiere pedir, aunque no diga cuánto.
 const SE_QUEDO_SIN =
   /\b(?:se (?:me |nos )?(?:acabo|termino|acabaron|terminaron) (?:el |la |los )?(?:agua|bidones|recargas)|(?:me quede|nos quedamos|quede|quedamos) sin (?:agua|bidones|recargas)|no (?:me |nos )?quedan? (?:nada de )?(?:agua|bidones|recargas))\b/;
+// "¿Tienen agua hoy?", "¿venden bidones?" (D181): quiere pedir. Con algo más ("agua con gas", "bidones de 5") lo ve una persona.
+const PREGUNTA_SI_HAY = new RegExp(
+  String.raw`(?<!\bno )\b(?:tienen?|tienes|venden?|(?:les |le )?quedan?|hay(?=.*\?)) (?:agua|bidones|recargas|botellones)(?: disponibles?)?(?: (?:para |pa )?${DIA_DICHO})?[ ?!.]*$`,
+);
 // "Quiero ser cliente": se le pregunta cuánto quiere.
 const QUIERE_SER_CLIENTE = /\b(?:(?:quiero|quisiera|como puedo|como) (?:ser|hacerme) cliente|me hago cliente)\b/;
 // Sin verbo, pero pide: "agua para mañana porfa".
@@ -987,6 +991,10 @@ const PIDE_SIN_VERBO = /^(?:hola |buenas )?(?:agua|recargas?|bidones)\b/;
 const CON_PORFA = /\b(?:por ?fa(?:vor)?|porfis|x ?fa(?:vor)?|x favor)\b/;
 const COMO_PEDIR = /\bcomo (?:(?:hago|se hace|puedo hacer|realizo) (?:1 |el )?pedido|pido|puedo pedir)\b/;
 // Pide envases nuevos (carga inicial), no devuelve: "2 bidones de 20 con envase nuevo", "no tengo envases".
+const NO_TIENE_ENVASES =
+  /(?<!\bsi )\b(?:no (?:tengo|tenemos)|sin) (?:los |ningun )?(?:envases?|bidon|bidones|botellon|botellones)\b(?! vaci)/;
+/** "No tengo envases" (D181): hay que ofrecerle la carga inicial. "¿Y si no tengo?" es solo una pregunta. */
+export const diceQueNoTieneEnvases = (texto: string): boolean => NO_TIENE_ENVASES.test(preparar(texto));
 const SIN_ENVASE = palabras(
   'envase nuevo',
   'envases nuevos',
@@ -1499,7 +1507,7 @@ const SALUDOS = new RegExp(
 // "Hola buenas, disculpen la demora" (chats reales, D103) sigue siendo solo un saludo; "hola, una consulta" también (D121;
 // "una" ya llega como "1").
 const RELLENO = new RegExp(
-  String.raw`\b(?:por favor|porfa|porfis|amigos?|amigas?|equipo|brunen|a todos|todos|(?:disculpen?|disculpa|perdon|perdona|perdonen) (?:la|por la) demora|(?:tengo )?(?:1 )?(?:consulta|pregunta|duda)|(?:queria|quisiera) consultar)\b`,
+  String.raw`\b(?:por ?fa(?:vor)?|x ?fa(?:vor)?|porfis|amigos?|amigas?|equipo|brunen|a todos|todos|(?:disculpen?|disculpa|perdon|perdona|perdonen) (?:la|por la) demora|(?:tengo )?(?:1 )?(?:consulta|pregunta|duda)|(?:queria|quisiera) consultar)\b`,
   'g',
 );
 
@@ -1522,7 +1530,12 @@ const SOLO_EMOJI_AMABLE = /^(?:\s|👍|👌|🙏|✅|🙌|👏|🤝|😊|☺|�
 export const esVistoBueno = (texto: string): boolean => /^(?:\s|👍|👌|✅|🙌|\p{Emoji_Modifier}|\uFE0F)+$/u.test(texto) && /\S/.test(texto);
 
 /** "Buenas, 4 para el jueves", "para mañana 3" (D176): sin verbo, pero no dice nada más que cuántos y qué día. */
-const CUANTOS_Y_QUE_DIA = new RegExp(String.raw`^(?:([1-9]) (?:para |pa )${DIA_DICHO}|(?:para |pa )?${DIA_DICHO} ([1-9]))$`);
+const CUANTOS_Y_QUE_DIA = new RegExp(
+  String.raw`^(?:y )?(?:otr[oa]s )?(?:([1-9])(?: mas)? (?:para |pa )${DIA_DICHO}|(?:para |pa )?${DIA_DICHO} ([1-9]))$`,
+);
+/** "Y agrégame uno de 12", "también 2 de 20", "otros 3" (D181): lo suma a lo que ya pidió. */
+const QUIERE_AGREGAR = /^(?:y|\+) |\b(?:agreg[a-z]*|sum(?:a|ale|ame|en|enle|enme)|a[nñ]ad[a-z]*|ademas|tambien|otr[oa]s? \d|\d{1,2} mas)\b/;
+export const quiereAgregar = (texto: string): boolean => QUIERE_AGREGAR.test(preparar(texto).trim());
 function cuantosYQueDia(t: string): string | undefined {
   const solo = t
     .replace(SALUDOS, ' ')
@@ -2018,6 +2031,7 @@ export function interpretar(texto: string): Interpretacion {
   }
 
   const pideEnvases = SIN_ENVASE.test(t);
+  if (items.length === 0 && !verbo && !/\d/.test(t) && NO_TIENE_ENVASES.test(t)) return resultado('pregunta', { tipo_pregunta: 'envases' });
   // "3, y cóbrame los envases": la única cantidad del mensaje es el pedido, con carga inicial (P12).
   if (pideEnvases && items.length === 0 && !t.includes('?')) {
     const numeros = [...t.matchAll(NUMERO_SUELTO)].map((m) => Number(m[1]));
@@ -2042,6 +2056,7 @@ export function interpretar(texto: string): Interpretacion {
       : (verbo && (MENCIONA_PRODUCTO.test(t) || PEDIR_EXPLICITO.test(t))) ||
         (PIDE_SIN_VERBO.test(t) && (fecha !== undefined || CON_PORFA.test(t))) ||
         (SE_QUEDO_SIN.test(t) && !DEVOLUCION.test(t)) ||
+        PREGUNTA_SI_HAY.test(t) ||
         QUIERE_SER_CLIENTE.test(t) ||
         COMO_PEDIR.test(t);
   if (quierePedir) {

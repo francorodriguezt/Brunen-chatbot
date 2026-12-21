@@ -170,6 +170,31 @@ export function leerDatosDelCliente(texto: string): DatosDelCliente | null {
   return { nombre, direccion, comuna, esDepartamento: DEPARTAMENTO.test(normalizado), tieneEdificio: EDIFICIO.test(normalizado) };
 }
 
+// "3 de 20 para calle Prueba 456 Macul": la calle dentro del mismo segmento que los bidones. Solo si se nombra como tal
+// ("calle", "av", "pasaje"): "3 de 12 Los Olmos 55" se pregunta (D181).
+const CALLE_NOMBRADA =
+  /(?<!\p{L})(?:calle|av|avda|avenida|pasaje|psje|pje|camino)\b\.?\s+[\p{L}\d .'’-]{2,50}?\s\d{1,5}(?![\d\p{L}])(?:\s*,?\s*(?:depto|dpto|departamento|casa|block|torre|oficina)\b\.?\s*[\p{L}\d-]{1,6})?/iu;
+
+// "soy Ana Prueba": solo con mayúscula, para no tomar "soy de Macul" ni "soy nuevo".
+const NOMBRE_EN_TEXTO = /(?<!\p{L})(?:[Ss]oy|[Mm]e llamo|[Mm]i nombre es|[Aa] nombre de)\s+(\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){0,3})/u;
+
+/** El nombre que el cliente escribió dentro del pedido. null si no lo dice con claridad. */
+export function nombreEnElPedido(texto: string): string | null {
+  const nombre = NOMBRE_EN_TEXTO.exec(texto)?.[1] ?? null;
+  return nombre && detectarComuna(nombre) === null ? nombre : null;
+}
+
+// Lo que completa una dirección que ya se dio: "depto 45", "torre B", "casa 3".
+const COMPLEMENTO = /^(?:es )?(?:el |la )?(?:depto|dpto|departamento|dept|casa|block|torre|edificio|edif|oficina|piso|condominio)\b/;
+const MAX_LARGO_DEL_COMPLEMENTO = 60;
+
+/** "Depto 45", cuando se espera la comuna (D181). null si dice otra cosa. */
+export function leerComplemento(texto: string): string | null {
+  const limpio = texto.replace(/\s+/g, ' ').trim();
+  const n = normalizar(limpio);
+  return limpio.length <= MAX_LARGO_DEL_COMPLEMENTO && COMPLEMENTO.test(n) && !DE_OTRO_TEMA.test(n) ? limpio : null;
+}
+
 /**
  * La dirección que un cliente nuevo ya escribió dentro del pedido ("necesito 7 bidones, empresa X, Calle Falsa 277, Las
  * Condes", D128): el segmento con calle y número que no habla de bidones, fechas ni pedidos. null si no hay. Con ella no se le
@@ -181,10 +206,16 @@ export function direccionEnElPedido(texto: string): string | null {
     // Sin el "vivo en" o el "mi dirección es" que la precede (D148): se muestra y se anota solo la calle.
     const limpio = segmento.replace(/\s+/g, ' ').trim().replace(RELLENO_DE_DIRECCION, '').trim();
     const n = normalizar(limpio);
-    if (limpio === '' || /^\d/.test(n) || DE_OTRO_TEMA.test(n)) continue;
+    if (limpio === '') continue;
+    const conBidones = extraerItems(limpio).length > 0;
+    if (!conBidones && (/^\d/.test(n) || DE_OTRO_TEMA.test(n))) continue;
     // Un segmento que nombra bidones ("hola 4 de 20 Av Grecia 1234") es el pedido: sin comas, la cantidad y el saludo quedaban
-    // pegados a la calle (D148).
-    if (extraerItems(limpio).length > 0) continue;
+    // pegados a la calle (D148). De ese segmento se toma solo la calle, si la nombra.
+    if (conBidones) {
+      const calle = CALLE_NOMBRADA.exec(limpio)?.[0];
+      if (calle) return calle;
+      continue;
+    }
     if (/[a-z]{3,}[a-z .']* \d{1,5}\b/.test(n)) return limpio;
   }
   return null;

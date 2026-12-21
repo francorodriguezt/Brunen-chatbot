@@ -16,15 +16,18 @@ import { enteroValido, validarItems, type ItemInterpretado } from './interprete'
 /** `lo_de_siempre`: se le ofreció su último pedido (D69) y un "sí" lo anota. */
 /** `cotizacion`: preguntó por bidones con tamaño y cantidad, se le contestó y se le ofreció anotarlos (D95). */
 /** `motivo_cancelacion`: quiso cancelar, se le preguntó por qué y lo que conteste va a una persona (D126). */
-export type Espera = 'tipo' | 'cantidad' | 'pedido' | 'datos' | 'edificio' | 'lo_de_siempre' | 'cotizacion' | 'motivo_cancelacion';
+export type Espera =
+  'tipo' | 'cantidad' | 'pedido' | 'datos' | 'comuna' | 'edificio' | 'lo_de_siempre' | 'cotizacion' | 'motivo_cancelacion';
+/** Con estas esperas el bot está completando un pedido ya anotado (`id_pedido`). */
+const COMPLETAN_UN_PEDIDO: ReadonlySet<string> = new Set<Espera>(['datos', 'comuna', 'edificio']);
 
 export interface EstadoConversacion {
   espera: Espera;
-  /** El pedido a medias (por ejemplo "4 bidones" sin tamaño). Con `datos` y `edificio` el pedido ya está anotado: va vacío. */
+  /** El pedido a medias (por ejemplo "4 bidones" sin tamaño). Con `datos`, `comuna` y `edificio` ya está anotado: va vacío. */
   items: ItemInterpretado[];
   fecha_texto?: string;
   comuna_mencionada?: string;
-  /** Solo con `datos` y `edificio`: el pedido ya anotado que se está completando. */
+  /** Solo con `datos`, `comuna` y `edificio`: el pedido ya anotado que se está completando. */
   id_pedido?: string;
   /** Solo con `datos`: cuántas veces ya se repitió la pregunta. */
   intentos?: number;
@@ -41,6 +44,7 @@ const ESPERAS: ReadonlySet<string> = new Set<Espera>([
   'cantidad',
   'pedido',
   'datos',
+  'comuna',
   'edificio',
   'lo_de_siempre',
   'cotizacion',
@@ -63,8 +67,8 @@ export function validarEstado(crudo: unknown): EstadoConversacion | null {
   const fecha = textoCorto(e.fecha_texto);
   const comuna = textoCorto(e.comuna_mencionada);
   const idPedido = typeof e.id_pedido === 'string' && ID_DE_PEDIDO.test(e.id_pedido) ? e.id_pedido : undefined;
-  // Con estas dos esperas el bot está completando un pedido: sin saber cuál, el estado no sirve.
-  if ((e.espera === 'datos' || e.espera === 'edificio') && !idPedido) return null;
+  // Sin saber qué pedido está completando, el estado no sirve.
+  if (COMPLETAN_UN_PEDIDO.has(e.espera) && !idPedido) return null;
   const intentos =
     typeof e.intentos === 'number' && Number.isInteger(e.intentos) && e.intentos >= 0 && e.intentos <= MAX_INTENTOS
       ? e.intentos

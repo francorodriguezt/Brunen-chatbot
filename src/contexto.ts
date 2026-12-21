@@ -8,7 +8,7 @@
  */
 
 import type { EstadoConversacion } from './conversacion';
-import { diceQueNoHayEdificio, leerDatosDelCliente, leerEdificio, type DatosDelCliente } from './datos';
+import { diceQueNoHayEdificio, leerComplemento, leerDatosDelCliente, leerEdificio, type DatosDelCliente } from './datos';
 import {
   accionDePedido,
   enteroValido,
@@ -27,6 +27,8 @@ export type RespuestaContextual =
   | { tipo: 'interpretacion'; interpretacion: Interpretacion }
   /** Contestó con su nombre y su dirección (D37). */
   | { tipo: 'datos'; datos: DatosDelCliente }
+  /** Se esperaba la comuna y llegó el departamento o la casa (D181). */
+  | { tipo: 'complemento'; complemento: string }
   /** Contestó con el nombre de su edificio (D37). */
   | { tipo: 'edificio'; edificio: string }
   /** Contestó que el edificio no tiene nombre, o que no sabe: es una respuesta, aunque no haya nada que anotar como nombre. */
@@ -71,13 +73,17 @@ function comoPedido(estado: EstadoConversacion, items: ItemInterpretado[]): Inte
 export function responderEnContexto(texto: string, estado: EstadoConversacion): RespuestaContextual | null {
   // Con estas dos preguntas el pedido ya está anotado: un "no" no lo cancela, y la respuesta (el nombre y la dirección)
   // no pasa por el intérprete ni por la IA.
-  if (estado.espera === 'datos') {
+  if (estado.espera === 'datos' || estado.espera === 'comuna') {
     const dice = interpretar(texto);
     // "Mejor 2 de 12" tampoco: nombra bidones con tamaño y ninguna comuna.
     const pideOtraCosa =
       dice.intencion === 'pedido' && !dice.comuna_mencionada && dice.items.some((item) => item.tipo !== 'no_especificado');
     if (NO_SON_DATOS.has(dice.intencion) || pideOtraCosa) return null;
     const datos = leerDatosDelCliente(texto);
+    if (estado.espera === 'comuna' && !datos?.comuna) {
+      const complemento = leerComplemento(texto);
+      return complemento ? { tipo: 'complemento', complemento } : null;
+    }
     return datos ? { tipo: 'datos', datos } : null;
   }
   if (estado.espera === 'edificio') {
