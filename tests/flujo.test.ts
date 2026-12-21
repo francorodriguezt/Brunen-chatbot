@@ -2209,7 +2209,7 @@ describe('"¿cuánto es?" con un pedido anotado (D174)', () => {
     let interpretados = 0;
     const d = await conversacion({
       puertos: {
-        totalDeMiPedido: async () => suPedido,
+        totalesDeMisPedidos: async () => [suPedido],
         interpretar: async (texto) => (interpretados++, { interpretacion: interpretar(texto), conIa: false }),
       },
     }).decir('cuánto es?');
@@ -2219,23 +2219,39 @@ describe('"¿cuánto es?" con un pedido anotado (D174)', () => {
     expect(interpretados).toBe(0);
   });
 
+  it('con varios pedidos los dice todos en un mensaje: no adivina por cuál pregunta (D181)', async () => {
+    const otro = { fecha: '2026-10-30', lineas: [{ tipo: '20L' as const, cantidad: 5 }], total: 13750 };
+    const sinPrecio = { fecha: '2026-10-31', lineas: [{ tipo: '12L' as const, cantidad: 1 }], total: null };
+    const d = await conversacion({ puertos: { totalesDeMisPedidos: async () => [suPedido, otro, sinPrecio] } }).decir('cuánto es?');
+    expect(d.respuesta).toBe(
+      [
+        '💰 Tienes 3 pedidos anotados:',
+        '- 3 bidones de 20 L para el miércoles 28 de octubre: $9.900',
+        '- 5 bidones de 20 L para el viernes 30 de octubre: $13.750',
+        '- 1 bidón de 12 L para el sábado 31 de octubre: el valor te lo confirmamos',
+      ].join('\n'),
+    );
+  });
+
   it('a un cliente nuevo o a una empresa no se le dice un total: eso lo confirma una persona (reglas 4 y 7)', async () => {
     for (const cliente of [{ estado: 'nuevo' } as const, conocido({ tipo: 'empresa' })]) {
       let consultas = 0;
-      const d = await conversacion({ cliente, puertos: { totalDeMiPedido: async () => (consultas++, suPedido) } }).decir('cuánto es?');
+      const d = await conversacion({ cliente, puertos: { totalesDeMisPedidos: async () => (consultas++, [suPedido]) } }).decir(
+        'cuánto es?',
+      );
       expect(d.respuesta).not.toContain('Tu pedido de');
       expect(consultas).toBe(0);
     }
   });
 
   it('sin pedido con precio, sigue la respuesta de siempre (la tabla)', async () => {
-    const d = await conversacion({ puertos: { totalDeMiPedido: async () => null } }).decir('cuánto es?');
+    const d = await conversacion({ puertos: { totalesDeMisPedidos: async () => [] } }).decir('cuánto es?');
     expect(d.respuesta).toContain('Estos son nuestros valores');
   });
 
   it('con cantidades es una cotización y con deudas lo ve una persona: no se busca el pedido', async () => {
     let consultas = 0;
-    const charla = conversacion({ puertos: { totalDeMiPedido: async () => (consultas++, suPedido) } });
+    const charla = conversacion({ puertos: { totalesDeMisPedidos: async () => (consultas++, [suPedido]) } });
     await charla.decir('cuánto salen 3 de 20?');
     await charla.decir('cuanto le debo');
     expect(consultas).toBe(0);
@@ -2244,7 +2260,7 @@ describe('"¿cuánto es?" con un pedido anotado (D174)', () => {
   it('si la búsqueda falla, contesta lo de siempre', async () => {
     const d = await conversacion({
       puertos: {
-        totalDeMiPedido: async () => {
+        totalesDeMisPedidos: async () => {
           throw new Error('base caída');
         },
       },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoDeMiPedido, preguntaPorLlegada, preguntaPorTotal, totalDeMiPedido } from '../src/llegada';
+import { estadoDeMiPedido, preguntaPorLlegada, preguntaPorTotal, totalesDeMisPedidos } from '../src/llegada';
 import type { PedidoARegistrar } from '../src/pedidos';
 import { RepositorioEntregas } from '../src/entregas';
 import { RepositorioPuntos } from '../src/puntos';
@@ -207,16 +207,34 @@ describe('"¿cuánto es?" de un cliente con pedido (D174)', () => {
       expect(preguntaPorTotal(texto), texto).toBe(false);
   });
 
-  it('el total del pedido más próximo, con sus líneas; sin precio o sin pedido, null', async () => {
+  const SIN_PRECIO = { lineas: [{ tipo: '20L' as const, cantidad: 2, precioUnitario: null, subtotal: null }] };
+
+  it('el total del pedido, con sus líneas; sin precio o sin pedido, nada', async () => {
     const db = crearBaseSqlite();
     const r = new RepositorioD1(db);
-    expect(await totalDeMiPedido(db, ANA, HOY)).toBeNull();
+    expect(await totalesDeMisPedidos(db, ANA, HOY)).toEqual([]);
     await r.guardarPedido(pedido('P261118-TOTAL', ANA, { fechaEntrega: '2026-11-19' }), AHORA);
-    expect(await totalDeMiPedido(db, ANA, HOY)).toEqual({ fecha: '2026-11-19', lineas: [{ tipo: '20L', cantidad: 2 }], total: 6600 });
+    expect(await totalesDeMisPedidos(db, ANA, HOY)).toEqual([{ fecha: '2026-11-19', lineas: [{ tipo: '20L', cantidad: 2 }], total: 6600 }]);
+    await r.guardarPedido(pedido('P261118-SINPR', '56922222222', SIN_PRECIO), AHORA);
+    expect(await totalesDeMisPedidos(db, '56922222222', HOY)).toEqual([]);
+  });
+
+  it('con varios pedidos los trae todos, por fecha: el más próximo puede no ser el que acaba de pedir (D181)', async () => {
+    const db = crearBaseSqlite();
+    const r = new RepositorioD1(db);
+    await r.guardarPedido(pedido('P261118-CERCA', ANA, { fechaEntrega: '2026-11-19' }), AHORA);
     await r.guardarPedido(
-      pedido('P261118-SINPR', '56922222222', { lineas: [{ tipo: '20L', cantidad: 2, precioUnitario: null, subtotal: null }] }),
-      AHORA,
+      pedido('P261118-NUEVO', ANA, {
+        fechaEntrega: '2026-11-21',
+        lineas: [{ tipo: '20L', cantidad: 3, precioUnitario: 3300, subtotal: 9900 }],
+      }),
+      AHORA + 60,
     );
-    expect(await totalDeMiPedido(db, '56922222222', HOY)).toBeNull();
+    await r.guardarPedido(pedido('P261118-SINPR', ANA, { fechaEntrega: '2026-11-23', ...SIN_PRECIO }), AHORA + 90);
+    expect((await totalesDeMisPedidos(db, ANA, HOY)).map((p) => [p.fecha, p.total])).toEqual([
+      ['2026-11-19', 6600],
+      ['2026-11-21', 9900],
+      ['2026-11-23', null],
+    ]);
   });
 });

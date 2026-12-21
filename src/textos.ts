@@ -428,10 +428,18 @@ export const datosRecibidosPedirEdificio = (): string =>
 /** Resumen de las líneas para las alertas internas: "2 bidones de 20 L y 1 bidón de 12 L". */
 export const resumenLineas = (lineas: readonly Pick<LineaTexto, 'tipo' | 'cantidad'>[]): string => lineas.map(itemTexto).join(' y ');
 
-/** "¿Cuánto es?" de un cliente con pedido anotado (D174): la misma cifra que ya se le dio al anotarlo. */
-export const totalDeMiPedido = (pedido: {
+interface PedidoConTotal {
   fecha: string;
   lineas: readonly Pick<LineaTexto, 'tipo' | 'cantidad'>[];
-  total: number;
-}): string =>
-  `💰 Tu pedido de ${resumenLineas(pedido.lineas)} para el ${fechaEnPalabras(pedido.fecha)} suma ${formatearCLP(pedido.total)}.`;
+  total: number | null;
+}
+
+/** "¿Cuánto es?" de un cliente con pedido anotado (D174): la cifra que ya se le dio. Si tiene varios, van todos (D181). */
+export const totalesDeMisPedidos = (pedidos: readonly PedidoConTotal[]): string => {
+  const [unico] = pedidos;
+  if (pedidos.length === 1 && unico && unico.total !== null)
+    return `💰 Tu pedido de ${resumenLineas(unico.lineas)} para el ${fechaEnPalabras(unico.fecha)} suma ${formatearCLP(unico.total)}.`;
+  const renglon = (p: PedidoConTotal): string =>
+    `- ${resumenLineas(p.lineas)} para el ${fechaEnPalabras(p.fecha)}: ${p.total === null ? 'el valor te lo confirmamos' : formatearCLP(p.total)}`;
+  return [`💰 Tienes ${pedidos.length} pedidos anotados:`, ...pedidos.map(renglon)].join('\n');
+};

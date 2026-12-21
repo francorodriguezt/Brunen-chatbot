@@ -89,8 +89,8 @@ export interface PedidoPorSeguir {
   lineas?: string;
 }
 
-/** El pedido más próximo de ese teléfono, de hoy en adelante (o el entregado hoy, si no queda otro). null si no tiene. */
-export async function pedidoPorSeguir(db: BaseDatos, telefono: string, hoy: string): Promise<PedidoPorSeguir | null> {
+/** Los pedidos vivos de ese teléfono de hoy en adelante y los entregados hoy, por fecha de entrega. */
+async function pedidosDesdeHoy(db: BaseDatos, telefono: string, hoy: string): Promise<PedidoPorSeguir[]> {
   const r = await db
     .prepare(
       `SELECT id, estado, COALESCE(fecha_confirmada, fecha_entrega) AS fecha, total, lineas FROM pedidos
@@ -100,7 +100,13 @@ export async function pedidoPorSeguir(db: BaseDatos, telefono: string, hoy: stri
     .bind(telefono, hoy)
     .run();
   const filas = (r.results ?? []) as unknown as PedidoPorSeguir[];
-  return filas.find((f) => VIVOS.has(f.estado)) ?? filas.find((f) => f.estado === 'Entregado' && f.fecha === hoy) ?? null;
+  return filas.filter((f) => VIVOS.has(f.estado) || (f.estado === 'Entregado' && f.fecha === hoy));
+}
+
+/** El pedido más próximo de ese teléfono, de hoy en adelante (o el entregado hoy, si no queda otro). null si no tiene. */
+export async function pedidoPorSeguir(db: BaseDatos, telefono: string, hoy: string): Promise<PedidoPorSeguir | null> {
+  const pedidos = await pedidosDesdeHoy(db, telefono, hoy);
+  return pedidos.find((p) => VIVOS.has(p.estado)) ?? pedidos[0] ?? null;
 }
 
 /**
@@ -126,14 +132,12 @@ export function preguntaPorTotal(texto: string): boolean {
 export interface TotalDeMiPedido {
   fecha: string;
   lineas: Array<{ tipo: TipoBidon; cantidad: number }>;
-  total: number;
+  /** null si el precio lo tiene que confirmar una persona. */
+  total: number | null;
 }
 const TAMANOS: ReadonlySet<string> = new Set<TipoBidon>(['20L', '12L', '10L']);
 
-/** El total del pedido más próximo de ese teléfono, con sus líneas. null si no tiene uno o si no tiene precio. */
-export async function totalDeMiPedido(db: BaseDatos, telefono: string, hoy: string): Promise<TotalDeMiPedido | null> {
-  const pedido = await pedidoPorSeguir(db, telefono, hoy);
-  if (!pedido || typeof pedido.total !== 'number') return null;
+function totalDeUnPedido(pedido: PedidoPorSeguir): TotalDeMiPedido | null {
   let lineas: unknown = [];
   try {
     lineas = JSON.parse(pedido.lineas ?? '[]');
@@ -149,8 +153,18 @@ export async function totalDeMiPedido(db: BaseDatos, telefono: string, hoy: stri
   return {
     fecha: pedido.fecha,
     lineas: validas.map((l) => ({ tipo: l.tipo as TipoBidon, cantidad: Number(l.cantidad) })),
-    total: pedido.total,
+    total: typeof pedido.total === 'number' ? pedido.total : null,
   };
+}
+
+/**
+ * Lo que suma cada pedido de ese teléfono, por fecha. Van todos (D181): el más próximo puede no ser el que acaba de pedir.
+ * Vacío si no tiene, si ninguno tiene precio o si alguno trae algo que no se sabe nombrar (sería una respuesta a medias).
+ */
+export async function totalesDeMisPedidos(db: BaseDatos, telefono: string, hoy: string): Promise<TotalDeMiPedido[]> {
+  const totales = (await pedidosDesdeHoy(db, telefono, hoy)).map(totalDeUnPedido);
+  const legibles = totales.filter((t) => t !== null);
+  return legibles.length === totales.length && legibles.some((t) => t.total !== null) ? legibles : [];
 }
 
 /** El pedido más próximo de ese teléfono y en qué está. null si no tiene. */
