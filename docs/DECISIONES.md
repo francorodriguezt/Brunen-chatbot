@@ -1523,6 +1523,11 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D202 · 2026-12-21 · El bot se calienta al arrancar: de 65 ms a menos de 10 ms de CPU por mensaje
+- **Qué pasaba:** el plan gratis da 10 ms de CPU por mensaje y en producción se midieron 20 a 65 ms. El intérprete tiene cientos de expresiones regulares y V8 compila cada una la primera vez que se usa. Con poco tráfico, casi cada mensaje cae en un proceso nuevo y pagaba toda esa compilación. Cloudflare lo toleró (ninguno se cortó), pero cortar uno deja a un cliente sin respuesta.
+- **Qué se hizo:** `src/calentar.ts` recorre las reglas al cargar el programa. El arranque tiene su propio límite de 1 segundo y no se descuenta de los mensajes (https://developers.cloudflare.com/workers/platform/limits/#worker-startup-time). En un proceso nuevo, el mismo mensaje pasó de unos 70 ms a menos de 1, y el arranque creció 0,14 segundos.
+- **Para que no se pierda:** una prueba mide el primer mensaje en un proceso nuevo, y otra avisa si alguien agrega una regla al motor y no la suma a la lista.
+
 ### D201 · 2026-12-21 · Mantenimiento: IA de respaldo, fecha de compatibilidad y planilla cerrada
 - **La planilla estaba abierta a "cualquiera con el enlace"** (solo lectura), con la hoja CONFIGURACION adentro. Pasó a "Restringido" el 2026-12-21: sin cuenta ahora responde 401. El enlace nunca estuvo en el repositorio (revisado también el historial). La cuenta del bot tiene su propio acceso de Editor y no depende del enlace.
 - **Workers AI de respaldo:** `npm run comparar-ia` ya corre sin claves, con la sesión de `wrangler`. Mostró que en 5 o 6 de cada 42 mensajes difíciles el modelo gastaba el cupo "pensando" y no contestaba. Con `reasoning_effort: "low"`, como ya se le pedía a Groq, contestó los 42, el bot aceptó 34 (antes 30) y tardó 0,8 segundos en vez de 2. Es el mismo modelo que Groq, así que sirve de respaldo. Lo que lee la IA siempre lo confirma una persona.

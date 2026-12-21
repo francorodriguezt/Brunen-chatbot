@@ -28,6 +28,7 @@ import {
   type ResultadoMensaje,
 } from './atencion';
 import { anotarMensaje, esperarGrupo, reclamarGrupo } from './agrupador';
+import { calentar } from './calentar';
 import { leerBotActivo } from './configuracion';
 import { fechaHoraLocal } from './despacho';
 import { cargarDiasSinReparto } from './diasSinReparto';
@@ -439,6 +440,9 @@ async function baseResponde(env: Env): Promise<boolean> {
 
 /** Los webhooks de Meta pesan pocos KB; un tope generoso corta el tráfico basura. */
 const MAX_CUERPO_BYTES = 256 * 1024;
+
+// Al cargar el programa, no en cada mensaje (D202): compila las reglas dentro del límite de arranque.
+calentar();
 
 export default {
   async fetch(request: Request, env: Env, ctx: Contexto): Promise<Response> {
