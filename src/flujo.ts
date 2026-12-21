@@ -96,6 +96,8 @@ export interface Puertos {
   estadoDeMiPedido?(telefono: string): Promise<EstadoDeMiPedido | null>;
   /** Lo que suma cada pedido de este teléfono, para "¿cuánto es?" (D174, D181). Vacío si no tiene uno con precio. */
   totalesDeMisPedidos?(telefono: string): Promise<TotalDeMiPedido[]>;
+  /** Cuántos bidones de 20 L hay ya para ese día (D185). */
+  bidonesDelDia?(fecha: string): Promise<number>;
   /** true si avisó que se cambió de casa y nadie lo ha resuelto (D181). */
   avisoQueSeMudo?(telefono: string): Promise<boolean>;
   /** El último pedido que hizo, si no ha salido a reparto: de él hablan "y agrégame uno de 12" y "el timbre está malo" (D181). */
@@ -175,6 +177,17 @@ async function direccionesDe(p: Puertos, telefono: string): Promise<DireccionEnU
   } catch (error) {
     console.error('No se pudieron buscar las direcciones del cliente:', error instanceof Error ? error.message : error);
     return [];
+  }
+}
+
+/** Los bidones que ya tiene ese día, solo si hay un tope que mirar. Si la base falla, 0: el pedido sigue como siempre. */
+async function bidonesDe(p: Puertos, fecha: string | undefined, tope: number | null | undefined): Promise<number> {
+  if (!fecha || !tope) return 0;
+  try {
+    return (await p.bidonesDelDia?.(fecha)) ?? 0;
+  } catch (error) {
+    console.error('No se pudo contar los bidones del día:', error instanceof Error ? error.message : error);
+    return 0;
   }
 }
 
@@ -395,6 +408,10 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     entrega: entrega ?? { fecha: '', mismoDia: false, feriadosAlDia: true },
     ...(junto && { juntoAOtro: true }),
     ...(seMudo && { seMudo }),
+    bidonesDelDia:
+      INTENCIONES_CON_ENTREGA.has(intencion) && !cancelo
+        ? await bidonesDe(p, entrega?.fecha, (servicio as EntradaMotor['servicio']).topeDelDia)
+        : 0,
     servicio,
     ...(pedidoAnterior ? { pedidoAnterior } : {}),
     ...(estado?.espera === 'datos' && estado.id_pedido

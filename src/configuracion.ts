@@ -10,6 +10,8 @@
  *    El bot lo entrega tal cual cuando el cliente pregunta cómo pagar (D109). Si está vacío, lo atiende una persona.
  *  - CONFIRMAR_SOLO: SI (por defecto) o NO. Con SI el bot confirma solo los pedidos de clientes conocidos en que el
  *    precio, la fecha y la dirección son seguros; todo lo dudoso sigue a una persona (D126).
+ *  - TOPE_BIDONES_DIA: desde cuántos bidones de 20 L en un día el bot deja de confirmar solo (D185). Por defecto 130, dos viajes
+ *    del furgón; con NO no hay tope. El pedido se anota igual y lo confirma una persona.
  *  - ALERTA_SIN_SENAL_MINUTOS y ALERTA_RUTA_NO_INICIADA: cuándo avisa el panel del reparto (D98, `alertasReparto.ts`).
  *    Por defecto 20 minutos y 10:30; con NO se apaga cada una.
  *
@@ -29,6 +31,8 @@ export interface Servicio {
   /** ESTADO_SERVICIO = reducido. */
   reducido: boolean;
   mensajeExcepcion: string;
+  /** TOPE_BIDONES_DIA (D185): null o ausente = sin tope. */
+  topeDelDia?: number | null;
   /** DATOS_TRANSFERENCIA, tal cual está en la hoja; ausente si no hay (D109). */
   datosDeTransferencia?: string;
   /**
@@ -81,6 +85,14 @@ function datosDeTransferencia(valor: string | undefined): { datosDeTransferencia
   return texto ? { datosDeTransferencia: texto } : {};
 }
 
+export const TOPE_POR_DEFECTO = 130;
+/** null = sin tope. Un valor que no se entiende vale el de por defecto. */
+function parsearTope(valor: string | undefined): number | null {
+  const texto = normalizar(valor ?? '').trim();
+  if (texto === 'no') return null;
+  return /^\d{1,4}$/.test(texto) && Number(texto) > 0 ? Number(texto) : TOPE_POR_DEFECTO;
+}
+
 export function parsearConfiguracion(filas: ReadonlyArray<ReadonlyArray<string>>): Configuracion {
   return {
     botActivo: parsearBotActivo(filas),
@@ -89,6 +101,7 @@ export function parsearConfiguracion(filas: ReadonlyArray<ReadonlyArray<string>>
       mensajeExcepcion: (valorDe(filas, 'MENSAJE_EXCEPCION') ?? '').trim(),
       ...datosDeTransferencia(valorDe(filas, 'DATOS_TRANSFERENCIA')),
       confirmarSolo: normalizar(valorDe(filas, 'CONFIRMAR_SOLO') ?? '').replace(/\s+/g, '') !== 'no',
+      topeDelDia: parsearTope(valorDe(filas, 'TOPE_BIDONES_DIA')),
     },
     reparto: {
       sinSenalMinutos: parsearSinSenal(valorDe(filas, 'ALERTA_SIN_SENAL_MINUTOS')),

@@ -113,6 +113,8 @@ export const ENCABEZADO_CLIENTES = [
   'Bloqueado',
   'Credito',
   'Actualizado_Unix',
+  'Recibe_Desde',
+  'Recibe_Hasta',
 ] as const;
 
 export const ENCABEZADO_PAGOS = [
@@ -375,7 +377,7 @@ export class RepositorioRespaldo {
     const r = await this.db
       .prepare(
         `SELECT c.id, c.nombre, c.tipo_cliente, c.notas, c.actualizado_en,
-           c.precio_especial_20l, c.vacios_pendientes, c.bloqueado, c.credito,
+           c.precio_especial_20l, c.vacios_pendientes, c.bloqueado, c.credito, c.recibe_desde, c.recibe_hasta,
            (SELECT group_concat(t.telefono, ' ') FROM telefonos_cliente t WHERE t.cliente_id = c.id) AS telefonos,
            d.direccion, d.comuna, d.notas_repartidor,
            (SELECT COUNT(*) FROM direcciones_cliente x WHERE x.cliente_id = c.id) AS direcciones
@@ -478,6 +480,8 @@ function filaDeCliente(c: Fila): Celda[] {
     numero(c.bloqueado),
     numero(c.credito),
     numero(c.actualizado_en),
+    texto(c.recibe_desde),
+    texto(c.recibe_hasta),
   ];
 }
 

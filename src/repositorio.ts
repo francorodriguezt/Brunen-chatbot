@@ -15,7 +15,14 @@ import type { BaseDatos } from './almacen';
 import { fechaHoraLocal, sumarDias } from './despacho';
 import { sinComunaAlFinal } from './identidad';
 import type { EntregaParaContar } from './estadisticas';
-import { AVISO_DE_MUDANZA, type CompletarPedido, type DatosPrevios, type LineaPedido, type PedidoARegistrar } from './pedidos';
+import {
+  AVISO_DE_MUDANZA,
+  horarioEnPalabras,
+  type CompletarPedido,
+  type DatosPrevios,
+  type LineaPedido,
+  type PedidoARegistrar,
+} from './pedidos';
 import type { ItemPedido, TipoBidon } from './precios';
 
 export type EstadoDePedido = 'Pendiente_Confirmacion' | 'Fuera_de_zona' | 'Confirmado' | 'En_Ruta' | 'Entregado' | 'Cancelado';
@@ -72,6 +79,8 @@ export interface PedidoGuardado {
   /** Lo pagado (informado o verificado) y lo verificado, en pesos (D107). Sin pagos anotados, 0. */
   montoPagado: number;
   montoVerificado: number;
+  /** "Recibe de 9:00 a 13:00" (D185): solo lo trae la lista de un día, y solo si algún cliente de ese día tiene horario. */
+  recibe?: string;
 }
 
 /**
@@ -874,7 +883,35 @@ export class RepositorioD1 {
       `SELECT ${COLUMNAS_PEDIDO} FROM pedidos WHERE COALESCE(fecha_confirmada, fecha_entrega) = ?1 AND estado != 'Cancelado' ORDER BY creado_en, rowid LIMIT 500`,
       fecha,
     );
-    return filas.map(aPedido);
+    const pedidos = filas.map(aPedido);
+    const horarios = await this.horariosDelDia(fecha);
+    return horarios.size === 0 ? pedidos : pedidos.map((p) => ({ ...p, recibe: horarios.get(p.id) ?? '' }));
+  }
+
+  /** En qué horario recibe cada cliente de ese día que tiene uno en su ficha (D185), por pedido. Nunca lanza: es una ayuda. */
+  private async horariosDelDia(fecha: string): Promise<Map<string, string>> {
+    try {
+      const filas = await this.filas(
+        `SELECT p.id, c.recibe_desde, c.recibe_hasta FROM pedidos p JOIN clientes c ON c.id = p.cliente_id
+         WHERE COALESCE(p.fecha_confirmada, p.fecha_entrega) = ?1 AND p.estado != 'Cancelado' AND (c.recibe_desde != '' OR c.recibe_hasta != '')`,
+        fecha,
+      );
+      return new Map(filas.map((f) => [String(f.id), horarioEnPalabras(String(f.recibe_desde), String(f.recibe_hasta))]));
+    } catch (falla) {
+      console.error('No se pudo leer el horario de los clientes:', falla instanceof Error ? falla.message : falla);
+      return new Map();
+    }
+  }
+
+  /** Cuántos bidones de 20 L hay anotados para ese día, confirmados o por confirmar (D185): son los que llenan el furgón (D111). */
+  async bidonesDelDia(fecha: string): Promise<number> {
+    const [fila] = await this.filas(
+      `SELECT COALESCE(SUM(json_extract(l.value, '$.cantidad')), 0) AS n FROM pedidos p, json_each(p.lineas) l
+       WHERE COALESCE(p.fecha_confirmada, p.fecha_entrega) = ?1 AND p.estado NOT IN ('Cancelado', 'Fuera_de_zona')
+         AND json_extract(l.value, '$.tipo') = '20L'`,
+      fecha,
+    );
+    return numero(fila?.n);
   }
 
   /** El primer día después de `fecha` que tiene pedidos vivos (D161), o null. */

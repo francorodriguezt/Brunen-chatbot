@@ -103,6 +103,8 @@ export interface EntradaMotor {
   ultimoPedido: ItemInterpretado[] | null;
   /** El único tamaño de sus últimos pedidos (tres o más): con él, un pedido sin tamaño es seguro (D176). */
   tamanoDeSiempre?: TipoBidon;
+  /** Bidones de 20 L que ya hay para el día propuesto (D185), para no confirmar solo un día lleno. */
+  bidonesDelDia?: number;
   /** Avisó hace poco que se cambió de casa y nadie lo ha resuelto (D181): su dirección de siempre no vale. */
   seMudo?: boolean;
   /** Lo sumó a un pedido que ya tenía ("y agrégame uno de 12", D181): `entrega` es la de ese pedido. */
@@ -116,6 +118,8 @@ export interface EntradaMotor {
     reducido: boolean;
     mensajeExcepcion: string;
     datosDeTransferencia?: string;
+    /** Desde cuántos bidones de 20 L al día confirma una persona (D185). */
+    topeDelDia?: number | null;
     confirmarSolo?: boolean;
     paginaDePrivacidad?: string;
   };
@@ -672,6 +676,12 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   const lineas: LineaPedido[] = cotizacion
     ? cotizacion.lineas.map((l) => ({ tipo: l.tipo, cantidad: l.cantidad, precioUnitario: l.precioUnitario, subtotal: l.subtotal }))
     : agrupar(completos).map((l) => ({ ...l, precioUnitario: null, subtotal: null }));
+
+  // Un día que ya va lleno (D185): se anota igual y una persona ve si alcanza o lo pasa a otro.
+  const yaHay = e.bidonesDelDia ?? 0;
+  const suyos = lineas.reduce((suma, l) => suma + (l.tipo === '20L' ? l.cantidad : 0), 0);
+  if (e.servicio.topeDelDia && !fueraDeZona && suyos > 0 && yaHay + suyos > e.servicio.topeDelDia)
+    motivos.push(`Ese día ya tiene ${yaHay} bidones de 20 L anotados (tope ${e.servicio.topeDelDia}): confirma si alcanza.`);
 
   // El bot confirma solo cuando TODO es seguro (D126, Franco 2026-12-01): un cliente conocido, con dirección en zona, precio y
   // fecha seguros y nada que revisar. Cualquier duda, un cliente nuevo o una dirección distinta siguen a una persona.

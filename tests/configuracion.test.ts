@@ -145,7 +145,7 @@ describe('parsearConfiguracion', () => {
     ]);
     expect(r).toEqual({
       botActivo: true,
-      servicio: { reducido: true, mensajeExcepcion: 'Hoy hay retrasos.', confirmarSolo: true },
+      servicio: { reducido: true, mensajeExcepcion: 'Hoy hay retrasos.', confirmarSolo: true, topeDelDia: 130 },
       reparto: { sinSenalMinutos: 20, rutaNoIniciada: { hora: 10, minuto: 30 } },
     });
   });
@@ -153,7 +153,7 @@ describe('parsearConfiguracion', () => {
   it('el servicio es normal salvo que diga reducido (sin importar mayúsculas)', () => {
     expect(parsearConfiguracion([['ESTADO_SERVICIO', 'normal']]).servicio.reducido).toBe(false);
     expect(parsearConfiguracion([['estado_servicio', 'REDUCIDO']]).servicio.reducido).toBe(true);
-    expect(parsearConfiguracion([]).servicio).toEqual({ reducido: false, mensajeExcepcion: '', confirmarSolo: true });
+    expect(parsearConfiguracion([]).servicio).toEqual({ reducido: false, mensajeExcepcion: '', confirmarSolo: true, topeDelDia: 130 });
   });
 
   it('CONFIRMAR_SOLO es SI salvo que diga NO (D126), sin importar mayúsculas ni espacios', () => {
@@ -161,6 +161,13 @@ describe('parsearConfiguracion', () => {
     expect(parsearConfiguracion([['CONFIRMAR_SOLO', 'SI']]).servicio.confirmarSolo).toBe(true);
     expect(parsearConfiguracion([['confirmar_solo', ' no ']]).servicio.confirmarSolo).toBe(false);
     expect(parsearConfiguracion([['CONFIRMAR_SOLO', 'quizás']]).servicio.confirmarSolo).toBe(true);
+  });
+});
+
+describe('TOPE_BIDONES_DIA (D185)', () => {
+  it('130 por defecto; con NO no hay tope; lo que no se entiende vale el de por defecto', () => {
+    const tope = (valor: string) => parsearConfiguracion([['TOPE_BIDONES_DIA', valor]]).servicio.topeDelDia;
+    expect([tope('90'), tope(' no '), tope(''), tope('muchos'), tope('0')]).toEqual([90, null, 130, 130, 130]);
   });
 });
 
@@ -172,8 +179,9 @@ describe('DATOS_TRANSFERENCIA (D109)', () => {
       reducido: false,
       mensajeExcepcion: '',
       confirmarSolo: true,
+      topeDelDia: 130,
     });
-    expect(parsearConfiguracion([]).servicio).toEqual({ reducido: false, mensajeExcepcion: '', confirmarSolo: true });
+    expect(parsearConfiguracion([]).servicio).toEqual({ reducido: false, mensajeExcepcion: '', confirmarSolo: true, topeDelDia: 130 });
   });
 
   it('se corta si alguien pega un documento entero', () => {
@@ -191,7 +199,12 @@ describe('leerServicio', () => {
       ],
     });
     const env = await entornoGoogle();
-    expect(await leerServicio(env, 1000)).toEqual({ reducido: true, mensajeExcepcion: 'Retrasos hoy', confirmarSolo: true });
+    expect(await leerServicio(env, 1000)).toEqual({
+      reducido: true,
+      mensajeExcepcion: 'Retrasos hoy',
+      confirmarSolo: true,
+      topeDelDia: 130,
+    });
     expect(await leerBotActivo(env, 1010)).toBe(true);
     expect(lecturasDe(llamadas, 'CONFIGURACION')).toBe(1);
   });

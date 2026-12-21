@@ -41,6 +41,9 @@ export interface FichaDeCliente extends ResumenDeCliente, CondicionesDeFicha {
   /** Paga después (por ejemplo, a fin de mes): su saldo no es un atraso (D107). */
   credito: boolean;
   notas: string;
+  /** Desde y hasta qué hora recibe ("HH:MM"), o '' si da lo mismo (D185). */
+  recibeDesde: string;
+  recibeHasta: string;
   direcciones: DireccionDeCliente[];
   creadoEn: number;
 }
@@ -169,6 +172,11 @@ function mediana(valores: number[]): number {
   const medio = Math.floor(orden.length / 2);
   return orden.length % 2 === 1 ? (orden[medio] as number) : Math.round(((orden[medio - 1] as number) + (orden[medio] as number)) / 2);
 }
+
+const HORA = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+/** Una hora "HH:MM", '' para quitarla, o undefined si no sirve. */
+const horaValida = (v: unknown): string | undefined =>
+  v === '' || v === null ? '' : typeof v === 'string' && HORA.test(v) ? v : undefined;
 
 const texto = (v: unknown): string => (typeof v === 'string' ? v : '');
 const numero = (v: unknown): number => (typeof v === 'number' ? v : Number(v ?? 0) || 0);
@@ -532,6 +540,8 @@ export class RepositorioClientes {
       ...aResumen(fila),
       ...aCondiciones(extra),
       credito: numero(extra?.credito) === 1,
+      recibeDesde: texto(extra?.recibe_desde),
+      recibeHasta: texto(extra?.recibe_hasta),
       notas: texto(extra?.notas),
       creadoEn: numero(extra?.creado_en),
       direcciones: direcciones.map(aDireccion),
@@ -630,11 +640,17 @@ export class RepositorioClientes {
       vaciosPendientes?: unknown;
       bloqueado?: unknown;
       credito?: unknown;
+      recibeDesde?: unknown;
+      recibeHasta?: unknown;
     },
     ahora: number,
   ): Promise<ResultadoCliente<true>> {
     const actual = await this.ficha(id);
     if (!actual) return { ok: false, error: 'no_existe' };
+    // El horario tiene su propia migración (0032): se escribe aparte y solo si cambia.
+    const desde = datos.recibeDesde === undefined ? actual.recibeDesde : horaValida(datos.recibeDesde);
+    const hasta = datos.recibeHasta === undefined ? actual.recibeHasta : horaValida(datos.recibeHasta);
+    if (desde === undefined || hasta === undefined || (desde && hasta && desde >= hasta)) return { ok: false, error: 'datos_invalidos' };
     const nombre =
       datos.nombre === undefined ? actual.nombre : typeof datos.nombre === 'string' ? datos.nombre.trim().replace(/\s+/g, ' ') : null;
     const tipo = datos.tipoCliente === undefined ? actual.tipoCliente : datos.tipoCliente;
@@ -654,6 +670,14 @@ export class RepositorioClientes {
     const credito = datos.credito === undefined ? actual.credito : datos.credito;
     if (typeof credito !== 'boolean') return { ok: false, error: 'datos_invalidos' };
 
+    if (desde !== actual.recibeDesde || hasta !== actual.recibeHasta) {
+      try {
+        await this.cambios('UPDATE clientes SET recibe_desde = ?2, recibe_hasta = ?3 WHERE id = ?1', id, desde, hasta);
+      } catch (falla) {
+        if (/no such column/i.test(falla instanceof Error ? falla.message : String(falla))) return { ok: false, error: 'falta_migracion' };
+        throw falla;
+      }
+    }
     if (precio === actual.precioEspecial20L && vacios === actual.vaciosPendientes && bloqueado === actual.bloqueado) {
       // El crédito (D107) tiene su propia migración (0019): solo se escribe si cambia.
       try {

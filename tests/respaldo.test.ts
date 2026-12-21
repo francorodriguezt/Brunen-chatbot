@@ -199,11 +199,20 @@ describe('respaldo de cobros, rendiciones y condiciones (D118)', () => {
     const db = crearBaseSqlite();
     await new RepositorioD1(db, () => 1).guardarPedido(pedido('P261114-AAAAA'), AHORA - 300);
     await new RepositorioClientes(db).vincularPendientes(AHORA);
-    db.sql('UPDATE clientes SET precio_especial_20l = 3500, vacios_pendientes = 2, bloqueado = 1, credito = 1 RETURNING id');
+    db.sql(
+      "UPDATE clientes SET precio_especial_20l = 3500, vacios_pendientes = 2, bloqueado = 1, credito = 1, recibe_hasta = '13:00' RETURNING id",
+    );
     const { destino, hojas } = planillaFalsa();
     await copiarTodo(db, destino, AHORA);
     const fila = filaPorNombre(hojas.get(HOJA_CLIENTES) as Array<Array<string | number>>, 1);
-    expect(fila).toMatchObject({ Precio_Especial_20L: 3500, Vacios_Pendientes: 2, Bloqueado: 1, Credito: 1 });
+    expect(fila).toMatchObject({
+      Precio_Especial_20L: 3500,
+      Vacios_Pendientes: 2,
+      Bloqueado: 1,
+      Credito: 1,
+      Recibe_Desde: '',
+      Recibe_Hasta: '13:00',
+    });
   });
 
   it('copia los pagos y las rendiciones completos, en hojas con espacio para años', async () => {

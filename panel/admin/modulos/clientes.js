@@ -358,6 +358,8 @@ export async function abrirCliente(id) {
     formulario.elements.vaciosPendientes.value = String(cliente.vaciosPendientes ?? 0);
     formulario.elements.bloqueado.checked = cliente.bloqueado === true;
     formulario.elements.credito.checked = cliente.credito === true;
+    formulario.elements.recibeDesde.value = cliente.recibeDesde ?? '';
+    formulario.elements.recibeHasta.value = cliente.recibeHasta ?? '';
     $('titulo-cliente').textContent = cliente.nombre || 'Cliente sin nombre';
     $('ficha-cliente').replaceChildren(fichaDelCliente(cliente, pedidos, fijo, atencion ?? []));
     $('error-cliente').hidden = true;
@@ -387,6 +389,8 @@ export async function guardarCliente(evento) {
       vaciosPendientes: formulario.elements.vaciosPendientes.value === '' ? 0 : Number(formulario.elements.vaciosPendientes.value),
       bloqueado: formulario.elements.bloqueado.checked,
       credito: formulario.elements.credito.checked,
+      recibeDesde: formulario.elements.recibeDesde.value,
+      recibeHasta: formulario.elements.recibeHasta.value,
     });
     $('dialogo-cliente').close();
     avisar('Cliente guardado.');

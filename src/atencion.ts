@@ -146,6 +146,7 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
       buscarPedidoAnterior: (telefono: string) => new RepositorioD1(db).datosDelUltimoPedido(telefono),
       buscarUltimoPedidoGuardado: (telefono: string) => new RepositorioD1(db).itemsDelUltimoPedido(telefono),
       direccionesEnUso: (telefono: string) => new RepositorioClientes(db).direccionesEnUso(telefono, Math.floor(ahora.getTime() / 1000)),
+      bidonesDelDia: (fecha: string) => new RepositorioD1(db).bidonesDelDia(fecha),
       avisoQueSeMudo: (telefono: string) =>
         new RepositorioD1(db).avisoQueSeMudo(telefono, Math.floor(ahora.getTime() / 1000) - VIGENCIA_DE_LA_MUDANZA_SEGUNDOS),
       tamanoDeSiempre: (telefono: string) => new RepositorioD1(db).tamanoDeSiempre(telefono, Math.floor(ahora.getTime() / 1000)),

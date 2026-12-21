@@ -188,6 +188,8 @@ export async function manejarClientes(request: Request, url: URL, ctx: ContextoC
         vaciosPendientes: cuerpo.vaciosPendientes,
         bloqueado: cuerpo.bloqueado,
         credito: cuerpo.credito,
+        recibeDesde: cuerpo.recibeDesde,
+        recibeHasta: cuerpo.recibeHasta,
       },
       ahoraSegundos,
     );

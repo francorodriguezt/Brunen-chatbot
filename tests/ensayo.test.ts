@@ -241,7 +241,7 @@ describe('un día completo de trabajo', () => {
     expect(respuesta).toContain('antes del tuyo quedan 2 entregas.\nSíguelo aquí: https://panel.example/seguir#');
     const seguir = async () => (await bien(repartidor('/api/seguir', { token: respuesta.split('#')[1] }))).pedido;
     await marcar(paradas[0], 'entregado', { vacios: 15, cobrado: true });
-    expect(await seguir()).toEqual({ tipo: 'en_reparto', antes: 1 });
+    expect(await seguir()).toEqual({ tipo: 'en_reparto', antes: 1, momento: expect.any(String) });
     alas('2026-10-29T10:40:00');
     await marcar(paradas[1], 'no-se-pudo', { motivo: 'no_estaba' });
     expect(await seguir()).toMatchObject({ tipo: 'en_reparto', antes: 0 });

@@ -146,6 +146,8 @@ const COLUMNAS_CLIENTES = [
   ['Bloqueado', 'bloqueado', 'entero'],
   ['Credito', 'credito', 'entero'],
   ['Actualizado_Unix', 'actualizado_en', 'entero'],
+  ['Recibe_Desde', 'recibe_desde', 'texto'],
+  ['Recibe_Hasta', 'recibe_hasta', 'texto'],
 ];
 
 const COLUMNAS_PAGOS = [
@@ -299,6 +301,8 @@ export function sentenciasDeClientes(fichas) {
       'bloqueado',
       'credito',
       'actualizado_en',
+      'recibe_desde',
+      'recibe_hasta',
     ];
     const esEsta = `EXISTS (SELECT 1 FROM clientes WHERE id = ${f.id} AND nombre = ${literal(f.nombre)} AND actualizado_en = ${f.actualizado_en})`;
     const sentencias = [

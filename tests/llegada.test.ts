@@ -5,6 +5,7 @@ import { RepositorioEntregas } from '../src/entregas';
 import { RepositorioPuntos } from '../src/puntos';
 import { RepositorioD1 } from '../src/repositorio';
 import { crearBaseSqlite } from './ayudas';
+import * as textos from '../src/textos';
 
 // Todo ficticio.
 const HOY = '2026-11-18';
@@ -178,6 +179,39 @@ describe('la hora de llegada, solo para la siguiente parada (D80)', () => {
     );
     const estado = await estadoDeMiPedido(db, ANA, HOY, once);
     expect(estado).toMatchObject({ tipo: 'en_reparto', antes: 0, ventana: { desde: expect.any(Number), hasta: expect.any(Number) } });
+  });
+});
+
+describe('"¿a qué hora llega?" cuando todavía quedan entregas antes (D185)', () => {
+  async function tresParadas(hora: number) {
+    const db = crearBaseSqlite();
+    const r = new RepositorioD1(db);
+    const ids = ['P261118-AAAAA', 'P261118-CCCCC', 'P261118-BBBBB'];
+    for (const [i, id] of ids.entries()) {
+      const direccion = `Calle ${i} 10`;
+      await r.guardarPedido(pedido(id, i === 2 ? ANA : `5692222222${i}`, { direccion }), AHORA);
+      await r.cambiarEstado(id, 'Confirmado', 'prueba', AHORA + 1);
+      await new RepositorioPuntos(db).guardar(direccion, 'Ñuñoa', { lat: -33.45 - i / 100, lng: -70.6, origen: 'manual' }, AHORA);
+    }
+    await r.publicarOrdenDeRuta(HOY, ids);
+    await new RepositorioEntregas(db).entregar(
+      ids[0] as string,
+      { vacios: 2, cobrado: false },
+      { fecha: HOY, quien: 'p', ahora: hora - 300 },
+    );
+    return estadoDeMiPedido(db, ANA, HOY, hora);
+  }
+
+  it('dice "en la mañana" o "en la tarde" según la ruta, como lo hace el equipo; nunca una hora', async () => {
+    expect(await tresParadas(AHORA + 2 * 3600)).toEqual({ tipo: 'en_reparto', antes: 1, momento: 'en la mañana' }); // 10:00
+    expect(await tresParadas(AHORA + 7 * 3600)).toEqual({ tipo: 'en_reparto', antes: 1, momento: 'en la tarde' }); // 15:00
+    expect(await tresParadas(AHORA + 5 * 3600 - 900)).toMatchObject({ antes: 1, momento: 'cerca del mediodía' }); // 12:45
+  });
+
+  it('la respuesta lo dice como aproximado', () => {
+    expect(textos.estadoDeMiPedido({ tipo: 'en_reparto', antes: 3, momento: 'en la tarde' })).toBe(
+      '🚚 Tu pedido va en el reparto de hoy: antes del tuyo quedan 3 entregas. Llegaría en la tarde, aprox.',
+    );
   });
 });
 

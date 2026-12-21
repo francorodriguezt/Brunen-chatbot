@@ -53,6 +53,14 @@ export interface DatosPrevios {
   tipoCliente?: string;
 }
 
+/** "Recibe de 9:00 a 13:00" (D185), o '' si recibe a cualquier hora. Lo ve el repartidor junto a las notas de la parada. */
+export function horarioEnPalabras(desde: string, hasta: string): string {
+  const corta = (h: string) => h.replace(/^0/, '');
+  if (desde && hasta) return `Recibe de ${corta(desde)} a ${corta(hasta)}`;
+  if (desde) return `Recibe desde las ${corta(desde)}`;
+  return hasta ? `Recibe hasta las ${corta(hasta)}` : '';
+}
+
 /** Con esto empieza el aviso de que un cliente cambió de dirección; el bot lo busca antes de confirmar solo (D181). */
 export const AVISO_DE_MUDANZA = 'Avisa que cambió de dirección';
 

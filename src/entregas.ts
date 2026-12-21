@@ -19,6 +19,8 @@ export const MOTIVOS_NO_ENTREGA = {
   direccion: 'No encontré la dirección',
   cerrado: 'Estaba cerrado',
   no_quiso: 'No quiso recibir',
+  // En los chats, sin vacíos a veces no se entregó, porque faltaban envases para prestar (D185): lo decide el repartidor.
+  sin_vacios: 'No dejó los vacíos',
   otro: 'Otro motivo',
 } as const;
 

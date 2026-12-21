@@ -100,3 +100,27 @@ describe('avisoQueSeMudo (D181)', () => {
     expect(await r.avisoQueSeMudo(de, 0)).toBe(false);
   });
 });
+
+describe('el horario en que recibe el cliente y los bidones del día (D185)', () => {
+  it('la lista del día trae el horario de su ficha; sin horario, nada cambia', async () => {
+    const r = await con({ tipos: ['20L'], hace: 0 });
+    const { db } = r as unknown as { db: ReturnType<typeof crearBaseSqlite> };
+    db.sql("INSERT INTO clientes (id, nombre, creado_en, actualizado_en) VALUES (7, 'Ana', 1, 1)");
+    db.sql('UPDATE pedidos SET cliente_id = 7');
+    expect((await r.pedidosDelDia('2026-12-21'))[0]).not.toHaveProperty('recibe');
+    for (const [desde, hasta, dice] of [
+      ['09:00', '13:00', 'Recibe de 9:00 a 13:00'],
+      ['15:30', '', 'Recibe desde las 15:30'],
+      ['', '11:00', 'Recibe hasta las 11:00'],
+    ]) {
+      db.sql('UPDATE clientes SET recibe_desde = ?1, recibe_hasta = ?2', desde, hasta);
+      expect((await r.pedidosDelDia('2026-12-21'))[0]?.recibe).toBe(dice);
+    }
+  });
+
+  it('cuenta los bidones de 20 L del día, sin los cancelados', async () => {
+    const r = await con({ tipos: ['20L', '12L'], hace: 0 }, { tipos: ['20L'], hace: 1 }, { tipos: ['20L'], hace: 2, estado: 'Cancelado' });
+    expect(await r.bidonesDelDia('2026-12-21')).toBe(4);
+    expect(await r.bidonesDelDia('2026-12-22')).toBe(0);
+  });
+});

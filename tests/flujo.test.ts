@@ -40,7 +40,13 @@ interface Opciones {
   ahora?: Date;
   precios?: TablaPrecios;
   feriados?: Set<string>;
-  servicio?: { reducido: boolean; mensajeExcepcion: string; datosDeTransferencia?: string; confirmarSolo?: boolean };
+  servicio?: {
+    reducido: boolean;
+    mensajeExcepcion: string;
+    datosDeTransferencia?: string;
+    confirmarSolo?: boolean;
+    topeDelDia?: number | null;
+  };
   sinMemoria?: boolean;
   puertos?: Partial<Puertos>;
 }
@@ -2274,6 +2280,27 @@ describe('mensajes reales de los 6 chats (P16)', () => {
     const d = await conversacion({ cliente: { estado: 'nuevo' } }).decir('El que me trae el agua\nEl sabe\nEl me lo mostró');
     expect(d.pedido).toBeUndefined();
     expect(d.intencion).not.toBe('pedido');
+  });
+});
+
+describe('un día que ya va lleno (D185)', () => {
+  const conAgenda = (yaHay: number, topeDelDia: number | null = 130) =>
+    conversacion({
+      servicio: { reducido: false, mensajeExcepcion: '', confirmarSolo: true, topeDelDia },
+      puertos: { bidonesDelDia: async () => yaHay },
+    });
+
+  it('pasado el tope se anota, pero lo confirma una persona', async () => {
+    const d = await conAgenda(128).decir('3 de 20 para el viernes');
+    expect(d.pedido?.confirmarSolo).toBeUndefined();
+    expect(d.alerta?.motivos).toEqual(['Ese día ya tiene 128 bidones de 20 L anotados (tope 130): confirma si alcanza.']);
+    expect(d.respuesta).toContain('Lo estamos revisando');
+  });
+
+  it('justo en el tope, sin tope o sin bidones de 20 L, se confirma como siempre', async () => {
+    expect((await conAgenda(127).decir('3 de 20 para el viernes')).pedido?.confirmarSolo).toBe(true);
+    expect((await conAgenda(500, null).decir('3 de 20 para el viernes')).pedido?.confirmarSolo).toBe(true);
+    expect((await conAgenda(500).decir('3 de 12 para el viernes')).pedido?.confirmarSolo).toBe(true);
   });
 });
 

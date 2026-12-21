@@ -174,7 +174,9 @@ const sentencias = (db: ReturnType<typeof crearBaseSqlite>, lista: string[]) => 
 async function baseConCobros() {
   const db = await baseConPedidos();
   await new RepositorioClientes(db).vincularPendientes(AHORA - 50);
-  db.sql('UPDATE clientes SET precio_especial_20l = 3500, vacios_pendientes = 2, bloqueado = 1, credito = 1 RETURNING id');
+  db.sql(
+    "UPDATE clientes SET precio_especial_20l = 3500, vacios_pendientes = 2, bloqueado = 1, credito = 1, recibe_desde = '09:00' RETURNING id",
+  );
   const cobros = new RepositorioCobros(db);
   await cobros.registrar(
     'P261114-BBBBB',
@@ -200,7 +202,7 @@ async function baseConCobros() {
 
 const LEER = {
   fichas:
-    'SELECT id, nombre, tipo_cliente, notas, precio_especial_20l, vacios_pendientes, bloqueado, credito, actualizado_en FROM clientes ORDER BY id',
+    'SELECT id, nombre, tipo_cliente, notas, precio_especial_20l, vacios_pendientes, bloqueado, credito, recibe_desde, actualizado_en FROM clientes ORDER BY id',
   telefonos: 'SELECT telefono, cliente_id FROM telefonos_cliente ORDER BY telefono',
   // La copia guarda la dirección vigente de cada cliente (las anteriores solo quedan en sus pedidos).
   direccionVigente:

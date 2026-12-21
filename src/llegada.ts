@@ -6,6 +6,7 @@
  */
 
 import type { BaseDatos } from './almacen';
+import { fechaHoraLocal } from './despacho';
 import { RepositorioEntregas } from './entregas';
 import { armarReparto } from './reparto';
 import { RepositorioD1, type EstadoDePedido } from './repositorio';
@@ -25,6 +26,8 @@ export type EstadoDeMiPedido =
       tipo: 'en_reparto';
       antes: number | null;
       ventana?: { desde: number; hasta: number };
+      /** Con entregas antes de la suya (D185): "en la mañana", como contesta el equipo. Sin estimación, no viene. */
+      momento?: string;
       /** La página para seguirlo (D163). */
       enlace?: string;
     }
@@ -206,6 +209,14 @@ async function terminoLaJornada(db: BaseDatos, hoy: string): Promise<boolean> {
   return Boolean(fila?.jornadas) && fila?.jornadas === fila?.terminadas;
 }
 
+const UNA_DE_LA_TARDE = 13;
+/** La mitad del día en que caería la ventana de llegada; a caballo de las 13:00, "cerca del mediodía". */
+function momentoDelDia({ desde, hasta }: { desde: number; hasta: number }): string {
+  const hora = (segundos: number) => fechaHoraLocal(new Date(segundos * 1000)).hora;
+  if (hora(hasta) < UNA_DE_LA_TARDE) return 'en la mañana';
+  return hora(desde) >= UNA_DE_LA_TARDE ? 'en la tarde' : 'cerca del mediodía';
+}
+
 export async function estadoDeUnPedido(
   db: BaseDatos,
   vivo: PedidoPorSeguir,
@@ -227,9 +238,12 @@ export async function estadoDeUnPedido(
   const antes = reparto.paradas.filter(
     (p) => p.orden < mia.orden && p.estado !== 'Entregado' && !entregas.get(p.idPedido)?.noEntregado,
   ).length;
-  if (antes > 0) return { tipo: 'en_reparto', antes };
-  // Es la siguiente: va en camino a su dirección. Solo entonces se da una hora (Franco, 2026-11-18), si se puede estimar.
   const estimacion = await estimarElDia(db, hoy, ahoraSegundos);
+  if (antes > 0) {
+    const llegada = estimacion.llegadas.get(vivo.id);
+    return { tipo: 'en_reparto', antes, ...(llegada && { momento: momentoDelDia(llegada) }) };
+  }
+  // Es la siguiente: va en camino a su dirección. Solo entonces se da una hora (Franco, 2026-11-18), si se puede estimar.
   const suya = estimacion.siguiente === vivo.id ? estimacion.llegadas.get(vivo.id) : undefined;
   return suya ? { tipo: 'en_reparto', antes, ventana: { desde: suya.desde, hasta: suya.hasta } } : { tipo: 'en_reparto', antes };
 }

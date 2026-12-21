@@ -185,6 +185,13 @@ describe('ficha, edición y teléfonos', () => {
     expect(await clientes.ficha(ana)).toMatchObject({ nombre: 'Ana Prueba', tipoCliente: 'minimarket', notas: 'Paga a fin de mes' });
     expect(await clientes.editar(ana, { tipoCliente: 'hotel' }, AHORA)).toEqual({ ok: false, error: 'datos_invalidos' });
     expect(await clientes.editar(999, { nombre: 'x' }, AHORA)).toEqual({ ok: false, error: 'no_existe' });
+    // El horario en que recibe (D185).
+    expect(await clientes.editar(ana, { recibeDesde: '09:00', recibeHasta: '13:00' }, AHORA)).toMatchObject({ ok: true });
+    expect(await clientes.ficha(ana)).toMatchObject({ recibeDesde: '09:00', recibeHasta: '13:00' });
+    for (const mal of [{ recibeDesde: '9' }, { recibeHasta: '25:00' }, { recibeDesde: '14:00' }])
+      expect(await clientes.editar(ana, mal, AHORA)).toEqual({ ok: false, error: 'datos_invalidos' });
+    expect(await clientes.editar(ana, { recibeDesde: '', recibeHasta: '' }, AHORA)).toMatchObject({ ok: true });
+    expect(await clientes.ficha(ana)).toMatchObject({ recibeDesde: '', recibeHasta: '' });
   });
 
   it('agregar un teléfono nuevo le pasa sus pedidos sin cliente; uno de otro cliente se avisa', async () => {

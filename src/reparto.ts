@@ -214,7 +214,8 @@ export function armarReparto(pedidos: readonly PedidoGuardado[], fecha: string, 
       bidones,
       totalBidones: TAMANOS.reduce((suma, tipo) => suma + bidones[tipo], 0),
       envasesARetirar: pedido.envasesARetirar,
-      notas: pedido.notasRepartidor,
+      // El horario en que recibe va primero (D185): así llega igual a la app, a la lista, al mensaje por parada y al Excel.
+      notas: [pedido.recibe, pedido.notasRepartidor].filter(Boolean).join('. '),
       total: pedido.total,
       // Lo que falta por cobrar (D107): el total menos los abonos. Pagado, o informado del todo, ya no hay nada que cobrar.
       cobrarEnEfectivo: pedido.formaPago === 'efectivo' && saldoPorCobrar(pedido) !== null ? saldoPorCobrar(pedido) : null,
