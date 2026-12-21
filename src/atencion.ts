@@ -184,6 +184,8 @@ interface Efectos {
   pedido?: PedidoARegistrar;
   /** Los datos del cliente que completan un pedido ya anotado (D37). */
   completarPedido?: CompletarPedido;
+  /** El pedido que el bot confirmó solo y el cliente cambió enseguida: vuelve a "Por confirmar" (D192). */
+  aRevision?: { idPedido: string };
   alerta?: Alerta;
   /** Lo que escribió el cliente: contexto para el aviso de error si D1 falla. */
   textoDelCliente: string;
@@ -282,6 +284,7 @@ async function aplicarEfectos(env: EntornoAtencion, mensaje: MensajeEntrante, ef
       if (efectos.completarPedido && !(await repositorio.completarDatos(efectos.completarPedido, ahoraSegundos))) {
         throw new Error('El pedido que se estaba completando ya no existe o está cerrado');
       }
+      if (efectos.aRevision) await repositorio.aRevisionSiLoConfirmoElBot(efectos.aRevision.idPedido, ahoraSegundos);
       if (alerta && efectos.esComprobante && !alerta.idPedido) alerta = await asociarComprobante(repositorio, alerta, ahoraSegundos);
       if (alerta) avisoNuevo = await repositorio.guardarAviso(alerta, mensaje.id, ahoraSegundos);
     } catch (error) {
@@ -422,6 +425,7 @@ export async function atenderTextoConFlujo(
       ...(decision.formaDePago && { formaDePago: decision.formaDePago }),
       pedido: decision.pedido,
       completarPedido: decision.completarPedido,
+      ...(decision.aRevision && { aRevision: decision.aRevision }),
       alerta: env.observando ? avisoAlObservar(decision.alerta, decision.intencion) : decision.alerta,
       textoDelCliente: texto,
     },

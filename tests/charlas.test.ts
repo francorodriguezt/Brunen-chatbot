@@ -323,20 +323,20 @@ describe('charlas: correcciones', () => {
     expect(hayAviso(r, 'escalamiento', /cambiar o mover/i)).toBe(true);
   });
 
-  // F2: "mejor para el jueves" no se reconoce como un cambio de día. Queda un aviso de
-  // "no entendí" y el pedido sigue confirmado para el viernes, sin marca de corrección.
-  it.fails('F2: "mejor para el jueves" después de pedir se marca como un cambio de día', async () => {
+  // F2 (arreglado en D192): "mejor para el jueves" se lee como un cambio de día.
+  it('F2: "mejor para el jueves" después de pedir se marca como un cambio de día', async () => {
     const r = await charla(MIERCOLES, ANA, ['2 de 20 para el viernes', 'mejor para el jueves', 'gracias'], historia(ANA));
     expect(hayAviso(r, 'escalamiento', /cambiar o mover/i)).toBe(true);
+    expect(r.pedidos[0]!.estado).toBe('Pendiente_Confirmacion');
   });
 
-  // F3: el cliente escribe el pedido en pedazos. "quiero 2" se anota y se confirma al tiro
-  // para el jueves (tamaño de siempre) y "para el viernes", que llega después, no mueve el
-  // pedido ni lo manda a revisión: queda confirmado para un día que el cliente no pidió.
-  it.fails('F3: un pedido escrito en pedazos queda para el día que el cliente dijo al final', async () => {
+  // F3 (arreglado en D192): lo que llega después y mueve el pedido lo devuelve a "Por confirmar".
+  it('F3: un pedido escrito en pedazos queda para el día que el cliente dijo al final', async () => {
     const r = await charla(MIERCOLES, ANA, ['hola', 'quiero 2', 'de 20', 'para el viernes'], historia(ANA));
-    const vivos = r.pedidos.filter((p) => p.estado !== 'Cancelado');
-    expect(vivos.every((p) => p.fecha === '2026-10-30' || p.estado === 'Pendiente_Confirmacion')).toBe(true);
+    // "quiero 2" se confirmó solo, pero "para el viernes" lo cambia: vuelve a "Por confirmar" y una persona ve el aviso.
+    expect(r.pedidos).toHaveLength(1);
+    expect(r.pedidos[0]!.estado).toBe('Pendiente_Confirmacion');
+    expect(hayAviso(r, 'escalamiento', /cambiar o mover/i)).toBe(true);
   });
 });
 
@@ -580,14 +580,14 @@ describe('charlas: reclamos, pagos y cancelaciones', () => {
 
   it('"quiero cancelar mi pedido" lo gestiona una persona: el pedido no se cancela solo', async () => {
     const r = await charla(MIERCOLES, ANA, ['2 de 20 para el viernes', 'quiero cancelar mi pedido', 'ya no lo necesito'], historia(ANA));
+    // No se cancela solo: vuelve a "Por confirmar" (D192) para que una persona decida.
     expect(r.pedidos).toHaveLength(1);
-    expect(r.pedidos[0]!.estado).toBe('Confirmado');
+    expect(r.pedidos[0]!.estado).toBe('Pendiente_Confirmacion');
     expect(hayAviso(r, 'escalamiento', /cancelar/i)).toBe(true);
   });
 
-  // F4: "mejor cancélalo" no se reconoce como cancelación: queda como "no entendí" y no
-  // entra al camino de cancelar (que pregunta el motivo y avisa al equipo).
-  it.fails('F4: "mejor cancélalo" entra al camino de cancelar', async () => {
+  // F4 (arreglado en D192): "mejor cancélalo" entra al camino de cancelar.
+  it('F4: "mejor cancélalo" entra al camino de cancelar', async () => {
     const r = await charla(MIERCOLES, ANA, ['2 de 20 para el viernes', 'mejor cancélalo', 'gracias'], historia(ANA));
     expect(hayAviso(r, 'escalamiento', /cancelar/i)).toBe(true);
   });

@@ -150,6 +150,8 @@ export interface Decision {
   formaDePago?: { forma: 'efectivo' | 'transferencia' };
   /** Aviso para la operadora. */
   alerta?: Alerta;
+  /** Cambia o cancela el pedido que el bot acaba de confirmar solo (D192): vuelve a "Por confirmar". */
+  aRevision?: { idPedido: string };
   /** Pedido completo para recordar como "lo de siempre". */
   ultimoPedido?: ItemInterpretado[];
 }

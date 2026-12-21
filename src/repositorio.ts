@@ -178,6 +178,8 @@ export type ResultadoRepo<T> = { ok: true; valor: T } | { ok: false; error: Erro
 
 const TIPOS: ReadonlySet<string> = new Set<TipoBidon>(['10L', '12L', '20L']);
 /** Hasta cuándo un pedido anterior sirve para reconocer al cliente sin preguntarle sus datos (D40, D55). */
+/** Tiempo en que un cambio del cliente devuelve a revisión lo que el bot confirmó solo (D192). */
+export const SEGUNDOS_PARA_CORREGIR_LO_CONFIRMADO = 30 * 60;
 export const VIGENCIA_DEL_PEDIDO_ANTERIOR_SEGUNDOS = 365 * 24 * 3600;
 const CLAVES_DE_PAGO: ReadonlySet<string> = new Set(['formaPago', 'estadoPago', 'documento', 'numeroDocumento']);
 const MAX_TEXTO = 500;
@@ -580,6 +582,21 @@ export class RepositorioD1 {
     ].filter(Boolean);
     await this.anotarHistorial(c.idPedido, ahoraSegundos, 'bot', 'datos del cliente', partes.join(', '));
     return true;
+  }
+
+  /**
+   * El cliente cambió o canceló enseguida el pedido que el bot confirmó solo (D192): ya no es seguro y vuelve a "Por
+   * confirmar". Solo si lo confirmó el bot y se creó hace menos de 30 minutos: lo que confirmó una persona, o un pedido de
+   * días atrás, no se toca (lo revisa quien lea el aviso). true si lo devolvió.
+   */
+  async aRevisionSiLoConfirmoElBot(id: string, ahoraSegundos: number): Promise<boolean> {
+    const pedido = await this.obtenerPedido(id);
+    if (!pedido || pedido.estado !== 'Confirmado' || pedido.confirmadoPor !== 'bot') return false;
+    if (pedido.creadoEn < ahoraSegundos - SEGUNDOS_PARA_CORREGIR_LO_CONFIRMADO) return false;
+    const resultado = await this.cambiarEstado(id, 'Pendiente_Confirmacion', 'bot', ahoraSegundos, {
+      motivo: 'el cliente lo cambió o lo canceló recién',
+    });
+    return resultado.ok;
   }
 
   /**

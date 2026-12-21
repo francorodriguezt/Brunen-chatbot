@@ -1047,6 +1047,11 @@ const CAMBIO = palabras(
   'cancelo',
   'cancelen',
   'cancelame',
+  // "Mejor cancélalo" (D192): el pronombre pegado al verbo.
+  'cancelalo',
+  'cancelala',
+  'cancelalos',
+  'cancelalas',
   'anular',
   'anula',
   'anulo',
@@ -1138,6 +1143,11 @@ const QUIERE_CANCELAR = palabras(
   'cancelo',
   'cancelen',
   'cancelame',
+  // "Mejor cancélalo" (D192): el pronombre pegado al verbo.
+  'cancelalo',
+  'cancelala',
+  'cancelalos',
+  'cancelalas',
   'anular',
   'anula',
   'anulo',
