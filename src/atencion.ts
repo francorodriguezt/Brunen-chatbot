@@ -358,6 +358,46 @@ async function anotarLoQuePaso(
   }
 }
 
+/** El mismo mensaje largo, contestado tantas veces en un día, es una respuesta automática y no una persona. */
+const VECES_EL_MISMO_MENSAJE = 3;
+/** Más corto que esto ("hola", "sí", "lo de siempre") lo repite cualquiera. */
+const LARGO_DE_UNA_AUTOMATICA = 25;
+/** Un cliente no necesita tantas respuestas en un día: a ese ritmo un solo chat se llevaría los 1.000 mensajes del mes. */
+const MAXIMO_DE_RESPUESTAS_AL_DIA = 60;
+
+/**
+ * Freno contra bucles (D180): si el cliente tiene una respuesta automática en su WhatsApp, ella y el bot se contestarían
+ * sin parar. El pedido y los avisos se guardan igual; solo se deja de escribirle, y una persona lo ve (un aviso al día).
+ * Devuelve el aviso recién creado, null si ya estaba, o undefined si no hay que frenar. Ante la duda, se responde.
+ */
+async function frenarBucle(
+  env: EntornoAtencion,
+  mensaje: MensajeEntrante,
+  texto: string,
+  ahoraSegundos: number,
+): Promise<Alerta | null | undefined> {
+  if (!env.DB || env.observando) return undefined;
+  try {
+    const { total, iguales } = await new RepositorioBitacora(env.DB).respuestasDesde(mensaje.de, texto, ahoraSegundos - 86_400);
+    const esAutomatica = texto.length >= LARGO_DE_UNA_AUTOMATICA && iguales >= VECES_EL_MISMO_MENSAJE;
+    if (!esAutomatica && total < MAXIMO_DE_RESPUESTAS_AL_DIA) return undefined;
+    const alerta: Alerta = {
+      tipo: 'escalamiento',
+      telefono: mensaje.de,
+      resumen: esAutomatica
+        ? 'El bot dejó de contestarle este mensaje: llegó igual varias veces y parece una respuesta automática. Mira su chat.'
+        : `El bot dejó de contestarle por hoy: ya le mandó ${total} respuestas en un día. Mira su chat.`,
+      motivos: [],
+      texto,
+    };
+    const dia = Math.floor(ahoraSegundos / 86_400);
+    return (await new RepositorioD1(env.DB).guardarAviso(alerta, `freno:${mensaje.de}:${dia}`, ahoraSegundos)) ? alerta : null;
+  } catch (error) {
+    console.error('No se pudo revisar si es una respuesta automática:', error instanceof Error ? error.message : error);
+    return undefined;
+  }
+}
+
 /** Texto del cliente (si mandó varios mensajes seguidos, ya juntos): decide, guarda, avisa y responde. */
 export async function atenderTextoConFlujo(
   mensaje: MensajeEntrante,
@@ -382,8 +422,14 @@ export async function atenderTextoConFlujo(
     },
     ahora,
   );
+  const ahoraSegundos = Math.floor(ahora.getTime() / 1000);
+  const freno = aplicado.respuesta === null ? undefined : await frenarBucle(env, mensaje, texto, ahoraSegundos);
+  if (freno !== undefined) {
+    aplicado.respuesta = null;
+    if (freno) aplicado.paraElTelefono ??= freno;
+  }
   await responderYAvisar(env, mensaje.de, aplicado, ahora);
-  if (env.DB) await anotarLoQuePaso(env, env.DB, mensaje, texto, decision, conIa, aplicado.respuesta, Math.floor(ahora.getTime() / 1000));
+  if (env.DB) await anotarLoQuePaso(env, env.DB, mensaje, texto, decision, conIa, aplicado.respuesta, ahoraSegundos);
   return { resultado: resultadoDe(env, aplicado), intencion: decision.intencion };
 }
 

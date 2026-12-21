@@ -1006,3 +1006,68 @@ describe('el tamaño de siempre, de punta a punta (D176)', () => {
     ]);
   });
 });
+
+// Un cliente con respuesta automática en su WhatsApp y el bot se contestarían entre sí hasta gastar los 1.000 mensajes
+// gratis del mes (D180).
+describe('un ida y vuelta con una respuesta automática', () => {
+  const AUTOMATICA =
+    'Hola, somos Minimarket Prueba. Nuestro horario de atención es de lunes a viernes de 9:00 a 19:00. Déjanos tu mensaje y te contactaremos.';
+  const avisosDeFreno = (env: { DB: ReturnType<typeof crearBaseSqlite> }) =>
+    (env.DB.sql('SELECT resumen, telefono, tipo FROM avisos') as Fila[]).filter((a) => String(a.resumen).includes('dejó de contestarle'));
+  const despues = (minutos: number) => vi.setSystemTime(new Date(HORA.getTime() + minutos * 60_000));
+
+  it('contesta tres veces el mismo mensaje largo; después calla y deja un solo aviso', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    for (let i = 0; i < 6; i++) {
+      despues(i);
+      await enviarAviso(env, texto(AUTOMATICA));
+    }
+    expect(mundo.enviados).toHaveLength(3);
+    expect(avisosDeFreno(env)).toMatchObject([{ telefono: CLIENTE, tipo: 'escalamiento' }]);
+  });
+
+  it('a ese mismo cliente le sigue contestando cuando escribe otra cosa, y su pedido se anota', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    for (let i = 0; i < 5; i++) await enviarAviso(env, texto(AUTOMATICA));
+    await enviarAviso(env, texto('2 de 20 para el viernes'));
+    expect(mundo.enviados).toHaveLength(4);
+    expect(mundo.enviados.at(-1)?.texto).toContain('$6.600');
+    expect(pedidosEn(env)).toHaveLength(1);
+  });
+
+  it('una respuesta corta repetida ("hola", "sí") no cuenta como automática', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    for (let i = 0; i < 5; i++) await enviarAviso(env, texto('hola'));
+    expect(mundo.enviados).toHaveLength(5);
+    expect(avisosDeFreno(env)).toEqual([]);
+  });
+
+  it('con mensajes distintos se detiene a las 60 respuestas en un día, y al día siguiente vuelve a contestar', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    const segundos = Math.floor(HORA.getTime() / 1000);
+    for (let i = 0; i < 60; i++)
+      env.DB.sql(
+        `INSERT INTO bitacora_bot (wamid, creado_en, telefono, texto, respuesta) VALUES ('w${i}', ${segundos - 600 + i}, '${CLIENTE}', 't${i}', 'r')`,
+      );
+    await enviarAviso(env, texto('2 de 20 para el viernes'));
+    expect(mundo.enviados).toEqual([]);
+    expect(pedidosEn(env)).toHaveLength(1); // el pedido no se pierde: lo ve una persona
+    expect(avisosDeFreno(env)).toHaveLength(1);
+    despues(24 * 60 + 1);
+    await enviarAviso(env, texto('hola'));
+    expect(mundo.enviados).toHaveLength(1);
+  });
+
+  it('si la bitácora falla, contesta igual', async () => {
+    const mundo = stubMundo({ hojas: HOJAS });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const env = await entorno();
+    env.DB.sql('DROP TABLE bitacora_bot');
+    await enviarAviso(env, texto('hola'));
+    expect(mundo.enviados).toHaveLength(1);
+  });
+});

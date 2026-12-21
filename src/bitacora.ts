@@ -92,6 +92,18 @@ export class RepositorioBitacora {
     }
   }
 
+  /** Cuántas respuestas se le mandaron a ese teléfono desde entonces, y cuántas de ellas a este mismo texto (D180). */
+  async respuestasDesde(telefono: string, mensaje: string, desde: number): Promise<{ total: number; iguales: number }> {
+    const [fila] = await this.filas(
+      `SELECT COUNT(*) AS total, COALESCE(SUM(texto = ?2), 0) AS iguales FROM bitacora_bot
+       WHERE telefono = ?1 AND creado_en >= ?3 AND enviada = 1 AND respuesta IS NOT NULL`,
+      telefono,
+      mensaje.slice(0, MAX_TEXTO),
+      desde,
+    );
+    return { total: Number(fila?.total ?? 0), iguales: Number(fila?.iguales ?? 0) };
+  }
+
   /** Del más nuevo al más viejo. `antesDe` es el id de la última fila de la página anterior. */
   async listar(filtro: FiltroDeBitacora, antesDe?: number): Promise<{ mensajes: FilaDeBitacora[]; hayMas: boolean }> {
     const condicion = filtro === 'sin_revisar' ? "b.veredicto = ''" : filtro === 'mal' ? "b.veredicto = 'mal'" : '1 = 1';
