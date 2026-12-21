@@ -135,28 +135,24 @@ export interface MundoFalso {
   enviados: Array<{ para: string; texto: string }>;
   /** Lo mismo, tal como se le pidió a Meta: para mirar el formato (botones, a quién va). */
   pedidosAMeta: Array<Record<string, unknown>>;
-  /** Lo que se le pidió enviar a Telegram. */
-  telegram: Array<{ metodo: string; cuerpo: Record<string, unknown> }>;
   /** Filas que se anotaron en la planilla. */
   anotadasEnPlanilla: string[][];
   llamadas: string[];
 }
 
 /**
- * Un mundo falso completo para probar el Worker de punta a punta: WhatsApp (Meta), Google (token y hojas), Telegram y
- * Groq. Cada uno puede responder bien o fallar con un estado HTTP.
+ * Un mundo falso completo para probar el Worker de punta a punta: WhatsApp (Meta), Google (token y hojas) y Groq. Cada uno puede responder bien o fallar con un estado HTTP.
  */
 export function stubMundo(
   opciones: {
     hojas?: Record<string, string[][] | 'falla'>;
     whatsapp?: number;
-    telegram?: number;
     groq?: unknown;
     /** Meta rechaza los mensajes con botones (por ejemplo, una versión de la API que no los conoce). */
     sinBotones?: boolean;
   } = {},
 ): MundoFalso {
-  const mundo: MundoFalso = { enviados: [], pedidosAMeta: [], telegram: [], anotadasEnPlanilla: [], llamadas: [] };
+  const mundo: MundoFalso = { enviados: [], pedidosAMeta: [], anotadasEnPlanilla: [], llamadas: [] };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     mundo.llamadas.push(url);
     const cuerpo = typeof init?.body === 'string' ? init.body : '';
@@ -180,10 +176,6 @@ export function stubMundo(
         mundo.enviados.push({ para: dato.to ?? dato.recipient ?? '', texto: dato.text?.body ?? dato.interactive?.body.text ?? '' });
       // 401: el token venció (código 190 de Meta); cualquier otro error es una falla común.
       return new Response(estado === 200 ? '{}' : JSON.stringify({ error: { code: estado === 401 ? 190 : 1 } }), { status: estado });
-    }
-    if (url.startsWith('https://api.telegram.org')) {
-      mundo.telegram.push({ metodo: url.split('/').pop() ?? '', cuerpo: JSON.parse(cuerpo) as Record<string, unknown> });
-      return new Response('{"ok":true}', { status: opciones.telegram ?? 200 });
     }
     if (url.startsWith('https://api.groq.com')) {
       return new Response(
@@ -242,7 +234,10 @@ export function kvFalso(opciones: { fallar?: boolean } = {}) {
  * Claves VAPID de prueba y un teléfono suscrito a los avisos. `variables` va al entorno; `avisos` cuenta lo que llega
  * al teléfono (lo demás que se pida por red pasa al `fetch` que ya había).
  */
-export async function telefonoConAvisos(db: BaseDatos & { sql(sentencia: string, ...valores: unknown[]): unknown[] }) {
+export async function telefonoConAvisos(
+  db: BaseDatos & { sql(sentencia: string, ...valores: unknown[]): unknown[] },
+  { soloUrgentes = false }: { soloUrgentes?: boolean } = {},
+) {
   const base64url = (b: ArrayBuffer | Uint8Array) => aBase64Url(b instanceof Uint8Array ? b : new Uint8Array(b));
   const par = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair;
   const telefono = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair;
@@ -256,6 +251,7 @@ export async function telefonoConAvisos(db: BaseDatos & { sql(sentencia: string,
     base64url(await crypto.subtle.exportKey('raw', telefono.publicKey)),
     base64url(crypto.getRandomValues(new Uint8Array(16))),
   );
+  if (soloUrgentes) db.sql('UPDATE suscripciones_push SET todos_los_avisos = 0');
   const avisos: Uint8Array[] = [];
   const escuchar = () => {
     const base = globalThis.fetch;
@@ -266,4 +262,17 @@ export async function telefonoConAvisos(db: BaseDatos & { sql(sentencia: string,
     });
   };
   return { variables, avisos, escuchar };
+}
+
+/**
+ * Un teléfono que recibe solo los avisos urgentes (reclamos y fallas), lo que antes iba a Telegram (D187). Se llama después
+ * de `stubMundo` y de armar el entorno. Lo que llega va cifrado: el contenido se mira en la tabla de avisos.
+ */
+export async function avisosUrgentesAlTelefono(env: {
+  DB: BaseDatos & { sql(sentencia: string, ...valores: unknown[]): unknown[] };
+}): Promise<Uint8Array[]> {
+  const telefono = await telefonoConAvisos(env.DB, { soloUrgentes: true });
+  Object.assign(env, telefono.variables);
+  telefono.escuchar();
+  return telefono.avisos;
 }

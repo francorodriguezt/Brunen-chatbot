@@ -9,7 +9,7 @@ Cada etapa termina con una prueba concreta. No se avanza sin que la anterior fun
 | 2 | Planilla de desarrollo + deduplicación por wamid + registro de mensajes | ✅ Lista (2026-10-28) |
 | 3 | Intérprete: parser por reglas + LLM de respaldo, casos en `tests/mensajes.json` | ✅ Lista (2026-10-28): reglas (54 casos) y respaldo con IA verificado con una llamada real |
 | 4 | Flujo de pedido: cotizar, fecha, guardar el pedido en D1, responder 1 mensaje, ERRORES | ✅ Construida y probada con mensajes reales de prueba. El bot confirma solo lo seguro (D126). Atiende solo a los números de la lista hasta el piloto |
-| 5 | La operadora: bandeja de pedidos y avisos con Confirmar / Cambiar; avisos en el teléfono | 🟡 Construida y publicada, con notificaciones (D115, D152). Falta que la operadora entre y las active en su teléfono. Telegram quedó opcional |
+| 5 | La operadora: bandeja de pedidos y avisos con Confirmar / Cambiar; avisos en el teléfono | 🟡 Construida y publicada, con notificaciones (D115, D152). Falta que la operadora entre y las active en su teléfono. Telegram se descartó y se quitó del código (D187, D188) |
 | 6 | Imágenes (comprobantes + PAGOS), audio, fuera de zona, reclamos, lista del día | ✅ Construida: foto del comprobante en el panel (D132), audios transcritos (D68), cobros (D107) y reparto completo con la app del repartidor (D61, D80) |
 | 7 | Producción: número definitivo, verificación de empresa, piloto con 5–10 clientes | 🟡 **En esta etapa estamos.** El dueño tiene que elegir el número del bot: [NUMERO_NUEVO.md](NUMERO_NUEVO.md) (D170). Fechas y responsables: [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md) |
 | P | Panel de administración y app del repartidor | ✅ Construidos y publicados: Hoy, Pedidos, Clientes, Reparto con mapa y ruta, Cobros, Avisos, Equipo y Bot. Falta usarlos en un día real |
@@ -138,7 +138,7 @@ Cómo conversa: [CONVERSACIONES.md](CONVERSACIONES.md) (generados con el motor; 
 **Estado (2026-10-28):** la bandeja y las acciones Confirmar / Cambiar / Cancelar viven en el **panel** (fase P1, D33), no en Telegram: el flujo ya guarda lo que decide el motor en D1 y el panel lo muestra, guardando quién hizo cada cambio. Telegram queda solo para lo muy urgente (reclamos y fallas del sistema): `telegram.ts` y el filtro ya están listos (D29).
 
 **Falta:**
-1. Crear el bot de Telegram con @BotFather y cargar `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` y el secreto del webhook. Sin ellos no sale ningún aviso por ahí, pero el panel los muestra igual. Hoy Telegram solo recibe los avisos urgentes. Confirmar pedidos desde Telegram necesitaría una ruta `/telegram` que todavía no existe: `telegram.ts` tiene las piezas sueltas (leer el botón, validar el chat y el secreto), sin conectar.
+1. ~~Crear el bot de Telegram~~ (descartado en D187 y quitado del código en D188; lo que sigue queda como historia). Crear el bot de Telegram con @BotFather y cargar `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` y el secreto del webhook. Sin ellos no sale ningún aviso por ahí, pero el panel los muestra igual. Hoy Telegram solo recibe los avisos urgentes. Confirmar pedidos desde Telegram necesitaría una ruta `/telegram` que todavía no existe: `telegram.ts` tiene las piezas sueltas (leer el botón, validar el chat y el secreto), sin conectar.
 2. Que el panel esté desplegado con su acceso (ver "Panel de administración").
 3. Decidir qué pasa con el cliente al cambiar un pedido en el panel (cada mensaje al cliente cuenta en el cupo gratis). Hoy el panel no escribe al cliente.
 

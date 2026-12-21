@@ -19,7 +19,7 @@ Los que dicen "Claude" los hago yo cuando me des permiso; los demás son tuyos (
 | # | Qué | Quién | Paso a paso |
 |---|---|---|---|
 | 1 | Guardar el secreto del panel | Franco | Abre el archivo con el secreto del panel que quedó en tu computador (te dije su nombre en el chat), copia el texto a tu gestor de claves y **borra el archivo** (y vacía la papelera). |
-| 2 | Crear el bot de Telegram | Franco | 1. En Telegram, abre **@BotFather** → escribe `/newbot` → un nombre (por ejemplo "Avisos Brunen") → un usuario que termine en `bot`. 2. BotFather te da un **token**: cópialo y no lo pegues en el chat. 3. Crea un grupo con la operadora y Felipe y agrega el bot. 4. En el grupo escribe `/start`. 5. En el navegador abre `https://api.telegram.org/bot<TOKEN>/getUpdates` y busca `"chat":{"id":-100…`. Ese número, con el signo menos, es el chat id. 6. En la terminal, dentro de la carpeta del proyecto: `npx.cmd wrangler secret put TELEGRAM_BOT_TOKEN` (pega el token cuando lo pida) y `npx.cmd wrangler secret put TELEGRAM_CHAT_ID` (pega el número). |
+| 2 | ~~Crear el bot de Telegram~~ | — | Ya no hace falta: Telegram se descartó (D187, D188). Los avisos urgentes llegan al panel y como notificación al teléfono (en el panel, **Equipo → El panel en este teléfono**). Si alguna vez cargaste esos secretos, bórralos: `npx.cmd wrangler secret delete TELEGRAM_BOT_TOKEN` y `npx.cmd wrangler secret delete TELEGRAM_CHAT_ID`. |
 | 3 | Primera cuenta de administrador | Felipe (o Franco con el correo de Brunen) | 1. Abre `https://brunen-admin.brunen-chatbot.workers.dev`. 2. Escribe el correo de Brunen → **Send login code** → pega el código que llega al correo (o "Cloudflare" si ya tienes la sesión abierta). 3. La primera vez el panel pide elegir el RUT y una clave de 4 dígitos. |
 | 4 | Sumar a la operadora (y a ti) | Franco, o Claude con el correo | 1. Zero Trust → **Access controls** → **Policies** → **Administradores del panel Brunen** → agregar su correo en "Emails" → guardar. 2. Ella entra igual que en el paso 3 con su correo. Si me pasas los correos, lo hago yo. |
 | 5 | Crear al repartidor | Un administrador | En el panel: **Equipo → + Nuevo repartidor**: su nombre, su RUT y una clave que se le dice en persona. |
@@ -41,7 +41,7 @@ El bot hoy solo le contesta a los números de prueba (`NUMEROS_PERMITIDOS`). Abr
 | **Monitoreo de `/salud`** | Para enterarse si el bot se cae. Cuenta gratis de UptimeRobot con aviso al correo. Desde D84, `/salud` también avisa si la base no responde. | Franco |
 | **Borrar los pedidos de prueba** de la base real | Que no se mezclen con los de verdad en el panel ni en las cuentas del día. | Claude, con tu permiso |
 | **Correos de facturación** en el correo de Brunen | La verificación en dos pasos ya está activa en las dos cuentas de Cloudflare; falta revisar los correos de facturación ([CUENTAS.md](CUENTAS.md)). | Felipe y Franco |
-| **La operadora** | Que acepte recibir los avisos por Telegram y que su nombre y horario estén en el repositorio público. | Franco le pregunta |
+| **La operadora** | Que active los avisos en su teléfono (desde el panel) y que su nombre y horario estén en el repositorio público. | Franco le pregunta |
 
 ## Mejoras que propongo (las hago yo)
 1. **Borrador del aviso de privacidad**: la ley rige desde el 15-oct-2027 (D82); conviene tenerlo antes de abrir a todos.

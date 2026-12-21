@@ -1523,6 +1523,16 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D188 · 2026-12-21 · Telegram, fuera del código (P19)
+Cierra lo que D187 dejó apagado. Se borraron `src/telegram.ts`, sus pruebas y `scripts/telegram-chat-id.mjs`, y las variables `TELEGRAM_*`.
+- **Un aviso urgente** (reclamo, falla del sistema, problema del reparto) queda en el panel y sale como notificación a los teléfonos que la activaron (D115). Como Telegram nunca se configuró, en producción no cambia nada.
+- **Comprobantes:** la foto se guarda solo para "Ver comprobante" (D132). Si no hay espacio de KV, el aviso dice "míralo en su chat", como antes.
+- **Borrar a un cliente** ya no pide borrar nada en Telegram: queda solo la planilla.
+- **Privacidad:** la página y el aviso ya no nombran a Telegram como encargado; el registro de tratamientos tampoco.
+- Las pruebas que miraban lo que salía por Telegram ahora miran el teléfono suscrito solo a lo urgente (`avisosUrgentesAlTelefono` en `tests/ayudas.ts`). Lo que dice el aviso se mira en la tabla de avisos, porque la notificación va cifrada.
+- **Una diferencia, solo en pruebas:** con la base sin poder guardar, Telegram avisaba igual; la notificación necesita leer de la base qué teléfonos avisar. Si la base no contesta ni las lecturas, la falla queda solo en los registros de Cloudflare y en el vigía de GitHub (D153).
+- Si alguna vez se cargaron los secretos `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`, se borran con `wrangler secret delete` (paso 2 de PASOS_FRANCO.md).
+
 ### D187 · 2026-12-21 · Las preguntas abiertas, decididas por delegación
 Franco autorizó, también en nombre del dueño, decidir lo que `TODO_LO_PENDIENTE.md` dejaba en pregunta. Se decidió con lo que muestran los chats y los archivos; cada respuesta está en la sección 7 de esa lista. **No se inventó ningún precio ni dato:** donde falta uno, sigue atendiendo una persona.
 - **Telegram se descarta** (idea de Franco): la incidencia llega al panel y desde ahí se responde (D183, D184). Reemplaza a D7, D32 y D68 en esa parte. El código queda apagado hasta que el Proyecto lo quite (P19). Consecuencia: con el panel cerrado, lo único que avisa son las notificaciones del teléfono.

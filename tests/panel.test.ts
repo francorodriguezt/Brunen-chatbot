@@ -1386,7 +1386,7 @@ describe('la API: clientes (D53)', () => {
     expect(r.status).toBe(200);
     const cuerpo = (await r.json()) as { pedidos: number; aMano: string[]; seBorraSolo: string };
     expect(cuerpo.pedidos).toBe(2);
-    expect(cuerpo.aMano).toHaveLength(3);
+    expect(cuerpo.aMano).toHaveLength(2);
     expect((await pedir(env, `/api/clientes/${ana}`)).status).toBe(404);
     expect(db.sql("SELECT DISTINCT quien FROM historial_pedidos WHERE accion = 'datos borrados'")).toEqual([
       { quien: 'operadora@brunen.test' },
@@ -1414,7 +1414,7 @@ describe('la API: clientes (D53)', () => {
     const ana = clientes.find((c) => c.nombre === 'Ana Prueba')?.id;
     const r = await pedir(env, `/api/clientes/${ana}/olvidar`, { metodo: 'POST', cuerpo: { confirmar: true } });
     const cuerpo = (await r.json()) as Record<string, unknown>;
-    expect(cuerpo.aMano).toHaveLength(3);
+    expect(cuerpo.aMano).toHaveLength(2);
     expect(cuerpo).not.toHaveProperty('comprobantes'); // los wamid no salen hacia la pantalla
     expect([...kv.valores.keys()]).toEqual(['comprobante:wamid.AJENA']);
   });

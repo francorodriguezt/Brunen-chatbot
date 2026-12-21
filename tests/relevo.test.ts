@@ -8,7 +8,7 @@ import worker, { type Contexto, type Env } from '../src/index';
 import { anotarEsperaDelCliente, cerrarPausasVencidas, conversacionTomada, pausaPorPersona, registrarEcos } from '../src/relevo';
 import { tareaProgramada } from '../src/vigia';
 import { extraerEcos, extraerMensajes } from '../src/whatsapp';
-import { FERIADOS_2026_2027, crearBaseSqlite, entornoGoogle, stubMundo, telefonoConAvisos } from './ayudas';
+import { FERIADOS_2026_2027, avisosUrgentesAlTelefono, crearBaseSqlite, entornoGoogle, stubMundo, telefonoConAvisos } from './ayudas';
 
 // Martes 10 de noviembre de 2026, 10:00 en Chile. Todos los teléfonos son ficticios.
 const HORA = new Date('2026-11-10T10:00:00-03:00');
@@ -479,9 +479,10 @@ describe('el vigía y las pausas', () => {
   const avisos = (env: { DB: Base }) =>
     env.DB.sql('SELECT tipo, telefono, resumen FROM avisos ORDER BY id') as Array<{ tipo: string; telefono: string; resumen: string }>;
 
-  it('si la pausa termina con el cliente esperando, deja un aviso para una persona, sin Telegram', async () => {
-    const mundo = stubMundo({ hojas: HOJAS });
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+  it('si la pausa termina con el cliente esperando, deja un aviso para una persona, que no es urgente', async () => {
+    stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     await registrarEcos(env.DB, [eco(ANA, T)], UNA_HORA, T);
     await anotarEsperaDelCliente(env.DB, ANA, T + 600);
     await tareaProgramada(env, new Date((T + UNA_HORA + 60) * 1000));
@@ -492,7 +493,7 @@ describe('el vigía y las pausas', () => {
         resumen: 'Escribió a las 10:10 mientras una persona atendía su conversación, y después nadie le respondió. Revisa su chat.',
       },
     ]);
-    expect(mundo.telegram).toEqual([]);
+    expect(urgentes).toEqual([]);
   });
 
   it('el cliente que quedó esperando llega una vez al teléfono (D152)', async () => {

@@ -4,7 +4,7 @@
  * decisión del motor. Quien lo conecte al Worker (index.ts) solo tiene que:
  *   1. juntar los mensajes seguidos del cliente (agrupador.ts) y pasar el texto,
  *   2. enviar `decision.respuesta` por WhatsApp (si no es null),
- *   3. anotar `decision.pedido` en PEDIDOS (pedidos.ts) y mandar `decision.alerta` a la operadora (telegram.ts),
+ *   3. anotar `decision.pedido` en PEDIDOS (pedidos.ts) y dejar `decision.alerta` en el panel para la operadora,
  *   4. registrar la intención en la hoja de mensajes.
  * La memoria de la conversación sí se actualiza aquí, porque es parte de entender al cliente.
  *

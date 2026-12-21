@@ -1,7 +1,7 @@
 /**
- * Aviso interno para la operadora (Etapa 5: se envía por Telegram, D7). Es solo el contenido: quién escribió,
- * qué pasó y por qué hace falta una persona. El motor de pedidos (motor.ts) los produce y `telegram.ts`
- * los da formato y los envía.
+ * Aviso interno para la operadora (Etapa 5). Es solo el contenido: quién escribió, qué pasó y por qué hace falta una
+ * persona. El motor de pedidos (motor.ts) los produce, la base los guarda para el panel y los urgentes salen además como
+ * notificación al teléfono (D115; Telegram se descartó, D187).
  */
 
 export type TipoAlerta =

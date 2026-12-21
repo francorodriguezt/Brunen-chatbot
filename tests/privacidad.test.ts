@@ -93,7 +93,9 @@ describe('la página /privacidad', () => {
 
   it('la plantilla no trae scripts ni estilos en línea, no nombra a la operadora y menciona a todos los encargados', () => {
     expect(PLANTILLA).not.toMatch(/<script|style=|<style|onclick=/i);
-    for (const nombre of ['Meta', 'Cloudflare', 'Google', 'Groq', 'Telegram']) expect(PLANTILLA).toContain(nombre);
+    for (const nombre of ['Meta', 'Cloudflare', 'Google', 'Groq']) expect(PLANTILLA).toContain(nombre);
+    // Telegram se descartó (D187): no recibe avisos ni comprobantes, así que no se nombra.
+    expect(PLANTILLA).not.toContain('Telegram');
     expect(PLANTILLA).toContain('borrar mis datos');
   });
 });

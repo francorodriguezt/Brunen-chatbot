@@ -6,7 +6,7 @@
  *  - "Ruta no iniciada": a cierta hora (10:30 por defecto) hay entregas para hoy y nadie tocó "Iniciar ruta".
  *
  * Los umbrales se cambian en la hoja CONFIGURACION (`ALERTA_SIN_SENAL_MINUTOS`, `ALERTA_RUTA_NO_INICIADA`), y con
- * "NO" se apaga cada una. Van solo al panel, no por Telegram: no son reclamos ni fallas del sistema (D32).
+ * "NO" se apaga cada una. Van solo al panel, sin notificación urgente: no son reclamos ni fallas del sistema (D32).
  *
  * Las decisiones están en funciones puras (`revisarSinSenal`, `revisarRutaNoIniciada`) para probarlas sin base. El
  * vigía (cada 5 minutos) junta los datos y guarda los avisos con un origen que no se repite.

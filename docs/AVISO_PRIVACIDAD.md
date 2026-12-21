@@ -35,7 +35,6 @@ No usamos tus datos para otra cosa. [PENDIENTE: si algún día se envían promoc
 - **Cloudflare:** los servidores y la base de datos donde se guardan tus pedidos y, por un tiempo, tus comprobantes de pago. También pasa tus audios a texto; no guarda el audio.
 - **Google:** una planilla con la configuración y una copia de respaldo de los pedidos y de las fichas de clientes.
 - **Groq:** solo cuando el sistema no entiende un mensaje, recibe el texto de ese mensaje, sin tu nombre ni tu teléfono, y no lo guarda.
-- **Telegram:** avisos internos para nuestro equipo y los comprobantes de pago que nos envías.
 
 Estos servicios pueden guardar los datos fuera de Chile.
 
@@ -80,7 +79,7 @@ Lo que pide la Ley 21.719 como "registro": qué datos, para qué, dónde y por c
 | Conversación en curso y mensajes por agrupar | Entender mensajes seguidos | D1 (`conversaciones`, `mensajes_pendientes`) | Nadie: los usa el sistema | 12 horas y 1 hora |
 | Último pedido por teléfono | Ofrecer "lo de siempre" | D1 (`ultimos_pedidos`) | Nadie: los usa el sistema | 6 meses desde ese pedido |
 | Mensajes ya procesados (identificador y teléfono) | No responder dos veces | D1 (`mensajes_procesados`) | Nadie | 7 días |
-| Comprobantes de pago (foto o PDF) | Verificar pagos | Cloudflare KV (panel, D132) y Telegram si se configura | Administradores del panel; integrantes del grupo de Telegram | 60 días en el panel, se borran solos (D132); en el chat, hasta que el cliente pida borrarlos |
+| Comprobantes de pago (foto o PDF) | Verificar pagos | Cloudflare KV (panel, D132) | Administradores del panel | 60 días en el panel, se borran solos (D132); en el chat, hasta que el cliente pida borrarlos |
 | Audios | Que la operadora sepa de qué se trata | Se transcriben en Cloudflare; no se guardan | Dueño, operadora (el texto) | Como los avisos |
 | Ubicación que comparte el cliente | Punto de la dirección en el mapa | D1 (`puntos`) | Dueño, operadora, repartidor | Mientras exista la dirección |
 | Cuentas del panel (RUT, nombre, huella de la clave) | Entrar al panel | D1 (`usuarios`, `sesiones`) | Administradores | Mientras la cuenta exista |
@@ -93,7 +92,7 @@ Lo que pide la Ley 21.719 como "registro": qué datos, para qué, dónde y por c
 ## 4. Lo que el sistema todavía no hace y el aviso promete
 
 Antes de publicar el aviso hay que construir o decidir:
-1. ~~**Borrar a un cliente a pedido**~~: hecho (D87). En su ficha, "Borrar sus datos": borra lo que lo identifica y deja sus pedidos sin datos personales. Su fila en RESPALDO_PEDIDOS y en la hoja CLIENTES, y sus comprobantes en Telegram, los borra una persona: el panel dice cuáles.
+1. ~~**Borrar a un cliente a pedido**~~: hecho (D87). En su ficha, "Borrar sus datos": borra lo que lo identifica y deja sus pedidos sin datos personales. Su fila en RESPALDO_PEDIDOS y en la hoja CLIENTES las borra una persona: el panel dice cuáles.
 2. **Plazo automático para pedidos, fichas y comprobantes**, cuando el dueño lo fije. Hasta que exista, el aviso no promete borrar fichas por inactividad ni comprobantes por antigüedad (corregido el 2026-11-29).
 3. ~~**Entregarle sus datos a un cliente** que los pida~~: hecho (D171). En su ficha, "Descargar sus datos".
 4. **Quién responde** las solicitudes y en qué plazo.
@@ -102,7 +101,6 @@ Antes de publicar el aviso hay que construir o decidir:
 
 - [ ] RUT y correo de contacto que van en el aviso.
 - [ ] Aprobar los plazos recomendados: pedidos 6 años (el SII pide guardar 6 años la documentación tributaria, [preguntas frecuentes del SII](https://www.sii.cl/preguntas_frecuentes/declaracion_renta/001_140_4628.htm)), fichas 2 años sin pedir, comprobantes 1 año. El borrado automático de fichas y comprobantes **no está construido**: si los aprueba, se construye antes de escribirlo en el aviso.
-- [ ] Quiénes están en el grupo de Telegram.
 - [ ] Si habrá promociones (el aviso tendría que decir que se pide permiso antes).
 - [ ] Quién responde las solicitudes de los clientes.
 - [ ] Revisión por un abogado antes de publicarlo.

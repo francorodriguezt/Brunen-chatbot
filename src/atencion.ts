@@ -1,13 +1,13 @@
 /**
- * Conecta el flujo de pedido (`flujo.ts`) con el mundo real: la planilla, D1, WhatsApp, Groq y Telegram.
+ * Conecta el flujo de pedido (`flujo.ts`) con el mundo real: la planilla, D1, WhatsApp, Groq y las notificaciones del panel.
  * Se activa con `FLUJO_PEDIDO = "SI"` (y D1 disponible); sin eso el bot sigue en modo prueba (index.ts).
  *
  * Orden de lo que pasa con cada mensaje de un cliente, pensado para que nunca quede sin respuesta ni se le
  * prometa lo que no quedó anotado:
  *   1. el flujo decide (respuesta, pedido, aviso);
  *   2. se guarda el pedido y el aviso en D1 (fuente de verdad que ve el panel, D32). Si D1 falla, al cliente NO se le
- *      dice "anotamos tu pedido": se le avisa que una persona lo atenderá y la falla sale por Telegram;
- *   3. si el aviso es urgente (reclamo o falla del sistema), va por Telegram;
+ *      dice "anotamos tu pedido": se le avisa que una persona lo atenderá y la falla sale como aviso urgente;
+ *   3. si el aviso es urgente (reclamo o falla del sistema), sale además como notificación al teléfono (D187);
  *   4. recién entonces se responde por WhatsApp.
  * Un reintento de Meta no duplica nada: el ID del pedido sale del mensaje y el aviso se guarda una vez por mensaje.
  */
@@ -36,10 +36,9 @@ import type { Resultado } from './planilla';
 import { cargarTablaPrecios } from './preciosHoja';
 import { RepositorioPuntos } from './puntos';
 import { RepositorioD1 } from './repositorio';
-import { configTelegram, enviarAlerta, type EntornoTelegram } from './telegram';
 import { guardarComprobante, type EntornoComprobantes } from './comprobantes';
 import * as textos from './textos';
-import { MAXIMO_AUDIO_BYTES, pistaDePedido, reenviarComprobante, transcribir, type IA } from './medios';
+import { MAXIMO_AUDIO_BYTES, pistaDePedido, transcribir, type IA } from './medios';
 import {
   descargarMedio,
   enviarBotonDeTelefono,
@@ -50,7 +49,7 @@ import {
   type MensajeEntrante,
 } from './whatsapp';
 
-export interface EntornoAtencion extends EntornoHojas, EntornoLlm, EntornoTelegram, EntornoPush, EntornoComprobantes {
+export interface EntornoAtencion extends EntornoHojas, EntornoLlm, EntornoPush, EntornoComprobantes {
   WHATSAPP_TOKEN: string;
   WHATSAPP_PHONE_NUMBER_ID: string;
   GRAPH_API_VERSION: string;
@@ -89,17 +88,16 @@ export function esperaDeAgrupador(env: Pick<EntornoAtencion, 'ESPERA_AGRUPADOR_M
 }
 
 /**
- * Un aviso urgente le llega a la operadora y al dueño por Telegram (D68) y por una notificación en el teléfono con el panel
- * instalado (D115). Cada canal se salta solo si no está configurado, y ninguno lanza errores.
+ * Un aviso urgente le llega a la operadora y al dueño como notificación en el teléfono con el panel instalado (D115). Telegram
+ * se descartó (D187): el aviso ya quedó en el panel. Si las notificaciones no están configuradas, no hace nada; nunca lanza.
  */
 export async function avisarUrgente(env: EntornoAtencion, alerta: Alerta, ahora: Date = new Date()): Promise<void> {
-  await enviarAlerta(configTelegram(env), alerta);
   await avisarPorPush(env, alerta, Math.floor(ahora.getTime() / 1000));
 }
 
 /**
  * Envía la respuesta al cliente y la cuenta en el contador del mes (D113). Si el envío falla, lanza el error y no cuenta;
- * si contar falla, el cliente igual recibe su respuesta. Al cruzar el 800 avisa también por Telegram.
+ * si contar falla, el cliente igual recibe su respuesta. Al cruzar el 800 deja además un aviso urgente.
  */
 export async function responderAlCliente(env: EntornoAtencion, para: string, cuerpo: string, ahora: Date = new Date()): Promise<void> {
   // La única salida hacia un cliente: en modo copiloto nada pasa de aquí (D157).
@@ -441,41 +439,24 @@ export async function atenderTextoConFlujo(
 }
 
 /**
- * Baja una sola vez la foto o el PDF y lo deja donde una persona lo pueda revisar: guardado para el panel (D132) y, si
- * Telegram está configurado, en el grupo con el nombre del cliente (D68). Nunca lanza errores.
+ * Baja una sola vez la foto o el PDF y lo guarda para verlo en el panel (D132). Devuelve hasta cuándo se guarda, o null
+ * si no se guardó. Nunca lanza errores.
  */
-async function guardarYReenviar(
-  env: EntornoAtencion,
-  mensaje: MensajeEntrante,
-  ahoraSegundos: number,
-): Promise<{ hasta: number | null; reenviado: boolean }> {
-  const telegram = configTelegram(env);
-  if ((!telegram && !env.COMPROBANTES) || !mensaje.medio) return { hasta: null, reenviado: false };
+async function guardarParaElPanel(env: EntornoAtencion, mensaje: MensajeEntrante, ahoraSegundos: number): Promise<number | null> {
+  if (!env.COMPROBANTES || !mensaje.medio) return null;
   try {
     const archivo = await descargarMedio(configWhatsApp(env), mensaje.medio.id);
-    if (!archivo) return { hasta: null, reenviado: false };
-    const hasta = await guardarComprobante(env, mensaje.id, archivo, ahoraSegundos);
-    if (!telegram) return { hasta, reenviado: false };
-    const nombre = env.DB ? ((await new RepositorioD1(env.DB).datosDelUltimoPedido(mensaje.de))?.nombre ?? '') : '';
-    const reenviado = await reenviarComprobante(
-      telegram,
-      { ...archivo, nombre: mensaje.medio.nombre },
-      { telefono: mensaje.de, nombre, pie: mensaje.pie },
-    );
-    return { hasta, reenviado };
+    if (!archivo) return null;
+    return await guardarComprobante(env, mensaje.id, archivo, ahoraSegundos);
   } catch (error) {
-    console.error('No se pudo guardar o reenviar el comprobante:', error instanceof Error ? error.message : error);
-    return { hasta: null, reenviado: false };
+    console.error('No se pudo guardar el comprobante:', error instanceof Error ? error.message : error);
+    return null;
   }
 }
 
 /** Dónde se puede ver el comprobante, para el aviso del panel. */
-function dondeVerlo(guardado: { hasta: number | null; reenviado: boolean }): string {
-  if (guardado.hasta !== null)
-    return guardado.reenviado
-      ? ' Toca "Ver comprobante" (también se reenvió a Telegram): revisa que sea real.'
-      : ' Toca "Ver comprobante" y revisa que sea real.';
-  return guardado.reenviado ? ' Se reenvió a Telegram: revisa que sea real.' : ' Míralo en su chat.';
+function dondeVerlo(hasta: number | null): string {
+  return hasta !== null ? ' Toca "Ver comprobante" y revisa que sea real.' : ' Míralo en su chat.';
 }
 
 /**
@@ -573,18 +554,17 @@ export async function atenderNoTexto(mensaje: MensajeEntrante, env: EntornoAtenc
       textoDelCliente: '',
     };
   } else if (mensaje.tipo === 'document' || mensaje.tipo === 'image') {
-    // Posible comprobante (los bancos chilenos lo mandan como foto o PDF): queda para verlo en el panel (D132) y, si
-    // Telegram está configurado, se reenvía al grupo (D68).
-    const guardado = await guardarYReenviar(env, mensaje, Math.floor(ahora.getTime() / 1000));
+    // Posible comprobante (los bancos chilenos lo mandan como foto o PDF): queda para verlo en el panel (D132).
+    const hasta = await guardarParaElPanel(env, mensaje, Math.floor(ahora.getTime() / 1000));
     const queEs = mensaje.tipo === 'image' ? 'una imagen' : 'un archivo';
     // Varias fotos seguidas se contestan una vez (D177): cada respuesta gasta un mensaje. El aviso de cada una queda igual.
     const yaContestada = await yaMandoOtroArchivo(env, mensaje, Math.floor(ahora.getTime() / 1000));
     efectos = {
       respuesta: yaContestada ? null : mensaje.tipo === 'image' ? textos.imagenRecibida() : textos.archivoRecibido(),
       alerta: {
-        ...aviso('pago', `Envió ${queEs} (posible comprobante de pago).${dondeVerlo(guardado)}`),
+        ...aviso('pago', `Envió ${queEs} (posible comprobante de pago).${dondeVerlo(hasta)}`),
         ...(mensaje.pie && { texto: mensaje.pie }),
-        ...(guardado.hasta !== null && { comprobanteHasta: guardado.hasta }),
+        ...(hasta !== null && { comprobanteHasta: hasta }),
       },
       textoDelCliente: mensaje.pie ?? '',
       esComprobante: true,
@@ -651,7 +631,7 @@ export const FALLA_DEL_TOKEN =
 
 /**
  * Con el token vencido el aviso general sale una vez por hora, pero no dice a quién no se le respondió. Esto anota a
- * cada cliente afectado (una vez por hora y por cliente, sin Telegram) para que, cuando el token esté arreglado, una
+ * cada cliente afectado (una vez por hora y por cliente, sin notificación) para que, cuando el token esté arreglado, una
  * persona sepa a quién escribirle.
  */
 export async function anotarClienteSinRespuesta(env: EntornoAtencion, telefono: string, ahora: Date = new Date()): Promise<void> {
@@ -682,8 +662,8 @@ export function olvidarFallas(): void {
 }
 
 /**
- * Falla del sistema (el token de WhatsApp venció, por ejemplo): se guarda como aviso y sale por Telegram, pero no más
- * de una vez por hora por tipo de falla, para no llenar el chat si cada mensaje falla igual. `telefono` es el del cliente
+ * Falla del sistema (el token de WhatsApp venció, por ejemplo): se guarda como aviso y sale como notificación, pero no
+ * más de una vez por hora por tipo de falla, para no llenar el teléfono si cada mensaje falla igual. `telefono` es el del cliente
  * afectado, si lo hay, para que una persona le escriba.
  */
 export async function avisarFalla(

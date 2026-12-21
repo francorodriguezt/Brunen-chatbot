@@ -30,7 +30,7 @@ de la más automática a la más manual.
 
 ## Si algo falla
 - Si el respaldo de pedidos no se actualiza en un día y hay pedidos esperando, o si una copia nocturna lleva más de un
-  día sin completarse, la revisión de las 7:30 deja un aviso urgente (panel y Telegram). Los datos siguen a salvo en la
+  día sin completarse, la revisión de las 7:30 deja un aviso urgente (panel y notificación al teléfono). Los datos siguen a salvo en la
   base; el respaldo retoma solo desde donde quedó.
 - En el panel, pestaña **Equipo > Respaldo**, se ve la última copia completa de cada hoja y el último error.
 

@@ -54,8 +54,8 @@ const ESPERA_ANTES_DE_AVISAR_SEGUNDOS = 120;
 /** Más atrás no se avisa: un mensaje de ayer ya lo vio alguien o ya no importa. */
 const VENTANA_SEGUNDOS = 24 * 3600;
 const MAXIMO_POR_PASADA = 50;
-/** Por Telegram van uno por uno solo los primeros: si falla todo a la vez, el resto se resume en un mensaje. */
-const MAXIMO_POR_TELEGRAM = 3;
+/** Como notificación van uno por uno solo los primeros: si falla todo a la vez, el resto se resume en una. */
+const MAXIMO_NOTIFICACIONES = 3;
 
 export interface MensajeSinAtender {
   wamid: string;
@@ -119,8 +119,8 @@ export async function vigilar(env: EntornoAtencion, ahora: Date = new Date()): P
       ahoraSegundos,
     );
 
-    for (const alerta of nuevos.slice(0, MAXIMO_POR_TELEGRAM)) await avisarUrgente(env, alerta, ahora);
-    const resto = nuevos.length - MAXIMO_POR_TELEGRAM;
+    for (const alerta of nuevos.slice(0, MAXIMO_NOTIFICACIONES)) await avisarUrgente(env, alerta, ahora);
+    const resto = nuevos.length - MAXIMO_NOTIFICACIONES;
     if (resto > 0) {
       await avisarUrgente(
         env,
@@ -142,7 +142,7 @@ export async function vigilar(env: EntornoAtencion, ahora: Date = new Date()): P
 
 /**
  * Cierra las pausas que ya terminaron (`relevo.ts`) y deja un aviso por cada cliente que escribió durante la pausa y
- * no recibió respuesta de nadie. No es urgente (no sale por Telegram): es un recordatorio en el panel y, para quien pidió
+ * no recibió respuesta de nadie. No es urgente (no sale como aviso urgente): es un recordatorio en el panel y, para quien pidió
  * todos los avisos, en el teléfono (uno por corrida). Nunca lanza errores.
  */
 export async function avisarClientesEnEspera(env: EntornoAtencion, ahora: Date = new Date()): Promise<number> {
@@ -261,7 +261,7 @@ export async function revisionDiaria(env: EntornoAtencion, ahora: Date = new Dat
     try {
       const precios = await cargarTablaPrecios(env, Math.floor(ahora.getTime() / 1000));
       if (precios.origen === 'hoja' && preciosDistintos(precios.tabla)) {
-        // Mientras siga abierto el aviso de ayer, no se repite cada mañana en el panel ni en Telegram.
+        // Mientras siga abierto el aviso de ayer, no se repite cada mañana en el panel ni en el teléfono.
         const yaAvisado = env.DB
           ? (await new RepositorioD1(env.DB).listarAvisos('abierto')).some((a) => a.resumen.startsWith(AVISO_DE_PRECIOS))
           : false;

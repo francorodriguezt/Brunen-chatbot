@@ -8,7 +8,7 @@ import worker, { type Contexto, type Env } from '../src/index';
 import { RepositorioD1 } from '../src/repositorio';
 import { RepositorioSeguimiento } from '../src/seguimiento';
 import { mensajesSinAtender, revisionDiaria, tareaProgramada, vigilar } from '../src/vigia';
-import { crearBaseSqlite, entornoGoogle, lecturasDe, stubGoogle, stubMundo, telefonoConAvisos } from './ayudas';
+import { avisosUrgentesAlTelefono, crearBaseSqlite, entornoGoogle, lecturasDe, stubGoogle, stubMundo, telefonoConAvisos } from './ayudas';
 
 // Martes 10 de noviembre de 2026, 10:00 en Chile. Los teléfonos son ficticios.
 const AHORA = new Date('2026-11-10T10:00:00-03:00');
@@ -43,8 +43,6 @@ async function entorno(cambios: Partial<Env> = {}): Promise<Env & { DB: Base }> 
     WHATSAPP_PHONE_NUMBER_ID: '000000000000000',
     GRAPH_API_VERSION: 'v99.0',
     FLUJO_PEDIDO: 'SI',
-    TELEGRAM_BOT_TOKEN: '1:TOKEN',
-    TELEGRAM_CHAT_ID: '777',
     DB: crearBaseSqlite(),
     ...(await entornoGoogle()),
     ...cambios,
@@ -276,9 +274,10 @@ describe('mensajesSinAtender', () => {
 });
 
 describe('vigilar: ningún mensaje se pierde en silencio', () => {
-  it('deja un aviso con el teléfono del cliente y la hora, y lo manda por Telegram', async () => {
-    const mundo = stubMundo();
+  it('deja un aviso con el teléfono del cliente y la hora, y lo manda al teléfono como urgente', async () => {
+    stubMundo();
     const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     await recibido(env.DB, 'w.1', ANA, 300);
     expect(await vigilar(env, AHORA)).toBe(1);
     const avisos = avisosEn(env.DB);
@@ -287,8 +286,7 @@ describe('vigilar: ningún mensaje se pierde en silencio', () => {
     expect(avisos[0]?.resumen).toBe(
       'El bot no terminó de atender un mensaje de este cliente (recibido a las 09:55). Revisa su chat y respóndele si hace falta.',
     );
-    expect(mundo.telegram).toHaveLength(1);
-    expect(String(mundo.telegram[0]?.cuerpo.text)).toContain('no terminó de atender');
+    expect(urgentes).toHaveLength(1);
   });
 
   it('varios mensajes del mismo cliente dan un solo aviso, que dice cuántos fueron', async () => {
@@ -303,38 +301,40 @@ describe('vigilar: ningún mensaje se pierde en silencio', () => {
   });
 
   it('no repite el aviso en la pasada siguiente: los mensajes quedan marcados', async () => {
-    const mundo = stubMundo();
+    stubMundo();
     const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     await recibido(env.DB, 'w.1', ANA, 300);
     await vigilar(env, AHORA);
     expect(await vigilar(env, new Date(AHORA.getTime() + 5 * 60_000))).toBe(0);
     expect(avisosEn(env.DB)).toHaveLength(1);
-    expect(mundo.telegram).toHaveLength(1);
+    expect(urgentes).toHaveLength(1);
     expect(await mensajesSinAtender(env.DB, T + 300)).toEqual([]);
   });
 
   it('si no hay nada colgado, no hace nada', async () => {
-    const mundo = stubMundo();
+    stubMundo();
     const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     await recibido(env.DB, 'w.1', ANA, 300);
     await new AlmacenD1(env.DB).marcarAtendidos(['w.1'], T - 295);
     expect(await vigilar(env, AHORA)).toBe(0);
-    expect([avisosEn(env.DB), mundo.telegram]).toEqual([[], []]);
+    expect([avisosEn(env.DB), urgentes]).toEqual([[], []]);
   });
 
-  it('con muchos clientes afectados, todos quedan en el panel y Telegram recibe los tres primeros más un resumen', async () => {
-    const mundo = stubMundo();
+  it('con muchos clientes afectados, todos quedan en el panel y el teléfono recibe los tres primeros más un resumen', async () => {
+    stubMundo();
     const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     for (let i = 1; i <= 5; i++) await recibido(env.DB, `w.${i}`, `5690000000${i}`, 300 + i);
     expect(await vigilar(env, AHORA)).toBe(5);
     expect(avisosEn(env.DB)).toHaveLength(5);
-    expect(mundo.telegram).toHaveLength(4);
-    expect(String(mundo.telegram[3]?.cuerpo.text)).toContain('2 clientes más');
+    expect(urgentes).toHaveLength(4); // el cuarto es el resumen: "a 2 clientes más" no queda como aviso aparte
   });
 
-  it('sin Telegram configurado, el aviso queda igual en el panel', async () => {
+  it('sin notificaciones configuradas, el aviso queda igual en el panel', async () => {
     stubMundo();
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: undefined, TELEGRAM_CHAT_ID: undefined });
+    const env = await entorno();
     await recibido(env.DB, 'w.1', ANA, 300);
     expect(await vigilar(env, AHORA)).toBe(1);
     expect(avisosEn(env.DB)).toHaveLength(1);
@@ -378,10 +378,11 @@ describe('revisionDiaria: enterarse antes que el cliente', () => {
   });
 
   it('si todo funciona, no deja ningún aviso', async () => {
-    const mundo = stubMundo({ hojas: HOJAS });
+    stubMundo({ hojas: HOJAS });
     const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     await revisionDiaria(env, AHORA);
-    expect([avisosEn(env.DB), mundo.telegram]).toEqual([[], []]);
+    expect([avisosEn(env.DB), urgentes]).toEqual([[], []]);
   });
 
   it('si la hoja PRECIOS cambió, avisa que el precio sugerido del panel quedó viejo (D71)', async () => {

@@ -6,7 +6,15 @@ import { olvidarTokens } from '../src/google';
 import { olvidarHojas } from '../src/hojas';
 import worker, { procesarMensaje, type Contexto, type Env } from '../src/index';
 import { RepositorioD1 } from '../src/repositorio';
-import { FERIADOS_2026_2027, crearBaseSqlite, entornoGoogle, kvFalso, stubMundo, telefonoConAvisos } from './ayudas';
+import {
+  FERIADOS_2026_2027,
+  avisosUrgentesAlTelefono,
+  crearBaseSqlite,
+  entornoGoogle,
+  kvFalso,
+  stubMundo,
+  telefonoConAvisos,
+} from './ayudas';
 
 // Miércoles 28 de octubre de 2026, 10:00 en Chile. Solo se falsea la fecha: las esperas siguen siendo reales (de 0 ms).
 const HORA = new Date('2026-10-28T10:00:00-03:00');
@@ -108,9 +116,10 @@ const avisosEn = (env: { DB: ReturnType<typeof crearBaseSqlite> }) =>
   env.DB.sql('SELECT tipo, telefono, estado FROM avisos ORDER BY id') as Fila[];
 
 describe('el flujo de pedido conectado al Worker', () => {
-  it('un pedido de un cliente conocido: una respuesta, un pedido y un aviso en D1, y nada por Telegram', async () => {
+  it('un pedido de un cliente conocido: una respuesta, un pedido y un aviso en D1, y ningún aviso urgente', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     expect((await enviarAviso(env, texto('quiero 2 de 20 para el viernes'))).status).toBe(200);
 
     expect(mundo.enviados).toHaveLength(1);
@@ -126,7 +135,7 @@ describe('el flujo de pedido conectado al Worker', () => {
       fechaConfirmada: '2026-10-30',
     });
     expect(avisosEn(env)).toEqual([{ tipo: 'pedido', telefono: CLIENTE, estado: 'abierto' }]);
-    expect(mundo.telegram).toEqual([]); // un pedido normal no es urgente
+    expect(urgentes).toEqual([]); // un pedido normal no es urgente
   });
 
   it('el "efectivo" o "transfiero" que contesta queda anotado en su pedido y no abre un aviso (D127)', async () => {
@@ -169,16 +178,18 @@ describe('el flujo de pedido conectado al Worker', () => {
     expect(avisosEn(env).map((a) => a.tipo)).toEqual(['pedido', 'pedido_revision']);
   });
 
-  it('cada respuesta que sale se cuenta en el mes y, al llegar a 800, avisa en el panel y por Telegram (D113)', async () => {
-    const mundo = stubMundo({ hojas: HOJAS });
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+  it('cada respuesta que sale se cuenta en el mes y, al llegar a 800, avisa en el panel y al teléfono (D113)', async () => {
+    stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     env.DB.sql("INSERT INTO uso_mensajes (mes, enviados) VALUES ('2026-10', 798)");
     await enviarAviso(env, texto('quiero 2 de 20 para el viernes')); // el mensaje 799: sin aviso
-    expect(mundo.telegram).toEqual([]);
+    expect(urgentes).toEqual([]);
     await enviarAviso(env, texto('quiero 1 de 20 para el viernes')); // el 800
     expect(env.DB.sql('SELECT enviados FROM uso_mensajes')).toEqual([{ enviados: 800 }]);
-    expect(mundo.telegram.some((t) => String(t.cuerpo.text).includes('800 mensajes'))).toBe(true);
-    expect(env.DB.sql("SELECT tipo FROM avisos WHERE origen = 'mensajes-aviso:2026-10'")).toEqual([{ tipo: 'error' }]);
+    expect(urgentes).toHaveLength(1);
+    const [aviso] = env.DB.sql("SELECT tipo, resumen FROM avisos WHERE origen = 'mensajes-aviso:2026-10'") as Fila[];
+    expect(aviso).toMatchObject({ tipo: 'error', resumen: expect.stringContaining('800 mensajes') });
   });
 
   it('el mismo mensaje procesado dos veces (reintento de Meta) deja un solo pedido, un solo aviso y una sola respuesta', async () => {
@@ -192,18 +203,17 @@ describe('el flujo de pedido conectado al Worker', () => {
     expect(mundo.enviados).toHaveLength(1);
   });
 
-  it('un reclamo: respuesta inmediata, aviso en D1 y Telegram, porque es urgente', async () => {
+  it('un reclamo: respuesta inmediata, aviso en D1 y en el teléfono, porque es urgente', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     await enviarAviso(env, texto('el bidón de ayer venía con el sello roto'));
 
     expect(mundo.enviados[0]?.texto).toContain('Lamentamos el inconveniente');
     expect(avisosEn(env)).toEqual([{ tipo: 'reclamo', telefono: CLIENTE, estado: 'abierto' }]);
     expect(pedidosEn(env)).toEqual([]);
-    expect(mundo.telegram).toHaveLength(1);
-    expect(mundo.telegram[0]?.metodo).toBe('sendMessage');
-    expect(String(mundo.telegram[0]?.cuerpo.text)).toContain('Reclamo');
-    expect(String(mundo.telegram[0]?.cuerpo.text)).toContain('el bidón de ayer venía con el sello roto');
+    expect(urgentes).toHaveLength(1);
+    expect(env.DB.sql("SELECT texto FROM avisos WHERE tipo = 'reclamo'")).toEqual([{ texto: 'el bidón de ayer venía con el sello roto' }]);
   });
 
   it('un reclamo también llega como notificación al teléfono, con texto genérico, y un pedido normal no (D115)', async () => {
@@ -243,12 +253,11 @@ describe('el flujo de pedido conectado al Worker', () => {
     expect(enviadosAlTelefono[0]?.cabeceras.Authorization).toMatch(/^vapid t=/);
     // Va cifrado: lo que escribió el cliente no se puede leer en lo que viaja.
     expect(new TextDecoder('latin1').decode(enviadosAlTelefono[0]?.cuerpo)).not.toContain('sello');
-    expect(mundo.telegram).toHaveLength(0); // sin Telegram configurado, solo el teléfono
   });
 
-  it('un pedido por revisar y un cliente que espera llegan al teléfono; a Telegram, solo lo urgente (D152)', async () => {
+  it('un pedido por revisar y un cliente que espera llegan al teléfono de quien pidió todos los avisos (D152)', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    const env = await entorno();
     const telefono = await telefonoConAvisos(env.DB);
     Object.assign(env, telefono.variables);
     telefono.escuchar();
@@ -261,7 +270,6 @@ describe('el flujo de pedido conectado al Worker', () => {
     await enviarAviso(env, texto('mmm qsy')); // no se entiende: lo contesta una persona
     expect(telefono.avisos).toHaveLength(2);
     expect(mundo.enviados).toHaveLength(3);
-    expect(mundo.telegram).toEqual([]);
   });
 
   it('con CONFIRMAR_SOLO apagado, un pedido normal también avisa al teléfono: lo confirma una persona (D152)', async () => {
@@ -277,7 +285,8 @@ describe('el flujo de pedido conectado al Worker', () => {
 
   it('si Meta desconecta el número de la API, deja un aviso urgente una sola vez, aunque reintente (D116)', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     const aviso = {
       object: 'whatsapp_business_account',
       entry: [
@@ -310,26 +319,33 @@ describe('el flujo de pedido conectado al Worker', () => {
       expect(r.status).toBe(200);
     }
     expect(avisosEn(env)).toEqual([{ tipo: 'error', telefono: '', estado: 'abierto' }]);
-    expect(mundo.telegram).toHaveLength(1);
-    expect(String(mundo.telegram[0]?.cuerpo.text)).toContain('desconectó el número');
+    expect(urgentes).toHaveLength(1);
+    expect(String((env.DB.sql('SELECT resumen FROM avisos') as Fila[])[0]?.resumen)).toContain('desconectó el número');
     expect(mundo.enviados).toEqual([]); // no es un mensaje de un cliente: no se le responde a nadie
   });
 
-  it('sin Telegram configurado, un reclamo igual se guarda y se responde', async () => {
+  it('sin notificaciones configuradas, un reclamo igual se guarda y se responde', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
     const env = await entorno();
     await enviarAviso(env, texto('el bidón llegó roto'));
     expect(mundo.enviados).toHaveLength(1);
     expect(avisosEn(env)).toHaveLength(1);
-    expect(mundo.telegram).toEqual([]);
+    expect(mundo.llamadas.some((url) => url.startsWith('https://web.push'))).toBe(false);
   });
 
-  it('si Telegram falla, el cliente igual recibe su respuesta', async () => {
+  it('si la notificación al teléfono falla, el cliente igual recibe su respuesta', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const mundo = stubMundo({ hojas: HOJAS, telegram: 500 });
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    const mundo = stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    const telefono = await telefonoConAvisos(env.DB);
+    Object.assign(env, telefono.variables);
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      String(url).startsWith('https://web.push.apple.com') ? new Response(null, { status: 500 }) : base(url, init),
+    );
     await enviarAviso(env, texto('el bidón llegó roto'));
     expect(mundo.enviados).toHaveLength(1);
+    expect(avisosEn(env)).toEqual([{ tipo: 'reclamo', telefono: CLIENTE, estado: 'abierto' }]);
   });
 
   it('un pedido que pide revisión queda como aviso para revisar y no promete el precio', async () => {
@@ -358,7 +374,7 @@ describe('el flujo de pedido conectado al Worker', () => {
   it('si no se puede leer la hoja de clientes: el pedido se anota igual, sin prometer precio, y queda para revisión (D57)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const mundo = stubMundo({ hojas: { ...HOJAS, CLIENTES: 'falla' } });
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    const env = await entorno();
     await enviarAviso(env, texto('quiero 2 de 20'));
     expect(mundo.enviados[0]?.texto).toContain('Anotamos tu pedido');
     expect(mundo.enviados[0]?.texto).not.toContain('$');
@@ -483,23 +499,25 @@ describe('un cliente nuevo da su nombre y su dirección (D37)', () => {
   it('si el pedido ya no existe cuando llegan los datos, no se le promete nada al cliente', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const mundo = stubMundo({ hojas: HOJAS });
-    const env = await entorno({ NUMEROS_PERMITIDOS: `${CLIENTE},${NUEVO}`, TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    const env = await entorno({ NUMEROS_PERMITIDOS: `${CLIENTE},${NUEVO}` });
+    const urgentes = await avisosUrgentesAlTelefono(env);
     await enviarAviso(env, texto('quiero 2 de 20', NUEVO));
     env.DB.sql('DELETE FROM pedidos');
     await enviarAviso(env, texto('Juan Pérez, Los Leones 123, Providencia', NUEVO));
     expect(mundo.enviados[1]?.texto).toBe('Recibimos tu mensaje 🙌. Una persona del equipo te responderá en breve.');
-    expect(mundo.telegram).toHaveLength(1); // la falla sale por Telegram, como cuando D1 no responde
+    expect(urgentes).toHaveLength(1); // la falla sale como aviso urgente, como cuando D1 no responde
   });
 });
 
 describe('lo que no es texto', () => {
   it('un audio: el bot no responde y queda un aviso para que lo responda la operadora (D36)', async () => {
     const mundo = stubMundo({ hojas: HOJAS });
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     await enviarAviso(env, { id: 'wamid.AU1', from: CLIENTE, timestamp: '1793000000', type: 'audio' });
     expect(mundo.enviados).toEqual([]);
     expect(avisosEn(env)).toEqual([{ tipo: 'escalamiento', telefono: CLIENTE, estado: 'abierto' }]);
-    expect(mundo.telegram).toEqual([]); // un audio no es urgente: se ve en el panel
+    expect(urgentes).toEqual([]); // un audio no es urgente: se ve en el panel
     expect(mundo.anotadasEnPlanilla.some((fila) => fila.includes('sin_respuesta'))).toBe(true);
   });
 
@@ -597,7 +615,6 @@ describe('lo que no es texto', () => {
       }>;
       expect(aviso?.resumen).toContain('Ver comprobante');
       expect(aviso?.comprobante_hasta).toBe(Math.floor(HORA.getTime() / 1000) + 60 * 86_400);
-      expect(mundo.telegram).toEqual([]);
     });
 
     it('si KV falla, el aviso queda igual y dice que se mire en el chat', async () => {
@@ -764,27 +781,30 @@ describe('cuando algo falla por dentro', () => {
     };
   }
 
-  it('si no se puede guardar el pedido, al cliente no se le dice que quedó anotado y la falla sale por Telegram', async () => {
+  it('si no se puede guardar el pedido, al cliente no se le dice que quedó anotado y la falla sale como aviso urgente', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const mundo = stubMundo({ hojas: HOJAS });
-    const base = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    const base = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(base);
     const env = { ...base, DB: dbQueFalla(base.DB) } as Env;
     await enviarAviso(env, texto('quiero 2 de 20'));
     expect(mundo.enviados).toHaveLength(1);
     expect(mundo.enviados[0]?.texto).toBe('Recibimos tu mensaje 🙌. Una persona del equipo te responderá en breve.');
-    expect(mundo.telegram).toHaveLength(1);
-    expect(String(mundo.telegram[0]?.cuerpo.text)).toContain('No se pudo guardar en D1');
+    expect(urgentes).toHaveLength(1); // a qué teléfonos avisar se lee de la base, que sigue respondiendo las consultas
   });
 
-  it('si WhatsApp rechaza el token: el mensaje se suelta para el reintento, el pedido ya quedó guardado y se avisa por Telegram una sola vez por hora', async () => {
+  it('si WhatsApp rechaza el token: el mensaje se suelta para el reintento, el pedido ya quedó guardado y se avisa al teléfono una sola vez por hora', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const mundo = stubMundo({ hojas: HOJAS, whatsapp: 401 });
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    stubMundo({ hojas: HOJAS, whatsapp: 401 });
+    const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     await enviarAviso(env, texto('quiero 2 de 20'));
     await enviarAviso(env, texto('quiero 3 de 20'));
     expect(pedidosEn(env)).toHaveLength(2); // se guardan antes de responder
-    const fallas = mundo.telegram.filter((t) => String(t.cuerpo.text).includes('token de WhatsApp'));
-    expect(fallas).toHaveLength(1);
+    expect(urgentes).toHaveLength(1);
+    expect((env.DB.sql("SELECT resumen FROM avisos WHERE tipo = 'error' AND telefono = ''") as Fila[])[0]?.resumen).toContain(
+      'token de WhatsApp',
+    );
     // Además del aviso general del token, queda uno con el teléfono del cliente (uno por hora, no uno por mensaje):
     // cuando el token se arregle, una persona sabe a quién hay que escribirle.
     expect(
@@ -844,12 +864,14 @@ describe('cuando algo falla por dentro', () => {
 
   it('si WhatsApp falla por otra razón, no se calla: queda un aviso de falla con el teléfono del cliente para una persona', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const mundo = stubMundo({ hojas: HOJAS, whatsapp: 500 });
-    const env = await entorno({ TELEGRAM_BOT_TOKEN: '1:TOKEN', TELEGRAM_CHAT_ID: '777' });
+    stubMundo({ hojas: HOJAS, whatsapp: 500 });
+    const env = await entorno();
+    const urgentes = await avisosUrgentesAlTelefono(env);
     await enviarAviso(env, texto('quiero 2 de 20'));
     const fallas = avisosEn(env).filter((a) => a.tipo === 'error');
     expect(fallas).toEqual([{ tipo: 'error', telefono: CLIENTE, estado: 'abierto' }]);
-    expect(mundo.telegram.some((t) => String(t.cuerpo.text).includes('No se pudo responder'))).toBe(true);
+    expect(urgentes).toHaveLength(1);
+    expect(String((env.DB.sql("SELECT resumen FROM avisos WHERE tipo = 'error'") as Fila[])[0]?.resumen)).toContain('No se pudo responder');
   });
 });
 

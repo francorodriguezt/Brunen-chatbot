@@ -59,7 +59,7 @@ npx.cmd wrangler secret put NUMEROS_PERMITIDOS
 |---|---|---|
 | Acceso de la operadora | Que ella vea el panel | Su correo en la política de Access y su cuenta en el panel (pasos 4 y 5 de [PASOS_FRANCO.md](PASOS_FRANCO.md)). |
 | Avisos al teléfono | Enterarse de un reclamo sin tener el panel abierto | Claves nuevas y publicar (con permiso). |
-| Telegram | Lo mismo, por Telegram | Paso 2 de [PASOS_FRANCO.md](PASOS_FRANCO.md). |
+| ~~Telegram~~ | Descartado (D187): lo urgente llega como notificación al teléfono | — |
 | Foto de los comprobantes en el panel | Revisar transferencias | Crear el espacio de KV, descomentar su bloque y publicar (con permiso). |
 
 ### Guion por WhatsApp
@@ -99,7 +99,7 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 28 | Número de un minimarket con ficha `mayorista`: `5 de 20 al local` (D149, publicado el 2026-12-08) | Se confirma como cualquier pedido seguro: no lo toma por "otro lugar" (D149). Con `5 de 20 al local de mi hermano` sí queda en revisión | Sin el motivo "Pidió para …" |
 | 29 | Con ficha: `quiero 2 de 20 para mañana para el 15 de enero` (D150, publicado el 2026-12-09) | "Anotamos tu pedido… Lo estamos revisando" | Un pedido **por confirmar** con el motivo "Mencionó más de una fecha". Con `para el viernes 11 de diciembre` (un solo día) sí se confirma solo |
 | 30 | Con ficha: `quiero 6 de 20 para el viernes para la casa de mi mamá` (D150, publicado el 2026-12-09) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "Pidió para casa de mi mama": ya no pierde el lugar cuando va después de la fecha |
-| 31 | Con ficha: `quiero 3 de 20 y la vez pasada llegó menos de lo pedido` (D150, publicado el 2026-12-09) | Se deriva como un reclamo: lo atiende una persona, no se anota un pedido confirmado | Un aviso de reclamo (y el de Telegram, si está configurado) |
+| 31 | Con ficha: `quiero 3 de 20 y la vez pasada llegó menos de lo pedido` (D150, publicado el 2026-12-09) | Se deriva como un reclamo: lo atiende una persona, no se anota un pedido confirmado | Un aviso de reclamo (y la notificación al teléfono, si está activada) |
 | 32 | Con ficha: `quiero 3 de 20, somos una empresa` o `no sé si pedir 3 de 20` (D150, publicado el 2026-12-09) | "Anotamos tu pedido… Lo estamos revisando" | Un pedido **por confirmar** con el motivo "Dice que es una empresa…" o "Habló con duda" |
 | 33 | Con ficha: `pagué 3 de 20 ayer` o `ya recibí los 3 de 20` (D150, publicado el 2026-12-09) | No anota un pedido nuevo: lo toma como pago o como cierre | Ningún pedido nuevo (un pago queda como aviso de pago) |
 | 34 | Con ficha: `quiero 3 bidones de agua de 20 litros`, `3 de los de 20` o `quiero 3 uds de 20` (D151, publicado) | "Anotamos tu pedido de 3 bidones de 20 L" | Un pedido de 3 de 20 L, que se confirma solo si todo lo demás es seguro |
@@ -109,7 +109,7 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 38 | Con ficha: un mensaje que las reglas no entienden pero la IA sí, por ejemplo `necesito aguita pal finde, 2 de las grandes` (D151, publicado) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "Las reglas no entendieron el mensaje y lo leyó la IA"; no se confirma solo |
 | 39 | Con un pedido ya hecho: `cambia el pedido a 4 de 20` o `ya no lo necesito, 3 de 20` (D151, publicado) | Lo atiende una persona: no se anota otro pedido encima | Un aviso de cambio en el panel y ningún pedido nuevo |
 | 40 | Con ficha: `mándame 3 de 20 a Av Apoquindo 1234` (una calle que no es la de tu ficha) o `quiero 3 de 20 pero a otra dirección` (D151, publicado) | "Anotamos tu pedido… Lo estamos revisando", sin decir «Entrega en» tu calle de siempre | El motivo "Escribió otra calle o dijo otra dirección"; no se confirma solo. Con la calle de tu ficha sí se confirma |
-| 41 | Escribe `el agua huele raro` o `llevo esperando 2 horas` (D151, publicado) | Se deriva como un reclamo: lo atiende una persona | Un aviso de reclamo (urgente) en el panel y, si Telegram está conectado, la alerta al grupo |
+| 41 | Escribe `el agua huele raro` o `llevo esperando 2 horas` (D151, publicado) | Se deriva como un reclamo: lo atiende una persona | Un aviso de reclamo (urgente) en el panel y, si están activadas, la notificación al teléfono |
 | 42 | Con ficha: `3 de 20 y si no tienen 2 de 12`, o `3 de 20 igual que el pedido del lunes` (D151, publicado) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "alternativa condicional" o "Nombra un pedido anterior"; no se confirma solo ni se cobran los 2 de 12 como firmes |
 | 43 | Con ficha: `unos 3 de 20`, `hasta 3 de 20` o `3 de 20 y ojalá 2 de 12` (D151, publicado) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "La cantidad es aproximada…" o "alternativa condicional"; no se confirma solo |
 | 44 | Con ficha: `3 de 20 ahora mismo`, `necesito urgente 3 de 20` o `3 de 20 lo antes posible` (D151, publicado) | "Anotamos tu pedido… Lo estamos revisando" | El motivo "Lo pidió urgente…"; no se confirma solo y la fecha propuesta es el siguiente día de despacho |

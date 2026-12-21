@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MAXIMO_AUDIO_BYTES, pistaDePedido, reenviarComprobante, transcribir, type IA } from '../src/medios';
+import { MAXIMO_AUDIO_BYTES, pistaDePedido, transcribir, type IA } from '../src/medios';
 import { descargarMedio, extraerMensajes } from '../src/whatsapp';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -60,38 +60,5 @@ describe('fotos, archivos y audios del cliente (D68)', () => {
   it('si el audio parece un pedido, el aviso lo dice', () => {
     expect(pistaDePedido('hola, quiero 3 de 20 para mañana')).toBe('Parece un pedido: 3 bidones de 20 L, para mañana.');
     expect(pistaDePedido('me llegó el bidón roto')).toBeNull();
-  });
-
-  it('reenvía el comprobante al grupo como foto, con el nombre y lo que escribió el cliente (escapado)', async () => {
-    let enviado: { url: string; cuerpo: FormData } | null = null;
-    vi.stubGlobal(
-      'fetch',
-      async (url: string, init: RequestInit) => ((enviado = { url, cuerpo: init.body as FormData }), new Response('{}')),
-    );
-    const ok = await reenviarComprobante(
-      { token: 'T', chatId: '-100' },
-      { datos: new Uint8Array([1]).buffer, mime: 'image/jpeg' },
-      { telefono: '56911111111', nombre: 'Ana <Prueba>', pie: 'pagué' },
-    );
-    expect(ok).toBe(true);
-    expect(enviado!.url).toBe('https://api.telegram.org/botT/sendPhoto');
-    const pie = String(enviado!.cuerpo.get('caption'));
-    expect(pie).toContain('Ana &lt;Prueba&gt;');
-    expect(pie).toContain('revisa que la transferencia sea real'.replace('revisa', 'Revisa'));
-    expect(enviado!.cuerpo.get('photo')).toBeInstanceOf(Blob);
-  });
-
-  it('un PDF va como documento, y sin Telegram configurado no se manda nada', async () => {
-    let metodo = '';
-    vi.stubGlobal('fetch', async (url: string) => ((metodo = url.split('/').pop() ?? ''), new Response('{}')));
-    await reenviarComprobante(
-      { token: 'T', chatId: '-100' },
-      { datos: new Uint8Array([1]).buffer, mime: 'application/pdf' },
-      { telefono: '56911111111' },
-    );
-    expect(metodo).toBe('sendDocument');
-    expect(await reenviarComprobante(null, { datos: new Uint8Array([1]).buffer, mime: 'image/jpeg' }, { telefono: '56911111111' })).toBe(
-      false,
-    );
   });
 });

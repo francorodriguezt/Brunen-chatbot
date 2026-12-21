@@ -1,7 +1,6 @@
 /**
- * Fotos de los comprobantes en el panel (D132). Hasta ahora la foto o el PDF que manda el cliente solo se reenviaba a
- * Telegram, que no está configurado: en el panel quedaba "míralo en su chat". Ahora el bot la guarda en Workers KV y
- * el panel de administración la muestra.
+ * Fotos de los comprobantes en el panel (D132). Antes, en el panel quedaba "míralo en su chat". Ahora el bot guarda la
+ * foto o el PDF que manda el cliente en Workers KV y el panel de administración la muestra.
  *
  * Por qué KV y no la base D1 ni R2:
  *  - KV viene en el plan gratis de Workers sin pedir tarjeta (R2 la pide) y cada archivo se borra solo al cumplir su
@@ -23,7 +22,7 @@ export interface EspacioKV {
 }
 
 export interface EntornoComprobantes {
-  /** Espacio de KV para las fotos. Sin él, todo sigue como antes (Telegram o "míralo en su chat"). */
+  /** Espacio de KV para las fotos. Sin él, el aviso dice "míralo en su chat". */
   COMPROBANTES?: EspacioKV;
   /** Días que se guarda cada foto (por defecto 60; entre 1 y 365). */
   COMPROBANTES_DIAS?: string;
