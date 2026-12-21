@@ -349,6 +349,13 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     interpretacion = fusionarConEstado(resultado.interpretacion, estado);
     conIa = resultado.conIa;
   }
+  // "Para el viernes" sin nada más, después de pedir (D192): habla del pedido que ya hizo, no es un mensaje que no se entiende.
+  // Si el bot esperaba algo (la dirección, el tamaño), la fecha ya se juntó con eso y no se llega aquí como "desconocido".
+  const suyoMovido =
+    !contextual && !cancelo && interpretacion.intencion === 'desconocido' && interpretacion.items.length === 0 && interpretacion.fecha_texto
+      ? await p.ultimoPedidoVivo?.(entrada.telefono)
+      : null;
+  if (suyoMovido) interpretacion = { ...interpretacion, intencion: 'cambio', accion: 'escalar' };
   const intencion = interpretacion.intencion;
 
   // "El timbre está malo", "no voy a estar, déjalos en conserjería" (D181), después de pedir: se anota en ese pedido.
@@ -418,6 +425,16 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
       ? { pendienteDeDatos: { idPedido: estado.id_pedido, intentos: estado.intentos ?? 0 } }
       : {}),
   });
+
+  // Un cambio o una cancelación sobre el pedido que el bot acaba de confirmar solo (D192): ya no es seguro, así que vuelve a
+  // "Por confirmar" y lo confirma una persona. El repositorio solo lo hace si lo confirmó el bot hace menos de 30 minutos.
+  if (decision.intencion === 'cambio' && p.ultimoPedidoVivo) {
+    const suyo = suyoMovido ?? (await p.ultimoPedidoVivo(entrada.telefono));
+    if (suyo) {
+      decision.aRevision = { idPedido: suyo.id };
+      if (decision.alerta && !decision.alerta.idPedido) decision.alerta = { ...decision.alerta, idPedido: suyo.id };
+    }
+  }
 
   // 4. Recordar lo que corresponda.
   await recordar(p, entrada.telefono, decision, ahoraSegundos);

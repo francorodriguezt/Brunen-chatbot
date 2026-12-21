@@ -1523,10 +1523,17 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D192 · 2026-12-21 · Lo que cambia un pedido recién confirmado vuelve a "Por confirmar" (F2, F3, F4 de D191)
+Corrige tres de los cuatro errores que destapó D191, por encargo de Franco.
+- **F3 y F2, "para el viernes" o "mejor para el jueves" después de pedir:** un mensaje que solo trae una fecha y nada más, y el cliente tiene un pedido vivo, ahora se lee como un **cambio** ("Quiere cambiar o mover un pedido"), no como "no entendí". Antes el pedido seguía confirmado para el día equivocado y nadie lo veía.
+- **Qué le pasa al pedido:** si lo confirmó el bot y se creó hace menos de 30 minutos, vuelve a "Por confirmar" (queda en el historial con el motivo) y lo decide una persona. Vale para cualquier cambio o cancelación ("*4", "perdón, de 12", "quiero cancelar"). **No toca** lo que confirmó una persona ni un pedido de más de 30 minutos: de ese se entera quien lea el aviso. El porqué: el bot confirma solo lo seguro (D126) y un cambio lo deja de ser; así el repartidor no recibe un pedido que el cliente ya movió.
+- **F4, "mejor cancélalo":** el pronombre pegado al verbo ("cancélalo", "cancélala") ahora cuenta como cancelar. El bot pregunta el motivo y una persona lo gestiona, como siempre.
+- Sin migración. **Queda F1** (el nombre que el cliente nuevo manda solo antes de la dirección), en otro PR.
+
 ### D191 · 2026-12-21 · Charlas completas como pruebas (P22)
 `tests/charlas.test.ts`: 33 charlas de 3 a 5 mensajes contra el bot entero (webhook firmado, base SQLite, hojas falsas), con clientes inventados que ya tienen pedidos entregados. Cada una revisa **qué pedido quedó anotado, si se confirmó solo y qué aviso quedó**, no el texto entero, para que cambiar una palabra de una respuesta no rompa la prueba.
 - Cubre: pedir y agregar, cotizar y decir "sí", tamaño de siempre (20 L y 12 L), dos pedidos y "¿cuánto es?", "*4" y "perdón, de 12", mudanza, dos direcciones con y sin comuna, cliente nuevo de una vez, por partes y con "quiero ser cliente", fechas con número que calzan y que no, feriado, domingo, Navidad, indicaciones para el repartidor (también para hoy), reclamo en medio, "no me ha llegado", pagos, minimarket, empresa y cancelar.
-- **Cuatro errores del bot quedan escritos como `it.fails`** y no se corrigieron (lo pidió Franco): pasan mientras el error exista y avisan cuando alguien lo arregle.
+- **Cuatro errores del bot quedaron escritos como `it.fails`** al abrir el PR 34. Franco pidió corregirlos después (D192): F2, F3 y F4 ya pasan como pruebas normales.
   - F1 (pierde un dato): el cliente nuevo que manda su nombre solo, antes de la dirección, queda sin nombre en el pedido.
   - F3 (confirma mal): un pedido escrito en pedazos ("quiero 2", "de 20", "para el viernes") se confirma solo para el jueves y el "para el viernes" del final no lo mueve ni lo manda a revisión.
   - F2: "mejor para el jueves" después de pedir no se marca como cambio de día; queda como "no entendí" y el pedido sigue confirmado para el viernes.
