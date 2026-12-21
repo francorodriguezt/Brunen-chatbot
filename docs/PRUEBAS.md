@@ -120,6 +120,9 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 49 | `gracias!! ya llegó` o `ya los recibí, muchas gracias` (D164, publicado) | No responde y no deja aviso | |
 | 50 | Con un pedido de hoy marcado "No se pudo" por el repartidor: `¿a qué hora llega?` (D164, publicado) | "😕 Hoy no pudimos entregarte tu pedido. Una persona del equipo te escribe…" y un aviso en el panel | |
 | 51 | En la app de Meta ▸ WhatsApp ▸ Configuración ▸ botón **Test** del campo `messages`, caso "el usuario tiene nombre de usuario y el teléfono no está disponible" (D169) | Con la lista de prueba: no responde ni deja aviso. Abierto a todos: un botón para compartir el teléfono y un aviso en el panel | |
+| 52 | En la ficha de un cliente, **Descargar sus datos** (D171) | Un archivo que abre Excel, con sus datos, direcciones y pedidos | |
+| 53 | Con ficha: `2 de 20 para mañana` y después `y agrégame uno de 12`, `cuánto es?` y `el timbre está malo` (D181) | El agregado sale para mañana; "Tienes 2 pedidos anotados" con sus valores; "Anotado para el repartidor" | Dos pedidos para el mismo día, el segundo por confirmar, y la nota en el último |
+| 54 | Con ficha: `me cambié de casa` y después `2 para el jueves` (D181) | "Anotamos tu pedido…", sin "Entrega en" | Por confirmar, con el motivo de la mudanza |
 
 Después de un rato, tu número ya tiene ficha, pero sin tipo de cliente: el bot todavía lo trata como nuevo. En **Pedidos ▸ Por confirmar**, toca "Hogar" en la tarjeta (D159). Repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 
@@ -183,6 +186,3 @@ El plan acordado es un piloto de 5 a 10 clientes antes de abrir a todos. Dos cos
 ## Cuando algo falle
 
 Anota qué mandaste, qué contestó y a qué hora. Si el bot entendió mal, el mensaje se agrega (sin datos personales) a `tests/mensajes.json` y se corrige con su prueba.
-| 52 | En la ficha de un cliente, **Descargar sus datos** (D171) | Un archivo que abre Excel, con sus datos, direcciones y pedidos | |
-| 53 | Con ficha: `2 de 20 para mañana` y después `y agrégame uno de 12`, `cuánto es?` y `el timbre está malo` (D181) | El agregado sale para mañana; "Tienes 2 pedidos anotados" con sus valores; "Anotado para el repartidor" | Dos pedidos para el mismo día, el segundo por confirmar, y la nota en el último |
-| 54 | Con ficha: `me cambié de casa` y después `2 para el jueves` (D181) | "Anotamos tu pedido…", sin "Entrega en" | Por confirmar, con el motivo de la mudanza |
