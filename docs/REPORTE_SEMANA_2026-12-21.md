@@ -9,6 +9,8 @@ Una entrada por día, como pide [SUPER_PROMPT.md](SUPER_PROMPT.md). Lo más nuev
 - **Varias fotos seguidas (D177):** una sola respuesta.
 - **Clientes con varias direcciones (D178):** elige la de la comuna que nombran, y no confirma solo si no dicen cuál.
 
+**Simulado** con 6.865 pedidos inventados: 120 clientes piden para el miércoles de cinco formas, casi todas sin decir el tamaño. 88 quedan confirmados solos; 11 son empresas y van a una persona; a 21, sin compras en el último año, el bot les pregunta qué necesitan. Las consultas nuevas usan índice: leen solo lo de ese cliente.
+
 **Sin comprobar:** con historia real. Las tres reglas miran los pedidos anteriores del cliente, y la base todavía no tiene el Excel cargado. Tampoco se probó con un mensaje real de WhatsApp.
 
 **Textos nuevos que falta que apruebe el dueño:** "Los anotamos de 20 L, como siempre. Si necesitas otro tamaño, escríbenos." y los de D173 y D174.
