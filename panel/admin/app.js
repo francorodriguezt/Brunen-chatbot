@@ -158,6 +158,7 @@ function iniciar() {
     actualizarTotalDelEditor();
   });
   $('editar-lineas').addEventListener('input', actualizarTotalDelEditor);
+  $('formulario-editar').elements.direccion.addEventListener('input', actualizarTotalDelEditor);
   $('dialogo-editar').addEventListener('close', () => {
     olvidarEdicion();
   });

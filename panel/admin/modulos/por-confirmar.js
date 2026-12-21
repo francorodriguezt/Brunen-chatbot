@@ -3,7 +3,7 @@
 import { cancelarPedido } from '/admin/modulos/avisar.js';
 import { $, ESTADOS, ETIQUETAS, TIPOS_BIDON, VACIO_DE_PEDIDOS, boton, estado, h } from '/admin/modulos/comun.js';
 import { abrirEditor } from '/admin/modulos/editor.js';
-import { cuando, enlaceWhatsApp, fechaLarga, pesos, telefonoLegible } from '/admin/modulos/formatos.js';
+import { cuando, enlaceWhatsApp, fechaLarga, pesos, telefonoLegible, seConfirmaJuntoAOtros } from '/admin/modulos/formatos.js';
 import { refrescar } from '/admin/modulos/hoy.js';
 import { accionesDe, datosDelPedido, historialDe, listaDeLineas } from '/admin/modulos/pedidos.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
@@ -64,7 +64,7 @@ export function tarjetaPorConfirmar(pedido) {
   const faltas = [!pedido.comuna && 'la comuna', !pedido.direccion && 'la dirección'].filter(Boolean);
   // "Falta el precio" ya se ve junto al total: no se repite en "Revisar".
   const observaciones = pedido.observaciones.split(' | ').filter((o) => o && !/^falta el precio/i.test(o));
-  const casilla = confirmable
+  const casilla = seConfirmaJuntoAOtros(pedido)
     ? h(
         'label',
         { clase: 'elegir-pedido' },
@@ -156,7 +156,7 @@ export function tarjetaPorConfirmar(pedido) {
 
 /** La barra de abajo aparece cuando hay dos o más pedidos que se pueden confirmar. */
 export function pintarSeleccion() {
-  const confirmables = pedidosALaVista.filter(sePuedeConfirmar);
+  const confirmables = pedidosALaVista.filter(seConfirmaJuntoAOtros);
   for (const id of [...elegidos]) if (!confirmables.some((pedido) => pedido.id === id)) elegidos.delete(id);
   const cantidad = elegidos.size;
   const barra = $('barra-seleccion');
@@ -178,7 +178,7 @@ export function pintarSeleccion() {
 
 export function elegirTodos(marcar) {
   elegidos.clear();
-  if (marcar) for (const pedido of pedidosALaVista.filter(sePuedeConfirmar)) elegidos.add(pedido.id);
+  if (marcar) for (const pedido of pedidosALaVista.filter(seConfirmaJuntoAOtros)) elegidos.add(pedido.id);
   pintarSeleccion();
 }
 

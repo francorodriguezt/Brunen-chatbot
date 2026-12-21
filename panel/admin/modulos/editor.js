@@ -3,7 +3,7 @@
 import { textoDeCambio } from '/admin/avisar-cliente.js';
 import { accionDeAvisar, datosParaAvisar } from '/admin/modulos/avisar.js';
 import { $, CAMPOS_DE_PAGO, ESTADOS_DE_PAGO_A_MANO, ETIQUETAS, MAX_LINEAS, TIPOS_BIDON, boton, estado, h } from '/admin/modulos/comun.js';
-import { hoyEnSantiago, pesos, soloDigitos, totalDe } from '/admin/modulos/formatos.js';
+import { hoyEnSantiago, loQueFaltaParaConfirmar, pesos, soloDigitos, totalDe } from '/admin/modulos/formatos.js';
 import { refrescar } from '/admin/modulos/hoy.js';
 import { revisarFechaDelEditor } from '/admin/modulos/opciones.js';
 import { nombreDe, versionDe } from '/admin/modulos/por-confirmar.js';
@@ -105,8 +105,10 @@ export function actualizarTotalDelEditor() {
   sugerirPrecios(lineas);
   guardarBorrador(); // agregar o quitar una línea no dispara "input"
   // Antes se ignoraba en silencio: sin precio el pedido queda por confirmar aunque la casilla esté marcada.
-  $('nota-confirmar').textContent = total === null ? '(falta el precio: quedará por confirmar)' : '';
-  $('nota-confirmar').className = total === null ? 'falta' : 'suave';
+  // Tampoco sale confirmado sin dirección: el repartidor recibiría una parada sin saber adónde ir.
+  const falta = loQueFaltaParaConfirmar({ total, direccion: $('formulario-editar').elements.direccion.value });
+  $('nota-confirmar').textContent = falta ? `(falta ${falta}: quedará por confirmar)` : '';
+  $('nota-confirmar').className = falta ? 'falta' : 'suave';
 }
 
 /**
@@ -344,10 +346,16 @@ export async function llenarConMensaje() {
   if (leido.telefono) await reconocerCliente();
   const avisos = [...leido.avisos];
   const comunaConocida = campos.comuna.value.trim();
+  const direccionConocida = campos.direccion.value.trim();
+  if (leido.direccion && !direccionConocida) campos.direccion.value = leido.direccion;
+  else if (leido.direccion && !direccionConocida.toLowerCase().includes(leido.direccion.toLowerCase()))
+    avisos.push(`Escribió «${leido.direccion}», pero su última dirección es «${direccionConocida}»: confirma dónde se entrega.`);
+  else if (!direccionConocida) avisos.push('No encontré la dirección: escríbela.');
   if (leido.comuna && !comunaConocida) campos.comuna.value = leido.comuna;
   else if (leido.comuna && comunaConocida.toLowerCase() !== leido.comuna.toLowerCase()) {
     avisos.push(`Nombró ${leido.comuna}, pero su última dirección es en ${comunaConocida}: confirma dónde se entrega.`);
   }
+  actualizarTotalDelEditor(); // la dirección recién llenada cambia lo que falta para confirmar
   resumirMasDatos(); // la forma de pago y las notas se llenaron sin escribirlas
   if (avisos.length === 0) avisos.push('Listo: revisa los datos, completa el precio y guarda.');
   lista.replaceChildren(...avisos.map((aviso) => h('li', {}, aviso)));
@@ -377,6 +385,7 @@ export async function reconocerCliente() {
     for (const [campo, valor] of completados) formulario.elements[campo].value = valor;
     // El tipo de cliente decide si se sugiere el precio de lista (D71): un minimarket no paga el de hogar.
     if (datos.tipoCliente && formulario.elements.tipoCliente.value === '') formulario.elements.tipoCliente.value = datos.tipoCliente;
+    actualizarTotalDelEditor();
     resumirMasDatos();
     pista.textContent =
       completados.length > 0
@@ -439,17 +448,19 @@ export async function guardarNuevoPedido(formulario, lineas) {
     lineas,
     notasRepartidor: campo('notas'),
     envasesARetirar: Number(formulario.elements.envases.value || 0),
-    confirmar: formulario.elements.confirmar.checked,
+    // Sin dirección queda por confirmar; ahí la tarjeta dice qué falta y una persona decide.
+    confirmar: formulario.elements.confirmar.checked && campo('direccion') !== '',
     ...Object.fromEntries([...CAMPOS_DE_PAGO, 'numeroDocumento'].map((nombre) => [nombre, campo(nombre)])),
   };
   $('guardar-editar').disabled = true;
   try {
     const { pedido } = await api('/api/pedidos', cuerpo);
     $('dialogo-editar').close();
-    const motivo = !cuerpo.confirmar
+    const falta = loQueFaltaParaConfirmar({ total: pedido.total, direccion: cuerpo.direccion });
+    const motivo = !formulario.elements.confirmar.checked
       ? ''
-      : pedido.total === null
-        ? ' porque falta el precio'
+      : falta
+        ? ` porque falta ${falta}`
         : pedido.observaciones.includes('Ya tiene otro pedido') || pedido.observaciones.includes('pedidos para ese día')
           ? ': ese cliente ya tenía otro pedido ese día, revisa si es el mismo'
           : '';

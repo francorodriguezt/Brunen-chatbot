@@ -4,6 +4,7 @@ import { fechaLarga, humanizarEstados, quienHizo, sumarDias, telefonoLegible, to
 import { esIPhone, textoDeInstalacion } from '../panel/admin/modulos/instalar.js';
 import { vistaDeLaDireccion } from '../panel/admin/modulos/comun.js';
 import { bidonesEnTexto } from '../panel/admin/modulos/furgon.js';
+import { loQueFaltaParaConfirmar, seConfirmaJuntoAOtros } from '../panel/admin/modulos/formatos.js';
 import { aciertoDelBot, frasesDelBot } from '../panel/admin/modulos/bot.js';
 
 // La pantalla de administración separada en módulos (D139). Lo que se ve se comprueba con `npm run pantallas`; aquí, que
@@ -138,5 +139,25 @@ describe('llegar desde una notificación (D152)', () => {
     expect(vistaDeLaDireccion('https://admin.ejemplo.test/admin/#pedidos')).toBe('pedidos');
     expect(vistaDeLaDireccion('#avisos')).toBe('avisos');
     for (const otra of ['', '/admin/', '#', '#equipo', '#<script>', '#pedidos2']) expect(vistaDeLaDireccion(otra), otra).toBeNull();
+  });
+});
+
+describe('dejar confirmado un pedido anotado a mano', () => {
+  it('sin precio o sin dirección queda por confirmar, y dice qué falta', () => {
+    expect(loQueFaltaParaConfirmar({ total: 9900, direccion: 'Calle Falsa 123' })).toBe('');
+    expect(loQueFaltaParaConfirmar({ total: null, direccion: 'Calle Falsa 123' })).toBe('el precio');
+    expect(loQueFaltaParaConfirmar({ total: 9900, direccion: '  ' })).toBe('la dirección');
+    expect(loQueFaltaParaConfirmar({ total: null, direccion: '' })).toBe('el precio y la dirección');
+  });
+});
+
+describe('confirmar varios pedidos a la vez', () => {
+  const listo = { estado: 'Pendiente_Confirmacion', total: 9900, direccion: 'Calle Falsa 123' };
+  it('solo entran los que no tienen nada que mirar: con precio, con dirección y dentro de la zona', () => {
+    expect(seConfirmaJuntoAOtros(listo)).toBe(true);
+    expect(seConfirmaJuntoAOtros({ ...listo, total: null })).toBe(false);
+    expect(seConfirmaJuntoAOtros({ ...listo, direccion: '' })).toBe(false);
+    expect(seConfirmaJuntoAOtros({ ...listo, estado: 'Fuera_de_zona' })).toBe(false);
+    expect(seConfirmaJuntoAOtros({ ...listo, estado: 'Confirmado' })).toBe(false);
   });
 });

@@ -68,3 +68,11 @@ export function totalDe(lineas) {
   }
   return suma;
 }
+
+/** Qué le falta a un pedido anotado a mano para salir confirmado: '' si nada, 'el precio', 'la dirección' o los dos. */
+export const loQueFaltaParaConfirmar = ({ total, direccion }) =>
+  [total === null && 'el precio', !direccion.trim() && 'la dirección'].filter(Boolean).join(' y ');
+
+/** Se puede confirmar junto a otros, sin mirarlo: con precio, con dirección y en zona. Lo demás se confirma de a uno. */
+export const seConfirmaJuntoAOtros = (pedido) =>
+  pedido.estado === 'Pendiente_Confirmacion' && pedido.total !== null && pedido.direccion.trim() !== '';

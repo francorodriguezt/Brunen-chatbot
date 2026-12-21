@@ -416,7 +416,9 @@ export async function recargarVistaActual() {
 
 /** Después de una acción propia: se recarga la lista y se actualizan los contadores sin sonar por lo que uno mismo hizo. */
 export async function refrescar() {
-  await Promise.all([recargarVistaActual(), sondear({ silencioso: true })]);
+  // En orden: las cifras de Hoy se piden de nuevo solo si el resumen trae un cambio, así que el resumen va primero.
+  await sondear({ silencioso: true });
+  await recargarVistaActual();
 }
 
 export function pintarContadores({ porConfirmar, avisosAbiertos }) {

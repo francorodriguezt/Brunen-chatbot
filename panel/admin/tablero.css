@@ -732,3 +732,8 @@ button.cifra:active {
 #graficos-hoy {
   margin-top: 1.25rem;
 }
+
+/* La nota de los avisos urgentes, separada de la primera tarjeta */
+#nota-urgentes {
+  margin: 0 0 0.9rem;
+}
