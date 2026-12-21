@@ -2,6 +2,14 @@
 
 Una entrada por día, como pide [SUPER_PROMPT.md](SUPER_PROMPT.md). Lo más nuevo, arriba.
 
+## Lunes 21, 14:00
+
+**Hecho: lo que entregó el Proyecto (PR 31 a 36), revisado y publicado.** Telegram fuera del código (D188), mapa de hoy en la app del repartidor (D189), aviso mensual de fichas sin pedidos (D190), 33 charlas completas como pruebas (D191) y cuatro correcciones que esas charlas encontraron (D192, D193): un cambio o una cancelación recién después de confirmar vuelve a "Por confirmar", y el nombre que el cliente nuevo manda solo se anota.
+
+**Publicado:** bot `25702998` (antes `85fcf89b`), administración `a9bba159` (antes `7656de3e`) y pública `769b2348` (antes `e93e9b76`), sin migraciones. 3.008 pruebas y `npm run comprobar` 9 de 9. El mapa del repartidor se vio en el navegador con ubicaciones inventadas y los archivos del mapa responden en la dirección pública.
+
+**Sin comprobar:** el mapa en el Android del repartidor y con señal mala; el aviso de fichas sin pedidos sale recién los primeros días del mes. Quedan abiertos los PR 29 y 30 (actualizaciones de dependencias).
+
 ## Lunes 21, 09:30
 
 **Hecho**
