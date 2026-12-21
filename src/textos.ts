@@ -13,6 +13,7 @@ import { fechaEnPalabras } from './fechas';
 import type { PropuestaEntrega } from './entrega';
 import type { EstadoDeMiPedido } from './llegada';
 import type { ItemInterpretado } from './interprete';
+import { HORA_DE_CORTE, NOMBRE_DEL_NEGOCIO, REPARTO } from './negocio';
 import { formatearCLP, type TipoBidon, type TramoPrecio } from './precios';
 
 const litros = (tipo: TipoBidon): string => tipo.replace('L', ' L');
@@ -42,7 +43,7 @@ const RELOJES = ['🕛', '🕐', '🕑', '🕒', '🕓', '🕔', '🕕', '🕖',
 export const reloj = (hora: number): string => RELOJES[((hora % 12) + 12) % 12] ?? '🕐';
 
 export const saludo = (nombre?: string): string =>
-  `¡Hola${nombre && primerNombre(nombre) ? ` ${primerNombre(nombre)}` : ''}! 👋😊 Soy el asistente de Brunen 💧. Cuéntame qué necesitas: ¿cuántos bidones y de cuántos litros (20, 12 o 10)?`;
+  `¡Hola${nombre && primerNombre(nombre) ? ` ${primerNombre(nombre)}` : ''}! 👋😊 Soy el asistente de ${NOMBRE_DEL_NEGOCIO} 💧. Cuéntame qué necesitas: ¿cuántos bidones y de cuántos litros (20, 12 o 10)?`;
 
 /** `chicos`: dijo "pequeños" o "chicos" (D128), así que solo se le pregunta por los de 12 y 10. */
 export const preguntarTipo = (chicos = false): string =>
@@ -88,8 +89,8 @@ function horaDeSantiago(segundos: number): string {
  * Es la ventana del día, nunca una hora exacta: no se promete lo que el reparto no puede cumplir.
  */
 export function ventanaDeDespacho(fecha: string): string {
-  const hasta = diaSemana(fecha) === 6 ? 15 : 18;
-  return `${reloj(10)} Despachamos entre las 10:00 y las ${hasta}:00 (no podemos dar una hora exacta).`;
+  const hasta = diaSemana(fecha) === 6 ? REPARTO.sabadoHasta : REPARTO.hasta;
+  return `${reloj(REPARTO.desde)} Despachamos entre las ${REPARTO.desde}:00 y las ${hasta}:00 (no podemos dar una hora exacta).`;
 }
 
 /**
@@ -134,10 +135,10 @@ export const recibidoEscalar = (): string => 'Recibimos tu mensaje 🙌. Una per
 
 /** Escribió con el teléfono oculto (D169): va con un botón de WhatsApp para compartirlo. */
 export const pedirTelefono = (): string =>
-  '¡Hola! 👋😊 Soy el asistente de Brunen 💧. WhatsApp no nos muestra tu número, y lo necesitamos para anotar tu pedido y coordinar la entrega. Toca el botón para compartirlo y sigo con lo que me escribiste.';
+  `¡Hola! 👋😊 Soy el asistente de ${NOMBRE_DEL_NEGOCIO} 💧. WhatsApp no nos muestra tu número, y lo necesitamos para anotar tu pedido y coordinar la entrega. Toca el botón para compartirlo y sigo con lo que me escribiste.`;
 /** Lo mismo, si el botón no se pudo mandar. */
 export const telefonoOculto = (): string =>
-  '¡Hola! 👋😊 Soy el asistente de Brunen 💧. WhatsApp no nos muestra tu número, así que una persona del equipo seguirá contigo por aquí.';
+  `¡Hola! 👋😊 Soy el asistente de ${NOMBRE_DEL_NEGOCIO} 💧. WhatsApp no nos muestra tu número, así que una persona del equipo seguirá contigo por aquí.`;
 /** Escribió el número en vez de tocar el botón: podría ser el de otra persona. */
 export const telefonoEscritoAMano = (): string =>
   'Gracias 🙌. Para cuidar los datos de todos no podemos usar un número escrito: comparte el tuyo con el botón de más arriba 👆 o espera a que una persona del equipo te responda.';
@@ -170,7 +171,7 @@ export const mensajeSinContenido = (): string => 'No pudimos ver tu mensaje 🙏
 
 /** Despacho: docs/conocimiento_brunen.md, sección 6. El bot recibe pedidos a cualquier hora (D126). */
 export const horarios = (): string =>
-  `${reloj(10)} Despachamos de lunes a viernes de 10:00 a 18:00 y los sábados de 10:00 a 15:00. No despachamos domingos ni festivos. Puedes pedir a cualquier hora: los pedidos hechos hasta las 9:00 salen el mismo día; los posteriores, el siguiente día de despacho.`;
+  `${reloj(REPARTO.desde)} Despachamos de lunes a viernes de ${REPARTO.desde}:00 a ${REPARTO.hasta}:00 y los sábados de ${REPARTO.desde}:00 a ${REPARTO.sabadoHasta}:00. No despachamos domingos ni festivos. Puedes pedir a cualquier hora: los pedidos hechos hasta las ${HORA_DE_CORTE.hora}:00 salen el mismo día; los posteriores, el siguiente día de despacho.`;
 
 export function zona(comuna?: string): string {
   if (comuna && esComunaAtendida(comuna)) return `📍 Sí, despachamos a ${comuna}. Atendemos: ${LISTA_COMUNAS}.`;
@@ -254,7 +255,7 @@ export const cambioDeDireccion = (): string =>
 
 /** Respuesta corta a "¿a qué hora llegan?" dentro de la respuesta de un pedido (D95). Despacho: conocimiento, sección 6. */
 export const horarioDelReparto = (): string =>
-  `${reloj(10)} Repartimos entre las 10:00 y las 18:00 (los sábados hasta las 15:00); no podemos darte una hora exacta.`;
+  `${reloj(REPARTO.desde)} Repartimos entre las ${REPARTO.desde}:00 y las ${REPARTO.hasta}:00 (los sábados hasta las ${REPARTO.sabadoHasta}:00); no podemos darte una hora exacta.`;
 
 /** "¿Cómo pago?" dentro de la respuesta de un pedido (D95). Pagos: conocimiento, sección 7. Los datos los envía una persona. */
 export const comoPagar = (datosDeTransferencia = '', total?: number | null): string =>

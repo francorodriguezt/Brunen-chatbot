@@ -11,6 +11,7 @@
  */
 
 import { fechaEnPalabras } from './fechas';
+import { CAPACIDAD_DEL_FURGON } from './negocio';
 import { horarioEnPalabras, type HorarioDeRecepcion } from './pedidos';
 import { formatearCLP, type TipoBidon } from './precios';
 import type { EstadoDePedido, PedidoGuardado } from './repositorio';
@@ -70,7 +71,7 @@ export interface CargaDelFurgon {
  * sin problema, así que **no cuentan** para la capacidad (D111). Antes se contaban todos por igual mientras no se supiera.
  * En 267 de 504 días del Excel se pasó de 65 bidones: lo normal es hacer más de un viaje en el día.
  */
-export const CAPACIDAD_FURGON = 65;
+export const CAPACIDAD_FURGON = CAPACIDAD_DEL_FURGON;
 
 /** Lo que de una parada ocupa lugar en el furgón: solo sus bidones de 20 L (D111). */
 export const bidonesEnFurgon = (parada: { bidones: Record<TipoBidon, number> }): number => parada.bidones['20L'];

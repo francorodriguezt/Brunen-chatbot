@@ -14,6 +14,8 @@
  * general y se devuelve `requiereRevision = true` con el motivo, para que la operadora decida.
  */
 
+import { CARGA_INICIAL, CARGA_INICIAL_MAYORISTA, PRECIO_MAYORISTA, PRECIO_MAYORISTA_12_Y_10L, TABLA_PRECIOS } from './negocio';
+
 export type TipoBidon = '20L' | '12L' | '10L';
 export type TipoCliente = 'normal' | 'mayorista' | 'empresa' | 'especial';
 
@@ -53,22 +55,13 @@ export interface Cotizacion {
   motivos: string[];
 }
 
-export const PRECIO_MAYORISTA = 1250;
-/** Mayorista, recarga de 12 L y 10 L (respuesta del dueño, D36). */
-export const PRECIO_MAYORISTA_12_Y_10L = 1100;
+export { PRECIO_MAYORISTA, PRECIO_MAYORISTA_12_Y_10L };
 
 /**
  * Tabla por defecto (sección 2 del documento de conocimiento).
  * Más adelante se cargará desde la hoja PRECIOS; por eso las funciones la reciben como parámetro.
  */
-export const TABLA_PRECIOS: readonly TramoPrecio[] = [
-  { tipo: '20L', desde: 1, hasta: 1, precio: 4500 },
-  { tipo: '20L', desde: 2, hasta: 3, precio: 3300 },
-  { tipo: '20L', desde: 4, hasta: null, precio: 2750 },
-  { tipo: '12L', desde: 1, hasta: 1, precio: 2500 },
-  { tipo: '12L', desde: 2, hasta: null, precio: 2400 },
-  { tipo: '10L', desde: 1, hasta: null, precio: 2200 },
-];
+export { TABLA_PRECIOS };
 
 export class ErrorPrecio extends Error {}
 
@@ -154,24 +147,6 @@ export interface CotizacionCargaInicial {
   requiereRevision: boolean;
   motivo?: string;
 }
-
-interface PreciosCargaInicial {
-  uno: number;
-  /** Total por dos envases. */
-  dos: number;
-  /** Por envase, desde el tercero. `null` = el dueño no lo definió (PENDIENTE). */
-  desdeTres: number | null;
-}
-
-/** Cliente sin envase (respuestas del dueño, D36). Los 3 o más de 20 L son la promoción vigente. */
-const CARGA_INICIAL: Record<TipoBidon, PreciosCargaInicial> = {
-  '20L': { uno: 5500, dos: 10000, desdeTres: 5000 },
-  '12L': { uno: 4500, dos: 8000, desdeTres: null },
-  '10L': { uno: 4500, dos: 8000, desdeTres: null },
-};
-
-/** Carga inicial mayorista por envase (respuesta del dueño, D36; lectura nuestra: es por envase, a confirmar). */
-const CARGA_INICIAL_MAYORISTA: Record<TipoBidon, number> = { '20L': 3250, '12L': 2000, '10L': 2000 };
 
 /**
  * Carga inicial para un cliente sin envase. Lo que el dueño no definió no se inventa: va a revisión con el motivo.

@@ -20,6 +20,7 @@
 import type { BaseDatos } from './almacen';
 import { sumarDias } from './despacho';
 import { TIPOS } from './estadisticas';
+import { NOMBRE_DEL_NEGOCIO } from './negocio';
 import type { TipoBidon } from './precios';
 
 export type Bidones = Record<TipoBidon, number> & { total: number };
@@ -367,7 +368,7 @@ const NOMBRES_DE_GRUPO: Record<string, string> = { '': 'Sin dato' };
 /** Las finanzas del período en un CSV para Excel (separado por punto y coma, con BOM para los acentos). */
 export function csvDeFinanzas(f: Finanzas): string {
   const filasCsv: Array<Array<string | number>> = [
-    ['Brunen · Finanzas', `${f.periodo.desde} a ${f.periodo.hasta}`],
+    [`${NOMBRE_DEL_NEGOCIO} · Finanzas`, `${f.periodo.desde} a ${f.periodo.hasta}`],
     [],
     ['Resumen', 'Valor'],
     ['Vendido (entregado)', f.dinero.vendido],

@@ -1523,6 +1523,12 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D197 · 2026-12-21 · Los datos del negocio en un solo archivo, para poder venderlo
+- **Por qué:** Franco quiere venderlo a otras plantas. Comunas, plantas, capacidad, horario, precios y nombre estaban repartidos en once archivos, y la capacidad del furgón estaba escrita dos veces.
+- **Qué se hizo:** `src/negocio.ts` los junta. Los demás archivos los toman de ahí y siguen exportando lo mismo. No cambió ningún comportamiento: las 3.015 pruebas pasan sin tocarlas.
+- **Una copia por empresa**, no un sistema compartido: los datos no se mezclan y cada una cabe en los planes gratis. Compartir una base entre empresas obligaría a separar cada consulta y a pagar antes.
+- Guía y lo que sigue a la medida de Brunen: `docs/OTRA_EMPRESA.md`.
+
 ### D196 · 2026-12-21 · App del repartidor: una entrega lista ocupa una línea (auditoría)
 - **Por qué:** a mitad de ruta, las entregas ya hechas llenaban la pantalla antes de las que faltan: unos 300 píxeles cada una. Ahora son 56 y se toca la línea para verla entera o corregirla. Si la oficina rechazó la marca o se está corrigiendo, se ve completa.
 

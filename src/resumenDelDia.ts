@@ -5,6 +5,7 @@
 
 import type { CierreDelDia } from './caja';
 import { fechaEnPalabras } from './fechas';
+import { NOMBRE_DEL_NEGOCIO } from './negocio';
 import { formatearCLP } from './precios';
 import type { RepartoDelDia } from './reparto';
 import type { Bidones } from './sobrantes';
@@ -62,5 +63,5 @@ function lineaDelProximo(proximo: RepartoDelDia | null): string {
 }
 
 export function textoDelResumen(datos: DatosDelResumen): string {
-  return [`Brunen · ${fechaEnPalabras(datos.fecha)}`, ...lineasDelDia(datos), '', lineaDelProximo(datos.proximo)].join('\n');
+  return [`${NOMBRE_DEL_NEGOCIO} · ${fechaEnPalabras(datos.fecha)}`, ...lineasDelDia(datos), '', lineaDelProximo(datos.proximo)].join('\n');
 }

@@ -42,6 +42,6 @@ La pidió Franco: revisar todo el proyecto, buscar qué falta y qué se puede me
 | Que el cliente pause o mueva su pedido fijo solo | Los hechos para agua | ❌ hoy lo pide por WhatsApp |
 
 ## Lo que sigue
-1. `src/negocio.ts`: juntar en un archivo lo que cambia de un negocio a otro, para poder venderlo.
+1. ✅ `src/negocio.ts`: hecho (D197), con la guía `docs/OTRA_EMPRESA.md`. Falta que las pantallas del panel también tomen el nombre de ahí.
 2. Foto opcional al entregar, que funcione también sin señal y se borre sola.
 3. Otra ronda de charlas largas con el bot.

@@ -16,6 +16,7 @@
 
 import { SIN_ESPERA_HUMANA, esUrgente, type Alerta } from './alertas';
 import type { BaseDatos } from './almacen';
+import { NOMBRE_DEL_NEGOCIO } from './negocio';
 import { RepositorioD1 } from './repositorio';
 
 export interface EntornoPush {
@@ -358,7 +359,7 @@ type TextoDeAviso = Pick<AvisoPush, 'titulo' | 'cuerpo' | 'etiqueta'>;
 
 /** Un pedido que no quedó confirmado solo, venga del bot, de una ficha nueva o de un pedido fijo. */
 const PEDIDO_POR_CONFIRMAR: TextoDeAviso = {
-  titulo: 'Brunen: pedido por confirmar',
+  titulo: `${NOMBRE_DEL_NEGOCIO}: pedido por confirmar`,
   cuerpo: 'Revísalo y confírmalo en el panel.',
   etiqueta: 'brunen-pedido',
 };
@@ -366,32 +367,44 @@ const PEDIDO_POR_CONFIRMAR: TextoDeAviso = {
 function textoDeAlerta(alerta: Alerta): TextoDeAviso {
   switch (alerta.tipo) {
     case 'reclamo':
-      return { titulo: 'Brunen: reclamo de un cliente', cuerpo: 'Ábrelo en el panel y respóndele.', etiqueta: 'brunen-reclamo' };
+      return {
+        titulo: `${NOMBRE_DEL_NEGOCIO}: reclamo de un cliente`,
+        cuerpo: 'Ábrelo en el panel y respóndele.',
+        etiqueta: 'brunen-reclamo',
+      };
     case 'incidencia':
       return {
-        titulo: 'Brunen: problema en el reparto',
+        titulo: `${NOMBRE_DEL_NEGOCIO}: problema en el reparto`,
         cuerpo: 'El repartidor avisó. Ábrelo en el panel.',
         etiqueta: 'brunen-incidencia',
       };
     case 'error':
-      return { titulo: 'Brunen: hay un aviso urgente', cuerpo: 'Algo necesita atención. Ábrelo en el panel.', etiqueta: 'brunen-urgente' };
+      return {
+        titulo: `${NOMBRE_DEL_NEGOCIO}: hay un aviso urgente`,
+        cuerpo: 'Algo necesita atención. Ábrelo en el panel.',
+        etiqueta: 'brunen-urgente',
+      };
     case 'pedido':
     case 'pedido_revision':
     case 'cliente_nuevo':
       return PEDIDO_POR_CONFIRMAR;
     case 'pago':
-      return { titulo: 'Brunen: pago por revisar', cuerpo: 'Revísalo en el panel.', etiqueta: 'brunen-pago' };
+      return { titulo: `${NOMBRE_DEL_NEGOCIO}: pago por revisar`, cuerpo: 'Revísalo en el panel.', etiqueta: 'brunen-pago' };
   }
   if (alerta.delReparto)
     return {
-      titulo: 'Brunen: revisa el reparto',
+      titulo: `${NOMBRE_DEL_NEGOCIO}: revisa el reparto`,
       cuerpo: 'Ábrelo en el panel y llama al repartidor si hace falta.',
       etiqueta: 'brunen-reparto',
     };
   // Un escalamiento con pedido es una entrega que no se pudo hacer (o algo de ese pedido); sin él, un cliente que espera.
   if (alerta.tipo === 'escalamiento' && alerta.idPedido)
-    return { titulo: 'Brunen: un pedido necesita atención', cuerpo: 'Ábrelo en el panel.', etiqueta: 'brunen-entrega' };
-  return { titulo: 'Brunen: un cliente espera respuesta', cuerpo: 'Ábrelo en el panel y respóndele.', etiqueta: 'brunen-espera' };
+    return { titulo: `${NOMBRE_DEL_NEGOCIO}: un pedido necesita atención`, cuerpo: 'Ábrelo en el panel.', etiqueta: 'brunen-entrega' };
+  return {
+    titulo: `${NOMBRE_DEL_NEGOCIO}: un cliente espera respuesta`,
+    cuerpo: 'Ábrelo en el panel y respóndele.',
+    etiqueta: 'brunen-espera',
+  };
 }
 
 /** El texto de un aviso en la pantalla del teléfono: por tipo, sin ningún dato del cliente. */

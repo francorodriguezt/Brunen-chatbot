@@ -10,6 +10,7 @@
 import type { BaseDatos } from '../almacen';
 import { DIAS_DE_BITACORA, FILTROS_DE_BITACORA, RepositorioBitacora, type FilaDeBitacora, type FiltroDeBitacora } from '../bitacora';
 import { leerLatido } from '../latido';
+import { NOMBRE_DEL_NEGOCIO } from '../negocio';
 import { error, esperadoComoEscritura, json, leerCuerpo } from './api';
 
 export interface ContextoBot {
@@ -53,9 +54,10 @@ export async function manejarBot(request: Request, url: URL, ctx: ContextoBot): 
 
     if (request.method === 'GET' && ruta === '/api/bot/malos') {
       const { mensajes } = await bitacora.listar('mal');
-      const texto = ['Mensajes que el bot atendió mal (copiados del panel de Brunen, sin teléfonos):', ...mensajes.map(comoTexto)].join(
-        '\n',
-      );
+      const texto = [
+        `Mensajes que el bot atendió mal (copiados del panel de ${NOMBRE_DEL_NEGOCIO}, sin teléfonos):`,
+        ...mensajes.map(comoTexto),
+      ].join('\n');
       return json({ texto, cuantos: mensajes.length });
     }
 

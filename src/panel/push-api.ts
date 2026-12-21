@@ -12,6 +12,7 @@
  */
 
 import type { BaseDatos } from '../almacen';
+import { NOMBRE_DEL_NEGOCIO } from '../negocio';
 import { RepositorioPush, clavesValidas, configPush, endpointValido, enviarAvisoPush, type EntornoPush } from '../push';
 import { error, esperadoComoEscritura, json, leerCuerpo } from './api';
 
@@ -78,7 +79,7 @@ export async function manejarPush(request: Request, url: URL, ctx: ContextoPush)
       ctx.db,
       config,
       {
-        titulo: 'Brunen: prueba de avisos',
+        titulo: `${NOMBRE_DEL_NEGOCIO}: prueba de avisos`,
         cuerpo: 'Si ves esto, los avisos van a llegar a este teléfono.',
         etiqueta: 'brunen-prueba',
         url: '/admin/',

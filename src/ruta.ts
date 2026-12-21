@@ -10,19 +10,16 @@
  */
 
 import { detectarComuna } from './comunas';
+import { ACTUM, CAPACIDAD_DEL_FURGON, CENTRO_DE_COMUNA, PLANTA } from './negocio';
 
 export interface Punto {
   lat: number;
   lng: number;
 }
 
-/** Donde parte y termina la ruta (Padre Orellana 1989, Santiago). Coordenadas buscadas una vez en OpenStreetMap. */
-export const PLANTA: Punto = { lat: -33.4703, lng: -70.6289 };
-/** Recarga a mitad de ruta (Isabel La Católica 5019, Las Condes). */
-export const ACTUM: Punto = { lat: -33.4261, lng: -70.5713 };
-
-/** Bidones que lleva el furgón en cada viaje (el dueño, 2026-11-10). */
-export const CAPACIDAD_POR_VIAJE = 65;
+/** Las plantas, el centro de cada comuna y lo que lleva el furgón son datos del negocio (D197). */
+export { ACTUM, CENTRO_DE_COMUNA, PLANTA };
+export const CAPACIDAD_POR_VIAJE = CAPACIDAD_DEL_FURGON;
 /** Por calle se anda, en promedio, 1,3 veces la línea recta en una ciudad (valor típico, no medido en Santiago). */
 export const FACTOR_DE_RODEO = 1.3;
 /** Referenciales hasta que el dueño confirme la hora de salida y cuánto se demora en cada parada. */
@@ -35,25 +32,6 @@ const DEPOSITOS: ReadonlyArray<readonly [Deposito, Punto]> = [
   ['planta', PLANTA],
   ['actum', ACTUM],
 ];
-
-/**
- * Centro aproximado de cada comuna que se atiende, para ubicar sin datos una parada cuyo punto exacto todavía no se
- * conoce. Es una aproximación: la pantalla las marca como "aproximadas" y se corrigen al entregar o con un pin.
- */
-export const CENTRO_DE_COMUNA: Readonly<Record<string, Punto>> = {
-  Ñuñoa: { lat: -33.4569, lng: -70.5976 },
-  Macul: { lat: -33.49, lng: -70.594 },
-  'San Joaquín': { lat: -33.495, lng: -70.623 },
-  Peñalolén: { lat: -33.485, lng: -70.54 },
-  'Santiago Centro': { lat: -33.4489, lng: -70.6693 },
-  Providencia: { lat: -33.432, lng: -70.612 },
-  'Las Condes': { lat: -33.408, lng: -70.567 },
-  Vitacura: { lat: -33.385, lng: -70.578 },
-  'Lo Barnechea': { lat: -33.35, lng: -70.52 },
-  Recoleta: { lat: -33.405, lng: -70.64 },
-  Huechuraba: { lat: -33.365, lng: -70.635 },
-  'La Reina': { lat: -33.445, lng: -70.535 },
-};
 
 /** El punto de una parada: el exacto si se conoce; si no, el centro de su comuna (aproximado); si no, ninguno. */
 export function puntoDeParada(exacto: Punto | null, comuna: string): { punto: Punto; aproximado: boolean } | null {

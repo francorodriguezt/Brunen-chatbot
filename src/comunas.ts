@@ -1,29 +1,16 @@
 /**
- * Comunas que atiende Brunen y reconocimiento de comunas en el texto del cliente.
+ * Comunas que se atienden y reconocimiento de comunas en el texto del cliente.
  *
- * COMUNAS_ATENDIDAS: dato del negocio, docs/conocimiento_brunen.md sección 6. Si cambia, se cambia
- * aquí y en el documento.
+ * COMUNAS_ATENDIDAS: dato del negocio, sale de `src/negocio.ts` (D197).
  * OTRAS_COMUNAS_RM: el resto de las 52 comunas de la Región Metropolitana (dato geográfico público),
  * solo para reconocer cuándo preguntan por una comuna fuera de zona (regla 6: informar las comunas
  * y registrar el pedido como Fuera_de_zona).
  */
 
+import { COMUNAS_ATENDIDAS } from './negocio';
 import { normalizar } from './texto';
 
-export const COMUNAS_ATENDIDAS = [
-  'Ñuñoa',
-  'Macul',
-  'San Joaquín',
-  'Peñalolén',
-  'Santiago Centro',
-  'Providencia',
-  'Las Condes',
-  'Vitacura',
-  'Lo Barnechea',
-  'Recoleta',
-  'Huechuraba',
-  'La Reina',
-] as const;
+export { COMUNAS_ATENDIDAS };
 
 export const OTRAS_COMUNAS_RM = [
   'Alhué',

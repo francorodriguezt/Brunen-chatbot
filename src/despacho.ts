@@ -11,6 +11,8 @@
  * Zona horaria: America/Santiago (maneja horario de verano/invierno).
  */
 
+import { HORA_DE_CORTE } from './negocio';
+
 export const ZONA_HORARIA = 'America/Santiago';
 
 export interface HoraCorte {
@@ -18,7 +20,7 @@ export interface HoraCorte {
   minuto: number;
 }
 
-export const CORTE_POR_DEFECTO: HoraCorte = { hora: 9, minuto: 0 };
+export const CORTE_POR_DEFECTO: HoraCorte = HORA_DE_CORTE;
 
 export interface FechaHoraLocal {
   fecha: string; // YYYY-MM-DD
