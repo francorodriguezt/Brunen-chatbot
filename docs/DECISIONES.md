@@ -1523,6 +1523,11 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D201 · 2026-12-21 · Mantenimiento: IA de respaldo, fecha de compatibilidad y planilla cerrada
+- **La planilla estaba abierta a "cualquiera con el enlace"** (solo lectura), con la hoja CONFIGURACION adentro. Pasó a "Restringido" el 2026-12-21: sin cuenta ahora responde 401. El enlace nunca estuvo en el repositorio (revisado también el historial). La cuenta del bot tiene su propio acceso de Editor y no depende del enlace.
+- **Workers AI de respaldo:** `npm run comparar-ia` ya corre sin claves, con la sesión de `wrangler`. Mostró que en 5 o 6 de cada 42 mensajes difíciles el modelo gastaba el cupo "pensando" y no contestaba. Con `reasoning_effort: "low"`, como ya se le pedía a Groq, contestó los 42, el bot aceptó 34 (antes 30) y tardó 0,8 segundos en vez de 2. Es el mismo modelo que Groq, así que sirve de respaldo. Lo que lee la IA siempre lo confirma una persona.
+- **Fecha de compatibilidad al 2026-12-01.** Se revisaron los cambios de ese tramo (registro de módulos, `request.signal`, `pipeTo`, la opción `cache`, Temporal; https://developers.cloudflare.com/workers/configuration/compatibility-flags/): ninguno toca algo que se use. No se subió más porque el motor local llega hasta el 2026-12-08 y así se pudo probar antes.
+
 ### D200 · 2026-12-21 · "De a 12" corrige el tamaño de siempre, y las pruebas 29 a 48 revisadas
 - **Por qué:** con el tamaño de siempre (D176) el bot anota de 20 y dice "si necesitas otro tamaño, escríbenos". Si el cliente contestaba "de a 12" o "los de 12 litros", quedaba como un mensaje que no se entiende.
 - **Ahora:** un tamaño solo, justo después de pedir, es un cambio de ese pedido. Vuelve a "Por confirmar" si lo había confirmado el bot (D192) y deja el aviso. Sin un pedido vivo, sigue el camino de siempre.

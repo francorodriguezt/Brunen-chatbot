@@ -297,6 +297,8 @@ describe('Workers AI como respaldo de Groq (D114)', () => {
     expect(r.interpretacion.items).toEqual([{ tipo: '20L', cantidad: 2 }]);
     expect(f).not.toHaveBeenCalled();
     expect(llamadas[0]?.modelo).toBe(MODELO_CLOUDFLARE);
+    // Igual que a Groq (D201): sin esto gastaba el cupo de la respuesta "pensando" y en 1 de cada 7 no contestaba.
+    expect(llamadas[0]?.entrada).toMatchObject({ reasoning_effort: 'low' });
     // Solo viaja el texto del mensaje, como con Groq.
     const mensajes = llamadas[0]?.entrada.messages as Array<{ role: string; content: string }>;
     expect(mensajes.find((m) => m.role === 'user')?.content).toBe(TEXTO);

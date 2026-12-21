@@ -191,6 +191,9 @@ export function jsonDeWorkersAi(salida: unknown): unknown {
 export async function consultarCloudflare(texto: string, ia: IA): Promise<unknown> {
   const salida = await ia.run(MODELO_CLOUDFLARE, {
     temperature: 0,
+    // Igual que a Groq (D201): el modelo "piensa" antes de contestar y esos textos cuentan en `max_tokens`. Sin esto, 5 o 6 de 42
+    // mensajes difíciles quedaban sin respuesta; con esto contestó los 42 y en un tercio del tiempo (`npm run comparar-ia`).
+    reasoning_effort: 'low',
     max_tokens: 600,
     response_format: { type: 'json_schema', json_schema: ESQUEMA },
     messages: [

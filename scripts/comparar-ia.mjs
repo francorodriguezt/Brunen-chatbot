@@ -6,22 +6,22 @@
  *   npm run comparar-ia                  (los mensajes que las reglas no entienden, más los casos dudosos)
  *   npm run comparar-ia -- --todos       (todos los casos del archivo: gasta más cupo)
  *
- * Claves en .dev.vars: GROQ_API_KEY, CLOUDFLARE_ACCOUNT_ID y CLOUDFLARE_API_TOKEN (un token con permiso "Workers AI").
+ * Sin claves también corre (2026-12-21): prueba solo Workers AI, con la sesión de `wrangler login`. Para comparar con Groq
+ * hace falta GROQ_API_KEY en .dev.vars. Los dos usan el mismo modelo (gpt-oss-20b): lo que puede cambiar es si devuelven un
+ * JSON que el bot acepta y cuánto demoran.
  * Para cada mensaje mira si el modelo devuelve un JSON que el bot acepta y si coincide con lo esperado (intención y
  * productos). Con eso decides si Workers AI sirve de respaldo. Cuesta unas 2 llamadas por mensaje: usa el cupo gratis.
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { getPlatformProxy } from 'wrangler';
 import { leerVars } from './vars.mjs';
 
-const vars = leerVars(fileURLToPath(new URL('../.dev.vars', import.meta.url)));
-const faltan = ['GROQ_API_KEY', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'].filter((n) => !vars[n]);
-if (faltan.length > 0) {
-  console.error(`Faltan en .dev.vars: ${faltan.join(', ')}`);
-  process.exit(1);
-}
+const rutaDeVars = fileURLToPath(new URL('../.dev.vars', import.meta.url));
+const { GROQ_API_KEY: claveDeGroq } = existsSync(rutaDeVars) ? leerVars(rutaDeVars) : {};
+if (!claveDeGroq) console.log('Sin GROQ_API_KEY en .dev.vars: se prueba solo Workers AI.');
 
 async function cargar(archivo) {
   const { outputFiles } = await build({
@@ -38,18 +38,13 @@ async function cargar(archivo) {
 const llm = await cargar('../src/llm.ts');
 const { interpretar } = await cargar('../src/interprete.ts');
 
-/** Workers AI por su API REST, con la misma forma que el binding `env.AI.run` que usa el bot. */
-const ia = {
-  async run(modelo, entrada) {
-    const respuesta = await fetch(`https://api.cloudflare.com/client/v4/accounts/${vars.CLOUDFLARE_ACCOUNT_ID}/ai/run/${modelo}`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${vars.CLOUDFLARE_API_TOKEN}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(entrada),
-    });
-    if (!respuesta.ok) throw new Error(`Workers AI respondió ${respuesta.status}`);
-    return (await respuesta.json()).result;
-  },
-};
+/** El mismo `env.AI` que usa el bot, a través de la sesión de wrangler. No se tocan la base ni los demás recursos. */
+const plataforma = await getPlatformProxy({
+  configPath: fileURLToPath(new URL('../wrangler.toml', import.meta.url)),
+  envFiles: [],
+  persist: false,
+});
+const ia = plataforma.env.AI;
 
 const todos = process.argv.includes('--todos');
 const casos = JSON.parse(readFileSync(new URL('../tests/mensajes.json', import.meta.url), 'utf8')).casos;
@@ -87,12 +82,18 @@ async function probar(nombre, consulta, caso) {
   }
 }
 
-const resultados = { groq: [], cloudflare: [] };
+const resultados = { ...(claveDeGroq && { groq: [] }), cloudflare: [] };
 console.log(`Comparando ${lista.length} mensajes de tests/mensajes.json…`);
-for (const caso of lista) {
-  resultados.groq.push(await probar('groq', (t) => llm.consultarGroq(t, vars.GROQ_API_KEY), caso));
-  resultados.cloudflare.push(await probar('cloudflare', (t) => llm.consultarCloudflare(t, ia), caso));
+const A_LA_VEZ = 6;
+for (let i = 0; i < lista.length; i += A_LA_VEZ) {
+  await Promise.all(
+    lista.slice(i, i + A_LA_VEZ).map(async (caso) => {
+      if (claveDeGroq) resultados.groq.push(await probar('groq', (t) => llm.consultarGroq(t, claveDeGroq), caso));
+      resultados.cloudflare.push(await probar('cloudflare', (t) => llm.consultarCloudflare(t, ia), caso));
+    }),
+  );
 }
+await plataforma.dispose();
 
 for (const [nombre, filas] of Object.entries(resultados)) {
   const n = filas.length;
