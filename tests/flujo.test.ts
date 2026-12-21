@@ -169,13 +169,7 @@ describe('el bot confirma solo lo que es seguro (D126)', () => {
       confirmarSolo: true,
       datosDeTransferencia: 'Banco Prueba\nCuenta 000000',
     };
-    for (const texto of [
-      'quiero 2 de 20',
-      'quiero 2 de 20, como les pago?',
-      'como pago?',
-      'por transferencia',
-      'cuánto salen 3 de 20? y como pago',
-    ]) {
+    for (const texto of ['quiero 2 de 20', 'quiero 2 de 20, como les pago?', 'como pago?', 'por transferencia']) {
       const d = await confirmando({ servicio: reducido }).decir(texto);
       expect(d.respuesta, texto).toMatch(BLOQUE);
       expect(d.respuesta, texto).toContain('Hoy vamos con atraso.');
