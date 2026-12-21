@@ -10,6 +10,24 @@ export const formatoDiaCorto = new Intl.DateTimeFormat('es-CL', { timeZone: ZONA
 export const formatoDiaClave = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }); // YYYY-MM-DD
 export const formatoFechaLarga = new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
 
+/**
+ * "$850 mil", "$1,2 M": para los ejes de los gráficos, donde no cabe el monto entero. Va a mano porque la forma corta del
+ * navegador escribe "773,6 k", que en Chile no se usa (D195).
+ */
+export function pesosCortos(n) {
+  const con = (valor, decimales) => valor.toLocaleString('es-CL', { maximumFractionDigits: decimales });
+  if (Math.abs(n) < 1000) return pesos.format(n);
+  if (Math.abs(n) < 999_500) return `$${con(n / 1000, Math.abs(n) < 10_000 ? 1 : 0)} mil`;
+  return `$${con(n / 1_000_000, 1)} M`;
+}
+
+const GRUPOS_A_LA_VISTA = 5;
+/** Los primeros de una lista larga y los que quedan plegados. Con uno solo de más no se pliega: el botón ocupa lo mismo. */
+export const partirGrupos = (grupos) =>
+  grupos.length <= GRUPOS_A_LA_VISTA + 1
+    ? { primeros: grupos, resto: [] }
+    : { primeros: grupos.slice(0, GRUPOS_A_LA_VISTA), resto: grupos.slice(GRUPOS_A_LA_VISTA) };
+
 /** "2026-10-29" -> "jueves 29 de octubre". Se arma a mediodía UTC para que la zona horaria no corra el día. */
 export function fechaLarga(iso) {
   const [anio, mes, dia] = String(iso).split('-').map(Number);

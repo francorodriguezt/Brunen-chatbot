@@ -6,6 +6,24 @@ import { vistaDeLaDireccion } from '../panel/admin/modulos/comun.js';
 import { bidonesEnTexto } from '../panel/admin/modulos/furgon.js';
 import { loQueFaltaParaConfirmar, seConfirmaJuntoAOtros } from '../panel/admin/modulos/formatos.js';
 import { aciertoDelBot, frasesDelBot } from '../panel/admin/modulos/bot.js';
+import { partirGrupos, pesosCortos } from '../panel/admin/modulos/formatos.js';
+
+describe('cifras de los gráficos (D195)', () => {
+  it('los montos cortos dicen "mil" y "M", como se escribe en Chile', () => {
+    expect(pesosCortos(500)).toBe('$500');
+    expect(pesosCortos(4500)).toBe('$4,5 mil');
+    expect(pesosCortos(773_600)).toBe('$774 mil');
+    expect(pesosCortos(999_800)).toBe('$1 M');
+    expect(pesosCortos(1_240_000)).toBe('$1,2 M');
+  });
+
+  it('una lista larga muestra los primeros y pliega el resto, salvo que sobre uno solo', () => {
+    const doce = Array.from({ length: 12 }, (_, i) => i);
+    expect(partirGrupos(doce)).toEqual({ primeros: [0, 1, 2, 3, 4], resto: [5, 6, 7, 8, 9, 10, 11] });
+    expect(partirGrupos(doce.slice(0, 6)).resto).toEqual([]);
+    expect(partirGrupos(doce.slice(0, 3))).toEqual({ primeros: [0, 1, 2], resto: [] });
+  });
+});
 
 // La pantalla de administración separada en módulos (D139). Lo que se ve se comprueba con `npm run pantallas`; aquí, que
 // los módulos calcen entre sí y que los formatos sigan dando lo mismo.

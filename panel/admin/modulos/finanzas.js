@@ -8,10 +8,10 @@
  */
 
 import { $, h } from '/admin/modulos/comun.js';
-import { fechaLarga, pesos } from '/admin/modulos/formatos.js';
+import { fechaLarga, partirGrupos, pesos, pesosCortos } from '/admin/modulos/formatos.js';
 import { recargarVistaActual } from '/admin/modulos/hoy.js';
 import { api } from '/admin/modulos/servidor.js';
-import { graficoDeBarras, icono, lienzoPara, pesosCortos, plural, tarjetaDeCifra, tarjetaDeGrafico } from '/admin/modulos/tablero.js';
+import { graficoDeBarras, icono, lienzoPara, plural, tarjetaDeCifra, tarjetaDeGrafico } from '/admin/modulos/tablero.js';
 
 export const PERIODOS_DE_FINANZAS = [
   ['7d', '7 días'],
@@ -122,25 +122,35 @@ function selectorDePeriodo() {
   );
 }
 
-/** Lista de barras horizontales: cada grupo con su parte de lo vendido. */
+/** Lista de barras horizontales: cada grupo con su parte de lo vendido. Las largas (doce comunas) se pliegan (D195). */
 export function listaDeGrupos(grupos, nombrar) {
   const total = grupos.reduce((suma, g) => suma + g.vendido, 0);
   if (grupos.length === 0) return h('p', { clase: 'vacio vacio-chico' }, 'Sin entregas en el período.');
+  const fila = (g) => {
+    const relleno = h('span', { clase: 'grupo-relleno' });
+    relleno.style.width = `${total > 0 ? Math.max(1, Math.round((g.vendido / total) * 100)) : 0}%`; // CSSOM, no estilo en línea
+    return h(
+      'li',
+      {},
+      h('span', { clase: 'grupo-nombre' }, nombrar(g.clave)),
+      h('span', { clase: 'grupo-valor' }, pesos.format(g.vendido)),
+      h('span', { clase: 'grupo-barra' }, relleno),
+      h('span', { clase: 'grupo-detalle' }, `${plural(g.pedidos, 'pedido', 'pedidos')} · ${plural(g.bidones, 'bidón', 'bidones')}`),
+    );
+  };
+  const { primeros, resto } = partirGrupos(grupos);
+  const lista = h('ol', { clase: 'grupos' }, ...primeros.map(fila));
+  if (resto.length === 0) return lista;
   return h(
-    'ol',
-    { clase: 'grupos' },
-    ...grupos.map((g) => {
-      const relleno = h('span', { clase: 'grupo-relleno' });
-      relleno.style.width = `${total > 0 ? Math.max(1, Math.round((g.vendido / total) * 100)) : 0}%`; // CSSOM, no estilo en línea
-      return h(
-        'li',
-        {},
-        h('span', { clase: 'grupo-nombre' }, nombrar(g.clave)),
-        h('span', { clase: 'grupo-valor' }, pesos.format(g.vendido)),
-        h('span', { clase: 'grupo-barra' }, relleno),
-        h('span', { clase: 'grupo-detalle' }, `${plural(g.pedidos, 'pedido', 'pedidos')} · ${plural(g.bidones, 'bidón', 'bidones')}`),
-      );
-    }),
+    'div',
+    {},
+    lista,
+    h(
+      'details',
+      { clase: 'grupos-resto' },
+      h('summary', {}, `Ver las otras ${resto.length}`),
+      h('ol', { clase: 'grupos', start: primeros.length + 1 }, ...resto.map(fila)),
+    ),
   );
 }
 

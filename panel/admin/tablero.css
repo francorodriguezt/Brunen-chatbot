@@ -425,6 +425,16 @@ button.cifra:active {
   display: grid;
   gap: 0.8rem;
 }
+.grupos-resto {
+  margin-top: 0.8rem;
+}
+.grupos-resto summary {
+  cursor: pointer;
+  padding: 0.7rem 0;
+  color: var(--acento);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
 .grupos li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

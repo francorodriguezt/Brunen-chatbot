@@ -26,9 +26,6 @@ export function s(etiqueta, atributos = {}, ...hijos) {
 
 export const icono = (nombre, clase = 'icono') => s('svg', { clase, 'aria-hidden': 'true' }, s('use', { href: `#i-${nombre}` }));
 
-const compacto = new Intl.NumberFormat('es-CL', { notation: 'compact', maximumFractionDigits: 1 });
-/** "$850 mil", "$1,2 M": para los ejes y las etiquetas de los gráficos, donde no cabe el monto entero. */
-export const pesosCortos = (n) => (Math.abs(n) < 1000 ? pesos.format(n) : `$${compacto.format(n)}`);
 export const plural = (n, uno, varios) => `${n.toLocaleString('es-CL')} ${n === 1 ? uno : varios}`;
 const diaDeLaSemana = new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', weekday: 'narrow' });
 const diaCorto = new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
