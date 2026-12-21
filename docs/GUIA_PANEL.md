@@ -42,7 +42,7 @@ En **Hoy** hay una fila del bot: dice si está andando y a cuántos atiende. Al 
 ## Clientes
 - Cada cliente reúne sus teléfonos, sus direcciones y sus pedidos. Las fichas se crean solas con los pedidos que llegan (por teléfono).
 - **Buscar**: por nombre, parte del teléfono, dirección o comuna. La lista muestra las fichas que pidieron hace menos y dice cuántas hay en total ("50 de N"); para las demás, usa el buscador.
-- **Ver ficha**: cambiar el nombre, el tipo de cliente, el precio especial por bidón de 20 L, los vacíos que debe, si está bloqueado y las notas (D104). **El bot cotiza con esto:** minimarket paga mayorista y, si tiene precio especial, ese precio; bloqueado, no anota sus pedidos y lo atiende una persona. Si la hoja CLIENTES dice otra cosa, manda la ficha y el pedido queda para revisión; agregar otro teléfono; ver todas sus direcciones (la primera es la vigente), sus últimos pedidos y su **atención reciente** (sus reclamos, facturas, pagos y comprobantes: solo el resumen y si ya se resolvió, no el mensaje completo; en una cancelación el resumen trae lo que el cliente dijo; lo que es un pedido se ve en el pedido) (D145).
+- **Ver ficha**: cambiar el nombre, el tipo de cliente, el precio especial por bidón de 20 L, los vacíos que debe, desde y hasta qué hora recibe (el repartidor lo ve en la parada y la ruta lo respeta), si está bloqueado y las notas (D104). **El bot cotiza con esto:** minimarket paga mayorista y, si tiene precio especial, ese precio; bloqueado, no anota sus pedidos y lo atiende una persona. Si la hoja CLIENTES dice otra cosa, manda la ficha y el pedido queda para revisión; agregar otro teléfono; ver todas sus direcciones (la primera es la vigente), sus últimos pedidos y su **atención reciente** (sus reclamos, facturas, pagos y comprobantes: solo el resumen y si ya se resolvió, no el mensaje completo; en una cancelación el resumen trae lo que el cliente dijo; lo que es un pedido se ve en el pedido) (D145).
 - **Unir con otro cliente**: si alguien aparece dos veces, escribe un teléfono de la otra ficha y todo pasa a esta. No se puede deshacer.
 - **Descargar sus datos**: un archivo con todo lo que se guarda de esa persona, para entregárselo si lo pide. Antes de mandarlo, confirma que quien lo pide es el cliente.
 - **Borrar sus datos**: solo si el cliente lo pide (su derecho por la ley de datos personales). Se borra todo lo que lo identifica; sus pedidos quedan sin nombre, teléfono ni dirección, para la contabilidad. No se puede si tiene un pedido sin entregar. Al terminar, el panel dice lo que falta hacer a mano en la planilla (y en Telegram, si lo usan). No se puede deshacer.
@@ -188,8 +188,19 @@ Tres cosas, de arriba abajo (D107):
 - **Lo que deben los clientes:** pedidos entregados que no están pagados del todo, por cliente. Los **a crédito** salen en gris (su saldo no es un atraso); marca "Cliente a crédito" en la ficha del cliente.
 - En cada pedido, el botón **Pagos** muestra lo que se ha pagado y deja anotar otro (un abono, una transferencia). Un pedido puede quedar *Pendiente*, *Abonado* (pagó una parte), *Por verificar* (pagó todo y falta ver el dinero) o *Pagado*.
 
+## Mensajes listos para el cliente
+Para responder rápido sin escribir. El panel abre el chat del cliente en WhatsApp con el mensaje escrito; **tú lo revisas y tocas enviar**. Sale del número de siempre y no gasta los mensajes gratis del bot.
+- **En un aviso**: el botón azul trae el mensaje de ese caso (por ejemplo, "Disculparse y pedir una foto"). "Otro mensaje" muestra todos. Después, toca "Marcar resuelto".
+- **En un pedido o en la ficha**: "Escribirle". Los primeros de la lista son los que calzan con cómo está el pedido.
+- **Para cualquier chat**: "Mensajes", en Hoy, o "Mensajes para clientes", en Avisos. Toca "Copiar" y pégalo, o escribe el teléfono y toca "Abrir su chat".
+- **Al confirmar un pedido** aparece "Avisar al cliente": el bot le dijo que le confirmarían por ahí.
+- **Datos para transferir**: ese mensaje trae solo los datos, para que el cliente los copie enteros. Se cambian en la hoja CONFIGURACION, en DATOS_TRANSFERENCIA; el panel los toma en media hora.
+
+### Si el furgón falla o van con atraso
+El repartidor lo avisa desde su app, en **Tengo un problema con el reparto**, y llega un aviso rojo. Toca **Avisar a los que faltan**, elige qué pasó y abre el chat de cada cliente: los que ya tocaste quedan marcados. También está en la pestaña Reparto. WhatsApp no permite mandarlos todos de una vez.
+
 ## Avisos
-Lo que el bot no resuelve solo y deja para una persona: reclamos, facturas, comprobantes de pago, audios, mensajes que no entendió y fallas del sistema. Atiende el caso por WhatsApp y toca "Marcar resuelto". Si te equivocaste, toca "Deshacer" en el momento, o "Reabrir" en el aviso ya resuelto (D117). Los de borde rojo son urgentes. Para que lleguen al teléfono, actívalos en **Equipo ▸ Avisos en este teléfono** (ver arriba); si nadie del equipo los tiene activados, la pestaña Avisos lo dice (D131). Telegram todavía no está configurado.
+Lo que el bot no resuelve solo y deja para una persona: reclamos, facturas, comprobantes de pago, audios, mensajes que no entendió y fallas del sistema. Atiende el caso por WhatsApp y toca "Marcar resuelto". Si te equivocaste, toca "Deshacer" en el momento, o "Reabrir" en el aviso ya resuelto (D117). Los de borde rojo son urgentes. Para que lleguen al teléfono, actívalos en **Equipo ▸ Avisos en este teléfono** (ver arriba); si nadie del equipo los tiene activados, la pestaña Avisos lo dice (D131).
 
 **Ver comprobante (D132).** Cuando un cliente manda una foto o un PDF, el bot le responde que una persona lo revisará y deja un aviso de pago con el botón **Ver comprobante**:
 1. Toca **Ver comprobante**: se abre la foto, o se descarga el PDF, tal como la mandó el cliente.

@@ -8,7 +8,21 @@ Al 2026-12-08, después de publicar D148. La lista completa, con lo que te toca 
 
 **Regla para no pisarse:** el Proyecto no toca `src/motor.ts`, `src/textos.ts`, `src/flujo.ts`, `src/atencion.ts` ni `src/repositorio.ts` mientras este computador corrige el bot (C18 a C20). Lo que necesite cambios ahí lo describe en su pull request.
 
-> **Al 2026-12-21:** el Proyecto no debe nada: sus 24 pull requests están unidos (D180). C19 y la elección de dirección de P18 se hicieron aquí (D176, D178). Lo que sigue abierto depende de respuestas del dueño o de un día de uso real.
+> **Al 2026-12-21:** los 24 pull requests del Proyecto están unidos. P13, P18 y las incidencias se hicieron aquí (D176 a D186). Le tocan **P19 a P22**, con el mensaje de abajo.
+
+## Mensaje vigente para el Proyecto (2026-12-21)
+
+> Parte desde la última versión de `main` y lee `CLAUDE.md`, `docs/DIVISION_TRABAJO.md` y `docs/DECISIONES.md` (D181 a D187). Quiero **cuatro pull requests separados**, en este orden, cada uno con sus pruebas y con `npm run check` pasando:
+>
+> **P19. Quitar Telegram del código.** Se descartó (D187): las incidencias llegan al panel. Borra `src/telegram.ts`, `tests/telegram.test.ts` y `scripts/telegram-chat-id.mjs`, y todo lo que los usa en `src/atencion.ts`, `src/medios.ts`, `src/vigia.ts`, `src/fichas.ts` y las variables `TELEGRAM_*`. `avisarUrgente` queda solo con la notificación al teléfono. Las pruebas que miran `mundo.telegram` tienen que seguir comprobando que el aviso urgente sale: usa `telefonoConAvisos` de `tests/ayudas.ts`; no las borres. Quítalo también de `panel/privacidad.html`, `docs/AVISO_PRIVACIDAD.md`, `docs/REGISTRO_TRATAMIENTOS.md` y `docs/PASOS_FRANCO.md`. Nada más debe cambiar de comportamiento.
+>
+> **P20. Mapa dentro de la app del repartidor** (ítem 42). Las paradas de hoy numeradas en el orden de la ruta, la siguiente destacada y las hechas apagadas. Usa la misma biblioteca que ya tiene el panel (`panel/admin/vendor`, sin servicios nuevos ni costo) y cárgala solo al abrir el mapa. La política de contenido de `src/panel/index.ts` hoy permite el mapa solo a la administración: ábrela a `/repartidor/` lo justo. Sin señal, la app sigue igual que hoy. Toca solo `panel/repartidor/`, `src/panel/index.ts` y sus pruebas.
+>
+> **P21. Aviso de fichas sin pedidos** (ítem 47). Una vez al mes, un aviso en el panel con **cuántas** fichas llevan más de 2 años sin pedir, y un filtro en Clientes para verlas. **No borres nada solo:** decide una persona, con el botón que ya existe. Que la consulta use índice y corra lejos de las copias de la madrugada (`src/vigia.ts`). Migración, si hace falta: `0033`.
+>
+> **P22. Charlas completas como pruebas.** Un archivo `tests/charlas.test.ts` con unas 25 conversaciones de 3 a 5 turnos contra el bot entero (`crearBaseSqlite` y `stubMundo`), con clientes inventados que ya tienen pedidos: pedir y agregar, corregir con "*4", mudarse y pedir, varios pedidos y "¿cuánto es?", cliente nuevo que da la dirección por partes, fechas con número, feriados, indicaciones después de pedir y reclamo en medio. Comprueba qué pedido queda anotado y si se confirmó solo, no el texto entero. Si una falla por un error del bot, no lo corrijas: descríbela en el pull request.
+>
+> Reglas: nada de datos reales de clientes, ni el nombre de la operadora o del repartidor, ni teléfonos reales. Decisiones desde la **D188**. No publiques nada ni apliques migraciones: eso lo hace el otro computador. Si algo necesita una decisión mía, pregúntame antes de construir.
 
 ## Le toca a este computador
 

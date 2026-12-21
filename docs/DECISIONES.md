@@ -1523,6 +1523,36 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D187 · 2026-12-21 · Las preguntas abiertas, decididas por delegación
+Franco autorizó, también en nombre del dueño, decidir lo que `TODO_LO_PENDIENTE.md` dejaba en pregunta. Se decidió con lo que muestran los chats y los archivos; cada respuesta está en la sección 7 de esa lista. **No se inventó ningún precio ni dato:** donde falta uno, sigue atendiendo una persona.
+- **Telegram se descarta** (idea de Franco): la incidencia llega al panel y desde ahí se responde (D183, D184). Reemplaza a D7, D32 y D68 en esa parte. El código queda apagado hasta que el Proyecto lo quite (P19). Consecuencia: con el panel cerrado, lo único que avisa son las notificaciones del teléfono.
+- **La carga inicial de minimarket es por envase**: en un chat, el equipo cobró $2.000 por cada uno de 10 L.
+- **La carga inicial de 10 L queda en $4.500**, la respuesta directa del dueño, y no en los $4.000 del cuestionario. Desde 3 envases de 12 L o 10 L, el valor lo da una persona.
+- **Las fichas sin pedidos no se borran solas.** El Excel parte en diciembre de 2024: con el plazo de 2 años se habrían borrado clientes reales apenas cargado. Va un aviso para que una persona decida (P21).
+
+### D186 · 2026-12-21 · La ruta respeta el horario del cliente
+El cálculo suma al recorrido lo que se llegue tarde (un minuto pesa como 2 km) o se espere, solo si algún cliente del día tiene horario en su ficha. Sin horarios da exactamente la misma ruta que antes. Si no se alcanza, el mapa dice a quién, con la hora aproximada. Parte a las 10:00, o desde ahora si el reparto ya empezó. Medido con 30 paradas: 2,8 ms de CPU como máximo.
+
+### D185 · 2026-12-21 · Tope del día, horario del cliente y "en la mañana"
+- **Tope: 130 bidones de 20 L en un día** (dos viajes del furgón). Pasado eso, el bot anota y confirma una persona. Se cambia con `TOPE_BIDONES_DIA` en la hoja CONFIGURACION (un número, o NO).
+- **Horario en que recibe** (migración 0032): dos horas en la ficha. El repartidor lo ve al principio de las notas de la parada; también va en la lista, el mensaje por parada, el Excel y el respaldo.
+- **"¿A qué hora llega?"** el mismo día, con la ruta publicada y entregas antes de la suya: "en la mañana", "cerca del mediodía" o "en la tarde", aproximado, como contesta el equipo. Una hora solo si es la próxima parada (D80).
+- **"No dejó los vacíos"** es un motivo del repartidor. No es una regla fija: en los chats no se entregó cuando faltaban envases para prestar.
+
+### D184 · 2026-12-21 · El repartidor avisa un problema del reparto
+En su app, "Tengo un problema con el reparto": furgón, accidente, emergencia, atraso, sin bidones u otro. Deja un aviso urgente en el panel, con cuántas entregas faltan, y una notificación en los teléfonos. Desde ese aviso, "Avisar a los que faltan" abre el chat de cada cliente con el mensaje escrito. Sin señal no se guarda para después: le dice que llame.
+
+### D183 · 2026-12-21 · Mensajes listos según la incidencia (idea de Franco)
+Un botón abre el chat del cliente con el mensaje escrito y la operadora lo envía.
+- **En cada aviso**, el botón propone el mensaje de esa incidencia (reclamo, factura, pago, mudanza, sin envases…) y "Otro mensaje" muestra los 23. También en pedidos, fichas, Hoy y Reparto, para abrir el chat o copiar.
+- **Al confirmar un pedido** se ofrece avisarle: el bot le había dicho "te confirmamos por aquí" y nadie lo hacía.
+- **Por qué no se envía solo:** WhatsApp no deja que un enlace envíe. Hacerlo por la API gastaría los 1.000 mensajes gratis y saldría del número del bot; así sale del número de siempre y sin costo, con cualquiera de los dos números (D170).
+- Los datos de transferencia salen de la hoja: el bot los copia a la base cada media hora (`estado_sistema`), porque el panel no tiene acceso a Google.
+- Se descartó mandarle a todos de una vez: WhatsApp lo trata como difusión y puede bloquear el número.
+
+### D182 · 2026-12-21 · Los datos de transferencia, aparte
+Van al final del mensaje, solos, entre dos líneas y un dato por renglón, con el monto si el precio es seguro. En iPhone WhatsApp deja copiar una parte del mensaje (https://9to5mac.com/2025/06/17/whatsapp-copy-part-of-a-message/); en Android no se pudo confirmar, así que el panel tiene además un mensaje que trae solo los datos. La app de BCI ofrece pegar los datos copiados de un destinatario nuevo (https://www.bci.cl/hazlo-en-linea/paso-a-paso/agregar-un-nuevo-destinatario-app); no se probó con este texto.
+
 ### D181 · 2026-12-21 · Charlas completas, no solo mensajes sueltos
 Un "¿cuánto es?" por WhatsApp real, justo después de pedir, contestó el total de otro pedido. Las 2.800 pruebas no lo veían porque miran un mensaje a la vez. Se simularon 58 conversaciones de varios turnos contra el bot completo y se leyeron las respuestas.
 - **Anotaba o confirmaba mal (lo grave):** "2 de 20 para el lunes 11 de enero" iba al próximo lunes; quien avisaba "me cambié de casa" y después pedía recibía la confirmación con la dirección anterior; "¿el mismo caballero de siempre viene?" y "excelente como siempre" repetían el último pedido; "*4" (así se corrige en WhatsApp) creaba otro pedido; "para el lunes 4" eran 4 bidones; "y agrégame uno de 12" iba para hoy y no para el día de su pedido.

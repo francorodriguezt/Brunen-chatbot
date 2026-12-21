@@ -2,6 +2,19 @@
 
 Una entrada por día, como pide [SUPER_PROMPT.md](SUPER_PROMPT.md). Lo más nuevo, arriba.
 
+## Lunes 21, 09:30
+
+**Hecho**
+- **Datos de transferencia aparte (D182)**, al final del mensaje y con el monto. Visto en WhatsApp real.
+- **Mensajes listos (D183):** 23 mensajes; en cada aviso, el botón propone el que corresponde y abre el chat.
+- **El repartidor avisa un problema (D184)** y el panel ofrece avisar a los clientes que faltan.
+- **Tope del día, horario del cliente y "en la mañana" (D185); la ruta respeta ese horario (D186).**
+- **Las 24 preguntas abiertas (D187):** decididas, salvo cinco datos que tiene que contar alguien del negocio. Telegram, descartado.
+
+**Falló y se arregló:** anoche desordené dos documentos (las reglas 40 a 43 y las filas 52 a 54). Corregido.
+
+**Sin comprobar:** los mensajes listos en un iPhone y un Android reales, y pegar los datos en la app de un banco. El panel y la app del repartidor se probaron en el navegador con datos inventados.
+
 ## Lunes 21, 01:45
 
 **Hecho: el bot en charlas completas (D181).** Un "¿cuánto es?" real contestó el total de otro pedido. Se simularon 58 conversaciones de varios turnos y se corrigieron unas 20 fallas; las graves: "lunes 11 de enero" iba al próximo lunes, una mudanza avisada no detenía la confirmación a la casa anterior y "¿el caballero de siempre viene?" creaba un pedido.

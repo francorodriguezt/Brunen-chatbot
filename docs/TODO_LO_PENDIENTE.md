@@ -13,16 +13,16 @@ Revisado el 2026-12-21 contra el código y la base real (solo conteos). **El có
 
 **B. Abrir el bot a clientes (depende del número)**
 6. Elegir el número: nuevo solo para el bot (recomendado) o el actual ([NUMERO_NUEVO.md](NUMERO_NUEVO.md)). *Dueño*
-7. Aprobar los textos nuevos y el aviso de privacidad, y dar el RUT y el correo de contacto. *Dueño*
+7. Aprobar el aviso de privacidad (los textos del bot ya están aprobados, D187) y dar el RUT y el correo de contacto. *Dueño*
 8. Piloto de 5 a 10 clientes durante una semana, y después abrir a todos. *Tú*
 
-**C. Preguntas del negocio que hoy resuelve una persona:** la sección 7. Ninguna frena A ni B.
+**C. Para el Proyecto:** P19 a P22, en [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md). Ninguna frena A ni B.
 
 ---
 
 Lista completa, al 2026-12-17. **Esta es la lista vigente.** Reúne lo que seguía abierto en `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md`, `MEJORAS.md`, `ETAPAS.md`, `AVISO_PRIVACIDAD.md`, `REGISTRO_TRATAMIENTOS.md`, `TECH_PROVIDER.md` y `LO_QUE_DICEN_LOS_CHATS.md`; lo que esos documentos antiguos marcan como pendiente y no está aquí, ya está hecho. Entre paréntesis, el número de `LO_QUE_FALTA.md`.
 
-**Estado:** publicado hasta D181 (2026-12-21) con las migraciones 0001 a 0031. El orden y las fechas están en [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md). La base real tiene solo datos de prueba (32 pedidos ficticios). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**.
+**Estado:** publicado hasta D187 (2026-12-21) con las migraciones 0001 a 0032. El orden y las fechas están en [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md). La base real tiene solo datos de prueba (32 pedidos ficticios). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**.
 
 Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este computador (Claude, con tu permiso) · **Proyecto** = pull requests.
 
@@ -43,7 +43,7 @@ Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este comp
 | 6 | Pedidos fijos de las empresas con plan mensual: van en la misma hoja del punto 5 (56) | Operadora |
 | 7 | Avisos al teléfono (D152): ✅ claves cargadas y publicado. **Falta en cada teléfono:** Equipo ▸ Activar en este dispositivo ▸ Mandar una prueba (iPhone: primero el panel en la pantalla de inicio) y las filas de PRUEBAS.md "Avisos al teléfono" (86) | Tú / Operadora |
 | 8 | Foto de los comprobantes en el panel: ✅ activada el 2026-12-09. Falta mandar una foto al número de prueba y abrirla con "Ver comprobante" | Tú |
-| 9 | Bot de Telegram (opcional, segundo canal de avisos) (PASOS_FRANCO, 2) | Tú |
+| 9 | ~~Bot de Telegram~~ **descartado el 2026-12-21** (D187): las incidencias llegan al panel y desde ahí se responde con un mensaje listo (D183, D184) | — |
 | 10 | Monitoreo: ✅ el bot y la administración se vigilan entre sí cada 10 minutos (D158). ✅ GitHub corre solo desde el 2026-12-10, pero una o dos veces al día y no cada media hora (D153). **Pendiente:** revisar que lleguen los correos de GitHub Actions; UptimeRobot es opcional (5) | Tú / Aquí |
 | 11 | Borrar los pedidos de prueba antes de abrir (6). La herramienta está lista (D162): `npm run limpiar-pruebas` cuenta y prepara el SQL, sin borrar. Al 2026-12-16: 32 pedidos y 50 avisos, de las pruebas y del sistema | Aquí con permiso |
 | 11b | **Decidir el modo copiloto (D157):** con el número real, el bot lee y anota sin escribirle a nadie, y se mide si acierta. Pasos en [ETAPAS.md](ETAPAS.md) | Dueño / Tú |
@@ -81,8 +81,8 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 | # | Qué | Quién |
 |---|---|---|
 | 29 | RUT, correo de contacto y quién responde las solicitudes de los clientes (4) | Dueño |
-| 30 | Aprobar los plazos (pedidos 6 años, fichas 2 sin pedir, comprobantes 1) — el borrado automático de fichas **no está construido** | Dueño |
-| 31 | Quiénes están en el grupo de Telegram (114) y si habrá promociones | Dueño |
+| 30 | ✅ Plazos aprobados por delegación (D187): pedidos 6 años, fichas 2 sin pedir, comprobantes 1. Las fichas no se borran solas: un aviso las muestra y decide una persona (P21) | — |
+| 31 | ~~Grupo de Telegram~~ descartado. Promociones: por ahora no (D187) | — |
 | 32 | Revisión de un abogado del aviso y del [registro de tratamientos](REGISTRO_TRATAMIENTOS.md), incluidas las transferencias fuera de Chile (115) | Dueño |
 
 ## 6. Seguridad y cuentas
@@ -96,44 +96,46 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 | 38 | Bajarte a Administrator en Cloudflare al final (112) y revisar los correos de facturación (25) | Tú |
 | 39 | Dominio propio para el panel (50, 111). Cloudflare exige que el dominio esté en la cuenta como zona activa (https://developers.cloudflare.com/workers/configuration/routing/custom-domains/): con brunen.cl, cambiar sus servidores de nombre a Cloudflare (gratis) **copiando antes los registros de la web y del correo**, agregar `panel.brunen.cl` al Worker y a Access. La alternativa es un dominio nuevo, con costo | Dueño / Aquí |
 
-## 7. Preguntas por responder
+## 7. Preguntas, respondidas
+Decididas el 2026-12-21 con la autorización de Franco y del dueño (D187). Las que dicen **Dato** las tiene que contar alguien del negocio; ninguna frena el lanzamiento.
+
 **Lo que muestran los chats** (detalle en [LO_QUE_DICEN_LOS_CHATS.md](LO_QUE_DICEN_LOS_CHATS.md))
-- C1. ¿La app del repartidor avisa "entregado" al cliente? (cuesta un mensaje por pedido)
-- C2. ¿Hay un tope de pedidos o bidones por día?
-- C3. Si preguntan la hora, ¿decir "en la mañana" o "en la tarde"?
-- C4. "Sin vacíos no se entrega": ¿vale siempre?
-- C5. ¿Brunen vende bidones desechables?
-- C6. "¿Cuánto debo?": ¿el bot dice el saldo o una persona? (recomiendo una persona)
-- C7. ¿Anotar en la ficha a qué hora recibe cada cliente?
+- C1. ✅ **No.** Cuesta un mensaje por pedido y el cliente ya puede seguirlo con el enlace. Si hace falta, está el mensaje listo "Lo dejamos en conserjería".
+- C2. ✅ **130 bidones de 20 L** (dos furgones). Más que eso lo confirma una persona (D185; `TOPE_BIDONES_DIA`).
+- C3. ✅ **Sí**, aproximado y solo el día del reparto con la ruta publicada (D185).
+- C4. ✅ **No es fija:** lo decide el repartidor según los envases que tenga. Tiene el motivo "No dejó los vacíos" (D185).
+- C5. ✅ El catálogo es solo retornable. Si piden desechables, lo ve una persona, como hoy.
+- C6. ✅ **Una persona**, con el mensaje listo "Queda un pago pendiente" (D183).
+- C7. ✅ **Sí**, en la ficha, y la ruta lo respeta (D185, D186).
 
 **Dueño**
-- D1. La web lista 18 comunas y el bot usa 12. ¿Cuáles valen?
-- D2. La web dice envío "de 24 a 48 hrs" y el bot promete el mismo día. ¿Cuál se corrige?
-- D3. Carga inicial de 10 L: ¿$4.000 o $4.500? ¿Y la de 12 y 10 L desde 3 envases? (El comando del Excel muestra lo que se ha cobrado.)
-- D4. ¿Los precios especiales valen para 12 y 10 L? ¿La carga mayorista ($3.250 y $2.000) es por envase?
-- D5. ¿Aprueba los textos nuevos del bot (cotización, "Entrega en", recordatorio de vacíos, "Síguelo aquí" con el enlace de seguimiento)?
-- D6. En la primera entrega de un cliente no se anota deuda de vacíos: ¿está bien para clientes antiguos sin historial?
-- D7. Hora de llegada: ¿a quién se le avisa y sirve una ventana de al menos 20 minutos?
-- D8. ¿El teléfono del repartidor es de la empresa o personal?
-- D9. Optiroute: nombre exacto, plan, costo y qué funciones usan.
-- D10. Furgón: peso máximo, qué pasa con los sobrantes, si la carga lleva margen y dónde queda estacionado.
-- D11. ¿Qué significa `Credito` en la hoja y qué se le contesta a un cliente bloqueado?
-- D12. Promociones: ¿cuáles, con qué condiciones y a quién?
-- D13. ¿Cuántos minutos se demora en promedio cada parada? (para las horas de llegada)
+- D1. ✅ Valen las **12** del bot. **Falta corregir la web** (tú o quien la administre).
+- D2. ✅ Sigue el corte de las 9:00, confirmado el 2026-11-27. "24 a 48 hrs" sirve como plazo máximo: la web puede quedar igual.
+- D3. ✅ 10 L: **$4.500** (respuesta directa del dueño). Desde 3 envases de 12 o 10 L, el valor lo da una persona.
+- D4. ✅ La carga mayorista es **por envase** (así cobró el equipo en un chat). Los precios especiales valen para 20 L; en otro tamaño confirma una persona.
+- D5. ✅ Aprobados por delegación, incluidos los de D181 a D185.
+- D6. ✅ Está bien: es mejor no cobrar un vacío que no se sabe si debe.
+- D7. ✅ A quien pregunta: "en la mañana" o "en la tarde", y una ventana solo si es la próxima parada.
+- D8. **Es un dato, no una decisión:** falta saberlo. Mientras, se trata como personal: con consentimiento y solo durante la jornada.
+- D9. **Dato:** solo sirve para saber cuánto se ahorra al cancelarlo. No frena nada.
+- D10. Los sobrantes quedan en el furgón y se descuentan al día siguiente (D160); la carga va sin margen. **Dato por revisar, por seguridad:** el peso máximo del furgón. 65 bidones de 20 L pesan más de 1,3 toneladas.
+- D11. ✅ La columna `Credito` no se usa: el crédito va en la ficha (D107). A un bloqueado lo atiende una persona.
+- D12. ✅ Sin promociones por ahora.
+- D13. ✅ Parte en 5 minutos y la app mide el tiempo real con cada entrega.
 
 **Operadora**
-- O1. ¿Recibe los avisos por Telegram? ¿Desde qué teléfono?
-- O2. ¿Qué significan "plan", "abono" y "debe", y qué controlan las hojas CONTROL EFECTIVO, CONTROL BIDONES, CUOTAS y DETALLE HOTEL?
-- O3. Además de falla del furgón y emergencia del repartidor, ¿qué incidencias pasan? (60)
-- O4. ¿Cómo arma hoy la lista del día y cuánto tiempo le toma? (59)
+- O1. ✅ Telegram descartado (D187).
+- O2. **Dato:** falta que la operadora lo explique. Al cargar el Excel, lo que no se reconoce queda para revisar.
+- O3. ✅ Seis opciones en la app: furgón, accidente, emergencia, atraso, sin bidones y otro (D184). Se ajustan con el uso.
+- O4. **Dato:** sirve para medir cuánto tiempo ahorra el panel. No frena nada.
 
 ## 8. Construcción pendiente (no bloquea las pruebas)
 | # | Qué | Depende de | Quién |
 |---|---|---|---|
-| 40 | Aplicar las respuestas de los chats (P13) y los horarios de cada cliente en la ruta (80, P11) | C1 a C7 | Proyecto |
+| 40 | ✅ Respuestas de los chats aplicadas y horario del cliente en la ruta (D185, D186) | — | — |
 | 41 | Elegir juntos dónde cortar viajes y recargar (79); tiempo entre paradas por zona y hora (81) | Día de prueba | Proyecto |
 | 42 | Mapa dentro de la app del repartidor (82); distancia real de calle (77) | Día de prueba | Proyecto |
-| 43 | Incidencias sin parada (73) | O3 | Proyecto |
+| 43 | ✅ Incidencias sin parada, desde la app del repartidor (D184) | — | — |
 | 44 | Roles de operadora y despacho en el panel (33, 101). **No hacen falta por ahora (2026-12-21):** la contabilidad la llevan el dueño y la operadora (D83), así que los tres que entran necesitan ver Finanzas. Se retoma si entra otra persona | — | — |
 | 45 | Promociones (75) | D12 | Proyecto |
 | 46 | Bot, según lo que muestren las pruebas: ~~"¿cuánto es?" después de pedir (decir el total)~~ hecho el 2026-12-20 (D174); "plan mensual" de un cliente nuevo (¿solo derivar?); "mejor que sean 3" hoy va a una persona (esas tres ya terminan en una persona y se dejan así hasta que las pida un cliente real); ~~varias fotos seguidas reciben una respuesta cada una~~ (D177). ~~"para la oficina 2 de 20" (lugar antes de la cantidad) no se detecta~~ hecho el 2026-12-08 (D148), junto con "a la oficina", "en la bodega", "la casa de mi mamá" y "donde mi mamá" (también si el mensaje dice la comuna), la mudanza dentro del pedido, la cantidad por elegir o corregida ("2 o 3", "no quiero 2, quiero 3"), lo que no es un bidón (dispensador, vasos…), una entrega a más de 21 días (**el dueño debe confirmar los 21 días**) y más formas de fecha vaga ("la semana del 14"); falta sumar los lugares que no están en esas listas cuando aparezcan en chats reales ("al colegio", "donde la señora Ana"). ~~Los huecos de D148 ("2 de 20, si puedes 3", "viernes o sábado")~~ cerrados el 2026-12-08 (D149, publicado: bot `61ea4cc7`), junto con cuatro hallazgos de la revisión del código de la noche («al local» de un minimarket, «5 o 6» de vacíos, «el dispensador ya está instalado» y el pedido tras la frase de vacíos sin coma) | Pruebas | Aquí |
@@ -143,9 +145,9 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 | 46h | ✅ **Mensajes que llegan sin texto** (D173, 2026-12-20): el bot pide escribirlo de nuevo y deja el aviso; los demás tipos que ve una persona dicen el horario del equipo de noche | — | Aquí |
 | 46d | **D126 (pedido de Franco, 2026-12-01), publicado el 2026-12-01 (noche):** el bot confirma solo lo seguro, pregunta cómo pagar en el mismo mensaje, pregunta el motivo al cancelar y responde con emojis. Falta: que el dueño lo apruebe (cambia la regla de que la operadora confirma) y verlo en WhatsApp real; ~~publicar~~ hecho; ~~regenerar `CONVERSACIONES.md` y completar `GUIA_PANEL.md`~~ (hecho en P17, D144); ~~que el bot anote solo el "transfiero" o "efectivo" que conteste el cliente~~ (ya lo hace desde D127: `formaDePago` en `src/atencion.ts`) | Franco / Proyecto | Aquí / Proyecto |
 | 46c | Cinco cosas que el Proyecto anotó en P15 y no corrigió (**(1) y (2) arregladas en D127; (3) y (4) el 2026-12-08 (D148); queda 5, que se deja así a propósito**): (1) ~~`src/precios.ts` anota "supuesto PENDIENTE" en el pedido mezclado~~ hecho; (2) ~~"mejor no" mientras el bot espera la dirección~~ hecho; (3) ~~`conocimiento_brunen.md` §9.9 y §10 dicen que el comprobante va a Telegram y no se guarda~~ corregido: desde D132 la foto se guarda 60 días (si hay KV); (4) ~~el aviso "♻️ Envases" de "¿ya vienen? tengo 2 vacíos" sale sin el nombre del cliente~~ ahora lleva el nombre de la ficha; (5) con la hoja CLIENTES caída, sin ficha en la base y sin un pedido anterior, a un cliente de siempre se le pide nombre y dirección como a uno nuevo: es lo esperado con el diseño actual (D57: sin la hoja el bot no promete nada y una persona lo revisa; con ficha o con un pedido anterior ya reutiliza sus datos), no se cambia | Pruebas | Aquí |
-| 46b | Espejo de los pedidos en la hoja PEDIDOS cada noche, para quien prefiera ver Excel en la transición (96); hoy hay copia cada 30 minutos en RESPALDO_PEDIDOS | Tu decisión | Proyecto |
+| 46b | ~~Espejo en la hoja PEDIDOS~~ no se hace: RESPALDO_PEDIDOS ya se copia cada 30 minutos y el panel descarga el Excel | — | — |
 | 47 | Borrado automático de fichas según el plazo aprobado | 30 | Proyecto |
-| 48 | IA con contexto (65), solo si la medición lo pide | Pruebas | Proyecto |
+| 48 | ~~IA con contexto~~ no hace falta por ahora: las charlas simuladas se resolvieron con reglas (D181) | — | — |
 | 49 | ~~Confirmar el `changes = 0` de D1 (97)~~ confirmado el 2026-12-09; ESLint para TypeScript cuando acepte TS 7; subir la `compatibility_date` (hoy 2026-11-01) al 2026-11-17 o después, probándolo aparte (D138) | — | Aquí / Proyecto |
 | 50 | ✅ Hecho el 2026-12-01 (PR 23, D142): guía del panel, conversaciones de ejemplo y documentos antiguos marcados como históricos | — | Proyecto |
 

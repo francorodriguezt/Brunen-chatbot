@@ -123,6 +123,9 @@ Las respuestas de la tabla son las de la versión publicada el 2026-12-09 (bot `
 | 52 | En la ficha de un cliente, **Descargar sus datos** (D171) | Un archivo que abre Excel, con sus datos, direcciones y pedidos | |
 | 53 | Con ficha: `2 de 20 para mañana` y después `y agrégame uno de 12`, `cuánto es?` y `el timbre está malo` (D181) | El agregado sale para mañana; "Tienes 2 pedidos anotados" con sus valores; "Anotado para el repartidor" | Dos pedidos para el mismo día, el segundo por confirmar, y la nota en el último |
 | 54 | Con ficha: `me cambié de casa` y después `2 para el jueves` (D181) | "Anotamos tu pedido…", sin "Entrega en" | Por confirmar, con el motivo de la mudanza |
+| 55 | `cómo les pago?` (D182). Copia los datos y pégalos en la app de tu banco | Los datos van al final, solos y entre dos líneas | |
+| 56 | En la app del repartidor: **Tengo un problema con el reparto** ▸ Falló el furgón (D184) | "Listo: la oficina ya lo ve en el panel" | Un aviso rojo con "Avisar a los que faltan", que abre el chat de cada cliente |
+| 57 | En la ficha de un cliente, **Recibe hasta las 11:00**, y después Reparto ▸ Ruta eficiente (D185, D186) | | El horario sale en la parada y ese cliente queda entre los primeros |
 
 Después de un rato, tu número ya tiene ficha, pero sin tipo de cliente: el bot todavía lo trata como nuevo. En **Pedidos ▸ Por confirmar**, toca "Hogar" en la tarjeta (D159). Repite `2 de 20` y debería mostrar el precio y "Entrega en: …".
 
