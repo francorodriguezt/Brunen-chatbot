@@ -960,3 +960,63 @@ describe('avisar que llegó y dar las gracias cierra la conversación (D164)', (
     (mensaje) => expect(interpretar(mensaje).intencion).not.toBe('cierre'),
   );
 });
+
+describe('pedir de tú o de usted, sin decir el tamaño (D176)', () => {
+  it.each([
+    ['hola, me traes 3 para el viernes porfa', 3, 'viernes'],
+    ['me traes 3', 3, undefined],
+    ['me puedes traer 3', 3, undefined],
+    ['me puedes traer 3 mañana', 3, 'mañana'],
+    ['tráeme 3 mañana', 3, 'mañana'],
+    ['me traen 3 mañana?', 3, 'mañana'],
+    ['me mandas 4', 4, undefined],
+    ['me envías 3 mañana', 3, 'mañana'],
+    ['me podrias mandar 3', 3, undefined],
+    ['me podrían traer 2 para el martes', 2, 'martes'],
+    ['me dejas 2 hoy', 2, 'hoy'],
+    ['agéndame 3 para el lunes', 3, 'lunes'],
+    ['anótame 2 porfa', 2, undefined],
+    ['buenas, 4 para el jueves', 4, 'jueves'],
+    ['4 para mañana', 4, 'mañana'],
+    ['para mañana 3', 3, 'mañana'],
+    ['puede ser 3 para mañana?', 3, 'mañana'],
+  ])('"%s" es un pedido de %i sin tamaño', (texto, cantidad, fecha) => {
+    const i = interpretar(texto);
+    expect(i).toMatchObject({ intencion: 'pedido', items: [{ tipo: 'no_especificado', cantidad }] });
+    expect(i.fecha_texto ?? undefined).toBe(fecha);
+  });
+
+  it.each([
+    'me traes 3 o 4',
+    'me traes el 3',
+    'cuánto me traes',
+    'a qué hora me traes 3',
+    'me traes 3 vacíos de vuelta',
+    'me trajiste 3',
+    'me traes 5000 de vuelto',
+    'me dejas saber',
+    'me mandas el número de cuenta',
+    'me puedes mandar los datos',
+    'me envías la factura',
+    'son 4 para el jueves o el viernes?',
+    'llega a las 4 para el jueves',
+  ])('"%s" no se anota como un pedido', (texto) => {
+    expect(interpretar(texto).items).toEqual([]);
+  });
+
+  it('"me traes agua" pide sin decir cuántos: se le pregunta', () => {
+    for (const texto of ['me traes agua', 'me puedes traer agua mañana'])
+      expect(interpretar(texto), texto).toMatchObject({ intencion: 'pedido', items: [] });
+  });
+
+  it('"disculpen la demora", sola, no espera respuesta; con algo más, manda lo demás (46e)', () => {
+    for (const texto of ['disculpen la demora', 'Disculpa la demora en contestar', 'perdón la tardanza', 'disculpe la demora 🙏'])
+      expect(interpretar(texto).intencion, texto).toBe('cierre');
+    expect(interpretar('disculpen la demora, quiero 3 de 20')).toMatchObject({
+      intencion: 'pedido',
+      items: [{ tipo: '20L', cantidad: 3 }],
+    });
+    expect(interpretar('perdón la demora, ya transferí').intencion).toBe('pago');
+    expect(interpretar('la demora es inaceptable').intencion).not.toBe('cierre');
+  });
+});

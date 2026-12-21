@@ -895,6 +895,12 @@ const VERBO_PEDIDO = palabras(
   'me llevan',
   'lleveme',
   'llevame',
+  // De tú (D176): "me traes agua", "¿me puedes traer agua?". "Me dejas los bidones en conserjería" es una indicación: no va.
+  'me traes',
+  'me puedes traer',
+  'me podrias traer',
+  'me podria traer',
+  'me podrian traer',
 );
 // Con un verbo de pedir pero sin bidones nombrados, solo es pedido si hablan del producto ("necesito ayuda" no lo es).
 const MENCIONA_PRODUCTO = palabras(
@@ -952,8 +958,19 @@ const PAGA_LO_PEDIDO =
   /\b(?:(?:las|los|de las|de los|por las|por los) \d{1,3} (?:recargas?|bidones|aguas|botellones|de)|(?:pague|pagamos|transferi|transferimos|deposite|abone) (?:por )?\d{1,3} (?:recargas?|bidones|aguas|botellones|de))\b/;
 const PAGO_DE_ALGO = /\b(?:pague|transferi|transferimos|transferir|deposite|abone|pago de|el pago|dejo pago|paso a pagar)\b/;
 // "Mándenme 2", "necesito 3 para mañana": cuántos, sin decir el tamaño. Solo de 1 a 9, para no leer "quiero 12" como doce.
-const CANTIDAD_SUELTA =
-  /\b(?:quiero|necesito|necesitamos|mandame|mandeme|mandenme|manden|manda|traeme|traiganme|traigan|enviame|envieme|envienme|envien|dejame|me traen|me mandan|me envian) ([1-9])(?= ?(?:$|\?|porfa|porfis|porfavor|por favor|x favor|para |pa ))/;
+// "¿Me puedes traer 3 mañana?", "me mandas 4", "agéndame 3 para el lunes" (D176): de tú o de usted, y con el día pegado.
+const DIA_DICHO = '(?:hoy|pasado ma[nñ]ana|ma[nñ]ana|(?:el |este )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo))';
+const PIDE_ALGO = [
+  'quiero|necesito|necesitamos|manda|manden|mandame|mandeme|mandenme|traigan|traeme|traigame|traiganme',
+  'enviame|envieme|envienme|envien|dejame|agendame|anotame|anoteme|puede ser|pueden ser',
+  '(?:me|nos) (?:trae[sn]?|manda[sn]?|envia[sn]?|deja[sn]?)',
+  '(?:me|nos) (?:puedes?|pueden|podrias?|podrian) (?:traer|mandar|enviar|dejar)',
+].join('|');
+const CANTIDAD_SUELTA = new RegExp(
+  String.raw`\b(?:${PIDE_ALGO}) ([1-9])(?= ?(?:[?!.]*$|\?|porfa|porfis|porfavor|por favor|x favor|para |pa |${DIA_DICHO}\b))`,
+);
+/** "¿A qué hora me traes 3?", "¿cuándo me traen 2?" preguntan por lo que ya pidió: ese número no es un pedido nuevo (D176). */
+const PREGUNTA_ANTES_DEL_VERBO = /\b(?:a que hora|cuando|que dia|cuanto|cuantos) (?:me|nos) /;
 // "¿Me puedes llevar 4 a Ñuñoa mañana?" (P12): con una comuna después, el número son bidones. Solo se usa
 // si el mensaje nombra una comuna, y nunca antes de una hora ("llévame 2 a las 3").
 const CANTIDAD_A_COMUNA =
@@ -1504,6 +1521,23 @@ const SOLO_EMOJI_AMABLE = /^(?:\s|👍|👌|🙏|✅|🙌|👏|🤝|😊|☺|�
 /** Un pulgar arriba o parecido: a "¿te mandamos lo de siempre?" vale como sí (D121). */
 export const esVistoBueno = (texto: string): boolean => /^(?:\s|👍|👌|✅|🙌|\p{Emoji_Modifier}|\uFE0F)+$/u.test(texto) && /\S/.test(texto);
 
+/** "Buenas, 4 para el jueves", "para mañana 3" (D176): sin verbo, pero no dice nada más que cuántos y qué día. */
+const CUANTOS_Y_QUE_DIA = new RegExp(String.raw`^(?:([1-9]) (?:para |pa )${DIA_DICHO}|(?:para |pa )?${DIA_DICHO} ([1-9]))$`);
+function cuantosYQueDia(t: string): string | undefined {
+  const solo = t
+    .replace(SALUDOS, ' ')
+    .replace(RELLENO, ' ')
+    .replace(/[?/!.,]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const partes = CUANTOS_Y_QUE_DIA.exec(solo);
+  return partes?.[1] ?? partes?.[2];
+}
+
+/** "Disculpen la demora", sin nada más (46e): es una cortesía, no espera respuesta. Con un saludo delante es un saludo (D103). */
+const SOLO_UNA_DISCULPA =
+  /^(?:disculp[a-z]*|perdon[a-z]*|lo siento)(?: por)? (?:la |el |mi )?(?:demora|tardanza|atraso|retraso)(?: en (?:contestar|responder|escribir))?[^a-z0-9]*$/;
+
 function esSoloSaludo(t: string): boolean {
   const sinSaludo = t.replace(SALUDOS, ' ');
   return sinSaludo !== t && sinSaludo.replace(RELLENO, ' ').replace(/[\s?/]+/g, '') === '';
@@ -1908,7 +1942,9 @@ export function interpretar(texto: string): Interpretacion {
   const nombrados = extraerItems(texto);
   const comuna = detectarComuna(texto);
   const soloCuantos =
-    nombrados.length === 0 ? (CANTIDAD_SUELTA.exec(t)?.[1] ?? (comuna !== null ? CANTIDAD_A_COMUNA.exec(t)?.[1] : undefined)) : undefined;
+    nombrados.length === 0 && !PREGUNTA_ANTES_DEL_VERBO.test(t)
+      ? (CANTIDAD_SUELTA.exec(t)?.[1] ?? cuantosYQueDia(t) ?? (comuna !== null ? CANTIDAD_A_COMUNA.exec(t)?.[1] : undefined))
+      : undefined;
   const items: ItemInterpretado[] = soloCuantos ? [{ tipo: 'no_especificado', cantidad: Number(soloCuantos) }] : nombrados;
   const fecha = extraerFecha(texto);
 
@@ -2031,6 +2067,6 @@ export function interpretar(texto: string): Interpretacion {
 
   if (MENCION_PAGO.test(t)) return resultado('pago');
   if (esSoloSaludo(t)) return resultado('saludo');
-  if (esSoloCierre(t)) return resultado('cierre');
+  if (esSoloCierre(t) || SOLO_UNA_DISCULPA.test(t)) return resultado('cierre');
   return resultado('desconocido');
 }
