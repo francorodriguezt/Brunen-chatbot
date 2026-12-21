@@ -1523,6 +1523,15 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D180 · 2026-12-21 · Freno contra respuestas automáticas
+Al revisar todo lo trabajado en el Proyecto quedaba un punto sin construir: el límite de respuestas por número, "contra bucles y abuso" (lista de tareas del 2026-10-27, etapa 4).
+- **El riesgo:** un minimarket o una empresa con respuesta automática en su WhatsApp ("Gracias por comunicarte con…") y el bot se contestan entre sí. Probado: el bot respondía a cada una. Un solo chat se podía llevar los 1.000 mensajes gratis del mes.
+- **El freno:** si el mismo mensaje largo (25 letras o más) ya se contestó 3 veces en 24 horas, el bot no lo contesta más. Si el cliente escribe otra cosa, sí. Además, como máximo 60 respuestas al día por número.
+- **No se pierde nada:** el pedido y los avisos se guardan igual, y queda un aviso al día para que una persona mire el chat. Un "hola" o un "sí" repetidos no cuentan. Si la consulta falla, el bot contesta.
+- Cuenta con la bitácora (D157), así que no necesita migración. 60 es un número nuestro: alcanza para probar el bot seguido y corta un bucle con mensajes distintos.
+
+**Revisión del Proyecto:** sus 24 pull requests están unidos y sus ramas no tienen código pendiente. De lo que los PR 23, 24 y 25 dejaron anotado "sin corregir", queda una sola cosa: el horario en que recibe cada cliente, que espera respuesta (C7). El resto está resuelto o decidido (D127, D128, D145, D148, D176, D178). Los cuatro documentos de Claude (cuestionario, lista de tareas, lo que necesito de ti y la reunión del 10-nov) no tienen respuestas escritas ni comentarios. No se pudieron leer las conversaciones del Proyecto: piden iniciar sesión.
+
 ### D179 · 2026-12-21 · Anotar a mano sin mandar una parada a ciegas
 Al recorrer el panel como la operadora, con datos ficticios, un pedido anotado a mano sin dirección salía confirmado: el repartidor recibía una parada sin saber adónde ir.
 - **Un pedido anotado a mano sin dirección queda por confirmar**, igual que sin precio, y la casilla dice qué falta. Una persona todavía puede confirmarlo desde su tarjeta, que lo muestra.

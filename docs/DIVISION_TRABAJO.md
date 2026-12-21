@@ -8,6 +8,8 @@ Al 2026-12-08, después de publicar D148. La lista completa, con lo que te toca 
 
 **Regla para no pisarse:** el Proyecto no toca `src/motor.ts`, `src/textos.ts`, `src/flujo.ts`, `src/atencion.ts` ni `src/repositorio.ts` mientras este computador corrige el bot (C18 a C20). Lo que necesite cambios ahí lo describe en su pull request.
 
+> **Al 2026-12-21:** el Proyecto no debe nada: sus 24 pull requests están unidos (D180). C19 y la elección de dirección de P18 se hicieron aquí (D176, D178). Lo que sigue abierto depende de respuestas del dueño o de un día de uso real.
+
 ## Le toca a este computador
 
 | # | Qué | Depende de |

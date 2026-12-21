@@ -2,6 +2,14 @@
 
 Una entrada por día, como pide [SUPER_PROMPT.md](SUPER_PROMPT.md). Lo más nuevo, arriba.
 
+## Lunes 21, 00:58 (publicación y revisión del Proyecto)
+
+- **Publicado con el sí de Franco:** administración `d91fd4be` (antes `e5e90607`) y pública `d96ff55d` (antes `4adc3704`), con D175 y D179. `npm run comprobar`: 9 de 9.
+- **Lo del Proyecto está aplicado:** 24 pull requests unidos. De sus notas "sin corregir", las del PR 25 se probaron contra el bot de hoy y las de los PR 23 y 24 se cruzaron con las decisiones. Queda una, el horario en que recibe cada cliente, que espera tu respuesta (C7).
+- **Lo único que faltaba, hecho (D180):** el bot deja de contestar si entra en un ida y vuelta con una respuesta automática. **Falta publicar el bot** (hoy `df5abf30`).
+- **Base real, solo conteos:** 32 pedidos de prueba, 1 administrador, 0 repartidores, 0 pedidos del Excel, 0 teléfonos con avisos, 52 avisos abiertos de las pruebas.
+- La lista corta de lo que falta quedó arriba de [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md).
+
 ## Lunes 21, 00:25 (el panel y la app del repartidor)
 
 **Hecho y subido a GitHub; falta publicar** (2.807 pruebas; sin migración)
@@ -14,7 +22,7 @@ Una entrada por día, como pide [SUPER_PROMPT.md](SUPER_PROMPT.md). Lo más nuev
 
 **Falló en la prueba y no era el código:** los pedidos ficticios `DEMO-*` no tenían un código con el formato real y el servidor los rechazaba. Ahora son `P261221-DEM01` en adelante y su ruta es del lunes 21.
 
-**Publicado:** nada todavía. Siguen administración `e5e90607` y pública `4adc3704` (son también los puntos de vuelta): el modo automático frenó la publicación y la tiene que aprobar Franco.
+**Publicado a las 00:52** (ver arriba). Al escribir esto seguían administración `e5e90607` y pública `4adc3704` (son también los puntos de vuelta): el modo automático frenó la publicación y la tiene que aprobar Franco.
 
 **Sin comprobar:** en un iPhone y un Android reales.
 

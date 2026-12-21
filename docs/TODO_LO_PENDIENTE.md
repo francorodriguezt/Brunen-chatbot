@@ -1,8 +1,28 @@
 # Todo lo pendiente (lista única y completa)
 
-Al 2026-12-17, después de publicar. **Esta es la lista vigente.** Reúne lo que seguía abierto en `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md`, `MEJORAS.md`, `ETAPAS.md`, `AVISO_PRIVACIDAD.md`, `REGISTRO_TRATAMIENTOS.md`, `TECH_PROVIDER.md` y `LO_QUE_DICEN_LOS_CHATS.md`; lo que esos documentos antiguos marcan como pendiente y no está aquí, ya está hecho. Entre paréntesis, el número de `LO_QUE_FALTA.md`.
+## Para terminar: lo que falta, en orden
 
-**Estado:** publicado hasta D171 (2026-12-17) con las migraciones 0001 a 0031. El orden y las fechas están en [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md). La base real tiene solo datos de prueba (32 pedidos ficticios). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**.
+Revisado el 2026-12-21 contra el código y la base real (solo conteos). **El código no bloquea el lanzamiento.** En la base real hay 32 pedidos de prueba, 1 administrador, ningún repartidor, ningún pedido del Excel y ningún teléfono con avisos.
+
+**A. Usar el panel y la app en el reparto (se puede hoy)**
+1. Limpiar los datos de prueba y cargar el Excel ([PUBLICAR.md](PUBLICAR.md), paso 4). *Tú*
+2. Dar acceso a la operadora en Cloudflare y que cree su clave. *Tú y ella*
+3. Crear al repartidor en Equipo, instalar su app y probar la ubicación 10 minutos. *Tú y él*
+4. Activar los avisos en cada teléfono: Equipo ▸ Avisos en este teléfono. *Cada uno*
+5. Un día de reparto real con Optiroute en paralelo. Lo que falle se corrige aquí. *Todos*
+
+**B. Abrir el bot a clientes (depende del número)**
+6. Elegir el número: nuevo solo para el bot (recomendado) o el actual ([NUMERO_NUEVO.md](NUMERO_NUEVO.md)). *Dueño*
+7. Aprobar los textos nuevos y el aviso de privacidad, y dar el RUT y el correo de contacto. *Dueño*
+8. Piloto de 5 a 10 clientes durante una semana, y después abrir a todos. *Tú*
+
+**C. Preguntas del negocio que hoy resuelve una persona:** la sección 7. Ninguna frena A ni B.
+
+---
+
+Lista completa, al 2026-12-17. **Esta es la lista vigente.** Reúne lo que seguía abierto en `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md`, `MEJORAS.md`, `ETAPAS.md`, `AVISO_PRIVACIDAD.md`, `REGISTRO_TRATAMIENTOS.md`, `TECH_PROVIDER.md` y `LO_QUE_DICEN_LOS_CHATS.md`; lo que esos documentos antiguos marcan como pendiente y no está aquí, ya está hecho. Entre paréntesis, el número de `LO_QUE_FALTA.md`.
+
+**Estado:** publicado hasta D179 (2026-12-21) con las migraciones 0001 a 0031. El orden y las fechas están en [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md). La base real tiene solo datos de prueba (32 pedidos ficticios). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**.
 
 Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este computador (Claude, con tu permiso) · **Proyecto** = pull requests.
 
