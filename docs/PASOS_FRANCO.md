@@ -53,3 +53,13 @@ El bot hoy solo le contesta a los números de prueba (`NUMEROS_PERMITIDOS`). Abr
 No. El servidor ya existe y es **Cloudflare Workers**: corre el código del bot y del panel y entrega los archivos de la app web (la portada, el panel y la app del repartidor). La base de datos es **Cloudflare D1** (cumple el papel que tendría Supabase). Usar otro servicio duplicaría lo que ya hace Cloudflare, sumaría cuentas, claves y un posible costo, y mandaría los datos de los clientes a otra empresa. Solo se pensaría en otro si se pasan los límites del plan gratis (100.000 solicitudes al día, 10 ms de CPU por solicitud, 5 millones de lecturas de D1 al día), que hoy quedan muy lejos.
 
 Fuentes (revisadas el 2026-11-18): [proteger un Worker con Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/), [One-time PIN](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/), [el ingreso por defecto ahora es Cloudflare](https://developers.cloudflare.com/changelog/post/2026-06-18-cloudflare-idp-default/), [dónde está el AUD tag](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/#get-your-aud-tag).
+
+## Lo que solo puedes hacer tú (2026-12-21)
+
+**1. Verificación en dos pasos de tu Google** (la cuenta dueña de la planilla): https://myaccount.google.com/signinoptions/two-step-verification ▸ Activar. Pide tu clave y tu teléfono.
+
+**2. Pedirle a GitHub que borre el PR 1.** Entra a https://support.github.com/request con tu cuenta, elige el repositorio `Brunen-chatbot` y pega esto:
+
+> Hello. I rewrote the history of my repository francorodriguezt/Brunen-chatbot on 2026-11-27 to remove personal data (a person's name and an email address). The old commits are still reachable through pull request #1 (refs/pull/1/head). Please remove the cached views and the pull request refs for PR #1, and run garbage collection on the repository. Thank you.
+
+**3. Claves en un gestor:** pasa los archivos de `Documentos\Brunen-secretos` y la clave JSON de Google a tu gestor de contraseñas y después borra los archivos.

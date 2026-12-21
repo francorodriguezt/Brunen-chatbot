@@ -34,10 +34,10 @@ Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este comp
 ## 1. Empezar a probar (ahora)
 | # | Qué | Quién |
 |---|---|---|
-| 1 | Escribir "hola" al número de prueba desde tu celular y seguir el guion de [PRUEBAS.md](PRUEBAS.md) | Tú |
+| 1 | ✅ 2026-12-21: guion de [PRUEBAS.md](PRUEBAS.md) hecho en el bot real por WhatsApp (textos, una foto y un audio; el audio se transcribió bien). Faltan solo la ubicación (WhatsApp Web no la manda) y el pedido antes de las 9:00 | Tú, si quieres |
 | 2 | ✅ Fila `DATOS_TRANSFERENCIA` en la hoja CONFIGURACION: el bot ya la usa (visto por WhatsApp el 2026-12-16) | — |
 | 3 | Si prueban más personas (máximo 5): agregarlas en Meta y en `NUMEROS_PERMITIDOS` | Tú |
-| 4 | Anotar lo que el bot entienda mal y pasarlo para corregirlo (62) | Tú → Aquí |
+| 4 | ✅ Lo que el bot entendió mal en las pruebas quedó corregido (D198, D200). Sigue abierto para lo que aparezca con clientes | Tú → Aquí |
 
 ## 2. Antes de un piloto con clientes reales
 | # | Qué | Quién |
@@ -91,12 +91,12 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 ## 6. Seguridad y cuentas
 | # | Qué | Quién |
 |---|---|---|
-| 33 | GitHub Support: borrar las referencias del PR 1 (conservan datos de antes de la limpieza) | Tú |
-| 34 | Verificación en dos pasos en el correo de Brunen, tu correo, Meta y GitHub | Tú / Dueño |
-| 35 | Confirmar que la planilla no está compartida con "cualquiera con el enlace" | Tú |
+| 33 | GitHub Support: borrar las referencias del PR 1. Hay que entrar con tu cuenta; el texto está listo en [PASOS_FRANCO.md](PASOS_FRANCO.md) | Tú |
+| 34 | Verificación en dos pasos. ✅ Cloudflare: encendida en las dos cuentas. **❌ Tu cuenta de Google (dueña de la planilla): apagada, revisado el 2026-12-21.** Faltan por mirar el correo de Brunen, Meta y GitHub | Tú / Dueño |
+| 35 | ✅ 2026-12-21: la planilla **sí** estaba abierta a cualquiera con el enlace. Quedó en "Restringido"; sin cuenta responde 401 (D201) | — |
 | 36 | Pasar `Documentos\Brunen-secretos` a un gestor de claves y borrar los archivos; lo mismo con la clave JSON de Google (13, 14) | Tú |
 | 37 | Pasar a nombre de Brunen Google Cloud, la planilla y la app de Meta (113) | Tú / Dueño |
-| 38 | Bajarte a Administrator en Cloudflare al final (112) y revisar los correos de facturación (25) | Tú |
+| 38 | ✅ Facturación revisada el 2026-12-21: sin facturas, todo en planes gratis (hay una tarjeta tuya registrada, sin cobros). Bajarte a Administrator queda para después del lanzamiento: hoy hacen falta tus permisos, y Brunen ya es Superadministrador | Tú |
 | 39 | Dominio propio para el panel (50, 111). Cloudflare exige que el dominio esté en la cuenta como zona activa (https://developers.cloudflare.com/workers/configuration/routing/custom-domains/): con brunen.cl, cambiar sus servidores de nombre a Cloudflare (gratis) **copiando antes los registros de la web y del correo**, agregar `panel.brunen.cl` al Worker y a Access. La alternativa es un dominio nuevo, con costo | Dueño / Aquí |
 
 ## 7. Preguntas, respondidas
@@ -136,11 +136,11 @@ Decididas el 2026-12-21 con la autorización de Franco y del dueño (D187). Las 
 | # | Qué | Depende de | Quién |
 |---|---|---|---|
 | 40 | ✅ Respuestas de los chats aplicadas y horario del cliente en la ruta (D185, D186) | — | — |
-| 41 | Elegir juntos dónde cortar viajes y recargar (79); tiempo entre paradas por zona y hora (81) | Día de prueba | Proyecto |
-| 42 | ~~Mapa dentro de la app del repartidor (82)~~ hecho (D189); distancia real de calle (77) | Día de prueba | Proyecto |
+| 41 | Dónde cortar viajes y recargar (79) y tiempo entre paradas por zona y hora (81). Necesita recorridos reales: la app los empieza a medir el primer día de reparto | Día de prueba | Proyecto |
+| 42 | ✅ Mapa en la app del repartidor (D189). Distancia real de calle (77): **no se hace por ahora**, porque obliga a mandar las direcciones de los clientes a un servicio externo. Se revisa si en el día real la ruta sale mal | Día de prueba | — |
 | 43 | ✅ Incidencias sin parada, desde la app del repartidor (D184) | — | — |
 | 44 | Roles de operadora y despacho en el panel (33, 101). **No hacen falta por ahora (2026-12-21):** la contabilidad la llevan el dueño y la operadora (D83), así que los tres que entran necesitan ver Finanzas. Se retoma si entra otra persona | — | — |
-| 45 | Promociones (75) | D12 | Proyecto |
+| 45 | ✅ Promociones: cerrado, no se hacen por ahora (D12, D187) | — | — |
 | 46 | Bot, según lo que muestren las pruebas: ~~"¿cuánto es?" después de pedir (decir el total)~~ hecho el 2026-12-20 (D174); "plan mensual" de un cliente nuevo (¿solo derivar?); "mejor que sean 3" hoy va a una persona (esas tres ya terminan en una persona y se dejan así hasta que las pida un cliente real); ~~varias fotos seguidas reciben una respuesta cada una~~ (D177). ~~"para la oficina 2 de 20" (lugar antes de la cantidad) no se detecta~~ hecho el 2026-12-08 (D148), junto con "a la oficina", "en la bodega", "la casa de mi mamá" y "donde mi mamá" (también si el mensaje dice la comuna), la mudanza dentro del pedido, la cantidad por elegir o corregida ("2 o 3", "no quiero 2, quiero 3"), lo que no es un bidón (dispensador, vasos…), una entrega a más de 21 días (**el dueño debe confirmar los 21 días**) y más formas de fecha vaga ("la semana del 14"); falta sumar los lugares que no están en esas listas cuando aparezcan en chats reales ("al colegio", "donde la señora Ana"). ~~Los huecos de D148 ("2 de 20, si puedes 3", "viernes o sábado")~~ cerrados el 2026-12-08 (D149, publicado: bot `61ea4cc7`), junto con cuatro hallazgos de la revisión del código de la noche («al local» de un minimarket, «5 o 6» de vacíos, «el dispensador ya está instalado» y el pedido tras la frase de vacíos sin coma) | Pruebas | Aquí |
 | 46e | **Lo que dejó P16 (PR 24, D143, unido y publicado el 2026-12-04)** medido con los 6 chats reales: de 64 mensajes de clientes, las reglas entienden 54 (84 %) y el flujo completo 57 (89 %); con los mensajes reales el bot habría confirmado solo **1 de 21 pedidos**, porque 20 de 21 no dicen el tamaño. **Graves (C18, ✅ hechas el 2026-12-04, D128):** (1) "para hoy" confirma solo aunque la agenda esté llena; (2) un cliente nuevo que da empresa y dirección en el primer mensaje igual las repite; (3) con vacíos que no dejó se le promete el día; (4) "pequeños" pregunta 20, 12 o 10. **Para que decidas:** ~~(5) confirmar solo cuando el tamaño es el de siempre~~ (D176); (6) hecho en el bot (D178), falta el nombre corto por dirección; ~~(7)~~ (D176). Decía: (5) confirmar solo cuando el tamaño es el de siempre (mira los últimos pedidos); (6) varias direcciones por ficha, con un nombre corto, porque un restaurante con sucursales tuvo 8 de 9 pedidos en revisión (reabre D137; es la tarea P18 del Proyecto, con la migración `0030`: hasta la `0029` ya se usaron); (7) "disculpen la demora" como cierre, no como saludo; (8) un tope de pedidos por día (pregunta C2) para saber cuándo la agenda está llena. En la descripción del PR 24 están también las 10 situaciones que más se repiten y hoy van a una persona | Tus decisiones | Aquí (C18, C19, C20) y Proyecto (P18) |
 | 46f | **D150 (2026-12-09), subido a GitHub y publicado el 2026-12-09 (bot `0cb57b60`; la anterior, `61ea4cc7`):** el bot ya manda a revisión dos fechas distintas, un lugar después de la fecha, reclamos dichos a la chilena, «somos una empresa» y hablar con duda, y no anota como pedido cotizar, pagar, recibir, devolver, agradecer, preguntar la hora ni dejar sin efecto. ~~Falta probar las filas 29 a 33~~ revisadas en el simulador el 2026-12-21, todas bien (D200). Quedan ambiguas a propósito 9 plantillas (3 preguntas hipotéticas y 6 acuses de recibo): ver D150 | Prueba en WhatsApp real | Proyecto |
@@ -151,7 +151,7 @@ Decididas el 2026-12-21 con la autorización de Franco y del dueño (D187). Las 
 | 46b | ~~Espejo en la hoja PEDIDOS~~ no se hace: RESPALDO_PEDIDOS ya se copia cada 30 minutos y el panel descarga el Excel | — | — |
 | 47 | ~~Borrado automático de fichas según el plazo aprobado~~ No se borran solas (D187): aviso mensual y filtro en Clientes, hecho (D190) | 30 | Proyecto |
 | 48 | ~~IA con contexto~~ no hace falta por ahora: las charlas simuladas se resolvieron con reglas (D181) | — | — |
-| 49 | ~~Confirmar el `changes = 0` de D1 (97)~~ confirmado el 2026-12-09; ESLint para TypeScript cuando acepte TS 7; subir la `compatibility_date` (hoy 2026-11-01) al 2026-11-17 o después, probándolo aparte (D138) | — | Aquí / Proyecto |
+| 49 | ✅ `changes = 0` de D1 confirmado; `compatibility_date` al 2026-12-01, probada y publicada (D201). ESLint para TypeScript, cuando acepte TS 7 | — | — |
 | 50 | ✅ Hecho el 2026-12-01 (PR 23, D142): guía del panel, conversaciones de ejemplo y documentos antiguos marcados como históricos | — | Proyecto |
 
 **Visión de largo plazo (D83):** libro de envases (99), gastos desde el celular (100), panel de análisis (102), asistentes de IA (103), ~~control de sobrantes (105)~~ hecho (D160), ~~resumen diario (106)~~ hecho para copiar (D161), ~~link de seguimiento (107)~~ hecho (D163), falta verlo en un día real, portal para empresas (108), foto como prueba de entrega (109), dos rutas (110).
@@ -159,13 +159,14 @@ Decididas el 2026-12-21 con la autorización de Franco y del dueño (D187). Las 
 ## 9. Vigilar y mantener
 | # | Qué | Quién |
 |---|---|---|
-| 51 | ✅ 2026-12-09: las 6 copias al día y sin error. CPU: en 3 días, 66 ejecuciones pasaron de 10 ms (64 de la tarea programada y 2 mensajes, máximo 30 ms), todas terminaron bien; en las últimas 24 horas, 1. Cloudflare tolera excesos ocasionales y corta los constantes: **volver a mirar con clientes reales**. Revisado otra vez el 2026-12-10: ninguna cortada; cada teléfono avisado suma unos 1,4 ms (D154) | Aquí |
-| 52 | ✅ Medido el 2026-12-16 con 6.879 pedidos inventados, y corregido (D167): una ventana de Clientes abierta agotaba el plan gratis en unas 4 horas. Volver a mirar las lecturas en Cloudflare la primera semana con el historial real | Aquí |
+| 51 | ✅ Medido el 2026-12-21: los mensajes gastaban 20 a 65 ms de CPU (el plan gratis da 10; ninguno se cortó). Con D202 bajaron a 23-42 y la tarea programada de 21-39 a 7. **Falta (58)** | Aquí |
+| 52 | ✅ 2026-12-21: 17 mil filas leídas al día de 5 millones y mil escritas de 100 mil. Volver a mirar la primera semana con el historial real | Aquí |
 | 53 | ✅ Ensayada el 2026-12-09 con datos ficticios: de las hojas a una D1 local con `npm run restaurar-respaldo` y `wrangler`, todo volvió igual | Aquí |
-| 54 | `npm run comparar-ia` (Workers AI contra Groq) (66) | Tú |
+| 54 | ✅ `npm run comparar-ia` ya corre sin claves. Workers AI contesta 42 de 42 (antes 36) y usa el mismo modelo que Groq: sirve de respaldo (D201) | — |
 | 55 | Después de cada publicación, `npm run comprobar` (118); al cambiar PRECIOS, igualar `src/precios.ts` (119) | Aquí |
-| 56 | Con coexistencia, abrir WhatsApp Business cada 14 días (121); renovar el token si el vigía avisa (122); mirar que `RESPALDO_PEDIDOS` se llene (123) | Tú |
-| 57 | Feriados 2028 antes del 31-12-2027 (120). El 21-06 y el 17-09 de 2027 ya están confirmados por ley (D156) | Tú / Aquí |
+| 56 | ✅ 2026-12-21: `RESPALDO_PEDIDOS` al día y sin errores; el vigía revisa el token cada mañana. Con coexistencia, abrir WhatsApp Business cada 14 días (121) | Tú |
+| 57 | Feriados 2028 antes del 31-12-2027 (120): esperar el calendario oficial, porque algunos se mueven. El vigía avisa si faltan | Tú / Aquí |
+| 58 | **Bajar la CPU por mensaje a menos de 10 ms.** Lo que queda son 24 consultas separadas a la base (algo más de 1 ms cada una) y, en cada proceso nuevo, pedir acceso a Google y leer 4 hojas. Plan: juntar los mensajes seguidos en 2 consultas y no 5, agrupar las que van seguidas y guardar en la base una copia de las hojas que refresque la tarea programada. La alternativa es Workers Paid, US$5 al mes (lo decide el dueño). Medir con `wrangler tail` | Aquí |
 
 ## Para el Proyecto
 El mensaje para copiar está al final de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).
