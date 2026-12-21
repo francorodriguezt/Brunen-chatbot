@@ -7,6 +7,7 @@ import { abrirEditor } from '/admin/modulos/editor.js';
 import { cuando, enlaceWhatsApp, fechaLarga, pesos, telefonoLegible, seConfirmaJuntoAOtros } from '/admin/modulos/formatos.js';
 import { refrescar } from '/admin/modulos/hoy.js';
 import { botonDeEscribir } from '/admin/modulos/mensajes.js';
+import { bloqueDeEntrega } from '/admin/modulos/fotos.js';
 import { accionesDe, datosDelPedido, historialDe, listaDeLineas } from '/admin/modulos/pedidos.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
 
@@ -301,6 +302,7 @@ export function tarjetaDePedido(pedido) {
         )
       : null,
     acciones.length > 0 ? h('div', { clase: 'acciones' }, acciones) : null,
+    bloqueDeEntrega(pedido.id, pedido.fotoEntregaEn),
     historialDe(pedido),
   );
 }

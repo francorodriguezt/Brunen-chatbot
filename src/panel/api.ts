@@ -120,8 +120,9 @@ export function json(datos: unknown, estado = 200): Response {
 
 export const error = (estado: number, mensaje: string): Response => json({ error: mensaje }, estado);
 
-export function esperadoComoEscritura(request: Request, url: URL): Response | null {
-  if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json') || request.headers.get('x-panel') !== '1') {
+/** `tipo`: lo que se espera en el cuerpo. Casi todo es JSON; la foto de una entrega es un JPEG (D199). */
+export function esperadoComoEscritura(request: Request, url: URL, tipo = 'application/json'): Response | null {
+  if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith(tipo) || request.headers.get('x-panel') !== '1') {
     return error(400, 'Solicitud no válida.');
   }
   const origen = request.headers.get('origin');

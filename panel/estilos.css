@@ -522,6 +522,21 @@ a {
 .parada.hecha .orden {
   background: var(--ok);
 }
+/* La foto opcional al entregar (D199): el botón es la etiqueta de un campo de archivo que no se ve, pero recibe el foco. */
+.boton-foto {
+  position: relative;
+  cursor: pointer;
+}
+.boton-foto input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.boton-foto:focus-within {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
 /* Una entrega lista ocupa una línea; se toca para verla entera o corregirla (D196). */
 .parada:has(> .parada-lista:not([open])) {
   padding-block: 0.2rem;

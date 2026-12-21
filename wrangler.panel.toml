@@ -46,6 +46,13 @@ binding = "ASSETS"
 # El Worker corre primero para comprobar el acceso antes de servir cualquier archivo.
 run_worker_first = true
 
+# Fotos que deja el repartidor al entregar (D199): se guardan 30 días y se borran solas. Espacio aparte del de los
+# comprobantes, que esta dirección pública no tiene a propósito. El id no es un secreto. Plan gratis: 1 GB y 1.000
+# escrituras al día. El mismo id va más abajo, en la administración, que las muestra.
+[[kv_namespaces]]
+binding = "FOTOS_ENTREGA"
+id = "d10cc29d26d64bb4ace95412742137d7"
+
 # La misma base D1 del bot. Las migraciones se aplican desde el Worker del bot (wrangler.toml).
 [[d1_databases]]
 binding = "DB"
@@ -91,3 +98,8 @@ service = "brunen-chatbot"
 [[env.admin.kv_namespaces]]
 binding = "COMPROBANTES"
 id = "768baf3dcdf94f78a63469c210a2d3e3"
+
+# Fotos de las entregas (D199): el mismo espacio que usa la app del repartidor.
+[[env.admin.kv_namespaces]]
+binding = "FOTOS_ENTREGA"
+id = "d10cc29d26d64bb4ace95412742137d7"

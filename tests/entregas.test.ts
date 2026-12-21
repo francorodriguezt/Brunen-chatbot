@@ -175,13 +175,26 @@ describe('lo anotado en las paradas de un día', () => {
     await entregas.entregar('P261113-AAAAA', { vacios: 2, cobrado: true }, opciones);
     await entregas.noEntregado('P261113-BBBBB', { motivo: 'direccion', detalle: '' }, opciones);
     const del_dia = await entregas.deDia(HOY);
-    expect(del_dia.get('P261113-AAAAA')).toEqual({ vaciosRetirados: 2, cobrado: 9900, entregadoEn: AHORA, noEntregado: null });
+    expect(del_dia.get('P261113-AAAAA')).toEqual({
+      vaciosRetirados: 2,
+      cobrado: 9900,
+      entregadoEn: AHORA,
+      fotoEn: null,
+      noEntregado: null,
+    });
     expect(del_dia.get('P261113-BBBBB')).toEqual({
       vaciosRetirados: null,
       cobrado: null,
       entregadoEn: null,
+      fotoEn: null,
       noEntregado: { motivo: 'direccion', en: AHORA },
     });
-    expect(del_dia.get('P261113-CCCCC')).toEqual({ vaciosRetirados: null, cobrado: null, entregadoEn: null, noEntregado: null });
+    expect(del_dia.get('P261113-CCCCC')).toEqual({
+      vaciosRetirados: null,
+      cobrado: null,
+      entregadoEn: null,
+      fotoEn: null,
+      noEntregado: null,
+    });
   });
 });

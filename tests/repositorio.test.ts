@@ -96,6 +96,7 @@ describe('guardar lo que decide el bot', () => {
       ordenRuta: null,
       montoPagado: 0,
       montoVerificado: 0,
+      fotoEntregaEn: null,
     });
     expect(await r.historialDe('P261028-AAAAA')).toEqual([{ en: AHORA, quien: 'bot', accion: 'creado', detalle: '' }]);
   });

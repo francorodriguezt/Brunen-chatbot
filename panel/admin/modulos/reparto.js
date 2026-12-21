@@ -7,6 +7,7 @@ import { $, ESTADOS, TAMANOS_DE_MAYOR_A_MENOR, boton, estado, h } from '/admin/m
 import { cargarEstadisticas, verPorConfirmarDelDia } from '/admin/modulos/dias-sin-reparto.js';
 import { bloqueDelFurgon } from '/admin/modulos/furgon.js';
 import { enlaceWhatsApp, fechaLarga, formatoHora, hoyEnSantiago, pesos, sumarDias } from '/admin/modulos/formatos.js';
+import { bloqueDeEntrega } from '/admin/modulos/fotos.js';
 import { recargarVistaActual, textoDeCarga } from '/admin/modulos/hoy.js';
 import { avisarALosQueFaltan } from '/admin/modulos/mensajes.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
@@ -100,6 +101,7 @@ export function tarjetaDeParada(parada, entrega, motivos, mensaje, seguimiento =
       parada.notas ? dato('Notas', parada.notas) : null,
       ...lineasDeEntrega(entrega, motivos, parada),
     ),
+    bloqueDeEntrega(parada.idPedido, entrega?.fotoEn),
     h(
       'div',
       { clase: 'acciones' },

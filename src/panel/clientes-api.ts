@@ -16,6 +16,7 @@ import type { RepositorioFijos } from '../fijos';
 import type { RepositorioD1 } from '../repositorio';
 import { normalizarTelefono } from '../whatsapp';
 import { borrarComprobantes, type EspacioKV } from '../comprobantes';
+import { borrarFotosDeEntrega } from '../fotosEntrega';
 import { error, esperadoComoEscritura, json, leerCuerpo } from './api';
 
 export interface ContextoClientes {
@@ -30,6 +31,8 @@ export interface ContextoClientes {
   correo?: string;
   /** Fotos de los comprobantes (D132): al borrar los datos de un cliente se borran también las suyas. */
   comprobantes?: EspacioKV;
+  /** Fotos de sus entregas (D199): se borran con lo demás. */
+  fotosDeEntrega?: EspacioKV;
 }
 
 const MENSAJES = {
@@ -172,13 +175,14 @@ export async function manejarClientes(request: Request, url: URL, ctx: ContextoC
     const r = await clientes.olvidar(id, ctx.correo ?? 'panel', ahoraSegundos);
     if (!r.ok) return errorDeCliente(r.error);
     // Sus fotos de comprobantes (D132): si alguna no se pudo borrar, queda en lo que hay que hacer a mano.
-    const { comprobantes, ...valor } = r.valor;
-    const fallidas = await borrarComprobantes(ctx.comprobantes, comprobantes);
+    const { comprobantes, fotosDeEntrega, ...valor } = r.valor;
+    const fallidas =
+      (await borrarComprobantes(ctx.comprobantes, comprobantes)) + (await borrarFotosDeEntrega(ctx.fotosDeEntrega, fotosDeEntrega));
     const aMano =
       fallidas > 0
         ? [
             ...valor.aMano,
-            `No se pudieron borrar ${fallidas} fotos de comprobantes: se borran solas al cumplir su plazo, o vuelve a intentarlo más tarde.`,
+            `No se pudieron borrar ${fallidas} fotos (comprobantes o entregas): se borran solas al cumplir su plazo, o vuelve a intentarlo más tarde.`,
           ]
         : valor.aMano;
     return json({ ok: true, ...valor, aMano });

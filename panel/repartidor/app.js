@@ -10,6 +10,7 @@ import { mostrarIngreso, pedir, registrarAplicacion } from '/ingreso.js';
 import { agregar, cuerpoParaEnviar, enviarPendientes, normalizar, nuevaMarca, pendientes, quitar, rechazadas } from './cola.js';
 import { avanceDeRuta } from './avance.js';
 import { firmaDeCambios, textoBidones, textoDeCambios } from './cambios.js';
+import { achicar, enviarFotos, guardarFoto, listarFotos, olvidarFotos, quitarFoto } from './fotos.js';
 
 const $ = (id) => document.getElementById(id);
 const ZONA = 'America/Santiago';
@@ -32,6 +33,8 @@ let ultimaSincronizacion = null;
 let sinConexion = false;
 /** El mapa de hoy (D189): se crea al abrirlo por primera vez, con su código y su biblioteca bajados en ese momento. */
 let mapaDeHoy = null;
+/** Las paradas con una foto guardada en el teléfono, que todavía no sale (D199). */
+let fotosPorEnviar = new Set();
 
 // ---- Utilidades ----
 
@@ -502,6 +505,31 @@ const NOMBRE_DE_PAGO = {
   otro: 'otro medio',
 };
 
+/**
+ * "Agregar foto" (D199): opcional, abre la cámara. La foto queda en el teléfono apenas se toma y sale cuando la parada ya
+ * está marcada; el botón cambia su texto sin redibujar la tarjeta, para no borrar lo que se estaba escribiendo.
+ */
+function botonDeFoto(p) {
+  if (!ruta?.fotos || !('indexedDB' in window)) return null;
+  const texto = h('span', {}, fotosPorEnviar.has(p.idPedido) ? '📷 Foto lista ✓' : p.conFoto ? '📷 Cambiar la foto' : '📷 Agregar foto');
+  const campo = h('input', { type: 'file', accept: 'image/*', capture: 'environment' }); // su nombre es el texto de la etiqueta
+  campo.addEventListener('change', async () => {
+    const [archivo] = campo.files ?? [];
+    if (!archivo) return;
+    texto.textContent = '📷 Preparando…';
+    try {
+      await guardarFoto({ id: p.idPedido, fecha: ruta?.fecha ?? hoy(), datos: await achicar(archivo), tomadaEn: Date.now() });
+      fotosPorEnviar.add(p.idPedido);
+      texto.textContent = '📷 Foto lista ✓';
+      void mandarFotos();
+    } catch {
+      texto.textContent = '📷 Agregar foto';
+      avisar('No se pudo preparar la foto. Inténtalo de nuevo, o sigue sin ella.', true);
+    }
+  });
+  return h('label', { clase: 'boton boton-foto' }, texto, campo);
+}
+
 /** Las entregadas que el repartidor desplegó: la lista se vuelve a dibujar con cada cambio y no se le cierran solas. */
 const desplegadas = new Set();
 
@@ -550,6 +578,7 @@ function tarjeta(p, esSiguiente = false) {
         ? boton('Corregir', 'boton', () => abrir(p.idPedido, 'entregado')) // ya está lista: no compite con la que sigue
         : boton('Entregado', 'boton boton-principal', () => abrir(p.idPedido, 'entregado')),
       p.estado === 'pendiente' ? boton('No se pudo', 'boton', () => abrir(p.idPedido, 'no-se-pudo')) : null,
+      p.estado === 'pendiente' ? null : botonDeFoto(p),
     ),
     formulario,
   ];
@@ -615,6 +644,7 @@ function formularioEntregado(p) {
       ? h('p', { clase: 'suave nota-ubicacion' }, 'El teléfono dice dónde estás solo en este momento, una vez. No se sigue tu recorrido.')
       : null,
     observacion,
+    corrigiendo ? null : botonDeFoto(p),
     h(
       'div',
       { clase: 'acciones' },
@@ -632,6 +662,7 @@ function formularioNoSePudo(p) {
     { clase: 'formulario-parada' },
     h('label', {}, 'Motivo ', motivo),
     detalle,
+    botonDeFoto(p),
     h(
       'div',
       { clase: 'acciones' },
@@ -956,6 +987,42 @@ async function marcar(parada, tipo, cuerpo) {
   else avisar('Sin señal: quedó guardado en el teléfono y se envía cuando vuelva.');
 }
 
+/** Manda las fotos de las paradas que ya quedaron marcadas en el servidor (D199). Aparte de la cola: nunca la frena. */
+let mandandoFotos = false;
+async function mandarFotos() {
+  if (mandandoFotos || !ruta?.fotos || !('indexedDB' in window)) return;
+  mandandoFotos = true;
+  try {
+    const enCola = new Set(cola().map((m) => m.id));
+    const marcada = (id) => !enCola.has(id) && ruta.paradas.find((p) => p.idPedido === id)?.estado !== 'pendiente';
+    const { enviadas, perdidas } = await enviarFotos({
+      listar: listarFotos,
+      quitar: quitarFoto,
+      lista: marcada,
+      ahoraMs: Date.now(),
+      enviar: async (foto) => {
+        const respuesta = await fetch(
+          `/api/repartidor/pedidos/${encodeURIComponent(foto.id)}/foto?fecha=${encodeURIComponent(foto.fecha)}`,
+          {
+            method: 'POST',
+            headers: { 'content-type': 'image/jpeg', 'x-panel': '1' },
+            body: foto.datos,
+            redirect: 'manual',
+          },
+        );
+        return { estado: respuesta.status };
+      },
+    });
+    fotosPorEnviar = new Set((await listarFotos()).map((f) => f.id));
+    if (perdidas.length > 0) avisar('Una foto no se pudo guardar. La entrega sí quedó anotada.', true);
+    if (enviadas.length > 0) await cargarRuta();
+  } catch {
+    // Sin almacén (modo privado, sin espacio): la app sigue igual, sin fotos.
+  } finally {
+    mandandoFotos = false;
+  }
+}
+
 /** Envía lo pendiente, en orden (uno a la vez). Si otro envío está en curso, espera a que termine y vuelve a revisar. */
 async function vaciarCola() {
   while (envioEnCurso) await envioEnCurso;
@@ -968,8 +1035,10 @@ async function vaciarCola() {
     pedirClave();
     return resumen;
   }
-  if (navigator.onLine) await cargarRuta();
-  else {
+  if (navigator.onLine) {
+    await cargarRuta();
+    void mandarFotos();
+  } else {
     aplicarCola();
     pintar();
   }
@@ -1002,8 +1071,10 @@ async function avisarIncidencia(evento) {
 async function salir() {
   // Lo que no llegó al servidor se perdería al salir: se pregunta antes (D84).
   const sinEnviar = pendientes(cola()).length;
-  if (sinEnviar > 0) {
-    const texto = sinEnviar === 1 ? 'Hay 1 marca sin enviar' : `Hay ${sinEnviar} marcas sin enviar`;
+  if (sinEnviar > 0 || fotosPorEnviar.size > 0) {
+    const que = sinEnviar > 0 ? 'marca' : 'foto';
+    const cuantas = sinEnviar || fotosPorEnviar.size;
+    const texto = cuantas === 1 ? `Hay 1 ${que} sin enviar` : `Hay ${cuantas} ${que}s sin enviar`;
     if (!window.confirm(`${texto}. Con señal, toca «Actualizar» para enviarlas. Si sales ahora, se pierden. ¿Salir igual?`)) return;
   }
   try {
@@ -1014,6 +1085,8 @@ async function salir() {
   guardar(CLAVE_RUTA, null);
   guardarCola([]);
   guardar(CLAVE_POSICIONES, null);
+  fotosPorEnviar = new Set();
+  await olvidarFotos().catch(() => {}); // sin almacén no hay nada que borrar
   if (vigilancia !== null) navigator.geolocation.clearWatch(vigilancia);
   vigilancia = null;
   ruta = null;
@@ -1063,6 +1136,7 @@ async function iniciar() {
   });
   setInterval(() => {
     if (pendientes(cola()).length > 0) void vaciarCola();
+    else if (fotosPorEnviar.size > 0) void mandarFotos();
   }, REINTENTO_MS);
 
   let usuario = null;

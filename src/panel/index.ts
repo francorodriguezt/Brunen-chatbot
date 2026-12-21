@@ -30,6 +30,7 @@ import { manejarBot } from './bot-api';
 import { RepositorioSobrantes } from '../sobrantes';
 import { manejarComprobantes } from './comprobantes-api';
 import type { EntornoComprobantes } from '../comprobantes';
+import type { EntornoFotosDeEntrega } from '../fotosEntrega';
 import { avisarPorPush, type EntornoPush } from '../push';
 import { RepositorioCobros } from '../cobros';
 import { RepositorioEntregas } from '../entregas';
@@ -60,6 +61,7 @@ export interface EntornoPanel
     EntornoPrivacidad,
     EntornoConectar,
     Pick<EntornoComprobantes, 'COMPROBANTES'>,
+    EntornoFotosDeEntrega,
     Pick<EntornoVigilancia, 'BOT'> {
   DB?: BaseDatos;
   /** Archivos de la pantalla (carpeta `panel/`). */
@@ -128,6 +130,7 @@ const ESTATICOS_PUBLICOS: ReadonlySet<string> = new Set([
   '/repartidor/cola.js',
   '/repartidor/cambios.js',
   '/repartidor/avance.js',
+  '/repartidor/fotos.js',
   '/repartidor/marcas.js',
   '/repartidor/mapa.js',
   '/repartidor/mapa.css',
@@ -202,6 +205,7 @@ async function apiPublica(
         nombre: sesion.usuario.nombre,
         usuarioId: sesion.usuario.id,
         seguimiento: new RepositorioSeguimiento(env.DB as BaseDatos),
+        ...(env.FOTOS_ENTREGA && { fotos: env.FOTOS_ENTREGA }),
         avisarAlTelefono: async (alerta) => {
           const envio = avisarPorPush(env, alerta, ahoraSegundos);
           if (segundoPlano) segundoPlano(envio);
@@ -256,8 +260,14 @@ async function apiDeAdministracion(
         ahoraSegundos,
         correo,
         comprobantes: env.COMPROBANTES,
+        fotosDeEntrega: env.FOTOS_ENTREGA,
       })) ??
-      (await manejarComprobantes(request, interna, { repositorio: ctx.repositorio, kv: env.COMPROBANTES, ahoraSegundos })) ??
+      (await manejarComprobantes(request, interna, {
+        repositorio: ctx.repositorio,
+        kv: env.COMPROBANTES,
+        fotos: env.FOTOS_ENTREGA,
+        ahoraSegundos,
+      })) ??
       (await manejarPush(request, interna, { db: env.DB as BaseDatos, entorno: env, correo, ahoraSegundos })) ??
       (await manejarBot(request, interna, { db: env.DB as BaseDatos, correo, ahoraSegundos })) ??
       (await manejarCobros(request, interna, {

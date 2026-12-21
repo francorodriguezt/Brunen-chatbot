@@ -99,6 +99,8 @@ export interface ResultadoDeOlvido {
   seBorraSolo: string;
   /** Mensajes (wamid) que pudieron traer la foto de un comprobante: la API los borra de KV (D132). No se muestran. */
   comprobantes: string[];
+  /** Sus pedidos con foto de la entrega (D199): la API las borra de KV. No se muestran. */
+  fotosDeEntrega: string[];
 }
 
 /** Las tareas a mano después de borrar a un cliente: la planilla guarda su historial. */
@@ -863,6 +865,9 @@ export class RepositorioClientes {
         id,
       )
     ).map((f) => String(f.origen));
+    const fotosDeEntrega = (await this.filas(`SELECT id FROM pedidos WHERE ${suyos} AND foto_entrega_en IS NOT NULL`, id)).map((f) =>
+      String(f.id),
+    );
     const avisos = await this.cambios(
       `UPDATE avisos SET telefono = '', nombre = '', texto = '', motivos = '[]', resumen = 'Datos del cliente borrados a su pedido.'
        WHERE telefono IN (${telefonosDe}) OR id_pedido IN (SELECT id FROM pedidos WHERE ${suyos})`,
@@ -888,7 +893,7 @@ export class RepositorioClientes {
       id,
     );
     const pedidos = await this.cambios(
-      `UPDATE pedidos SET nombre = '', telefono = '', direccion = '', notas_repartidor = '', observaciones = '', cliente_id = 0, actualizado_en = ?2
+      `UPDATE pedidos SET nombre = '', telefono = '', direccion = '', notas_repartidor = '', observaciones = '', cliente_id = 0, foto_entrega_en = NULL, actualizado_en = ?2
        WHERE ${suyos}`,
       id,
       ahora,
@@ -905,6 +910,7 @@ export class RepositorioClientes {
         direcciones,
         aMano: tareasAMano(ficha.telefonos),
         comprobantes,
+        fotosDeEntrega,
         seBorraSolo: 'La hoja RESPALDO_CLIENTES se actualiza sola esta noche y la copia de seguridad de la base se borra sola en 7 días.',
       },
     };

@@ -26,6 +26,8 @@ import { puntoDeParada } from '../ruta';
 import { armarReparto, cambiosDesdeLaPublicacion, nombrarCambios, vaciosEsperados } from '../reparto';
 import type { RepositorioD1 } from '../repositorio';
 import { validarPosiciones, type RepositorioSeguimiento } from '../seguimiento';
+import type { EspacioKV } from '../comprobantes';
+import { MAXIMO_BYTES_FOTO, esJpeg, guardarFotoDeEntrega } from '../fotosEntrega';
 import { error, esperadoComoEscritura, json, leerCuerpo } from './api';
 
 export interface ContextoRepartidor {
@@ -39,6 +41,8 @@ export interface ContextoRepartidor {
   /** Su id: el consentimiento, la jornada y las posiciones son de él (fase E, D80). */
   usuarioId: number;
   seguimiento: RepositorioSeguimiento;
+  /** Dónde se guardan las fotos de las entregas (D199). Sin él, la app no las ofrece. */
+  fotos?: EspacioKV;
   /** Aviso al teléfono del equipo (D152). */
   avisarAlTelefono?: (alerta: Alerta) => Promise<unknown>;
 }
@@ -126,6 +130,7 @@ async function rutaDeHoy(ctx: ContextoRepartidor): Promise<Response> {
       cobrado: entrega?.cobrado ?? null,
       estado,
       vaciosRetirados: entrega?.vaciosRetirados ?? null,
+      conFoto: (pedido?.fotoEntregaEn ?? null) !== null,
       motivo: estado === 'no_se_pudo' ? (entrega?.noEntregado?.motivo ?? null) : null,
       // Solo el punto exacto: Navegar con uno aproximado llevaría al centro de la comuna. `afinar`: el punto vino de un GPS
       // poco preciso, así que al entregar conviene leerlo de nuevo (un pin puesto a mano nunca se afina).
@@ -162,6 +167,8 @@ async function rutaDeHoy(ctx: ContextoRepartidor): Promise<Response> {
     fecha: hoy,
     // Sin ruta publicada las paradas van por comuna: no hay "siguiente" (D97).
     publicada: reparto.publicada,
+    /** Si la app puede ofrecer una foto al entregar (D199). */
+    fotos: ctx.fotos !== undefined,
     paradas,
     cargas,
     carga: reparto.carga,
@@ -279,6 +286,32 @@ async function avisarIncidencia(cuerpo: Record<string, unknown>, ctx: ContextoRe
   return json({ ok: true });
 }
 
+/** La foto de una entrega (D199). La marca ya quedó anotada aparte: si esto falla, la entrega no se pierde. */
+async function recibirFoto(request: Request, url: URL, id: string, ctx: ContextoRepartidor): Promise<Response> {
+  const rechazo = esperadoComoEscritura(request, url, 'image/jpeg');
+  if (rechazo) return rechazo;
+  if (!ctx.fotos) return error(503, 'Las fotos todavía no están configuradas en el servidor.');
+  const opciones = opcionesDeMarca({ fecha: url.searchParams.get('fecha') ?? undefined }, ctx.ahoraSegundos, ctx.nombre);
+  if (!opciones) return error(409, MARCA_FUERA_DE_PLAZO);
+  if (Number(request.headers.get('content-length') ?? 0) > MAXIMO_BYTES_FOTO) return error(413, 'La foto es demasiado grande.');
+  const datos = await request.arrayBuffer();
+  if (datos.byteLength > MAXIMO_BYTES_FOTO) return error(413, 'La foto es demasiado grande.');
+  if (!esJpeg(datos)) return error(415, 'Eso no es una foto.');
+  const permiso = await ctx.entregas.puedeLlevarFoto(id, opciones.fecha);
+  if (!permiso.ok) {
+    const [estado, mensaje] = MENSAJES_DE_ERROR[permiso.error];
+    return error(estado, mensaje);
+  }
+  try {
+    await guardarFotoDeEntrega(ctx.fotos, id, datos);
+  } catch (falla) {
+    console.error('No se pudo guardar la foto de una entrega:', falla instanceof Error ? falla.message : falla);
+    return error(503, 'No se pudo guardar la foto. Se intenta de nuevo sola.');
+  }
+  await ctx.entregas.anotarFoto(id, opciones);
+  return json({ ok: true });
+}
+
 /** Devuelve null si la ruta no es del repartidor. */
 export async function manejarRepartidor(request: Request, url: URL, ctx: ContextoRepartidor): Promise<Response | null> {
   const ruta = url.pathname;
@@ -286,6 +319,9 @@ export async function manejarRepartidor(request: Request, url: URL, ctx: Context
 
   if (ruta === '/api/repartidor/ruta' && request.method === 'GET') return rutaDeHoy(ctx);
   if (ruta === '/api/repartidor/ruta/vista' && request.method === 'POST') return confirmarVersion(request, url, ctx);
+
+  const foto = /^\/api\/repartidor\/pedidos\/([PHF]\d{6}-[0-9A-Z]{5})\/foto$/.exec(ruta);
+  if (foto?.[1] && request.method === 'POST') return recibirFoto(request, url, foto[1], ctx);
 
   const accion = /^\/api\/repartidor\/pedidos\/([PHF]\d{6}-[0-9A-Z]{5})\/(entregado|no-se-pudo)$/.exec(ruta);
   const deSeguimiento = ruta === '/api/repartidor/ubicacion' || ruta === '/api/repartidor/jornada' || ruta === '/api/repartidor/posiciones';

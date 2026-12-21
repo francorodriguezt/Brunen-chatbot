@@ -785,6 +785,7 @@ describe('la API: reparto del día', () => {
       vaciosRetirados: null,
       cobrado: null,
       entregadoEn: null,
+      fotoEn: null,
       noEntregado: { motivo: 'cerrado', en: 1793282400 },
     });
   });

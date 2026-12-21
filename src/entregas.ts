@@ -45,6 +45,8 @@ export interface EstadoDeEntrega {
   /** Lo que cobró al entregar; null si no cobró. */
   cobrado: number | null;
   entregadoEn: number | null;
+  /** Cuándo mandó una foto (D199); null = sin foto. */
+  fotoEn: number | null;
   /** El último "No se pudo" de ese día, si lo hubo y el pedido no se entregó después. */
   noEntregado: { motivo: string; en: number } | null;
 }
@@ -234,12 +236,26 @@ export class RepositorioEntregas {
     return anterior?.resumen === resumen ? { ok: true, sinNovedad: true } : { ok: true };
   }
 
+  /** Si a esa parada se le puede poner una foto (D199): de ese día y ya marcada, entregada o no. */
+  async puedeLlevarFoto(id: string, fecha: string): Promise<{ ok: true } | { ok: false; error: ErrorDeEntrega }> {
+    const encontrado = await this.pedidoDelDia(id, fecha, new Set<EstadoDePedido>([...ESTADOS_EN_RUTA, 'Entregado']));
+    if (!('pedido' in encontrado)) return { ok: false, error: encontrado.error };
+    const marcada = encontrado.pedido.estado === 'Entregado' || (await this.deDia(fecha)).get(id)?.noEntregado;
+    return marcada ? { ok: true } : { ok: false, error: 'no_disponible' };
+  }
+
+  /** La foto ya quedó guardada: se anota cuándo, para que el panel la ofrezca (D199). */
+  async anotarFoto(id: string, o: Pick<Opciones, 'fecha' | 'quien' | 'ahora'>): Promise<void> {
+    await this.cambios('UPDATE pedidos SET foto_entrega_en = ?2, actualizado_en = MAX(actualizado_en + 1, ?2) WHERE id = ?1', id, o.ahora);
+    await this.historial(id, o, 'foto', 'Mandó una foto de la entrega.');
+  }
+
   /** Lo anotado en las paradas de ese día, por pedido. */
   async deDia(fecha: string): Promise<Map<string, EstadoDeEntrega>> {
     const filas = ((
       await this.db
         .prepare(
-          `SELECT id, vacios_retirados, cobrado_en_entrega, entregado_en, no_entregado_en, no_entregado_motivo FROM pedidos
+          `SELECT id, vacios_retirados, cobrado_en_entrega, entregado_en, no_entregado_en, no_entregado_motivo, foto_entrega_en FROM pedidos
            WHERE COALESCE(fecha_confirmada, fecha_entrega) = ?1 AND estado != 'Cancelado' LIMIT 500`,
         )
         .bind(fecha)
@@ -256,6 +272,7 @@ export class RepositorioEntregas {
             vaciosRetirados: numeroONulo(f.vacios_retirados),
             cobrado: numeroONulo(f.cobrado_en_entrega),
             entregadoEn: numeroONulo(f.entregado_en),
+            fotoEn: numeroONulo(f.foto_entrega_en),
             noEntregado:
               noEn !== null && typeof f.no_entregado_motivo === 'string' && f.no_entregado_motivo
                 ? { motivo: f.no_entregado_motivo, en: noEn }

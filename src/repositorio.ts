@@ -79,6 +79,8 @@ export interface PedidoGuardado {
   /** Lo pagado (informado o verificado) y lo verificado, en pesos (D107). Sin pagos anotados, 0. */
   montoPagado: number;
   montoVerificado: number;
+  /** Cuándo mandó el repartidor la foto de la entrega (D199); null = sin foto. */
+  fotoEntregaEn?: number | null;
   /** Su horario de recepción (D185). Solo lo trae la lista de un día, y solo para quien tiene uno en su ficha. */
   recibe?: HorarioDeRecepcion;
 }
@@ -288,6 +290,7 @@ function aPedido(fila: Record<string, unknown>): PedidoGuardado {
     ordenRuta: typeof fila.orden_ruta === 'number' ? fila.orden_ruta : null,
     montoPagado: numero(fila.monto_pagado),
     montoVerificado: numero(fila.monto_verificado),
+    fotoEntregaEn: typeof fila.foto_entrega_en === 'number' ? fila.foto_entrega_en : null,
   };
 }
 
@@ -320,7 +323,7 @@ const TIPOS_DE_PEDIDO_SQL = TIPOS_DE_AVISO_DE_PEDIDO.map((tipo) => `'${tipo}'`).
 
 // `mensaje_cliente`: lo que escribió al hacer el pedido, del aviso que nació con él (no de un reclamo o pago posterior).
 const COLUMNAS_PEDIDO = `id, creado_en, telefono, nombre, comuna, direccion, fecha_entrega, fecha_confirmada, estado, lineas, total, notas_repartidor, envases_a_retirar, observaciones, confirmado_por, actualizado_en,
-  forma_pago, estado_pago, documento, numero_documento, tipo_cliente, orden_ruta, monto_pagado, monto_verificado,
+  forma_pago, estado_pago, documento, numero_documento, tipo_cliente, orden_ruta, monto_pagado, monto_verificado, foto_entrega_en,
   (SELECT c.tipo_cliente FROM telefonos_cliente t JOIN clientes c ON c.id = t.cliente_id WHERE t.telefono = pedidos.telefono) AS ficha_tipo,
   (SELECT texto FROM avisos WHERE avisos.id_pedido = pedidos.id AND avisos.tipo IN (${TIPOS_DE_PEDIDO_SQL}) AND avisos.texto != '' ORDER BY avisos.id LIMIT 1) AS mensaje_cliente`;
 
