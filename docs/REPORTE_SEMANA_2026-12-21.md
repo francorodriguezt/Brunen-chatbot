@@ -2,6 +2,22 @@
 
 Una entrada por día, como pide [SUPER_PROMPT.md](SUPER_PROMPT.md). Lo más nuevo, arriba.
 
+## Lunes 21, 00:25 (el panel y la app del repartidor)
+
+**Hecho y subido a GitHub; falta publicar** (2.807 pruebas; sin migración)
+- **D175:** las tarjetas de Pedidos, Clientes, Reparto y Equipo vuelven a verse bien. Visto en pantalla, en computador y teléfono.
+- **App del repartidor:** cabecera "Ruta de hoy" con el avance y su barra. Probado: marcar una entrega, un "no se pudo" y dos entregas sin señal que se enviaron al volver.
+- **D179:** sin dirección no sale confirmado, "Elegir los N" deja fuera lo que hay que mirar, el mensaje pegado llena nombre y dirección, y las cifras de Hoy se actualizan al instante.
+- Contraste de lo entregado, espacios dobles, tarjetas pegadas en "Cobros del día" y botones de Finanzas a 44 px en el teléfono.
+
+**Recorrido probado con datos ficticios, de punta a punta:** pegar un mensaje, anotar, confirmar varios, repartir (con y sin señal), ver el aviso de cambio de ruta en la app, rendir el efectivo con bencina y revisar el aviso de una entrega fallida.
+
+**Falló en la prueba y no era el código:** los pedidos ficticios `DEMO-*` no tenían un código con el formato real y el servidor los rechazaba. Ahora son `P261221-DEM01` en adelante y su ruta es del lunes 21.
+
+**Publicado:** nada todavía. Siguen administración `e5e90607` y pública `4adc3704` (son también los puntos de vuelta): el modo automático frenó la publicación y la tiene que aprobar Franco.
+
+**Sin comprobar:** en un iPhone y un Android reales.
+
 ## Lunes 21, 00:20 (el bot)
 
 **Hecho y publicado** (bot `df5abf30`; antes `9a243929` y `452ed8ca`; sin migración; 2.792 pruebas; `npm run comprobar` 9 de 9)

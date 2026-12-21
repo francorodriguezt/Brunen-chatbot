@@ -1523,6 +1523,14 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D179 · 2026-12-21 · Anotar a mano sin mandar una parada a ciegas
+Al recorrer el panel como la operadora, con datos ficticios, un pedido anotado a mano sin dirección salía confirmado: el repartidor recibía una parada sin saber adónde ir.
+- **Un pedido anotado a mano sin dirección queda por confirmar**, igual que sin precio, y la casilla dice qué falta. Una persona todavía puede confirmarlo desde su tarjeta, que lo muestra.
+- **"Elegir los N"** ya no incluye los que no tienen dirección ni los de fuera de zona: esos se confirman de a uno, mirándolos.
+- **El mensaje pegado también llena el nombre y la dirección** ("Soy Ana, Calle Falsa 123, depto 45"). Usa el lector del bot (`direccionEnElPedido`), sin IA. Un teléfono o un monto no cuentan como número de casa.
+- **Las cifras de Hoy se actualizan al instante** después de una acción propia: antes la pantalla pedía las cifras y la hora del último cambio a la vez, y quedaban viejas hasta un minuto.
+- **App del repartidor:** la cabecera "Ruta de hoy" muestra el avance ("5 de 12 listas") con su barra, como la V07. Una parada que no se pudo cuenta como lista. Lo entregado se apaga con el fondo y no con opacidad, para que se lea al sol.
+
 ### D178 · 2026-12-21 · Un cliente con varias direcciones
 Cierra la parte del bot de P18 (ítem 46e, 6). Un restaurante con sucursales tuvo 8 de 9 pedidos en revisión porque pedía "para Las Condes" y su ficha decía otra comuna. Y al revés: si pedía sin decir para cuál, el bot confirmaba solo a la última dirección usada, que podía ser la equivocada.
 - **Dice la comuna, o el número de la calle**, y tiene una sola dirección habitual así: se usa esa, la respuesta se la muestra y se confirma sola si no hay otra duda.

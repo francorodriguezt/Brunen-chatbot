@@ -8,7 +8,7 @@ Escrita el 2026-12-20 a las 20:45, cuando el límite de uso iba en 91 %. Una ses
 
 ## En orden
 
-0. **Primero, cerrar lo que quedó en la carpeta sin commit (D175):** mirar en `panel-carga` las tarjetas de Pedidos, Clientes, Reparto y Equipo, y Finanzas; después commit, subir y publicar la administración. La tarea programada del 20 a las 23:44 no pudo levantar el preview ni hacer el commit: las dos cosas pidieron una aprobación en persona.
+0. ✅ Cerrado el 2026-12-21, junto con los puntos 1 a 3 (D175 y D179); falta publicar la administración y la pública. Lo que decía: **primero, cerrar lo que quedó en la carpeta sin commit (D175):** mirar en `panel-carga` las tarjetas de Pedidos, Clientes, Reparto y Equipo, y Finanzas; después commit, subir y publicar la administración. La tarea programada del 20 a las 23:44 no pudo levantar el preview ni hacer el commit: las dos cosas pidieron una aprobación en persona.
 
 1. **Las otras pestañas con el aspecto nuevo** (Impeccable, `critique` y `polish`): Pedidos, Clientes, Reparto y Avisos a 390 px y en computador. Solo arreglos chicos y seguros (espaciado, contraste, textos cortados, estados vacíos), sin tocar la lógica. Ojo: `.cifras` es una clase de `estilos.css` que usan Reparto, el mapa y las estadísticas; la del tablero se llama `.tablero-cifras`.
 2. **App del repartidor según V07:** la cabecera "Ruta de hoy" con el avance destacado ("5 de 12") y una barra de avance, sobre todo con CSS. `tests/cola-repartidor.test.mjs` y `npm run check` tienen que pasar. Probar con el repartidor ficticio.

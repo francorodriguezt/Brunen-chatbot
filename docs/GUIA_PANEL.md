@@ -87,7 +87,7 @@ Las novedades llegan como notificación aunque el panel esté cerrado (D115, D15
 ## Pedidos
 - **Por confirmar**: cada pedido nuevo en una tarjeta corta, con quién es, los bidones, el total, la fecha de entrega que propuso el bot y lo que escribió. El teléfono, el pago, el historial y "Cancelar pedido" están en **Más datos**.
 - **Confirmar**: si está todo bien. El bot ya le respondió al cliente y no se le escribe de nuevo; si algo cambia, escríbele tú por WhatsApp (su teléfono está en "Más datos").
-- **Confirmar varios**: marca la casilla de cada pedido (o "Elegir los N" en la barra de abajo) y toca "Confirmar N". Solo se pueden elegir los que tienen precio.
+- **Confirmar varios**: marca la casilla de cada pedido (o "Elegir los N" en la barra de abajo) y toca "Confirmar N". Solo se pueden elegir los que tienen precio y dirección y están en zona; los demás se confirman de a uno, desde su tarjeta.
 - **Deshacer**: después de confirmar aparece "Deshacer" por 10 segundos. Devuelve los pedidos a como estaban.
 - **Cambiar**: la fecha, la comuna, la dirección, las notas para el repartidor, los vacíos extra que debe, los bidones y los precios.
 - **Completar precio**: aparece cuando el bot no pudo asegurar el precio (un cliente nuevo, una cantidad inusual). Sin precio no se puede confirmar.
@@ -139,12 +139,12 @@ Dónde se ven: en **Más datos ▸ Notas** del pedido; en **Reparto**, en cada p
 
 ## Nuevo pedido: los que no llegan por el bot
 Para una llamada, un audio o una empresa con plan mensual. Toca "+ Nuevo pedido":
-0. **Lo más rápido:** copia el mensaje del cliente en WhatsApp y pégalo en el cuadro de arriba. El formulario se llena solo (teléfono, bidones, fecha, comuna y forma de pago) y te avisa qué revisar. Después sigue con los pasos de abajo para revisar y completar el precio.
+0. **Lo más rápido:** copia el mensaje del cliente en WhatsApp y pégalo en el cuadro de arriba. El formulario se llena solo (teléfono, nombre, dirección, bidones, fecha, comuna y forma de pago) y te avisa qué revisar. Después sigue con los pasos de abajo para revisar y completar el precio.
 1. Escribe el teléfono. Si ya pidió antes, el panel completa su nombre y su dirección: revísalos.
 2. Revisa la fecha de entrega. Viene sugerida con el corte de las 9:00. Si eliges una fecha que ya pasó, un domingo o un día marcado sin reparto, el panel te lo advierte debajo de la fecha, pero te deja seguir (puede haber una excepción). Los feriados no los conoce: esos los revisas tú. Lo mismo vale al cambiar la fecha de un pedido.
 3. Agrega los bidones con su precio (están arriba, justo debajo del mensaje). Para un cliente de hogar, el botón **Lista: $3.300** pone el precio de la lista con un toque; un minimarket, una empresa o un cliente con precio especial se escribe a mano.
 4. Notas para el repartidor, envases, tipo de cliente y pago están plegados en "Notas, envases y pago": la línea dice qué quedó elegido. Ábrelo solo si hay que cambiar algo.
-5. "Dejarlo confirmado" viene marcado: con todos los precios, el pedido queda confirmado de una vez. Si falta algún precio, la casilla lo dice y el pedido queda por confirmar.
+5. "Dejarlo confirmado" viene marcado: con todos los precios y la dirección, el pedido queda confirmado de una vez. Si falta algún precio o la dirección, la casilla lo dice y el pedido queda por confirmar.
 
 ## Reparto
 - **Repartidor en vivo (D80):** con su jornada iniciada, arriba dice "en vivo, hace 2 min" o "última señal hace 40 min", y el mapa de la ruta lo muestra. Con la ruta publicada, cada parada que falta dice "Llegaría 12:05–12:25 aprox.": sirve para responderle al cliente que pregunta. Es una estimación, nunca una promesa.
