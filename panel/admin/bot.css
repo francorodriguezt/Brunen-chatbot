@@ -9,6 +9,15 @@
 .elegir-tipo span {
   color: var(--suave);
 }
+@media (max-width: 40rem) {
+  /* La pregunta arriba y las tres opciones en una fila. */
+  .elegir-tipo span {
+    flex: 1 1 100%;
+  }
+  .elegir-tipo .boton {
+    flex: 1 1 auto;
+  }
+}
 
 /* Pantalla "Bot" (D157): lo que contestó en cada mensaje, para marcarlo bien o mal. */
 .estado-bot {

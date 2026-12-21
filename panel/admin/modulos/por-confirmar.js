@@ -82,16 +82,19 @@ export function tarjetaPorConfirmar(pedido) {
         }),
       )
     : null;
-  const acciones = confirmable
-    ? [
+  // Sin dirección, lo primero es completarla: confirmado así, el repartidor no sabe adónde ir (D179).
+  const sinDireccion = confirmable && !pedido.direccion;
+  const acciones = !confirmable
+    ? [boton('Completar precio', 'boton boton-principal', () => abrirEditor(pedido))]
+    : [
+        ...(sinDireccion ? [boton('Completar', 'boton boton-principal', () => abrirEditor(pedido))] : []),
         boton(
-          pedido.estado === 'Fuera_de_zona' ? 'Confirmar igual' : 'Confirmar',
-          'boton boton-principal',
+          sinDireccion || pedido.estado === 'Fuera_de_zona' ? 'Confirmar igual' : 'Confirmar',
+          sinDireccion ? 'boton' : 'boton boton-principal',
           () => void confirmarPedidos([pedido]),
         ),
-        boton('Cambiar', 'boton', () => abrirEditor(pedido)),
-      ]
-    : [boton('Completar precio', 'boton boton-principal', () => abrirEditor(pedido))];
+        ...(sinDireccion ? [] : [boton('Cambiar', 'boton', () => abrirEditor(pedido))]),
+      ];
 
   return h(
     'article',

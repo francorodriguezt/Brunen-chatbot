@@ -1304,6 +1304,11 @@ body.portada {
   gap: 0.55rem;
   padding: 0.85rem 1rem;
 }
+/* En el teléfono caben los tres botones en una fila: así se ven más pedidos por pantalla. */
+.tarjeta.compacta > .acciones .boton {
+  flex: 1 1 6rem;
+  padding-inline: 0.5rem;
+}
 .compacta-cabecera {
   display: flex;
   align-items: center;

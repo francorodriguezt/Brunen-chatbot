@@ -261,7 +261,7 @@ button.cifra:active {
 }
 .grafico-barras .eje-suave {
   font-size: 10.5px;
-  opacity: 0.8;
+  font-size: 0.68rem;
 }
 .grafico-barras .barra-valor {
   fill: var(--barra-grafico);

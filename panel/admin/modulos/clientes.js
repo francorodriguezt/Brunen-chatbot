@@ -205,11 +205,19 @@ export function fichaDelCliente(cliente, pedidos, fijo, atencion = []) {
       h('span', { clase: `insignia ${insignia.color}` }, insignia.texto),
     );
   });
-  const campoTelefono = h('input', { type: 'tel', inputmode: 'tel', placeholder: '9 1234 5678', maxlength: 20, autocomplete: 'off' });
+  const campoTelefono = h('input', {
+    type: 'tel',
+    inputmode: 'tel',
+    placeholder: '9 1234 5678',
+    'aria-label': 'Otro teléfono de este cliente',
+    maxlength: 20,
+    autocomplete: 'off',
+  });
   const campoUnir = h('input', {
     type: 'tel',
     inputmode: 'tel',
     placeholder: 'Teléfono del otro cliente',
+    'aria-label': 'Teléfono de la otra ficha, para unirla con esta',
     maxlength: 20,
     autocomplete: 'off',
   });
