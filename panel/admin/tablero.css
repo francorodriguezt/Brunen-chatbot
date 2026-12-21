@@ -463,13 +463,14 @@ button.cifra:active {
 }
 
 /* ---- Datos sueltos (bidones, clientes, caja) ---- */
-.datos {
+.tablero-datos {
+  font-size: 0.92rem;
   margin: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem 1.25rem;
 }
-.datos-caja {
+.tablero-datos-caja {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .dato dt {
@@ -533,7 +534,7 @@ button.cifra:active {
   .cifra-valor {
     font-size: 1.6rem;
   }
-  .datos-caja {
+  .tablero-datos-caja {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

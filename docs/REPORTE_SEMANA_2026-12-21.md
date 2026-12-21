@@ -2,6 +2,24 @@
 
 Una entrada por día, como pide [SUPER_PROMPT.md](SUPER_PROMPT.md). Lo más nuevo, arriba.
 
+## Domingo 20, 23:44 (tarea programada, sin nadie en el computador)
+
+**Hecho, sin commit, sin subir y sin publicar**
+- **Una regresión del tablero (D175), publicada desde la tarde:** `tablero.css` redefinía `.datos`, la clase de los datos de cada tarjeta en Pedidos, Clientes, Reparto y Equipo. Según el código, esos datos se ven hoy en dos columnas fijas y más separados, en vez de seguidos en una línea. No falta información ni cambia ningún cálculo. La clase del tablero ahora se llama `.tablero-datos`.
+- `tests/estilos-panel.test.mjs`: falla si el tablero vuelve a redefinir una clase de las otras pestañas. Se vio fallar antes del arreglo.
+- `npm run check` pasó con el arreglo: 2.739 pruebas.
+
+**No se pudo hacer**
+- **Mirar el panel:** levantar `panel-carga` pide la aprobación de una persona y la tarea programada no la puede pedir. El error se encontró leyendo el código; el arreglo no se ha visto en pantalla. Por eso no se publicó.
+- **Commit y subida:** el comando que los hacía también pidió aprobación. Los cambios están en la carpeta del proyecto.
+- **Del punto 1**, la revisión visual de las cuatro pestañas. **El punto 2** (cabecera de la app del repartidor) no se empezó.
+
+**Visto en el código, por revisar en pantalla:** las paradas ya entregadas se atenúan con opacidad (`.parada-entregado` en la app del repartidor y `.parada.hecha` en Reparto). Con eso el texto gris queda, según una estimación, bajo el contraste mínimo de 4,5:1.
+
+**Publicado:** nada. Siguen administración `e5e90607`, pública `4adc3704` y bot `452ed8ca`.
+
+**Para Franco:** abrir una sesión, aprobar `panel-carga`, mirar las tarjetas de esas cuatro pestañas y Finanzas, y con eso hacer el commit, subir y publicar la administración (`npm run deploy:panel-admin`; para volver atrás, `e5e90607`).
+
 ## Domingo 20 (víspera)
 
 **Hecho**

@@ -223,7 +223,7 @@ export function pintarFinanzas(f) {
 
   const datos = h(
     'dl',
-    { clase: 'datos' },
+    { clase: 'tablero-datos' },
     dato(
       'Bidones entregados',
       f.bidones.total.toLocaleString('es-CL'),
@@ -252,7 +252,7 @@ export function pintarFinanzas(f) {
     f.caja.dias > 0
       ? h(
           'dl',
-          { clase: 'datos datos-caja' },
+          { clase: 'tablero-datos tablero-datos-caja' },
           dato('Efectivo cobrado', pesos.format(f.caja.efectivo), plural(f.caja.dias, 'día rendido', 'días rendidos')),
           dato('Bencina', pesos.format(f.caja.bencina), 'Pagada con ese efectivo'),
           dato('Entregado', pesos.format(f.caja.entregado), 'Lo que el repartidor rindió'),

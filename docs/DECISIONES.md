@@ -1523,6 +1523,11 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D175 · 2026-12-20 · Las clases del tablero no repiten las de las otras pestañas
+La administración carga `estilos.css` y encima `tablero.css`: una clase repetida cambia las otras pestañas sin querer. Pasó dos veces el mismo día, con `.cifras` y con `.datos` (las tarjetas de Pedidos, Clientes, Reparto y Equipo).
+- Lo propio del tablero lleva el prefijo `tablero-` si el nombre ya existe en `estilos.css`.
+- `tests/estilos-panel.test.mjs` lo comprueba. Solo se repiten a propósito `.marca` y `.barra`.
+
 ### D174 · 2026-12-20 · "¿Cuánto es?" de un cliente que ya pidió
 Pendiente del ítem 46. Un cliente conocido que anotaba "3 de 20" y después preguntaba "¿cuánto es?" recibía la tabla de precios entera, aunque el bot ya le había dicho $9.900.
 - Ahora, si tiene ficha, no es empresa y su pedido más próximo tiene precio, el bot contesta: "💰 Tu pedido de 3 bidones de 20 L para el lunes 21 de diciembre suma $9.900." Es la misma cifra que ya se le dio al anotarlo: no promete nada nuevo.
