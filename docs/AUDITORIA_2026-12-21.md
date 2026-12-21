@@ -60,3 +60,5 @@ Se simulan con `node .wrangler/medir/charlas.mjs .wrangler/medir/charlas-4.json`
 9. "Borren mi número": pide borrar sus datos y el aviso no lo dice.
 10. "Quiero 3 todos los miércoles": es un pedido fijo y el aviso no lo dice.
 11. "Feliz Navidad": contesta "una persona te responderá" y deja un aviso.
+
+Causas ya ubicadas: "2 para mañana" solo se entiende si el mensaje no dice nada más (sumarle la hora o un "porque" lo rompe); "¿trabajan el 25?" contesta con la entrega más cercana sin decir que ese día es feriado; y después de "cancela" cualquier texto se toma como el motivo.
