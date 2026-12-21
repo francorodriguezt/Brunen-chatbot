@@ -1188,7 +1188,7 @@ describe('más formas de decir cuántos y cuándo (D181)', () => {
 
   it('"¿trabajan el 24?" pregunta por la entrega de ese día', () => {
     for (const texto of ['ustedes trabajan el 24?', 'hay reparto el 31?', 'trabajan el 24 de diciembre?'])
-      expect(interpretar(texto), texto).toMatchObject({ intencion: 'pregunta', tipo_pregunta: 'entrega' });
+      expect(interpretar(texto), texto).toMatchObject({ intencion: 'pregunta', tipo_pregunta: 'dia_de_reparto' });
   });
 
   it('un saludo de fiestas no espera respuesta', () => {

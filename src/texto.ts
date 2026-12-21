@@ -76,6 +76,12 @@ export function numerosACifras(textoNormalizado: string): string {
       .replace(PATRON_PALABRAS, (palabra) => String(PALABRAS_NUMERO[palabra] ?? palabra))
       .replace(/xpardex (?=\d)/g, '2 de ')
       .replace(/xpardex/g, '2')
+      // "media docena de 20" -> "6 de 20"; "2 docenas de bidones" -> "24 bidones" (D198).
+      .replace(/\b(?:1 )?media docena(?: de)?( (?=\d))?/g, (_todo, conNumero?: string) => (conNumero ? '6 de ' : '6'))
+      .replace(
+        /\b(?:(\d) )?docenas?(?: de)?( (?=\d))?/g,
+        (_todo, cuantas?: string, conNumero?: string) => `${12 * Number(cuantas ?? 1)}${conNumero ? ' de ' : ''}`,
+      )
   );
 }
 

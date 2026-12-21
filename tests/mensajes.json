@@ -547,7 +547,7 @@
       "mensaje": "hay reparto el domingo?",
       "esperado": {
         "intencion": "pregunta",
-        "tipo_pregunta": "horario"
+        "tipo_pregunta": "dia_de_reparto"
       }
     },
     {
@@ -1358,14 +1358,14 @@
       "mensaje": "trabajan mañana?",
       "esperado": {
         "intencion": "pregunta",
-        "tipo_pregunta": "horario"
+        "tipo_pregunta": "dia_de_reparto"
       }
     },
     {
       "mensaje": "reparten hoy?",
       "esperado": {
         "intencion": "pregunta",
-        "tipo_pregunta": "horario"
+        "tipo_pregunta": "dia_de_reparto"
       }
     },
     {

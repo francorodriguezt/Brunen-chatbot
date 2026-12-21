@@ -133,6 +133,23 @@ export function soloUnNombre(texto: string): string | null {
 }
 
 /**
+ * "Me llamo Pedro", "mi nombre es ana ficticia", "a nombre de Ana" (D198). Con "soy" se exige que esté escrito como un nombre:
+ * "soy nuevo" o "soy la hija" no lo son.
+ */
+export function nombrePropio(texto: string): string | null {
+  if (texto.length > 100) return null;
+  const limpio = texto
+    .replace(/[.!,;:]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(?:hola|buenas) /i, '');
+  const [, comienzo = '', resto = ''] = /^(me llamo|mi nombre es|(?:es |está )?a nombre de|soy) (\p{L}[\p{L} ]*)$/iu.exec(limpio) ?? [];
+  if (resto === '') return null;
+  if (comienzo.toLowerCase() === 'soy') return soloUnNombre(resto);
+  return soloUnNombre(resto.replace(/(?<!\p{L})\p{Ll}/gu, (letra) => letra.toUpperCase()));
+}
+
+/**
  * Un nombre con su dirección, o el nombre de un edificio, son cortos. Más largo que esto no se analiza (lo ve una persona):
  * con miles de espacios o signos seguidos, estas expresiones gastaban casi los 10 ms de CPU del plan gratis (D124).
  */

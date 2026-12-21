@@ -216,14 +216,49 @@ export const ofrecerAnotar = (lineas: readonly Pick<LineaTexto, 'tipo' | 'cantid
  * "¿Para hoy se puede?", "¿alcanzo?", "¿cuánto se demoran?" (D127): cuándo le entregan si pide ahora, calculado con el corte de
  * las 9:00 y los feriados, no de memoria. Sin fecha segura, el horario general.
  */
-export function cuandoPuedenEntregar(entrega: PropuestaEntrega): string {
+export function cuandoPuedenEntregar(entrega: PropuestaEntrega, fechaDeSuPedido?: string): string {
   if (!entrega.fecha || !entrega.feriadosAlDia) return horarios();
   const dia = fechaEnPalabras(entrega.fecha);
   const base = entrega.mismoDia
     ? `📅 Si lo pides ahora, lo anotamos para hoy, ${dia}, y confirmamos si la agenda alcanza.`
     : `📅 Los pedidos hechos hasta las 9:00 salen el mismo día. Si pides ahora, la entrega más cercana es el ${dia}.`;
-  return `${base}\n${ventanaDeDespacho(entrega.fecha)}\n💧 ¿Cuántos bidones necesitas y de cuántos litros (20, 12 o 10)?`;
+  // Si ya pidió (D198), no se le vuelve a preguntar cuántos: se le recuerda para cuándo está.
+  const cierre = fechaDeSuPedido
+    ? `📝 Tu pedido está anotado para el ${fechaEnPalabras(fechaDeSuPedido)}. Si quieres moverlo, escríbenos.`
+    : '💧 ¿Cuántos bidones necesitas y de cuántos litros (20, 12 o 10)?';
+  return `${base}\n${ventanaDeDespacho(entrega.fecha)}\n${cierre}`;
 }
+
+/** Por qué no se despacha el día que pidió. Se reparte los sábados: si no es domingo ni un día marcado en el panel, es feriado. */
+function porQueNoHayReparto({ fechaPedida, motivoSinReparto }: PropuestaEntrega): string {
+  // Un día marcado en el panel (D74) lleva su motivo, escrito para el cliente.
+  if (fechaPedida && motivoSinReparto !== undefined)
+    return `El ${fechaEnPalabras(fechaPedida)} no hay reparto${motivoSinReparto ? ` (${motivoSinReparto})` : ''}`;
+  return fechaPedida && diaSemana(fechaPedida) === 0 ? 'Los domingos no despachamos' : 'Ese día es feriado y no despachamos';
+}
+
+/** "¿Reparten el 24?", "¿trabajan en Navidad?" (D198): sí o no para ese día, con los feriados y los días sin reparto de verdad. */
+export function diaDeReparto(entrega: PropuestaEntrega): string {
+  if (!entrega.fecha || !entrega.feriadosAlDia || entrega.motivoAjuste === 'no_entendida') return horarios();
+  const dia = fechaEnPalabras(entrega.fecha);
+  const respuesta =
+    entrega.motivoAjuste === 'sin_despacho'
+      ? `📅 ${porQueNoHayReparto(entrega)}; la entrega más cercana es el ${dia}.`
+      : entrega.motivoAjuste === 'muy_pronto'
+        ? `📅 Para ese día ya no alcanzamos; la entrega más cercana es el ${dia}.`
+        : `📅 Sí, el ${dia} repartimos.`;
+  return `${respuesta}\n${ventanaDeDespacho(entrega.fecha)}\n💧 Si quieres pedir, dime cuántos bidones y de cuántos litros (20, 12 o 10).`;
+}
+
+/** Había pedido cancelar y ahora sí quiere su pedido (D198): una persona lo vuelve a confirmar. */
+export const noCancelamos = (): string =>
+  '¡Perfecto! 🙌 Entonces no cancelamos tu pedido. Una persona del equipo lo revisa y te lo confirma por aquí.';
+
+/** Dio su nombre después de pedir (D198). */
+export const nombreAnotado = (nombre: string): string => `¡Gracias, ${primerNombre(nombre)}! 🙌 Lo anotamos en tu pedido.`;
+
+/** Pidió que borren sus datos o que no le escriban más (D198): lo hace una persona desde su ficha. */
+export const borrarSusDatos = (): string => 'Entendido 🙏. Una persona del equipo lo hace y te confirma por aquí.';
 
 /** Contestó cómo va a pagar, después de que el bot se lo preguntó (D127): se anota en su pedido. */
 export function formaDePagoAnotada(forma: 'efectivo' | 'transferencia', datosDeTransferencia = ''): string {
@@ -390,16 +425,9 @@ export function pedidoAnotado(datos: {
   } else {
     const fecha = `${datos.entrega.mismoDia ? 'hoy, ' : ''}${fechaEnPalabras(datos.entrega.fecha)}`;
     if (datos.entrega.motivoAjuste === 'sin_despacho') {
-      // Brunen despacha los sábados: si el día pedido no es domingo, es un feriado.
-      const { fechaPedida, motivoSinReparto } = datos.entrega;
-      // Un día marcado en el panel (D74) lleva su motivo, escrito para el cliente.
-      const razon =
-        fechaPedida && motivoSinReparto !== undefined
-          ? `El ${fechaEnPalabras(fechaPedida)} no hay reparto${motivoSinReparto ? ` (${motivoSinReparto})` : ''}`
-          : fechaPedida && diaSemana(fechaPedida) === 0
-            ? 'Los domingos no despachamos'
-            : 'Ese día es feriado y no despachamos';
-      partes.push(`📅 ${razon}; la entrega más cercana es el ${fecha}. Si no te sirve ese día, avísanos por aquí.`);
+      partes.push(
+        `📅 ${porQueNoHayReparto(datos.entrega)}; la entrega más cercana es el ${fecha}. Si no te sirve ese día, avísanos por aquí.`,
+      );
     } else if (datos.entrega.motivoAjuste === 'muy_pronto')
       partes.push(`📅 Para ese día ya no alcanzamos; la entrega más cercana es ${fecha}. Si no te sirve ese día, avísanos por aquí.`);
     else partes.push(datos.confirmado ? `📅 Lo recibes ${fecha}.` : `📅 Entrega estimada: ${fecha}.`);

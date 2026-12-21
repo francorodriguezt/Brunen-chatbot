@@ -52,7 +52,11 @@ import {
   quiereCancelar,
   sinVaciosListos,
   diceQueNoTieneEnvases,
+  pideBorrarSusDatos,
+  pideQueSeRepita,
   pideUnaPersona,
+  preguntaSinEnvase,
+  seArrepintioDeCancelar,
   type AccionSugerida,
   type Intencion,
   type Interpretacion,
@@ -109,6 +113,8 @@ export interface EntradaMotor {
   seMudo?: boolean;
   /** Lo sumó a un pedido que ya tenía ("y agrégame uno de 12", D181): `entrega` es la de ese pedido. */
   juntoAOtro?: boolean;
+  /** Preguntó si le alcanzan a entregar y ya tiene un pedido sin entregar (D198): para qué día está. */
+  fechaDeSuPedido?: string;
   /** Las direcciones que usa (D178): para elegir la de la comuna que nombra, o preguntar si no dice cuál. */
   direcciones?: readonly DireccionEnUso[];
   precios: TablaPrecios;
@@ -284,6 +290,13 @@ function responderPregunta(e: EntradaMotor): Decision {
           },
         }
       : { intencion: 'pregunta', respuesta, memoria: MANTENER };
+  // "¿Cuánto vale el primero si no tengo envase?" (D198): lo que va a pagar es la carga inicial, y ese valor lo da una persona (D148).
+  if (tipo === 'precio' && preguntaSinEnvase(e.texto)) {
+    return {
+      ...informar(textos.comoFuncionanLosEnvases()),
+      alerta: alerta(e, 'envases', 'Pregunta cuánto cuesta si no tiene envase: confírmale el valor de la carga inicial'),
+    };
+  }
   if (tipo === 'informacion' && e.precios.origen === 'hoja') return informar(textos.informacion(e.precios.tabla), true);
   if (tipo === 'precio') {
     // Con la hoja de precios dañada no se le dice un valor que podría no ser el vigente.
@@ -303,7 +316,9 @@ function responderPregunta(e: EntradaMotor): Decision {
       : informar(textos.zona(comuna));
   if (tipo === 'horario') return informar(textos.horarios());
   // "¿Para hoy se puede?", "¿cuánto se demoran?" (D127): cuándo le entregan si pide ahora, con el corte de las 9:00.
-  if (tipo === 'entrega') return { intencion: 'pregunta', respuesta: textos.cuandoPuedenEntregar(e.entrega), memoria: MANTENER };
+  if (tipo === 'entrega')
+    return { intencion: 'pregunta', respuesta: textos.cuandoPuedenEntregar(e.entrega, e.fechaDeSuPedido), memoria: MANTENER };
+  if (tipo === 'dia_de_reparto') return { intencion: 'pregunta', respuesta: textos.diaDeReparto(e.entrega), memoria: MANTENER };
   // Sin mínimo de pedido (respuesta 43).
   if (tipo === 'minimo') return informar(textos.sinMinimo());
   if (tipo === 'envases') {
@@ -588,6 +603,10 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
       'Dejó la cantidad por elegir o la corrigió ("2 o 3", "no quiero 2, quiero 3"): se anotó lo que se entendió; confirma cuántos quiere.',
     );
   }
+  if (pideQueSeRepita(e.texto)) {
+    precioSeguro = false;
+    motivos.push('Quiere un pedido que se repita ("todos los miércoles"): se anotó solo el primero; crea el pedido fijo en su ficha.');
+  }
   if (e.leidoConIa) {
     precioSeguro = false;
     motivos.push('Las reglas no entendieron el mensaje y lo leyó la IA: confirma que la cantidad y el tamaño son los que quiere.');
@@ -782,6 +801,16 @@ function decidirBase(e: EntradaMotor): Decision {
   const i = e.interpretacion;
   if (e.cancelo) return { intencion: 'cancelar', respuesta: textos.cancelado(), memoria: BORRAR };
 
+  // "Borren mi número", "no me escriban más" (D198): lo hace una persona, diga lo que diga el resto del mensaje.
+  if (pideBorrarSusDatos(e.texto)) {
+    return escalar(
+      e,
+      'escalamiento',
+      'Pide que borren sus datos o que no le escriban más: hazlo desde su ficha (Borrar sus datos) y confírmale',
+      textos.borrarSusDatos(),
+    );
+  }
+
   switch (i.intencion) {
     case 'cierre':
       return { intencion: 'cierre', respuesta: null, memoria: MANTENER };
@@ -823,6 +852,8 @@ function decidirBase(e: EntradaMotor): Decision {
       };
     }
     case 'cambio':
+      // "No lo canceles", "mejor déjalo igual" (D198): ya no quiere cancelar.
+      if (seArrepintioDeCancelar(e.texto)) return seArrepintio(e);
       // Quiere cancelar (D126): se le pregunta por qué y lo gestiona una persona. Si ya lo dijo, no se le vuelve a preguntar.
       if (quiereCancelar(e.texto)) {
         const conMotivo = dioElMotivo(e.texto);
@@ -912,6 +943,8 @@ function decidirBase(e: EntradaMotor): Decision {
           textos.pagoConOtroMedio(),
         );
       }
+      if (pideQueSeRepita(e.texto))
+        return escalar(e, 'escalamiento', 'Quiere un pedido que se repita: créalo como pedido fijo en su ficha y respóndele');
       return escalar(e, 'no_entendido', pideUnaPersona(e.texto) ? 'Pide hablar con una persona' : 'El bot no entendió el mensaje');
   }
 }
@@ -1061,11 +1094,34 @@ export function decidirComplemento(e: { idPedido: string; complemento: string })
   };
 }
 
+/** Se arrepintió de cancelar (D198): no se confirma solo, porque una persona ya pudo haberlo cancelado. */
+const seArrepintio = (e: Pick<EntradaDatos, 'texto' | 'telefono'>): Decision => ({
+  intencion: 'cambio',
+  respuesta: textos.noCancelamos(),
+  memoria: BORRAR,
+  alerta: {
+    tipo: 'escalamiento',
+    telefono: e.telefono,
+    resumen: 'Se arrepintió de cancelar: sí quiere su pedido. Confírmalo de nuevo y respóndele',
+    motivos: [],
+    texto: e.texto,
+  },
+});
+
+/** Dio su nombre después de pedir (D198): se llena solo si el pedido no tiene uno. */
+export const decidirNombre = (e: { idPedido: string; nombre: string }): Decision => ({
+  intencion: 'datos_cliente',
+  respuesta: textos.nombreAnotado(e.nombre),
+  memoria: MANTENER,
+  completarPedido: { idPedido: e.idPedido, nombre: e.nombre },
+});
+
 /**
  * El cliente contestó por qué quiere cancelar (D126): el motivo le llega a una persona, que gestiona la cancelación.
  * El bot no cancela nada solo: cancelar es una decisión de una persona (principio 2).
  */
 export function decidirMotivoDeCancelacion(e: Pick<EntradaDatos, 'texto' | 'telefono' | 'ahora' | 'servicio'>): Decision {
+  if (seArrepintioDeCancelar(e.texto)) return adornar(seArrepintio(e), e);
   const escrito = e.texto.replace(/\s+/g, ' ').trim().slice(0, 300);
   return adornar(
     {

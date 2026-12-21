@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { responderEnContexto } from '../src/contexto';
 import type { EstadoConversacion } from '../src/conversacion';
-import { direccionEnElPedido, leerComplemento, nombreEnElPedido, soloUnNombre } from '../src/datos';
+import { direccionEnElPedido, leerComplemento, nombreEnElPedido, nombrePropio, soloUnNombre } from '../src/datos';
 import {
   indicacionesDeEntrega,
   interpretar,
@@ -25,7 +25,11 @@ import {
   sinVaciosListos,
   diceQueNoTieneEnvases,
   indicacionSuelta,
+  pideBorrarSusDatos,
+  pideQueSeRepita,
   pideUnaPersona,
+  preguntaSinEnvase,
+  seArrepintioDeCancelar,
   quiereAgregar,
 } from '../src/interprete';
 import { preguntaPorLlegada, preguntaPorTotal } from '../src/llegada';
@@ -50,6 +54,10 @@ const HOSTILES: Array<[string, string]> = [
   ['"de " repetido', 'de '.repeat(LARGO / 3)],
   ['dígitos', '1234567890'.repeat(LARGO / 10)],
   ['número y letra', 'a1 '.repeat(LARGO / 3)],
+  ['porque repetido', 'porque '.repeat(LARGO / 7)],
+  ['reparten para el', `reparten ${'para el '.repeat(LARGO / 8)}`],
+  ['el 24 repetido', 'el 24 '.repeat(LARGO / 6)],
+  ['docenas', 'media docena de '.repeat(LARGO / 16)],
   ['comas', ',,,, '.repeat(LARGO / 5)],
   ['de las N a las N', 'de las 9 a las '.repeat(LARGO / 15)],
   ['en N semanas', 'en 2 semanas '.repeat(LARGO / 13)],
@@ -135,6 +143,11 @@ describe('rendimiento del intérprete con textos hostiles (D145)', () => {
       () => quiereAgregar(texto),
       () => indicacionSuelta(texto, 'desconocido'),
       () => pideUnaPersona(texto),
+      () => pideBorrarSusDatos(texto),
+      () => pideQueSeRepita(texto),
+      () => preguntaSinEnvase(texto),
+      () => seArrepintioDeCancelar(texto),
+      () => nombrePropio(texto),
       () => diceQueNoTieneEnvases(texto),
       () => nombreEnElPedido(texto),
       () => leerComplemento(texto),

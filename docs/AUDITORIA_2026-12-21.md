@@ -44,7 +44,7 @@ La pidió Franco: revisar todo el proyecto, buscar qué falta y qué se puede me
 ## Lo que sigue
 1. ✅ `src/negocio.ts`: hecho (D197), con la guía `docs/OTRA_EMPRESA.md`. Falta que las pantallas del panel también tomen el nombre de ahí.
 2. Foto opcional al entregar, que funcione también sin señal y se borre sola.
-3. Otra ronda de charlas largas con el bot.
+3. ✅ Otra ronda de charlas largas con el bot: 31 pruebas nuevas (D198).
 
 ## Ronda de 30 charlas nuevas (16:55)
 Se simulan con `node .wrangler/medir/charlas.mjs .wrangler/medir/charlas-4.json` (base inventada). Lo que hay que corregir, primero lo más grave:

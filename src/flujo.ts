@@ -17,7 +17,7 @@
 import type { BusquedaCliente } from './clientes';
 import { fusionarConEstado, responderEnContexto } from './contexto';
 import type { EstadoConversacion } from './conversacion';
-import { leerComplemento } from './datos';
+import { leerComplemento, nombrePropio } from './datos';
 import { fechaHoraLocal } from './despacho';
 import type { PropuestaEntrega } from './entrega';
 import type { DireccionEnUso } from './fichas';
@@ -51,6 +51,7 @@ import {
   decidirEdificio,
   decidirIndicacion,
   decidirMotivoDeCancelacion,
+  decidirNombre,
   decidirSinEdificio,
   type Decision,
   type EntradaMotor,
@@ -372,6 +373,13 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     }
   }
 
+  // "Me llamo Pedro" después de pedir (D198): va a su pedido si el bot no lo conoce.
+  const nombre = !contextual && intencion === 'desconocido' ? nombrePropio(entrada.texto) : null;
+  if (nombre && p.ultimoPedidoVivo && (await p.buscarCliente(entrada.telefono)).estado === 'nuevo') {
+    const suyo = await p.ultimoPedidoVivo(entrada.telefono);
+    if (suyo) return { decision: decidirNombre({ idPedido: suyo.id, nombre }), conIa };
+  }
+
   // 2. Reunir solo lo que esta intención necesita (cada lectura de hoja gasta tiempo y cupo de Google).
   // "Lo de siempre" (repetir) o un "quiero pedir" sin detalle: en los dos sirve el último pedido (para ofrecérselo, D69).
   const repite = (intencion === 'repetir_pedido' || (intencion === 'pedido' && interpretacion.items.length === 0)) && !cancelo;
@@ -380,12 +388,15 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   // "Y agrégame uno de 12" (D181): sin decir el día, es para el del pedido que ya hizo.
   const agrega = intencion === 'pedido' && interpretacion.items.length > 0 && !interpretacion.fecha_texto && !cancelo;
   const junto = agrega && quiereAgregar(entrada.texto) ? await entregaJuntoAlUltimo(p, entrada.telefono) : null;
+  const preguntaPorEntrega = intencion === 'pregunta' && interpretacion.tipo_pregunta === 'entrega';
+  // "¿Para hoy se puede?" de quien ya pidió (D198): se le recuerda para cuándo está el suyo.
+  const suPedidoVivo = preguntaPorEntrega ? await p.ultimoPedidoVivo?.(entrada.telefono) : null;
   const [cliente, servicio, precios, entrega, ultimoPedido, tamanoDeSiempre, direcciones, seMudo] = await Promise.all([
     intencion === 'cierre' ? ({ estado: 'nuevo' } as BusquedaCliente) : p.buscarCliente(entrada.telefono),
     intencion === 'cierre' ? { reducido: false, mensajeExcepcion: '' } : p.servicio(),
     INTENCIONES_CON_PRECIOS.has(intencion) ? p.cargarPrecios() : SIN_PRECIOS,
     // También para "¿para hoy se puede?" (D127): se contesta con el corte de las 9:00 y los feriados de verdad.
-    INTENCIONES_CON_ENTREGA.has(intencion) || (intencion === 'pregunta' && interpretacion.tipo_pregunta === 'entrega')
+    INTENCIONES_CON_ENTREGA.has(intencion) || preguntaPorEntrega || interpretacion.tipo_pregunta === 'dia_de_reparto'
       ? (junto ?? p.proponerEntrega(interpretacion.fecha_texto))
       : undefined,
     repite || sinTamano ? ultimoParaRepetir(p, entrada.telefono) : null,
@@ -413,6 +424,7 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
     ...(direcciones.length > 0 && { direcciones }),
     precios,
     entrega: entrega ?? { fecha: '', mismoDia: false, feriadosAlDia: true },
+    ...(suPedidoVivo?.fecha && { fechaDeSuPedido: suPedidoVivo.fecha }),
     ...(junto && { juntoAOtro: true }),
     ...(seMudo && { seMudo }),
     bidonesDelDia:

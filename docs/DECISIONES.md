@@ -1523,6 +1523,15 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D198 · 2026-12-21 · Lo que mostró la ronda de 30 charlas de la auditoría
+- **Se arrepiente de cancelar** ("ya perdona, sí los quiero", "no lo canceles"): el bot seguía con la cancelación. Ahora le dice que no se cancela y deja el aviso para que una persona lo confirme de nuevo.
+- **"¿Reparten el 24?", "¿trabajan en Navidad?":** contesta sí o no para ese día, con los feriados y los días sin reparto. Antes mandaba el horario general o un "te responderemos". Si un 24 o un 31 no se va a repartir, hay que marcarlo en Reparto ▸ Días sin reparto: el bot lo toma de ahí.
+- **"2 para mañana después de las 3 porque trabajo"** se anota con su hora y lo confirma una persona. Antes no se anotaba.
+- **Un pedido que se repite** ("3 de 20 todos los miércoles") se confirmaba como uno solo. Ahora se anota el primero y el aviso pide crear el pedido fijo.
+- **"¿Cuánto vale el primero si no tengo envase?"** ya no muestra solo el precio de recarga: explica la carga inicial y una persona da el valor (D148).
+- Además: el gusto raro y "no tocaron el timbre" son reclamos; "una docena" son 12; "me llamo Pedro" después de pedir queda en su pedido; "¿para hoy se puede?" de quien ya pidió le recuerda su día; "borren mi número" llega como lo que es, y un saludo de Navidad no se responde ni deja aviso.
+- Pruebas: 31 en `tests/charlas.test.ts` y los contraejemplos en `tests/auditoria-interprete.test.ts`.
+
 ### D197 · 2026-12-21 · Los datos del negocio en un solo archivo, para poder venderlo
 - **Por qué:** Franco quiere venderlo a otras plantas. Comunas, plantas, capacidad, horario, precios y nombre estaban repartidos en once archivos, y la capacidad del furgón estaba escrita dos veces.
 - **Qué se hizo:** `src/negocio.ts` los junta. Los demás archivos los toman de ahí y siguen exportando lo mismo. No cambió ningún comportamiento: las 3.015 pruebas pasan sin tocarlas.

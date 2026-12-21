@@ -593,3 +593,122 @@ describe('charlas: reclamos, pagos y cancelaciones', () => {
     expect(hayAviso(r, 'escalamiento', /cancelar/i)).toBe(true);
   });
 });
+
+// Lo que mostró la ronda de 30 charlas de la auditoría (D198): la semana de Navidad, con el 25 en la hoja FERIADOS.
+describe('charlas de la auditoría (D198)', () => {
+  const LUNES = '2026-12-21T19:00:00Z'; // 16:00 en Santiago
+  const deAna = (...turnos: string[]) => charla(LUNES, ANA, turnos, historia(ANA));
+
+  it.each(['ya perdona, si los quiero', 'no, no lo canceles', 'mejor déjalo igual'])(
+    'cancela y se arrepiente ("%s"): no se sigue con la cancelación',
+    async (arrepentido) => {
+      const r = await deAna('2 de 20 para mañana', 'cancela', arrepentido);
+      expect(r.respuestas[2]).not.toMatch(/tu cancelación/);
+      expect(r.respuestas[2]).toMatch(/no cancelamos/i);
+      expect(hayAviso(r, 'escalamiento', /se arrepintió/i)).toBe(true);
+      expect(r.pedidos).toHaveLength(1);
+    },
+  );
+
+  it('"cancela" y el motivo de siempre sigue llegando como motivo', async () => {
+    const r = await deAna('2 de 20 para mañana', 'cancela', 'ya no los quiero, compré en el súper');
+    expect(hayAviso(r, 'escalamiento', /por qué quiere cancelar/)).toBe(true);
+  });
+
+  it.each([
+    ['2 para mañana pero después de las 3 porque trabajo', 'después de las 3'],
+    ['3 para mañana en la tarde', 'en la tarde'],
+    ['2 para el miércoles porque el martes no estoy', null],
+  ])('"%s" se anota', async (texto, hora) => {
+    const r = await deAna(texto);
+    expect(r.pedidos).toHaveLength(1);
+    expect(r.pedidos[0]!.lineas[0]!.tipo).toBe('20L');
+    // Con una hora pedida lo confirma una persona: el despacho es durante el día.
+    if (hora) {
+      expect(r.pedidos[0]!.estado).toBe('Pendiente_Confirmacion');
+      expect(r.pedidos[0]!.notas).toContain(hora);
+    }
+  });
+
+  it.each(['van a repartir el 24?', 'reparten el 24?', 'trabajan el jueves?', 'van a repartir para nochebuena?'])(
+    '"%s": sí, ese día se reparte',
+    async (texto) => {
+      const r = await deAna(texto);
+      expect(r.respuestas[0]).toContain('jueves 24 de diciembre');
+      expect(r.respuestas[0]).toMatch(/Sí/);
+      expect(r.avisos).toHaveLength(0);
+    },
+  );
+
+  it.each(['trabajan el 25?', 'atienden el viernes?', 'van a repartir en navidad?'])('"%s": es feriado y lo dice', async (texto) => {
+    const r = await deAna(texto);
+    expect(r.respuestas[0]).toMatch(/feriado/);
+    expect(r.respuestas[0]).toContain('sábado 26 de diciembre');
+    expect(r.avisos).toHaveLength(0);
+  });
+
+  it('"¿reparten el domingo?" dice que los domingos no', async () => {
+    const r = await deAna('reparten el domingo?');
+    expect(r.respuestas[0]).toMatch(/domingos no/);
+  });
+
+  it('"¿cuánto vale el primero si no tengo envase?" no muestra solo el precio de la recarga', async () => {
+    const r = await charla(LUNES, NUEVO, ['cuánto vale el primero si no tengo envase?']);
+    expect(r.respuestas[0]).toMatch(/carga inicial/);
+    expect(r.respuestas[0]).not.toContain('4.500');
+    expect(hayAviso(r, 'envases', /carga inicial/)).toBe(true);
+  });
+
+  it.each(['el agua tiene gusto raro', 'el agua salió mala', 'no tocaron el timbre'])('"%s" es un reclamo', async (texto) => {
+    const r = await deAna(texto);
+    expect(r.avisos.map((a) => a.tipo)).toEqual(['reclamo']);
+  });
+
+  it('"¿para hoy se puede?" después de pedir no vuelve a preguntar cuántos', async () => {
+    const r = await deAna('2 de 20 para mañana', 'para hoy se puede?');
+    expect(r.respuestas[1]).not.toMatch(/¿Cuántos bidones/);
+    expect(r.respuestas[1]).toMatch(/Tu pedido (?:sigue|está) anotado para el martes 22 de diciembre/);
+    expect(r.pedidos).toHaveLength(1);
+  });
+
+  it('"me llamo Pedro" después de dar la dirección queda en el pedido', async () => {
+    const r = await charla(LUNES, NUEVO, ['quiero 1 de 20 para probar', 'calle ficticia 55 Macul', 'me llamo Pedro Ficticio']);
+    expect(r.pedidos[0]!.nombre).toBe('Pedro Ficticio');
+    expect(r.avisos.some((a) => a.tipo === 'no_entendido')).toBe(false);
+  });
+
+  it.each([
+    ['una docena de 20', 12],
+    ['media docena de 20 para mañana', 6],
+    ['me mandas dos docenas de 20', 24],
+  ])('"%s" son %i', async (texto, cantidad) => {
+    const r = await deAna(texto);
+    expect(r.pedidos[0]!.lineas).toMatchObject([{ tipo: '20L', cantidad }]);
+  });
+
+  it.each(['borren mi número por favor', 'quiero que eliminen mis datos', 'no me escriban más'])(
+    '"%s": el aviso dice que pide borrar sus datos',
+    async (texto) => {
+      const r = await deAna(texto);
+      expect(hayAviso(r, 'escalamiento', /borr/i)).toBe(true);
+    },
+  );
+
+  it.each(['quiero que me traigan 3 todos los miércoles', '3 de 20 todos los miércoles', 'quiero 2 de 20 cada 15 días'])(
+    '"%s": es un pedido que se repite y lo ve una persona',
+    async (texto) => {
+      const r = await deAna(texto);
+      expect(r.pedidos.some((p) => p.confirmadoPor === 'bot')).toBe(false);
+      expect([...r.avisos.map((a) => a.resumen), ...r.pedidos.map((p) => p.observaciones)].join(' ')).toMatch(/se repita/);
+    },
+  );
+
+  it.each(['feliz navidad para todo el equipo!', 'que pasen una linda navidad', 'feliz año a todos, igualmente'])(
+    '"%s" no gasta una respuesta ni deja un aviso',
+    async (texto) => {
+      const r = await deAna(texto);
+      expect(r.respuestas[0]).toBe('');
+      expect(r.avisos).toHaveLength(0);
+    },
+  );
+});
