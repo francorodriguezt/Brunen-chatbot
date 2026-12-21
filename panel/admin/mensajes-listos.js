@@ -36,6 +36,13 @@ export const MENSAJES = [
     texto: (d) => `${hola(d)} Pasamos a dejarte ${suPedido(d)} y no encontramos a nadie. ${otroDia(d)} Si no te sirve, dinos cuándo.`,
   },
   {
+    id: 'sin_vacios',
+    grupo: 'Entrega',
+    titulo: 'No encontramos los vacíos',
+    texto: (d) =>
+      `${hola(d)} Pasamos con ${suPedido(d)} y no encontramos los bidones vacíos para el cambio. ${otroDia(d)} Déjalos listos, por favor; en conserjería está bien.`,
+  },
+  {
     id: 'hoy_lleno',
     grupo: 'Entrega',
     titulo: 'Para hoy ya no alcanzamos',
@@ -188,6 +195,7 @@ export function sugeridosDeAviso({ tipo, resumen = '', texto = '' }) {
     case 'no_entendido':
     case 'escalamiento':
       if (/cambió de dirección/i.test(resumen)) return ['pedir_direccion'];
+      if (/no dejó los vacíos/i.test(dice)) return ['sin_vacios', 'no_habia_nadie'];
       if (/no se pudo|no había|no pudimos/i.test(resumen)) return ['no_habia_nadie', 'no_llegamos'];
       return ['cuentanos'];
     default:

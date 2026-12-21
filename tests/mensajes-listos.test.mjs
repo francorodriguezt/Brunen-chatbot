@@ -63,6 +63,8 @@ describe('Mensajes listos para el cliente (D183)', () => {
     expect(para('envases', 'Dice que no tiene envases: ofrécele la carga inicial')).toBe('carga_inicial');
     expect(para('no_entendido', 'Avisa que cambió de dirección: corrígela')).toBe('pedir_direccion');
     expect(para('no_entendido', 'El bot no entendió el mensaje')).toBe('cuentanos');
+    expect(para('escalamiento', 'No se pudo entregar: No dejó los vacíos')).toBe('sin_vacios');
+    expect(para('escalamiento', 'No se pudo entregar: No estaba o no contestó')).toBe('no_habia_nadie');
     expect(para('error', 'Falló algo')).toBeUndefined();
   });
 
