@@ -61,6 +61,7 @@ export const ESTADOS = {
 
 export const AVISOS = {
   reclamo: ['Reclamo', 'rojo'],
+  incidencia: ['Problema en el reparto', 'rojo'],
   error: ['Falla del sistema', 'rojo'],
   factura: ['Factura', 'ambar'],
   proveedor: ['Proveedor', 'ambar'],
@@ -69,7 +70,7 @@ export const AVISOS = {
   no_entendido: ['Mensaje no entendido', 'ambar'],
   escalamiento: ['Para una persona', 'ambar'],
 };
-export const AVISOS_URGENTES = new Set(['reclamo', 'error']);
+export const AVISOS_URGENTES = new Set(['reclamo', 'incidencia', 'error']);
 
 export const TIPOS_BIDON = [
   ['10L', '10 L'],

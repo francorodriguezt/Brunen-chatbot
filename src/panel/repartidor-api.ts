@@ -5,6 +5,7 @@
  * - POST /api/repartidor/pedidos/:id/entregado        { vacios, cobrado, fecha?, marcadoEn? }
  * - POST /api/repartidor/pedidos/:id/no-se-pudo       { motivo, detalle, fecha?, marcadoEn? }
  * - POST /api/repartidor/ruta/vista                   { version }  la app tiene esa versión de la ruta de hoy (D94)
+ * - POST /api/repartidor/incidencia                   { motivo, detalle? }  un problema que no es de una parada (D184)
  *
  * Lo que ve es lo que hoy se le escribe a mano por WhatsApp (nombre, dirección, teléfono, pedido, forma de pago y lo que
  * hay que cobrar en efectivo, notas para el reparto), y nada más: ni las observaciones internas ni lo que escribió el
@@ -17,7 +18,7 @@
 
 import type { Alerta } from '../alertas';
 import { fechaHoraLocal, sumarDias } from '../despacho';
-import { MOTIVOS_NO_ENTREGA, type EstadoDeEntrega, type RepositorioEntregas } from '../entregas';
+import { MOTIVOS_DE_INCIDENCIA, MOTIVOS_NO_ENTREGA, type EstadoDeEntrega, type RepositorioEntregas } from '../entregas';
 import { COORDENADAS_DE_DEPOSITO, depositoQueDesviaMenos, enlacesDeMaps } from '../navegacion';
 import type { TipoBidon } from '../precios';
 import { PRECISION_BUENA_M, RepositorioPuntos, claveDePunto } from '../puntos';
@@ -254,6 +255,30 @@ async function confirmarVersion(request: Request, url: URL, ctx: ContextoReparti
   return ok ? json({ ok: true }) : error(409, 'Esa versión de la ruta ya no está: actualiza la ruta.');
 }
 
+/** El mismo problema avisado otra vez dentro de este rato es el mismo aviso: un segundo toque, no otra panne. */
+const REPITE_LA_INCIDENCIA_S = 15 * 60;
+
+/** Un problema del reparto entero (D184): aviso urgente en el panel y en los teléfonos, con cuántas entregas quedan. */
+async function avisarIncidencia(cuerpo: Record<string, unknown>, ctx: ContextoRepartidor): Promise<Response> {
+  const motivo = String(cuerpo.motivo ?? '');
+  if (!Object.hasOwn(MOTIVOS_DE_INCIDENCIA, motivo)) return error(422, 'Elige qué pasó.');
+  const hoy = fechaHoraLocal(new Date(ctx.ahoraSegundos * 1000)).fecha;
+  const faltan = (await ctx.repositorio.pedidosDelDia(hoy)).filter((p) => p.estado === 'Confirmado' || p.estado === 'En_Ruta').length;
+  const alerta: Alerta = {
+    tipo: 'incidencia',
+    telefono: '',
+    nombre: ctx.nombre,
+    resumen: `El repartidor avisa: ${MOTIVOS_DE_INCIDENCIA[motivo as keyof typeof MOTIVOS_DE_INCIDENCIA]}. ${
+      faltan === 0 ? 'No quedan entregas de hoy.' : faltan === 1 ? 'Falta 1 entrega de hoy.' : `Faltan ${faltan} entregas de hoy.`
+    }`,
+    motivos: [],
+    ...(typeof cuerpo.detalle === 'string' && cuerpo.detalle.trim() !== '' && { texto: cuerpo.detalle.trim().slice(0, 300) }),
+  };
+  const origen = `incidencia:${ctx.usuarioId}:${motivo}:${Math.floor(ctx.ahoraSegundos / REPITE_LA_INCIDENCIA_S)}`;
+  if (await ctx.repositorio.guardarAviso(alerta, origen, ctx.ahoraSegundos)) await ctx.avisarAlTelefono?.(alerta);
+  return json({ ok: true });
+}
+
 /** Devuelve null si la ruta no es del repartidor. */
 export async function manejarRepartidor(request: Request, url: URL, ctx: ContextoRepartidor): Promise<Response | null> {
   const ruta = url.pathname;
@@ -264,11 +289,13 @@ export async function manejarRepartidor(request: Request, url: URL, ctx: Context
 
   const accion = /^\/api\/repartidor\/pedidos\/([PHF]\d{6}-[0-9A-Z]{5})\/(entregado|no-se-pudo)$/.exec(ruta);
   const deSeguimiento = ruta === '/api/repartidor/ubicacion' || ruta === '/api/repartidor/jornada' || ruta === '/api/repartidor/posiciones';
-  if ((!accion && !deSeguimiento) || request.method !== 'POST') return error(404, 'No encontrado.');
+  const esIncidencia = ruta === '/api/repartidor/incidencia';
+  if ((!accion && !deSeguimiento && !esIncidencia) || request.method !== 'POST') return error(404, 'No encontrado.');
   const rechazo = esperadoComoEscritura(request, url);
   if (rechazo) return rechazo;
   const cuerpo = await leerCuerpo(request);
   if (!cuerpo) return error(400, 'Solicitud no válida.');
+  if (esIncidencia) return avisarIncidencia(cuerpo, ctx);
   if (!accion) return (await manejarSeguimiento(ruta, cuerpo, ctx)) ?? error(404, 'No encontrado.');
 
   const id = accion[1] as string;

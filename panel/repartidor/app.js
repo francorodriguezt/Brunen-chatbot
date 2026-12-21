@@ -931,6 +931,29 @@ async function vaciarCola() {
   return resumen;
 }
 
+/** Un problema del reparto entero (D184). No se guarda para después: sin señal tiene que llamar, no confiar en que llegó. */
+async function avisarIncidencia(evento) {
+  evento.preventDefault();
+  const formulario = evento.currentTarget;
+  const enviarla = formulario.querySelector('button[type="submit"]');
+  enviarla.disabled = true;
+  try {
+    const { estado, datos } = await pedir('/api/repartidor/incidencia', {
+      motivo: formulario.elements.motivo.value,
+      detalle: formulario.elements.detalle.value,
+    });
+    if (estado === 401) return pedirClave();
+    if (estado !== 200) return avisar(datos?.error ?? 'No se pudo avisar: llama a la oficina.', true);
+    formulario.reset();
+    $('incidencia').open = false;
+    avisar('Listo: la oficina ya lo ve en el panel.');
+  } catch {
+    avisar('Sin señal, no se pudo avisar: llama a la oficina.', true);
+  } finally {
+    enviarla.disabled = false;
+  }
+}
+
 async function salir() {
   // Lo que no llegó al servidor se perdería al salir: se pregunta antes (D84).
   const sinEnviar = pendientes(cola()).length;
@@ -973,6 +996,7 @@ async function iniciar() {
   $('salir').addEventListener('click', () => void salir());
   $('cambiar-sesion').addEventListener('click', () => void salir());
   $('actualizar-ruta').addEventListener('click', () => void vaciarCola());
+  $('formulario-incidencia').addEventListener('submit', (evento) => void avisarIncidencia(evento));
   prepararPantalla();
   $('probar-ubicacion').addEventListener('click', alternarPrueba);
   document.addEventListener('visibilitychange', () => {

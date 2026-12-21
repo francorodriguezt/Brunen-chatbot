@@ -58,6 +58,25 @@
           <div class="acciones">
             <button type="button" id="actualizar-ruta" class="boton">Actualizar</button>
           </div>
+          <details id="incidencia" class="ruta-del-dia">
+            <summary>Tengo un problema con el reparto</summary>
+            <form id="formulario-incidencia" class="formulario-parada">
+              <label
+                >¿Qué pasó?
+                <select name="motivo" required>
+                  <option value="">Elige una opción</option>
+                  <option value="furgon">Falló el furgón</option>
+                  <option value="accidente">Tuve un accidente</option>
+                  <option value="salud">Tengo una emergencia</option>
+                  <option value="atraso">Voy con mucho atraso</option>
+                  <option value="sin_bidones">Me quedé sin bidones</option>
+                  <option value="otro">Otro problema</option>
+                </select></label
+              >
+              <label>Dónde estás o qué necesitas (opcional) <input type="text" name="detalle" maxlength="300" autocomplete="off" /></label>
+              <button type="submit" class="boton boton-principal">Avisar a la oficina</button>
+            </form>
+          </details>
           <label class="casilla pantalla-encendida" id="opcion-pantalla" hidden
             ><input type="checkbox" id="pantalla-encendida" /> Mantener la pantalla encendida mientras reparto</label
           >

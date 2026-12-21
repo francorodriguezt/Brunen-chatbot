@@ -290,7 +290,7 @@ export function pintarHoy({
       texto: abiertos > 0 ? `${plural(abiertos, 'aviso abierto', 'avisos abiertos')}` : 'Sin avisos abiertos',
       detalle:
         urgentes > 0
-          ? `${plural(urgentes, 'es urgente', 'son urgentes')}: reclamo o falla`
+          ? `${plural(urgentes, 'es urgente', 'son urgentes')}: reclamo, problema en el reparto o falla`
           : abiertos > 0
             ? 'Comprobantes, facturas y mensajes para una persona'
             : null,

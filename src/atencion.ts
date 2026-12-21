@@ -13,7 +13,7 @@
  */
 
 import { ESPERA_POR_DEFECTO_MS, agruparMensaje, limpiarPendientes } from './agrupador';
-import type { Alerta } from './alertas';
+import { esUrgente, type Alerta } from './alertas';
 import type { BaseDatos } from './almacen';
 import { RepositorioBitacora } from './bitacora';
 import { buscarClienteConFicha } from './clientes';
@@ -36,7 +36,7 @@ import type { Resultado } from './planilla';
 import { cargarTablaPrecios } from './preciosHoja';
 import { RepositorioPuntos } from './puntos';
 import { RepositorioD1 } from './repositorio';
-import { configTelegram, enviarAlerta, esUrgente, type EntornoTelegram } from './telegram';
+import { configTelegram, enviarAlerta, type EntornoTelegram } from './telegram';
 import { guardarComprobante, type EntornoComprobantes } from './comprobantes';
 import * as textos from './textos';
 import { MAXIMO_AUDIO_BYTES, pistaDePedido, reenviarComprobante, transcribir, type IA } from './medios';

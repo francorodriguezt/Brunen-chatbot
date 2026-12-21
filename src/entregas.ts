@@ -24,6 +24,16 @@ export const MOTIVOS_NO_ENTREGA = {
 
 export type MotivoNoEntrega = keyof typeof MOTIVOS_NO_ENTREGA;
 
+/** Problemas del reparto entero, no de una parada (D184). Los que nombró Franco (furgón, emergencia) y los obvios. */
+export const MOTIVOS_DE_INCIDENCIA = {
+  furgon: 'falla del furgón',
+  accidente: 'tuve un accidente',
+  salud: 'tengo una emergencia',
+  atraso: 'voy con mucho atraso',
+  sin_bidones: 'me quedé sin bidones',
+  otro: 'otro problema',
+} as const;
+
 export type ErrorDeEntrega = 'no_existe' | 'no_es_de_hoy' | 'no_disponible' | 'datos_invalidos';
 /** `sinNovedad`: la misma marca de «No se pudo» otra vez (un reintento de la cola): no hay que volver a avisar (D154). */
 export type ResultadoDeEntrega = { ok: true; sinNovedad?: true } | { ok: false; error: ErrorDeEntrega };

@@ -18,6 +18,8 @@ export type TipoAlerta =
   | 'envases'
   /** El bot no entendió el mensaje. */
   | 'no_entendido'
+  /** El repartidor avisó un problema que no es de una parada: el furgón, un accidente, un atraso grande (D184). */
+  | 'incidencia'
   /** Otro caso que debe ver una persona (por ejemplo, un cliente bloqueado). */
   | 'escalamiento'
   /** Algo falló del lado del sistema (una hoja que no se pudo leer, la tabla de precios con errores...). */
@@ -32,6 +34,10 @@ export const TIPOS_DE_AVISO_DE_PEDIDO: readonly TipoAlerta[] = ['pedido', 'pedid
 
 /** Avisos que no dejan a un cliente esperando a una persona. */
 export const SIN_ESPERA_HUMANA: ReadonlySet<TipoAlerta> = new Set<TipoAlerta>(['pedido', 'envases', 'fuera_de_zona']);
+
+/** Lo que no puede esperar a que alguien mire el panel: va como notificación a todos los teléfonos del equipo (D115). */
+export const esUrgente = (alerta: Pick<Alerta, 'tipo'>): boolean =>
+  alerta.tipo === 'reclamo' || alerta.tipo === 'error' || alerta.tipo === 'incidencia';
 
 export interface Alerta {
   tipo: TipoAlerta;

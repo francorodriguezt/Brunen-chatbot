@@ -51,13 +51,8 @@ const ETIQUETAS: Readonly<Record<TipoAlerta, string>> = {
   no_entendido: '❓ No entendí el mensaje',
   escalamiento: '⚠️ Revisar',
   error: '🛠 Error del sistema',
+  incidencia: '🚚 Problema en el reparto',
 };
-
-/**
- * Telegram es solo para lo muy urgente (D32): reclamos y fallas del sistema. Todo lo demás se ve en el panel, con
- * sonido y notificación mientras está abierto.
- */
-export const esUrgente = (alerta: Alerta): boolean => alerta.tipo === 'reclamo' || alerta.tipo === 'error';
 
 /** Telegram con parse_mode HTML exige escapar estos tres caracteres en todo texto que no sea una etiqueta. */
 export function escaparHtml(texto: string): string {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Alerta } from '../src/alertas';
-import { configTelegram, enviarAlerta, escaparHtml, esUrgente, formatearAlerta, telefonoLegible } from '../src/telegram';
+import { configTelegram, enviarAlerta, escaparHtml, formatearAlerta, telefonoLegible } from '../src/telegram';
+import { esUrgente } from '../src/alertas';
 
 afterEach(() => {
   vi.unstubAllGlobals();

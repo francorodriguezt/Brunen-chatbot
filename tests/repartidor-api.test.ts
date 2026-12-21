@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BaseDatos } from '../src/almacen';
 import panel, { type EntornoPanel } from '../src/panel';
 import { aBase64Url } from '../src/push';
 import { Cuentas } from '../src/panel/cuentas';
@@ -29,6 +30,40 @@ function pedido(cambios: Partial<PedidoARegistrar> = {}): PedidoARegistrar {
     ...cambios,
   };
 }
+
+describe('el repartidor avisa un problema que no es de una parada (D184)', () => {
+  const avisosDe = (env: Awaited<ReturnType<typeof entorno>>['env']) => new RepositorioD1(env.DB as BaseDatos).listarAvisos('abierto');
+
+  it('queda un aviso urgente en el panel, con cuántas entregas faltan y lo que escribió', async () => {
+    const { env, repartidor } = await entorno();
+    const r = await pedir(env, '/api/repartidor/incidencia', repartidor, { motivo: 'furgon', detalle: '  quedé en Av. Prueba  ' });
+    expect(r.status).toBe(200);
+    expect(await avisosDe(env)).toMatchObject([
+      {
+        tipo: 'incidencia',
+        telefono: '',
+        nombre: 'Repartidor Prueba',
+        resumen: 'El repartidor avisa: falla del furgón. Faltan 2 entregas de hoy.',
+        texto: 'quedé en Av. Prueba',
+      },
+    ]);
+  });
+
+  it('tocar dos veces no repite el aviso; otro problema sí deja otro', async () => {
+    const { env, repartidor } = await entorno();
+    for (const motivo of ['atraso', 'atraso', 'accidente'])
+      expect((await pedir(env, '/api/repartidor/incidencia', repartidor, { motivo })).status).toBe(200);
+    expect(await avisosDe(env)).toHaveLength(2);
+  });
+
+  it('un motivo que no existe, sin sesión o desde la administración, no se acepta', async () => {
+    const { env, repartidor, administrador } = await entorno();
+    expect((await pedir(env, '/api/repartidor/incidencia', repartidor, { motivo: 'xx' })).status).toBe(422);
+    expect((await pedir(env, '/api/repartidor/incidencia', null, { motivo: 'furgon' })).status).toBe(401);
+    expect((await pedir(env, '/api/repartidor/incidencia', administrador, { motivo: 'furgon' })).status).not.toBe(200);
+    expect(await avisosDe(env)).toEqual([]);
+  });
+});
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });

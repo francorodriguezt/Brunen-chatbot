@@ -108,6 +108,8 @@ const ofrecerCerrar = (aviso) =>
  * no tiene a quién escribirle.
  */
 export function accionesDeRespuesta(aviso) {
+  if (aviso.tipo === 'incidencia')
+    return [boton('Avisar a los que faltan', 'boton boton-principal', () => void avisarPorIncidencia(aviso))];
   if (!aviso.telefono || aviso.tipo === 'error') return [];
   const datos = { nombre: aviso.nombre ?? '', ...datosDelNegocio() };
   const ids = sugeridosDeAviso(aviso);
@@ -135,14 +137,25 @@ export function accionesDeRespuesta(aviso) {
   ].filter(Boolean);
 }
 
+/** Desde el aviso del repartidor (D184): los clientes que faltan hoy, con el mensaje que calza con lo que pasó. */
+async function avisarPorIncidencia(aviso) {
+  try {
+    const { reparto } = await api(`/api/reparto?fecha=${hoyEnSantiago()}`);
+    if (!reparto.paradas.some((p) => ['Confirmado', 'En_Ruta'].includes(p.estado))) return avisar('Hoy no quedan entregas por avisar.');
+    avisarALosQueFaltan(reparto.paradas, /atraso/.test(aviso.resumen) ? 'atraso' : 'no_llegamos');
+  } catch (falla) {
+    avisar(falla.message, true);
+  }
+}
+
 /**
  * Avisarles lo mismo a todos los que faltan hoy (el furgón falló, vamos con atraso). WhatsApp no deja mandarlos de una vez: se
  * abre un chat por cliente y cada uno queda marcado al tocarlo, para no perder la cuenta.
  */
-export function avisarALosQueFaltan(paradas) {
+export function avisarALosQueFaltan(paradas, mensaje = MENSAJES_PARA_EL_REPARTO[0]) {
   const conTelefono = paradas.filter((p) => ['Confirmado', 'En_Ruta'].includes(p.estado) && soloDigitos(p.telefono).length >= 8);
   const avisados = new Set();
-  let elegido = MENSAJES_PARA_EL_REPARTO[0];
+  let elegido = mensaje;
   const negocio = datosDelNegocio();
   const mensajeDe = (parada) => mensajesPara({ nombre: parada.nombre, ...negocio }, [elegido]).sugeridos[0];
 

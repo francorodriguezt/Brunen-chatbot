@@ -14,10 +14,9 @@
  * un aviso que no sale no debe romper la atención al cliente.
  */
 
-import { SIN_ESPERA_HUMANA, type Alerta } from './alertas';
+import { SIN_ESPERA_HUMANA, esUrgente, type Alerta } from './alertas';
 import type { BaseDatos } from './almacen';
 import { RepositorioD1 } from './repositorio';
-import { esUrgente } from './telegram';
 
 export interface EntornoPush {
   /** Clave pública VAPID (base64url, 65 bytes). No es secreta, pero va junto a la privada. */
@@ -368,6 +367,12 @@ function textoDeAlerta(alerta: Alerta): TextoDeAviso {
   switch (alerta.tipo) {
     case 'reclamo':
       return { titulo: 'Brunen: reclamo de un cliente', cuerpo: 'Ábrelo en el panel y respóndele.', etiqueta: 'brunen-reclamo' };
+    case 'incidencia':
+      return {
+        titulo: 'Brunen: problema en el reparto',
+        cuerpo: 'El repartidor avisó. Ábrelo en el panel.',
+        etiqueta: 'brunen-incidencia',
+      };
     case 'error':
       return { titulo: 'Brunen: hay un aviso urgente', cuerpo: 'Algo necesita atención. Ábrelo en el panel.', etiqueta: 'brunen-urgente' };
     case 'pedido':
