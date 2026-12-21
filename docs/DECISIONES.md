@@ -1523,6 +1523,12 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D193 · 2026-12-21 · El nombre que el cliente nuevo manda solo se anota (F1 de D191)
+Corrige el cuarto error que destapó D191.
+- **Qué pasaba:** un cliente nuevo que contestaba solo "Juan Inventado" cuando el bot esperaba su dirección recibía "No alcancé a entender tu dirección" y el nombre se perdía; el pedido quedaba sin nombre.
+- **Ahora:** un mensaje que es solo un nombre (cada palabra con mayúscula, sin números ni comuna) se anota en el pedido y el bot responde "Gracias, Juan. ¿Y tu dirección, con calle, número y comuna?". **No cuenta como un intento fallido**: la dirección se sigue esperando con sus dos oportunidades de antes. Se hace una sola vez; un segundo nombre suelto vuelve al camino de siempre.
+- Con mayúscula en cada palabra para no tomar por nombre un "gracias", "no sé" o "ok". Sin migración.
+
 ### D192 · 2026-12-21 · Lo que cambia un pedido recién confirmado vuelve a "Por confirmar" (F2, F3, F4 de D191)
 Corrige tres de los cuatro errores que destapó D191, por encargo de Franco.
 - **F3 y F2, "para el viernes" o "mejor para el jueves" después de pedir:** un mensaje que solo trae una fecha y nada más, y el cliente tiene un pedido vivo, ahora se lee como un **cambio** ("Quiere cambiar o mover un pedido"), no como "no entendí". Antes el pedido seguía confirmado para el día equivocado y nadie lo veía.
