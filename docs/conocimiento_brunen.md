@@ -38,7 +38,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 1. Cliente con precio especial en CLIENTES → ese precio por bidón (hoy solo definido para 20 L; PENDIENTE si vale para 12 L y 10 L).
 2. Mayorista → recarga a $1.250 por bidón de 20 L y a $1.100 por bidón de 12 L o 10 L; carga inicial a $3.250 (20 L) o $2.000 (12 L y 10 L).
 3. Si no, tramos por tipo y cantidad.
-4. Si el cliente no indicó el tipo de bidón, el bot pregunta.
+4. Si el cliente no indicó el tipo de bidón, el bot pregunta, salvo que pida siempre el mismo (regla 37 de la sección 9).
 5. Cliente nuevo sin envase → ofrecer carga inicial.
 6. Pedidos mezclados: cada tipo por separado; los tramos NO se suman entre tipos (confirmado por el dueño el 2026-10-29: 1 de 20 L y 1 de 12 L se cobran $4.500 y $2.500).
 7. Empresa con plan mensual → cada empresa tiene su propia condición: siempre se deriva a la operadora; el bot cotiza con tramos solo como referencia (confirmado por el dueño el 2026-10-29).
@@ -113,6 +113,9 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 34. Aviso de privacidad (D171, apagado): cuando el dueño lo apruebe, el primer mensaje a un cliente nuevo termina con una línea y el enlace.
 35. Mensaje sin contenido (D173): si WhatsApp entrega un mensaje sin lo que escribió el cliente, el bot le pide escribirlo de nuevo y deja el aviso. Un video, un contacto u otro tipo que ve una persona recibe, fuera de 8:00 a 21:00, la línea del horario del equipo.
 36. "¿Cuánto es?" (D174): a un cliente con ficha que no es empresa y tiene un pedido con precio, el bot le dice el total de ese pedido. Al cliente nuevo y a la empresa, no (reglas 4 y 7); "¿cuánto le debo?" lo ve una persona.
+37. Tamaño de siempre (D176): si los últimos pedidos del cliente (tres o más, del último año) son todos de un tamaño, un pedido que no lo dice se anota de ese, con precio, y puede confirmarse solo; la respuesta dice el tamaño. Si no, se le pregunta o lo revisa una persona.
+38. Varias fotos o archivos en 10 minutos reciben una sola respuesta; cada uno deja su aviso (D177).
+39. Varias direcciones (D178): si el cliente nombra una comuna o un número de calle donde ya recibe, y es una sola, se usa esa. Si viene recibiendo en dos lugares y no dice en cuál, lo confirma una persona.
 
 ## 10. Arquitectura (actualizada 2026-10-28)
 - Canal: WhatsApp Cloud API (Meta). Número: el dueño eligió el actual con coexistencia (2026-10-29). Según la documentación oficial de Meta (revisada el 2026-10-29), el alta de coexistencia pasa por un Tech Provider o Solution Partner y exige la app WhatsApp Business 2.24.17 o superior; confirmado el 2026-11-10 que no se puede hacer directo (D45): como el número se mantiene, hay que elegir entre un proveedor autorizado o que Brunen sea su propio Tech Provider; un número nuevo queda solo como último recurso. **Decidido el 2026-11-27 (respuesta 35, D116): Brunen es su propio Tech Provider** (pasos en `docs/TECH_PROVIDER.md`; la política de privacidad pública vive en `/privacidad`). **PENDIENTE (2026-12-16, D170): el dueño tiene que elegir** entre insistir con el número actual o partir con un número nuevo solo para el bot, porque a empresas en el mismo caso Meta no las está dejando conectar (`docs/NUMERO_NUEVO.md`). Con coexistencia se desactivan las listas de difusión y hay que abrir la app al menos cada 14 días.

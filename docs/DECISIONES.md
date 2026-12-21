@@ -1523,6 +1523,23 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D178 · 2026-12-21 · Un cliente con varias direcciones
+Cierra la parte del bot de P18 (ítem 46e, 6). Un restaurante con sucursales tuvo 8 de 9 pedidos en revisión porque pedía "para Las Condes" y su ficha decía otra comuna. Y al revés: si pedía sin decir para cuál, el bot confirmaba solo a la última dirección usada, que podía ser la equivocada.
+- **Dice la comuna, o el número de la calle**, y tiene una sola dirección habitual así: se usa esa, la respuesta se la muestra y se confirma sola si no hay otra duda.
+- **No dice cuál** y recibió en dos lugares distintos en los últimos 90 días: se anota la última y lo confirma una persona.
+- "Habitual" es dos pedidos o más en el último año (`direcciones_cliente`, que se llena sola y con el Excel). La misma calle y número escrita de dos formas cuenta una vez. Sin migración.
+- Falta, si hace falta en el uso: un nombre corto por dirección ("la oficina", "el local"), que necesita una columna y un campo en la ficha.
+
+### D177 · 2026-12-21 · Varias fotos seguidas, una sola respuesta
+Cada foto o archivo gastaba un mensaje de los 1.000 gratis. Ahora se contesta el primero y los que lleguen en los 10 minutos siguientes solo dejan su aviso, con su foto. Si la base no responde, se contesta igual.
+
+### D176 · 2026-12-21 · Pedidos que no dicen el tamaño
+En los chats reales, 20 de 21 pedidos no decían el tamaño: el bot los anotaba, pero nunca los confirmaba solo (ítem 46e, 5). Franco pidió el 2026-12-20 completar el proyecto y corregir en el uso, y con eso se tomó esta decisión.
+- **El tamaño de siempre:** si los últimos pedidos (tres a cinco, del último año, sin cancelados) son todos de un mismo tamaño, "me traes 3" se anota de ese, con precio, y se confirma solo. La respuesta dice "Los anotamos de 20 L, como siempre. Si necesitas otro tamaño, escríbenos". Con menos historia, o si pide de varios, sigue como antes. "Los chicos" de quien pide 20 L se pregunta (D157).
+- **Frases que las reglas no entendían:** "me traes 3", "me puedes traer 3 mañana", "tráeme 3 mañana", "me mandas 4", "agéndame 3 para el lunes", "buenas, 4 para el jueves". Dependían de la IA de respaldo. "¿A qué hora me traes 3?" sigue siendo una pregunta.
+- "Disculpen la demora", sola, no se contesta (46e, 7).
+- Se apaga con `CONFIRMAR_SOLO`, como lo demás. Rinde cuando esté cargado el Excel: hoy la base no tiene historia.
+
 ### D175 · 2026-12-20 · Las clases del tablero no repiten las de las otras pestañas
 La administración carga `estilos.css` y encima `tablero.css`: una clase repetida cambia las otras pestañas sin querer. Pasó dos veces el mismo día, con `.cifras` y con `.datos` (las tarjetas de Pedidos, Clientes, Reparto y Equipo).
 - Lo propio del tablero lleva el prefijo `tablero-` si el nombre ya existe en `estilos.css`.

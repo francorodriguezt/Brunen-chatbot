@@ -2,6 +2,17 @@
 
 Una entrada por día, como pide [SUPER_PROMPT.md](SUPER_PROMPT.md). Lo más nuevo, arriba.
 
+## Lunes 21, 00:20 (el bot)
+
+**Hecho y publicado** (bot `df5abf30`; antes `9a243929` y `452ed8ca`; sin migración; 2.792 pruebas; `npm run comprobar` 9 de 9)
+- **Pedidos sin tamaño (D176):** quien pide siempre el mismo queda confirmado solo, y el bot entiende "me traes 3", "me puedes traer 3 mañana" o "4 para el jueves".
+- **Varias fotos seguidas (D177):** una sola respuesta.
+- **Clientes con varias direcciones (D178):** elige la de la comuna que nombran, y no confirma solo si no dicen cuál.
+
+**Sin comprobar:** con historia real. Las tres reglas miran los pedidos anteriores del cliente, y la base todavía no tiene el Excel cargado. Tampoco se probó con un mensaje real de WhatsApp.
+
+**Textos nuevos que falta que apruebe el dueño:** "Los anotamos de 20 L, como siempre. Si necesitas otro tamaño, escríbenos." y los de D173 y D174.
+
 ## Domingo 20, 23:44 (tarea programada, sin nadie en el computador)
 
 **Hecho, sin commit, sin subir y sin publicar**
