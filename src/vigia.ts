@@ -28,7 +28,7 @@ import { copiarDatosDeTransferencia, leerConfiguracion } from './configuracion';
 import { fechaHoraLocal } from './despacho';
 import { copiarFeriados, feriadosCopiados } from './diasSinReparto';
 import { cargarFeriados } from './feriados';
-import { RepositorioClientes } from './fichas';
+import { RepositorioClientes, SEGUNDOS_SIN_PEDIDOS_PARA_AVISO } from './fichas';
 import { RepositorioFijos } from './fijos';
 import { cerrarPausasVencidas } from './relevo';
 import { TABLA_PRECIOS, type TramoPrecio } from './precios';
@@ -344,6 +344,55 @@ async function copiarParaElPanel(env: EntornoAtencion, ahora: Date, local: { hor
   }
 }
 
+/** El aviso de fichas sin pedidos sale los primeros días del mes, a esta hora (D190): lejos de las copias de la madrugada. */
+const FICHAS_SIN_PEDIDOS_HORA = 14;
+const FICHAS_SIN_PEDIDOS_MINUTO = 20;
+/** Si ese día falla (o no hay ninguna), se intenta los días siguientes, hasta el 3. */
+const FICHAS_SIN_PEDIDOS_HASTA_EL_DIA = 3;
+
+/**
+ * Una vez al mes (D190), un aviso en el panel con cuántas fichas llevan más de 2 años sin pedir. **No borra nada:** decide
+ * una persona, con "Borrar sus datos" en cada ficha (D87, D187). Corre a las 14:20, lejos de las copias de la madrugada, de
+ * la copia de los pedidos (en punto y y media) y de la de la planilla (y 10, y 40). Nunca lanza.
+ */
+export async function avisarFichasSinPedidos(
+  env: EntornoAtencion,
+  ahora: Date,
+  local: { fecha: string; hora: number; minuto: number } = fechaHoraLocal(ahora),
+): Promise<number | null> {
+  const dia = Number(local.fecha.slice(8, 10));
+  const enSuTurno =
+    dia <= FICHAS_SIN_PEDIDOS_HASTA_EL_DIA &&
+    local.hora === FICHAS_SIN_PEDIDOS_HORA &&
+    local.minuto >= FICHAS_SIN_PEDIDOS_MINUTO &&
+    local.minuto < FICHAS_SIN_PEDIDOS_MINUTO + 5;
+  if (!enSuTurno || !env.DB) return null;
+  const origen = `fichas-sin-pedidos:${local.fecha.slice(0, 7)}`;
+  try {
+    const db = env.DB;
+    // Ya avisado este mes: ni siquiera se cuenta (el aviso es único por origen).
+    const ya = await db.prepare("SELECT 1 FROM avisos WHERE origen = ?1 AND tipo = 'escalamiento' LIMIT 1").bind(origen).run();
+    if ((ya.results ?? []).length > 0) return null;
+    const segundos = Math.floor(ahora.getTime() / 1000);
+    const cuantas = await new RepositorioClientes(db).contarSinPedidos(segundos - SEGUNDOS_SIN_PEDIDOS_PARA_AVISO);
+    if (cuantas === 0) return 0;
+    await new RepositorioD1(db).guardarAviso(
+      {
+        tipo: 'escalamiento',
+        telefono: '',
+        resumen: `${cuantas === 1 ? 'Una ficha lleva' : `${cuantas} fichas llevan`} más de 2 años sin pedir. Míralas en Clientes ▸ «Sin pedidos hace más de 2 años» y decide si se borran sus datos (botón de cada ficha). No se borra nada solo.`,
+        motivos: [],
+      },
+      origen,
+      segundos,
+    );
+    return cuantas;
+  } catch (falla) {
+    console.error('No se pudieron contar las fichas sin pedidos:', falla instanceof Error ? falla.message : falla);
+    return null;
+  }
+}
+
 /** Lo que corre en cada disparo de la tarea programada. La hora que cuenta es la de Santiago, con su horario de verano. */
 export async function tareaProgramada(env: EntornoAtencion, ahora: Date): Promise<void> {
   try {
@@ -382,6 +431,7 @@ export async function tareaProgramada(env: EntornoAtencion, ahora: Date): Promis
     await respaldar(env, ahora, local);
     await copiarParaElPanel(env, ahora, local);
     if (local.hora === 7 && local.minuto >= 30 && local.minuto < 35) await revisionDiaria(env, ahora);
+    await avisarFichasSinPedidos(env, ahora, local);
   } catch (error) {
     console.error('La tarea programada falló:', error instanceof Error ? error.message : error);
   }

@@ -1523,6 +1523,14 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D190 · 2026-12-21 · Aviso mensual de fichas sin pedidos (P21)
+Ítem 47, con lo que decidió D187: las fichas sin pedidos **no se borran solas**.
+- **El aviso:** el día 1 de cada mes, a las 14:20, queda un aviso en el panel ("Revisar") que dice **cuántas** fichas llevan más de 2 años sin pedir. No trae nombres ni teléfonos. Si ese día falla la base, se intenta el 2 y el 3, y nunca más de uno por mes (el aviso es único por mes, aunque se marque como resuelto). Si no hay ninguna, no hay aviso.
+- **El filtro:** en Clientes, **"Sin pedidos hace más de 2 años"** muestra esas fichas: primero las que nunca pidieron y después las que llevan más tiempo sin pedir (hasta 100, y dice cuántas son). Desde ahí se abre la ficha y una persona decide si usa **Borrar sus datos** (D87). El sistema no borra nada.
+- **Qué cuenta:** una ficha creada hace más de 2 años (730 días) sin ningún pedido en ese tiempo, mirando tanto los pedidos asociados a la ficha como los de sus teléfonos que todavía no se asociaron. Del Excel, la fecha del pedido es la de su entrega (`creado_en` se carga con ella), así que los clientes del historial cuentan bien.
+- **Plan gratis:** la consulta recorre las fichas (unas 650) y, por cada una, busca en los pedidos con dos índices que ya existían (`idx_pedidos_cliente` e `idx_pedidos_telefono`, los dos con la fecha). Una prueba revisa el plan de la consulta. Corre lejos de las copias de la madrugada (3:00 a 9:00), de la copia de los pedidos (en punto y y media) y de la de la planilla (y 10, y 40). **Sin migración:** la `0033` no hizo falta.
+- El Excel parte en diciembre de 2024: el primer aviso con clientes del historial aparecería desde diciembre de 2026 en adelante, a medida que se cumplan los 2 años.
+
 ### D189 · 2026-12-21 · El mapa de hoy en la app del repartidor (P20)
 Ítem 42. En su app, **"Ver el mapa de hoy"** muestra sus paradas numeradas en el orden de la ruta: la siguiente grande y naranja, las hechas (entregadas o que no se pudieron) en gris. Tocar una lleva a su tarjeta.
 - **Misma biblioteca que la administración** (MapLibre en `panel/admin/vendor`), sin copiarla: la dirección pública entrega solo esos tres archivos en `/repartidor/vendor/`, porque `/admin` está detrás de Access. Mosaicos de OpenFreeMap, como en Reparto: gratis, sin clave y sin enviar nombres ni direcciones.

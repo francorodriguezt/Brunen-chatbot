@@ -11,7 +11,7 @@ import { csvDelCliente } from '../datosDelCliente';
 import { fechaHoraLocal } from '../despacho';
 import { claveDePunto, type RepositorioPuntos } from '../puntos';
 import { CENTRO_DE_COMUNA } from '../ruta';
-import { CLIENTES_POR_LISTA, type RepositorioClientes } from '../fichas';
+import { CLIENTES_POR_LISTA, SEGUNDOS_SIN_PEDIDOS_PARA_AVISO, type RepositorioClientes } from '../fichas';
 import type { RepositorioFijos } from '../fijos';
 import type { RepositorioD1 } from '../repositorio';
 import { normalizarTelefono } from '../whatsapp';
@@ -92,6 +92,13 @@ export async function manejarClientes(request: Request, url: URL, ctx: ContextoC
       .map(([comuna, cantidad]) => ({ comuna, clientes: cantidad, centro: CENTRO_DE_COMUNA[comuna] ?? null }))
       .sort((a, b) => b.clientes - a.clientes || a.comuna.localeCompare(b.comuna, 'es'));
     return json({ total: lista.length, comunas, puntos });
+  }
+
+  // Fichas que llevan más de 2 años sin pedir (D190): solo se muestran. Borrar es "Borrar sus datos" en cada ficha.
+  if (ruta === '/api/clientes/sin-pedidos' && request.method === 'GET') {
+    await vincularSinFallar(clientes, ahoraSegundos);
+    const corte = ahoraSegundos - SEGUNDOS_SIN_PEDIDOS_PARA_AVISO;
+    return json({ clientes: await clientes.sinPedidos(corte), total: await clientes.contarSinPedidos(corte) });
   }
 
   if (ruta === '/api/clientes/por-pedir' && request.method === 'GET') {

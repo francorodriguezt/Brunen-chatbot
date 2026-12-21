@@ -1334,6 +1334,18 @@ describe('la API: clientes (D53)', () => {
     expect((await pedir(env, '/api/clientes/por-pedir', { token: null })).status).toBe(401);
   });
 
+  it('lista las fichas que llevan más de 2 años sin pedir (D190), sin borrar nada, solo con sesión', async () => {
+    const { env, db } = await entornoPanel();
+    db.sql("INSERT INTO clientes (nombre, creado_en, actualizado_en) VALUES ('Vecina Antigua', 1, 1)");
+    const r = await pedir(env, '/api/clientes/sin-pedidos');
+    expect(r.status).toBe(200);
+    const datos = (await r.json()) as { clientes: Array<{ nombre: string }>; total: number };
+    expect([datos.total, datos.clientes.map((c) => c.nombre)]).toEqual([1, ['Vecina Antigua']]); // Ana pidió hace poco
+    expect(db.sql("SELECT COUNT(*) AS n FROM clientes WHERE nombre = 'Vecina Antigua'")).toEqual([{ n: 1 }]);
+    expect((await pedir(env, '/api/clientes/sin-pedidos', { token: null })).status).toBe(401);
+    expect((await pedir(env, '/api/clientes/sin-pedidos', { metodo: 'POST' })).status).not.toBe(200);
+  });
+
   it('guarda el pedido fijo de un cliente y lo muestra en su ficha (D59)', async () => {
     const { env } = await entornoPanel();
     const { clientes } = (await (await pedir(env, '/api/clientes')).json()) as { clientes: Array<{ id: number }> };

@@ -147,6 +147,20 @@ const VIGENCIA_POR_PEDIR_SEGUNDOS = 6 * 3600;
 const CLAVE_POR_PEDIR = 'por_pedir';
 /** Cuántas fichas muestra la lista de Clientes. */
 export const CLIENTES_POR_LISTA = 50;
+/**
+ * Pasado esto sin pedir, una ficha entra en el aviso mensual (D187, D190): 2 años. Nadie se borra solo: una persona mira
+ * la lista y usa "Borrar sus datos" si corresponde.
+ */
+export const SEGUNDOS_SIN_PEDIDOS_PARA_AVISO = 730 * 86_400;
+
+/**
+ * Fichas creadas antes de `?1` sin ningún pedido desde `?1`. Mira los pedidos por su ficha y también por sus teléfonos, por
+ * si uno reciente todavía no se asoció a la ficha. Cada mirada usa un índice (`idx_pedidos_cliente` e `idx_pedidos_telefono`,
+ * los dos con `creado_en`): no se recorren los pedidos.
+ */
+export const SIN_PEDIDOS_DESDE = `c.creado_en < ?1
+  AND NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND p.creado_en >= ?1)
+  AND NOT EXISTS (SELECT 1 FROM telefonos_cliente t JOIN pedidos q ON q.telefono = t.telefono WHERE t.cliente_id = c.id AND q.creado_en >= ?1)`;
 /** Para la lista de Clientes basta mirar los últimos pedidos: con 14 al día, 600 son más de un mes. */
 const PEDIDOS_RECIENTES = 600;
 
@@ -518,6 +532,22 @@ export class RepositorioClientes {
     // Los números salen de la base (son enteros), por eso van escritos: D1 admite 100 valores por consulta.
     const ids = recientes.map((f) => numero(f.cliente_id)).join(', ');
     return (await this.filas(`${SQL_RESUMEN} WHERE c.id IN (${ids}) ${orden}`)).map(aResumen);
+  }
+
+  /** Cuántas fichas llevan sin pedir desde `corte` (segundos), para el aviso mensual (D190). */
+  async contarSinPedidos(corte: number): Promise<number> {
+    const [fila] = await this.filas(`SELECT COUNT(*) AS n FROM clientes c WHERE ${SIN_PEDIDOS_DESDE}`, corte);
+    return numero(fila?.n);
+  }
+
+  /** Las fichas sin pedidos desde `corte`, las que llevan más tiempo primero, para el filtro de Clientes (D190). */
+  async sinPedidos(corte: number, limite = 100): Promise<ResumenDeCliente[]> {
+    const tope = Math.max(1, Math.min(Math.trunc(limite), 100));
+    const filas = await this.filas(
+      `${SQL_RESUMEN} WHERE ${SIN_PEDIDOS_DESDE} ORDER BY ultimo_pedido IS NOT NULL, ultimo_pedido, c.creado_en, c.id LIMIT ${tope}`,
+      corte,
+    );
+    return filas.map(aResumen);
   }
 
   /** Cuántas fichas hay (o cuántas calzan con la búsqueda): la lista muestra solo las primeras y el panel lo dice. */
