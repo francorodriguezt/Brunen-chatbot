@@ -1523,6 +1523,20 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D196 · 2026-12-21 · App del repartidor: una entrega lista ocupa una línea (auditoría)
+- **Por qué:** a mitad de ruta, las entregas ya hechas llenaban la pantalla antes de las que faltan: unos 300 píxeles cada una. Ahora son 56 y se toca la línea para verla entera o corregirla. Si la oficina rechazó la marca o se está corrigiendo, se ve completa.
+
+### D195 · 2026-12-21 · Panel: lo que salió de recorrer cada sección (auditoría)
+- **El botón "Equipo" era invisible** en el celular con esa pantalla abierta: texto azul sobre la barra azul. Dos reglas de estilo se cruzaban.
+- **Un pedido sin dirección** ofrece primero "Completar" y deja "Confirmar igual" en segundo lugar: confirmado así, el repartidor no sabe adónde ir.
+- **Finanzas:** de las doce comunas se ven cinco y el resto se despliega. Los ejes dicen "mil" y no "k", que es lo que escribe el navegador por su cuenta.
+- **Se revisó y no era una falla:** Hoy mostraba $0 en efectivo y Cobros del día $13.750. Era un pedido ficticio que volvió atrás al recargar los datos de prueba; en la app un pedido entregado no retrocede.
+
+### D194 · 2026-12-21 · Un mensaje armado a propósito no puede atascar al bot
+- **Qué pasaba:** un `*` seguido de unos 4.000 espacios hacía trabajar al bot 508 ms, y el plan gratis da 10: Cloudflare lo habría cortado sin responder. Venía de las correcciones de D181 y lo marcó el analizador de GitHub.
+- **Qué se hizo:** esas dos expresiones regulares ahora son funciones que recorren el texto una sola vez y miran como máximo 62 caracteres. Cinco textos hostiles nuevos en `tests/rendimiento-interprete.test.ts`.
+- **Verificado en las fuentes oficiales el 2026-12-21:** la tarifa de WhatsApp para Chile no cambia el 1 de enero de 2027 (suben Colombia y las tarifas en INR e IDR; https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/), y los modelos de IA que Cloudflare dejó solo para cuentas pagadas no son los que usamos (https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/).
+
 ### D193 · 2026-12-21 · El nombre que el cliente nuevo manda solo se anota (F1 de D191)
 Corrige el cuarto error que destapó D191.
 - **Qué pasaba:** un cliente nuevo que contestaba solo "Juan Inventado" cuando el bot esperaba su dirección recibía "No alcancé a entender tu dirección" y el nombre se perdía; el pedido quedaba sin nombre.

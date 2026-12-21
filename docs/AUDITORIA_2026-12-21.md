@@ -24,3 +24,24 @@ La pidió Franco: revisar todo el proyecto, buscar qué falta y qué se puede me
 
 ## Para que decida Franco
 - Unir los pull requests 29 y 30 (actualizaciones de librerías, con sus pruebas en verde): el control automático no me dejó hacerlo.
+
+## Avance (21 de diciembre, 16:35)
+- ✅ Recorrido el panel completo (en computador y a 390 px) y la app del repartidor: lo encontrado y corregido está en D195 y D196.
+- ✅ Internet: ni Meta ni Cloudflare cambiaron algo que nos afecte (D194).
+- **Contra lo que se vende hoy** (comparación de Shipday, actualizada en noviembre de 2026: https://www.shipday.com/post/8-best-delivery-software-for-water-delivery-in-2026-ranked-for-independent-water-delivery-operators):
+
+| Función | Los demás | Brunen |
+|---|---|---|
+| Pedidos por WhatsApp que se anotan solos | Casi ninguno | ✅ |
+| Rutas, recargas del furgón y horario del cliente | Sí, desde unos US$35 por repartidor al mes | ✅ |
+| Pedidos fijos | Sí | ✅ |
+| Control de envases | Solo los hechos para agua | ✅ |
+| Seguimiento para el cliente | Sí | ✅ (enlace sin instalar nada) |
+| **Foto como prueba de entrega** | **Los 8** | ❌ lo primero por construir |
+| Pago en línea y factura automática | Los hechos para agua | ❌ tiene costo o trámite: decide el dueño |
+| Que el cliente pause o mueva su pedido fijo solo | Los hechos para agua | ❌ hoy lo pide por WhatsApp |
+
+## Lo que sigue
+1. `src/negocio.ts`: juntar en un archivo lo que cambia de un negocio a otro, para poder venderlo.
+2. Foto opcional al entregar, que funcione también sin señal y se borre sola.
+3. Otra ronda de charlas largas con el bot.
