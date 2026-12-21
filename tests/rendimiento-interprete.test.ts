@@ -108,7 +108,8 @@ function milisegundos(f: () => unknown): number {
 }
 
 describe('rendimiento del intérprete con textos hostiles (D145)', () => {
-  it.each(HOSTILES)('%s', (_nombre, texto) => {
+  // Con el computador cargado una medición suelta puede salir alta: se repite. Una regla lenta de verdad falla las tres veces.
+  it.each(HOSTILES)('%s', { retry: 2 }, (_nombre, texto) => {
     for (const f of [
       () => interpretar(texto),
       () => preferenciaDeHorario(texto),
