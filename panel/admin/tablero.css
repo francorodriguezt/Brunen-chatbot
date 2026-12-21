@@ -584,7 +584,8 @@ button.cifra:active {
     top: 0.3rem;
     left: calc(50% + 0.35rem);
   }
-  .cabeza-vista > .boton-principal {
+  .cabeza-vista > .boton-principal,
+  #vista-pedidos .barra-acciones > .boton-principal {
     flex: 1 1 100%;
   }
   /* Arriba, la barra azul de la marca, como en la maqueta V08. Las pestañas siguen blancas, abajo. */
@@ -596,7 +597,7 @@ button.cifra:active {
     color: #ffffff;
   }
   .barra .marca span {
-    color: #cfe8fb;
+    color: #e3f2fd;
   }
   .barra .marca-gota {
     fill: #ffffff;
@@ -713,6 +714,17 @@ button.cifra:active {
   main {
     max-width: 82rem;
     padding: 1.75rem 2rem 2.5rem;
+  }
+}
+
+/* Con el dedo, los botones de Finanzas llegan a los 44 px */
+@media (pointer: coarse) {
+  .segmentos button,
+  .definiciones summary {
+    min-height: 44px;
+  }
+  .definiciones summary {
+    padding: 0.7rem 0;
   }
 }
 

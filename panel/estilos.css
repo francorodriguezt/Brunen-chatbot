@@ -407,6 +407,9 @@ a {
   background: var(--superficie);
 }
 
+.resumen-reparto > p {
+  margin: 0;
+}
 .resumen-reparto {
   background: var(--superficie);
   border: 1px solid var(--borde);
@@ -506,8 +509,11 @@ a {
   font-size: 1.02rem;
   overflow-wrap: anywhere;
 }
-.parada.hecha {
-  opacity: 0.65;
+/* Lo ya entregado se apaga con el fondo y no con opacidad: así el texto se sigue leyendo al sol. */
+.parada.hecha,
+.parada-entregado {
+  background: var(--fondo);
+  box-shadow: none;
 }
 .parada.hecha .orden {
   background: var(--ok);
@@ -921,9 +927,6 @@ body.portada {
   height: 1.4rem;
   margin: 0;
 }
-.parada-entregado {
-  opacity: 0.75;
-}
 .parada-no_se_pudo {
   border-color: var(--peligro);
   box-shadow: 0 0 0 1px var(--peligro);
@@ -1005,7 +1008,7 @@ body.portada {
   }
   .cliente a {
     display: inline-block;
-    padding: 0.6rem 0;
+    padding: 0.7rem 0;
   }
   /* Solo los enlaces de texto: un enlace con forma de botón conserva su centrado (D172). */
   .ingreso a:not(.boton) {
@@ -1533,7 +1536,7 @@ label.casilla input {
   #filtros-pedidos > * {
     flex: none;
   }
-  #filtros-pedidos .filtro-fecha {
+  .filtro-fecha {
     margin-left: 0;
   }
 }
@@ -1832,7 +1835,55 @@ body:has(#ruta) .barra .marca {
   color: #ffffff;
 }
 body:has(#ruta) .barra .marca span {
-  color: #cfe8fb;
+  color: #e3f2fd;
+}
+/* La cabecera "Ruta de hoy" con el avance destacado, como en la V07: ocupa todo el ancho de la tarjeta. */
+.cabecera-ruta {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: -1rem -1rem 0.3rem;
+  padding: 1rem;
+  border-radius: 13px 13px 0 0;
+  background: #0b2f4f;
+  color: #ffffff;
+}
+.cabecera-ruta p {
+  margin: 0;
+  color: #b9cfe2;
+}
+.avance-ruta {
+  text-align: right;
+  font-size: 0.9rem;
+}
+.avance-ruta b {
+  display: block;
+  color: #ffffff;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.avance-barra {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.avance-barra > div {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #5fb4ee;
+  transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .avance-barra > div {
+    transition: none;
+  }
 }
 body:has(#ruta) .barra .boton-chico {
   background: transparent;
