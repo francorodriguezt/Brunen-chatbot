@@ -32,7 +32,7 @@ const sugeridosDe = (pedido) => sugeridosDePedido({ ...pedido, dia: pedido.fecha
 const enlaceAlChat = (telefono, texto, clase, contenido, alTocar) =>
   h('a', { clase, href: enlaceParaAvisar(telefono, texto), target: '_blank', rel: 'noopener noreferrer', onclick: alTocar }, contenido);
 
-function filaDeMensaje(mensaje, telefono, alAbrir) {
+function filaDeMensaje(mensaje, telefono, alAbrir, esSugerido) {
   const chat = enlaceParaAvisar(telefono, mensaje.texto);
   return h(
     'li',
@@ -43,7 +43,7 @@ function filaDeMensaje(mensaje, telefono, alAbrir) {
       'div',
       { clase: 'mensaje-listo-acciones' },
       chat
-        ? enlaceAlChat(telefono, mensaje.texto, 'boton boton-chico boton-principal', 'Abrir su chat', () => {
+        ? enlaceAlChat(telefono, mensaje.texto, `boton boton-chico${esSugerido ? ' boton-principal' : ''}`, 'Abrir su chat', () => {
             $('dialogo-mensajes').close();
             alAbrir?.();
           })
@@ -71,7 +71,8 @@ function abrirMensajes({ telefono = '', nombre = '', datos, sugeridos = [], alAb
     const digitos = soloDigitos(conCliente ? telefono : campo.value);
     const destino = /^9\d{8}$/.test(digitos) ? `56${digitos}` : digitos;
     const { sugeridos: primero, grupos } = mensajesPara(datos, sugeridos);
-    const lista = (mensajes) => h('ul', { clase: 'mensajes-listos' }, ...mensajes.map((m) => filaDeMensaje(m, destino, alAbrir)));
+    const lista = (mensajes) =>
+      h('ul', { clase: 'mensajes-listos' }, ...mensajes.map((m) => filaDeMensaje(m, destino, alAbrir, primero.includes(m))));
     $('lista-mensajes').replaceChildren(
       ...(primero.length > 0 ? [h('h3', {}, 'Para este caso'), lista(primero)] : []),
       ...grupos.flatMap((g) => [h('h3', {}, g.nombre), lista(g.mensajes)]),
