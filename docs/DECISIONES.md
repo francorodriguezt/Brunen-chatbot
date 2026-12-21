@@ -1523,6 +1523,16 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D191 · 2026-12-21 · Charlas completas como pruebas (P22)
+`tests/charlas.test.ts`: 33 charlas de 3 a 5 mensajes contra el bot entero (webhook firmado, base SQLite, hojas falsas), con clientes inventados que ya tienen pedidos entregados. Cada una revisa **qué pedido quedó anotado, si se confirmó solo y qué aviso quedó**, no el texto entero, para que cambiar una palabra de una respuesta no rompa la prueba.
+- Cubre: pedir y agregar, cotizar y decir "sí", tamaño de siempre (20 L y 12 L), dos pedidos y "¿cuánto es?", "*4" y "perdón, de 12", mudanza, dos direcciones con y sin comuna, cliente nuevo de una vez, por partes y con "quiero ser cliente", fechas con número que calzan y que no, feriado, domingo, Navidad, indicaciones para el repartidor (también para hoy), reclamo en medio, "no me ha llegado", pagos, minimarket, empresa y cancelar.
+- **Cuatro errores del bot quedan escritos como `it.fails`** y no se corrigieron (lo pidió Franco): pasan mientras el error exista y avisan cuando alguien lo arregle.
+  - F1 (pierde un dato): el cliente nuevo que manda su nombre solo, antes de la dirección, queda sin nombre en el pedido.
+  - F3 (confirma mal): un pedido escrito en pedazos ("quiero 2", "de 20", "para el viernes") se confirma solo para el jueves y el "para el viernes" del final no lo mueve ni lo manda a revisión.
+  - F2: "mejor para el jueves" después de pedir no se marca como cambio de día; queda como "no entendí" y el pedido sigue confirmado para el viernes.
+  - F4: "mejor cancélalo" no entra al camino de cancelar; queda como "no entendí".
+- En F2 y F4 una persona igual ve el mensaje (aviso de "no entendí"); en F3 nadie revisa y el pedido sale el día equivocado: es el primero que conviene arreglar.
+
 ### D190 · 2026-12-21 · Aviso mensual de fichas sin pedidos (P21)
 Ítem 47, con lo que decidió D187: las fichas sin pedidos **no se borran solas**.
 - **El aviso:** el día 1 de cada mes, a las 14:20, queda un aviso en el panel ("Revisar") que dice **cuántas** fichas llevan más de 2 años sin pedir. No trae nombres ni teléfonos. Si ese día falla la base, se intenta el 2 y el 3, y nunca más de uno por mes (el aviso es único por mes, aunque se marque como resuelto). Si no hay ninguna, no hay aviso.
