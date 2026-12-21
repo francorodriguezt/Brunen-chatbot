@@ -62,3 +62,23 @@ Se simulan con `node .wrangler/medir/charlas.mjs .wrangler/medir/charlas-4.json`
 11. "Feliz Navidad": contesta "una persona te responderá" y deja un aviso.
 
 Causas ya ubicadas: "2 para mañana" solo se entiende si el mensaje no dice nada más (sumarle la hora o un "porque" lo rompe); "¿trabajan el 25?" contesta con la entrega más cercana sin decir que ese día es feriado; y después de "cancela" cualquier texto se toma como el motivo.
+
+## Cierre del día (21 de diciembre, 18:45)
+Publicado y comprobado en producción (`npm run comprobar`: 9 de 9):
+
+| Qué | Decisión |
+|---|---|
+| Un mensaje armado a propósito ya no atasca al bot | D194 |
+| Panel: botón Equipo visible, "Completar" antes de confirmar sin dirección, Finanzas más corta | D195 |
+| App del repartidor: cada entrega lista en una línea | D196 |
+| Los datos del negocio en un solo archivo, y la guía para instalarlo en otra empresa | D197 |
+| 11 fallas del bot que mostraron las charlas, con 31 pruebas nuevas | D198 |
+| Foto opcional al entregar | D199 |
+
+**Probado en el bot real por WhatsApp:** "¿van a repartir el 24?" → sí; "¿trabajan el 25?" y "¿en Navidad reparten?" → "El viernes 25 de diciembre es feriado", y ofrece el sábado 26.
+
+**Lo que queda para una persona:**
+- Unir los pull requests 29 y 30 (actualizaciones de librerías).
+- Probar la foto con la cámara del teléfono del repartidor.
+- Si el 24 o el 31 no se va a repartir, o se reparte menos horas, marcarlo en Reparto ▸ Días sin reparto: el bot dice lo que diga el panel.
+- Decidir si el repositorio pasa a privado o lleva una licencia antes de venderlo (`docs/OTRA_EMPRESA.md`).

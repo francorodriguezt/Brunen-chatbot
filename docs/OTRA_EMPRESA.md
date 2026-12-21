@@ -8,7 +8,7 @@ Para vender el sistema a otra planta de agua (o a un negocio que reparta algo pa
 |---|---|
 | `src/negocio.ts` | Nombre, comunas con su centro, plantas, capacidad del furgón, hora de corte, horario de reparto, precios y carga inicial. **Es el único archivo de código que hay que tocar** en el bot y en los cálculos |
 | Hojas PRECIOS, CONFIGURACION y FERIADOS | Precios vigentes, datos de transferencia, interruptores. Mandan sobre `src/negocio.ts` |
-| `wrangler.toml` y `wrangler.panel.toml` | Identificadores de su base, su KV, su número y sus direcciones |
+| `wrangler.toml` y `wrangler.panel.toml` | Identificadores de su base, sus dos espacios KV (comprobantes y fotos de entrega), su número y sus direcciones |
 | `panel/*.html`, los dos `manifest.webmanifest` y `panel/iconos/` | El nombre que se ve en las pantallas y el ícono |
 | `panel/admin/mensajes-listos.js` y `panel/admin/avisar-cliente.js` | El nombre en los mensajes que envía el equipo |
 | `panel/privacidad.html` | Razón social, RUT y contacto de esa empresa |
