@@ -50,6 +50,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 - ~20 empresas con plan mensual: condiciones PENDIENTES; el bot registra y escala.
 - Casi todos los clientes piden la misma cantidad; varían los días.
 - Algunos clientes piden aviso de hora aproximada de entrega.
+- Fichas sin pedidos: no se borran solas (D187). Cada mes un aviso dice cuántas llevan más de 2 años sin pedir y una persona decide en Clientes (D190).
 
 ## 5. Envases
 - Control manual de envases por devolver; no se cobra; se retiran al día siguiente.

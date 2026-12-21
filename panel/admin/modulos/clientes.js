@@ -128,6 +128,29 @@ export async function cargarPorPedir() {
   }
 }
 
+/**
+ * Las fichas que llevan más de 2 años sin pedir (D190). Se carga al abrir el desplegable. Solo muestra: borrar es "Borrar
+ * sus datos" dentro de cada ficha, y lo decide una persona.
+ */
+export async function cargarSinPedidos() {
+  const lista = $('lista-sin-pedidos');
+  lista.replaceChildren(h('p', { clase: 'suave' }, 'Buscando…'));
+  try {
+    const { clientes, total } = await api('/api/clientes/sin-pedidos');
+    if (clientes.length === 0) {
+      lista.replaceChildren(h('p', { clase: 'vacio' }, 'Ninguna ficha lleva más de 2 años sin pedir.'));
+      return;
+    }
+    const nota =
+      total > clientes.length
+        ? h('p', { clase: 'suave' }, `Son ${total}: se muestran las ${clientes.length} que llevan más tiempo sin pedir.`)
+        : null;
+    lista.replaceChildren(...[nota, ...clientes.map(tarjetaDeCliente)].filter(Boolean));
+  } catch {
+    lista.replaceChildren(h('p', { clase: 'vacio' }, 'No se pudo revisar ahora. Intenta de nuevo en un rato.'));
+  }
+}
+
 export function alBuscarClientes(evento) {
   clearTimeout(esperaDeClientes);
   const texto = evento.currentTarget.value.trim();

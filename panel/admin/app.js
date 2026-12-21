@@ -5,7 +5,7 @@
  */
 
 import { crearMapaDeClientes } from '/admin/mapa-clientes.js';
-import { alBuscarClientes, cargarPorPedir, guardarCliente } from '/admin/modulos/clientes.js';
+import { alBuscarClientes, cargarPorPedir, cargarSinPedidos, guardarCliente } from '/admin/modulos/clientes.js';
 import { anotarPago, cargarCobros } from '/admin/modulos/cobros.js';
 import { $, FORMAS_DE_UN_PAGO, PESTANAS, boton, estado, h, vistaDeLaDireccion } from '/admin/modulos/comun.js';
 import { cargarDiasSinReparto, cargarEstadisticas, marcarDiaSinReparto, olvidarEstadisticas } from '/admin/modulos/dias-sin-reparto.js';
@@ -82,6 +82,9 @@ function iniciar() {
   $('buscar-clientes').addEventListener('input', alBuscarClientes);
   $('por-pedir').addEventListener('toggle', (evento) => {
     if (evento.currentTarget.open) void cargarPorPedir();
+  });
+  $('sin-pedidos').addEventListener('toggle', (evento) => {
+    if (evento.currentTarget.open) void cargarSinPedidos();
   });
   $('formulario-cliente').addEventListener('submit', (evento) => void guardarCliente(evento));
   $('formulario-pago').addEventListener('submit', (evento) => void anotarPago(evento));
