@@ -70,6 +70,19 @@ function comoPedido(estado: EstadoConversacion, items: ItemInterpretado[]): Inte
   };
 }
 
+/**
+ * "De a 12", "no, de 12", "los de 12 litros": solo un tamaño, sin nada más (D200). Después de que el bot anotó el tamaño de
+ * siempre (D176) es la respuesta a "si necesitas otro tamaño, escríbenos".
+ */
+export function soloUnTamano(texto: string): boolean {
+  const t = preparar(texto)
+    .replace(/^(?:no|ah|ups|perdon)\b ?/, '')
+    .replace(RELLENO, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return t.length <= 40 && (SOLO_TIPO.test(t) || TAMANO_CLARO.test(t));
+}
+
 export function responderEnContexto(texto: string, estado: EstadoConversacion): RespuestaContextual | null {
   // Con estas dos preguntas el pedido ya está anotado: un "no" no lo cancela, y la respuesta (el nombre y la dirección)
   // no pasa por el intérprete ni por la IA.

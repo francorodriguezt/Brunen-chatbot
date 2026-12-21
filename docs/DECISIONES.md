@@ -1523,6 +1523,11 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D200 · 2026-12-21 · "De a 12" corrige el tamaño de siempre, y las pruebas 29 a 48 revisadas
+- **Por qué:** con el tamaño de siempre (D176) el bot anota de 20 y dice "si necesitas otro tamaño, escríbenos". Si el cliente contestaba "de a 12" o "los de 12 litros", quedaba como un mensaje que no se entiende.
+- **Ahora:** un tamaño solo, justo después de pedir, es un cambio de ese pedido. Vuelve a "Por confirmar" si lo había confirmado el bot (D192) y deja el aviso. Sin un pedido vivo, sigue el camino de siempre.
+- **Filas 29 a 48 de PRUEBAS.md** (pendientes desde D150 y D151): corridas el 2026-12-21 en el simulador, que usa el código publicado; todas dan lo esperado, salvo la 36, que se corrigió aquí. No se mandaron por WhatsApp para no llenar de mensajes el teléfono de Franco; el envío por Meta se probó ese mismo día con D198.
+
 ### D199 · 2026-12-21 · Foto opcional al entregar
 - **Por qué:** los 8 sistemas de reparto que se compararon la tienen, y resuelve un "no me ha llegado" cuando el pedido queda en conserjería o no había nadie.
 - **Cómo:** en "Entregado" y en "No se pudo" hay un botón "Agregar foto". El teléfono la achica (de varios MB a unos 200 KB) y al hacerlo le quita la ubicación. La entrega va primero y por su propia cola: si la foto falla, la entrega queda igual. Sin señal espera en el teléfono hasta 3 días.

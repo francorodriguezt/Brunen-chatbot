@@ -712,3 +712,21 @@ describe('charlas de la auditoría (D198)', () => {
     },
   );
 });
+
+// Revisión de la fila 36 de PRUEBAS.md (D200): con el tamaño de siempre (D176) el bot anota de 20 e invita a escribir si es
+// otro; "de a 12" es esa respuesta, no un mensaje que no se entiende.
+describe('corrige el tamaño de siempre (D200)', () => {
+  it.each(['de a 12', 'no, de 12', 'los de 12 litros'])('"%s" después de anotar de 20 vuelve a revisión', async (tamano) => {
+    const r = await charla('2026-12-21T19:00:00Z', ANA, ['quiero 3 bidones para mañana', tamano], historia(ANA));
+    expect(r.respuestas[0]).toMatch(/como siempre/);
+    expect(r.pedidos).toHaveLength(1);
+    expect(r.pedidos[0]!.estado).toBe('Pendiente_Confirmacion');
+    expect(hayAviso(r, 'escalamiento', /cambiar/)).toBe(true);
+    expect(r.avisos.some((a) => a.tipo === 'no_entendido')).toBe(false);
+  });
+
+  it('un tamaño suelto sin pedido vivo sigue el camino de siempre', async () => {
+    const r = await charla('2026-12-21T19:00:00Z', ANA, ['de 12'], historia(ANA));
+    expect(r.pedidos).toHaveLength(0);
+  });
+});

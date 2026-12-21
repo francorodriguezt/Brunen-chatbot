@@ -15,7 +15,7 @@
  */
 
 import type { BusquedaCliente } from './clientes';
-import { fusionarConEstado, responderEnContexto } from './contexto';
+import { fusionarConEstado, responderEnContexto, soloUnTamano } from './contexto';
 import type { EstadoConversacion } from './conversacion';
 import { leerComplemento, nombrePropio } from './datos';
 import { fechaHoraLocal } from './despacho';
@@ -352,10 +352,12 @@ async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFluj
   }
   // "Para el viernes" sin nada más, después de pedir (D192): habla del pedido que ya hizo, no es un mensaje que no se entiende.
   // Si el bot esperaba algo (la dirección, el tamaño), la fecha ya se juntó con eso y no se llega aquí como "desconocido".
-  const suyoMovido =
-    !contextual && !cancelo && interpretacion.intencion === 'desconocido' && interpretacion.items.length === 0 && interpretacion.fecha_texto
-      ? await p.ultimoPedidoVivo?.(entrada.telefono)
-      : null;
+  // Lo mismo con un tamaño solo ("de a 12", D200): corrige el tamaño de siempre que el bot anotó.
+  // "Los de 12 litros" se lee como un pedido sin cantidad: igual es solo el tamaño.
+  const fechaSola =
+    interpretacion.intencion === 'desconocido' && interpretacion.items.length === 0 && interpretacion.fecha_texto !== undefined;
+  const tamanoSolo = soloUnTamano(entrada.texto) && interpretacion.items.every((item) => item.cantidad === null);
+  const suyoMovido = !contextual && !cancelo && (fechaSola || tamanoSolo) ? await p.ultimoPedidoVivo?.(entrada.telefono) : null;
   if (suyoMovido) interpretacion = { ...interpretacion, intencion: 'cambio', accion: 'escalar' };
   const intencion = interpretacion.intencion;
 
