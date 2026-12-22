@@ -71,7 +71,7 @@ function principal([carpeta, salida]) {
     lineas.push(`INSERT INTO tiempos_de_calle (celda, hacia) VALUES (${celda}, '${hacia}');`);
     if (i % 200 === 0) console.log(`  ${i} de ${zonas.length}`);
   });
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
   lineas.push(`INSERT INTO zonas_de_calle (id, celdas, calculado_en) VALUES (1, '${zonas.map((z) => z.celda).join(',')}', '${hoy}');`);
   writeFileSync(join(salida, 'tiempos.sql'), `${lineas.join('\n')}\n`);
   const totales = { zonas: zonas.length, kmh: +(suma / cuantos).toFixed(1), rodeo: +(rodeos / cuantos).toFixed(2), calculado: hoy };

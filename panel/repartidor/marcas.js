@@ -40,6 +40,24 @@ export function marcasDeRuta(ruta) {
   return { marcas, sinPunto };
 }
 
+/**
+ * Los tramos que faltan por recorrer, para dibujarlos por las calles (D204): desde la última hecha (si va antes) hasta la
+ * siguiente, y de ahí en adelante. Entre dos viajes hay una recarga en la planta: ese tramo no se dibuja, porque no va
+ * directo. Sin ruta publicada el orden no significa nada, así que no hay tramos.
+ */
+export function tramosPorRecorrer(ruta) {
+  if (!ruta || ruta.publicada === false) return [];
+  const conPunto = (p) => p.punto && Number.isFinite(p.punto.lat) && Number.isFinite(p.punto.lng);
+  const empiezaViaje = new Set((ruta.cargas ?? []).filter((c) => c.numero > 1).map((c) => c.desde));
+  const tramos = [];
+  ruta.paradas.forEach((p, i) => {
+    const anterior = ruta.paradas[i - 1];
+    if (p.estado !== 'pendiente' || !anterior || empiezaViaje.has(p.orden) || !conPunto(p) || !conPunto(anterior)) return;
+    tramos.push({ desde: anterior.punto, hasta: p.punto, siguiente: p === siguienteParada(ruta) });
+  });
+  return tramos;
+}
+
 /** La línea bajo el mapa cuando hay paradas que no se pueden dibujar, o null. */
 export function textoSinPunto(sinPunto) {
   if (sinPunto <= 0) return null;

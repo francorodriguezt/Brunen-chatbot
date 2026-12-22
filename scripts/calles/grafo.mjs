@@ -5,18 +5,18 @@
 
 /** Velocidad media en ciudad, con semáforos y tráfico normal (km/h). Referencial: se corrige con los repartos reales. */
 export const VELOCIDADES = {
-  motorway: 65,
-  motorway_link: 35,
-  trunk: 45,
-  trunk_link: 30,
-  primary: 28,
-  primary_link: 24,
-  secondary: 25,
-  secondary_link: 22,
-  tertiary: 23,
-  tertiary_link: 20,
-  unclassified: 19,
-  residential: 17,
+  motorway: 50,
+  motorway_link: 30,
+  trunk: 38,
+  trunk_link: 26,
+  primary: 25,
+  primary_link: 22,
+  secondary: 23,
+  secondary_link: 20,
+  tertiary: 21,
+  tertiary_link: 18,
+  unclassified: 17,
+  residential: 15,
   living_street: 10,
 };
 

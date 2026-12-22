@@ -219,13 +219,18 @@ export function evaluarOrden(
 
 const MAXIMO_DE_PASADAS = 60;
 const MEJORA_MINIMA = 1e-6;
+/** Cuánto se busca, en paradas recorridas al medir órdenes: unos 3 ms de CPU. No se mide con el reloj, que en el Worker no avanza. */
+const PRESUPUESTO_DE_BUSQUEDA = 300_000;
 
 /**
- * Busca un orden corto: vecino más cercano desde la planta y mejoras locales (2-opt y mover una parada) hasta que ya no
- * ayuden. Lo que se acorta es el tiempo manejando (D204): con la línea recta es lo mismo que acortar los kilómetros. Corre
- * dentro del Worker, que en el plan gratis tiene 10 ms de CPU por solicitud: los tiempos se calculan una sola vez en una
- * tabla y cada intento se mide sobre un arreglo reutilizado, sin armar el plan completo. Da los mismos minutos que `planDe`
- * (el mismo reparto en viajes y la misma recarga), pero sin crear objetos.
+ * Busca un orden corto: vecino más cercano desde la planta y mejoras locales (2-opt y mover una o más paradas) hasta que ya
+ * no ayuden. Después cambia de lugar un pedazo del recorrido y vuelve a mejorar, mientras quede presupuesto: así no se queda
+ * con el primer orden "bueno" cuando hay uno mejor (D204). Siempre da lo mismo con las mismas paradas.
+ *
+ * Lo que se acorta es el tiempo manejando (D204): con la línea recta es lo mismo que acortar los kilómetros. Corre dentro
+ * del Worker, que en el plan gratis tiene 10 ms de CPU por solicitud: los tiempos se calculan una sola vez en una tabla y
+ * cada intento se mide sobre un arreglo reutilizado, sin armar el plan completo. Da los mismos minutos que `planDe` (el
+ * mismo reparto en viajes y la misma recarga), pero sin crear objetos.
  */
 export function optimizar(
   paradas: readonly ParadaParaRuta[],
@@ -249,11 +254,15 @@ export function optimizar(
     for (let j = 0; j < n; j++)
       if (i !== j) entre[i * n + j] = medir((lista[i] as ParadaParaRuta).punto, (lista[j] as ParadaParaRuta).punto).minutos;
   /** De una parada a la siguiente pasando a recargar donde menos se pierde. */
+  let recorridas = 0;
   const conRecarga = (de: number, a: number): number =>
     Math.min((haciaPlanta[de] as number) + (desdePlanta[a] as number), (haciaActum[de] as number) + (desdeActum[a] as number));
 
-  /** Los minutos manejando de un orden, como en `planDe`: viajes llenados en orden y recarga donde menos se pierde. */
-  const manejoDe = (orden: ArrayLike<number>): number => {
+  /**
+   * Los minutos manejando de un orden, como en `planDe`: viajes llenados en orden y recarga donde menos se pierde. En
+   * cuanto pasa de `tope` se deja de contar: ese orden ya no sirve.
+   */
+  const manejoDe = (orden: ArrayLike<number>, tope: number): number => {
     let anterior = orden[0] as number;
     let minutos = desdePlanta[anterior] as number;
     let enViaje = bidones[anterior] as number;
@@ -268,7 +277,12 @@ export function optimizar(
         enViaje += b;
       }
       anterior = actual;
+      if (minutos > tope) {
+        recorridas += k;
+        return Infinity;
+      }
     }
+    recorridas += n;
     return minutos + (haciaPlanta[anterior] as number);
   };
 
@@ -299,7 +313,10 @@ export function optimizar(
     }
     return castigo;
   };
-  const costoDe = (orden: ArrayLike<number>): number => manejoDe(orden) + (conHorario ? castigoDe(orden) : 0);
+  const costoDe = (orden: ArrayLike<number>, tope = Infinity): number => {
+    const manejo = manejoDe(orden, tope);
+    return conHorario && manejo < Infinity ? manejo + castigoDe(orden) : manejo;
+  };
 
   // Vecino más cercano desde la planta.
   const orden = new Int32Array(n);
@@ -322,44 +339,69 @@ export function optimizar(
   }
 
   const candidato = new Int32Array(n);
-  let mejorCosto = costoDe(orden);
-  for (let pasada = 0; pasada < MAXIMO_DE_PASADAS; pasada++) {
-    let mejoro = false;
-    // 2-opt: invertir un tramo del recorrido.
-    for (let i = 0; i < n - 1; i++) {
-      for (let j = i + 1; j < n; j++) {
-        candidato.set(orden);
-        for (let a = i, b = j; a <= j; a++, b--) candidato[a] = orden[b] as number;
-        const c = costoDe(candidato);
-        if (c < mejorCosto - MEJORA_MINIMA) {
-          orden.set(candidato);
-          mejorCosto = c;
-          mejoro = true;
+  /** Mejora `orden` en su lugar hasta que ningún cambio chico ayude y devuelve su costo. */
+  const mejorar = (orden: Int32Array): number => {
+    let costo = costoDe(orden);
+    const probar = (): boolean => {
+      const c = costoDe(candidato, costo);
+      if (c >= costo - MEJORA_MINIMA) return false;
+      orden.set(candidato);
+      costo = c;
+      return true;
+    };
+    for (let pasada = 0; pasada < MAXIMO_DE_PASADAS; pasada++) {
+      let mejoro = false;
+      // 2-opt: invertir un tramo del recorrido.
+      for (let i = 0; i < n - 1; i++) {
+        for (let j = i + 1; j < n; j++) {
+          candidato.set(orden);
+          for (let a = i, b = j; a <= j; a++, b--) candidato[a] = orden[b] as number;
+          if (probar()) mejoro = true;
         }
       }
-    }
-    // Mover una parada a otro lugar del recorrido.
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < n; j++) {
-        if (i === j) continue;
-        // Sacar la de la posición i y ponerla en la posición j del recorrido que queda.
-        const movida = orden[i] as number;
-        let escrito = 0;
-        for (let k = 0; k < n; k++) {
-          if (k === i) continue;
-          if (escrito === j) candidato[escrito++] = movida;
-          candidato[escrito++] = orden[k] as number;
-        }
-        if (escrito === j) candidato[escrito] = movida;
-        const c = costoDe(candidato);
-        if (c < mejorCosto - MEJORA_MINIMA) {
-          orden.set(candidato);
-          mejorCosto = c;
-          mejoro = true;
+      // Mover una parada, o dos o tres seguidas, a otro lugar del recorrido: con calles de un sentido, invertir no alcanza.
+      for (let largo = 1; largo <= Math.min(3, n - 1); largo++) {
+        for (let i = 0; i + largo <= n; i++) {
+          for (let j = 0; j + largo <= n; j++) {
+            if (i === j) continue;
+            candidato.set(orden);
+            // Sacar las que parten en la posición i y ponerlas en la posición j del recorrido que queda.
+            if (j < i) candidato.copyWithin(j + largo, j, i);
+            else candidato.copyWithin(i, i + largo, j + largo);
+            for (let k = 0; k < largo; k++) candidato[j + k] = orden[i + k] as number;
+            if (probar()) mejoro = true;
+          }
         }
       }
+      if (!mejoro) break;
     }
-    if (!mejoro) break;
+    return costo;
+  };
+
+  let mejorCosto = mejorar(orden);
+  // Azar de mentira, siempre igual: con las mismas paradas, la misma ruta.
+  let semilla = 20_261;
+  const azar = (hasta: number): number => {
+    semilla = (semilla * 48_271) % 2_147_483_647;
+    return semilla % hasta;
+  };
+  const intento = new Int32Array(n);
+  while (n >= 5 && recorridas < PRESUPUESTO_DE_BUSQUEDA) {
+    // Se cambian de lugar dos pedazos seguidos del mejor orden (a|b|c|d → a|c|b|d) y se vuelve a mejorar.
+    const cortes = [azar(n + 1), azar(n + 1), azar(n + 1)].sort((x, y) => x - y) as [number, number, number];
+    const [a, b, c] = cortes;
+    if (a === b || b === c) {
+      recorridas += n; // que un corte sin efecto también gaste: el ciclo siempre termina
+      continue;
+    }
+    intento.set(orden);
+    intento.set(orden.subarray(b, c), a);
+    intento.set(orden.subarray(a, b), a + c - b);
+    const costo = mejorar(intento);
+    if (costo < mejorCosto - MEJORA_MINIMA) {
+      orden.set(intento);
+      mejorCosto = costo;
+    }
   }
   return planDe(
     Array.from(orden, (i) => lista[i] as ParadaParaRuta),

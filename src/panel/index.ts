@@ -108,7 +108,12 @@ const BIBLIOTECA_DEL_REPARTIDOR: Readonly<Record<string, string>> = {
   '/repartidor/vendor/maplibre-gl.mjs': '/admin/vendor/maplibre-gl.mjs',
   '/repartidor/vendor/maplibre-gl-worker.mjs': '/admin/vendor/maplibre-gl-worker.mjs',
   '/repartidor/vendor/maplibre-gl.css': '/admin/vendor/maplibre-gl.css',
+  // Las calles para dibujar por dónde va la ruta (D204): datos públicos de OpenStreetMap y el código que los lee.
+  '/repartidor/calles.js': '/admin/modulos/calles.js',
+  '/repartidor/mapas/calles.bin': '/admin/mapas/calles.bin',
 };
+/** Lo que pesa y no trae datos de nadie: el navegador lo guarda y solo pregunta si cambió (D204). */
+const ES_BIBLIOTECA = /^\/(admin|repartidor)\/(vendor|mapas)\//;
 const CABECERAS_DE_SEGURIDAD: Readonly<Record<string, string>> = {
   'content-security-policy': POLITICA_BASE,
   'x-content-type-options': 'nosniff',
@@ -127,6 +132,7 @@ const ESTATICOS_PUBLICOS: ReadonlySet<string> = new Set([
   '/repartidor',
   '/repartidor/',
   '/repartidor/app.js',
+  '/repartidor/app.css',
   '/repartidor/cola.js',
   '/repartidor/cambios.js',
   '/repartidor/avance.js',
@@ -148,6 +154,8 @@ function conCabeceras(respuesta: Response, ruta: string): Response {
   if (esDeZona(ruta, '/admin') || esDeZona(ruta, '/repartidor')) protegida.headers.set('content-security-policy', POLITICA_CON_MAPA);
   if (ruta === '/conectar') protegida.headers.set('content-security-policy', POLITICA_CONECTAR);
   if (esDeZona(ruta, '/repartidor')) protegida.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(self)');
+  if (ES_BIBLIOTECA.test(ruta) && (respuesta.status === 200 || respuesta.status === 304))
+    protegida.headers.set('cache-control', 'private, no-cache');
   return protegida;
 }
 
@@ -310,8 +318,9 @@ async function paginaDePrivacidad(url: URL, env: EntornoPanel): Promise<Response
 }
 
 /** Un archivo del servidor de archivos, siguiendo una redirección (`/x.html` → `/x`) una sola vez. */
-async function archivo(env: EntornoPanel, url: URL, ruta: string): Promise<Response> {
-  let respuesta = await env.ASSETS.fetch(new Request(new URL(ruta, url)));
+async function archivo(env: EntornoPanel, url: URL, ruta: string, conocido: string | null = null): Promise<Response> {
+  // `conocido`: la versión que el navegador ya tiene; si sigue igual, se responde 304 sin mandarla de nuevo.
+  let respuesta = await env.ASSETS.fetch(new Request(new URL(ruta, url), { headers: conocido ? { 'if-none-match': conocido } : {} }));
   const destino = respuesta.headers.get('location');
   if (respuesta.status >= 300 && respuesta.status < 400 && destino) respuesta = await env.ASSETS.fetch(new Request(new URL(destino, url)));
   return respuesta;
@@ -351,7 +360,7 @@ async function atender(request: Request, env: EntornoPanel, segundoPlano: Segund
   if (!esLectura(request)) return texto(405, 'Método no permitido.');
   if (ESTATICOS_PUBLICOS.has(ruta) || ES_ICONO.test(ruta)) return env.ASSETS.fetch(request);
   const deLaBiblioteca = BIBLIOTECA_DEL_REPARTIDOR[ruta];
-  if (deLaBiblioteca) return archivo(env, url, deLaBiblioteca);
+  if (deLaBiblioteca) return archivo(env, url, deLaBiblioteca, request.headers.get('if-none-match'));
   if (ruta === '/privacidad') return paginaDePrivacidad(url, env);
   if (ruta === '/conectar' || ruta === '/conectar.js') return paginaDeConexion(url, env);
   return texto(404, 'No existe.');

@@ -1,10 +1,9 @@
 /**
  * El recorrido por las calles, calculado en el navegador (D204). Baja una sola vez la red de calles de la zona de reparto
- * (`/admin/datos/calles.bin`, datos públicos de OpenStreetMap) y con ella dibuja por dónde pasa la ruta. Ninguna dirección
+ * (`/admin/mapas/calles.bin`, datos públicos de OpenStreetMap) y con ella dibuja por dónde pasa la ruta. Ninguna dirección
  * ni punto de un cliente sale del equipo. Si no se puede, el mapa une las paradas con líneas rectas, como antes.
  */
 
-const ARCHIVO = '/admin/datos/calles.bin';
 const FIRMA = 'CALLES1\0';
 /** Un punto más lejos que esto de toda calle (en metros) no se puede unir a la red. */
 const LEJOS_DE_TODO_M = 700;
@@ -186,8 +185,8 @@ function crearCola() {
 let red = null;
 
 /** La red de calles; se baja una sola vez. Null si no se pudo: el mapa sigue con líneas rectas y se reintenta otro día. */
-export function cargarCalles() {
-  red ??= fetch(ARCHIVO)
+export function cargarCalles(archivo = '/admin/mapas/calles.bin') {
+  red ??= fetch(archivo)
     .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`respuesta ${r.status}`))))
     .then(abrirCalles)
     .catch((falla) => {

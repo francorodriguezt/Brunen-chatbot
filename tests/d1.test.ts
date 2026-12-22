@@ -108,12 +108,14 @@ describe('migraciones', () => {
       { name: 'sobrantes' },
       { name: 'suscripciones_push' },
       { name: 'telefonos_cliente' },
+      { name: 'tiempos_de_calle' },
       { name: 'ultimos_pedidos' },
       { name: 'uso_llm' },
       { name: 'uso_mensajes' },
       { name: 'usuarios' },
       { name: 'usuarios_whatsapp' },
       { name: 'viajes_publicados' },
+      { name: 'zonas_de_calle' },
     ]);
   });
 });

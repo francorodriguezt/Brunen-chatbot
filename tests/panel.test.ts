@@ -434,6 +434,24 @@ describe('el Worker del panel', () => {
     const ADMIN = 'https://brunen-admin.ejemplo.workers.dev';
     const BIBLIOTECA = ['maplibre-gl.mjs', 'maplibre-gl-worker.mjs', 'maplibre-gl.css'];
 
+    it('el navegador guarda la biblioteca y las calles, y solo pregunta si cambiaron (D204)', async () => {
+      const ASSETS = {
+        fetch: async (r: Request) =>
+          r.headers.get('if-none-match') === '"v1"'
+            ? new Response(null, { status: 304, headers: { etag: '"v1"' } })
+            : new Response('x', { headers: { etag: '"v1"' } }),
+      };
+      const env = { ...(await entornoPanel({ PANEL_ADMIN_URL: ADMIN })).env, ASSETS: ASSETS as unknown as EntornoPanel['ASSETS'] };
+      const pide = (ruta: string, etag?: string) =>
+        panel.fetch(new Request(`https://panel.example${ruta}`, { headers: etag ? { 'if-none-match': etag } : {} }), env);
+      for (const ruta of ['/repartidor/vendor/maplibre-gl.mjs', '/repartidor/mapas/calles.bin'])
+        expect((await pide(ruta)).headers.get('cache-control'), ruta).toBe('private, no-cache');
+      expect((await pide('/repartidor/mapas/calles.bin', '"v1"')).status).toBe(304);
+      // Lo demás sigue sin guardarse: una pantalla nueva se ve de inmediato.
+      expect((await pide('/repartidor/calles.js')).headers.get('cache-control')).toBe('no-store');
+      expect((await pide('/repartidor/app.js')).headers.get('cache-control')).toBe('no-store');
+    });
+
     it('se sirve en /repartidor/vendor desde la misma copia de la administración, sin Access y sin sesión', async () => {
       const { env, archivos } = await entornoPanel({ PANEL_ADMIN_URL: ADMIN });
       for (const nombre of BIBLIOTECA) {

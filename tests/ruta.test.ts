@@ -4,9 +4,11 @@ import {
   CAPACIDAD_POR_VIAJE,
   PLANTA,
   distanciaKm,
+  enLineaRecta,
   evaluarOrden,
   optimizar,
   puntoDeParada,
+  type Medidor,
   type ParadaParaRuta,
   type Punto,
 } from '../src/ruta';
@@ -43,6 +45,38 @@ describe('punto de una parada', () => {
   it('sin punto y con una comuna desconocida no se inventa una ubicación', () => {
     expect(puntoDeParada(null, 'Maipú')).toBeNull();
     expect(puntoDeParada(null, '')).toBeNull();
+  });
+});
+
+describe('el orden que encuentra es el mejor (D204)', () => {
+  /** Todos los órdenes posibles, para comparar: con 6 paradas son 720. */
+  const permutaciones = (ids: string[]): string[][] =>
+    ids.length < 2 ? [ids] : ids.flatMap((id, i) => permutaciones([...ids.slice(0, i), ...ids.slice(i + 1)]).map((r) => [id, ...r]));
+  // Calles de un sentido inventadas: ir hacia el oriente cuesta el doble que volver.
+  const conSentido: Medidor = (a, b) => {
+    const t = enLineaRecta(a, b);
+    return { km: t.km, minutos: t.minutos * (b.lng > a.lng ? 2 : 1) };
+  };
+
+  it.each([1, 2, 3, 4, 5, 6])('con calles de ida y de vuelta distintas, ningún otro orden demora menos (caso %i)', (caso) => {
+    let semilla = caso * 7_919;
+    const azar = () => (semilla = (semilla * 16_807) % 2_147_483_647) / 2_147_483_647;
+    const paradas = Array.from({ length: 6 }, (_, i) =>
+      parada(`P${i}`, { lat: -33.48 + azar() * 0.1, lng: -70.64 + azar() * 0.1 }, 5 + Math.floor(azar() * 25)),
+    );
+    const mejor = Math.min(
+      ...permutaciones(paradas.map((p) => p.id)).map(
+        (orden) => evaluarOrden(paradas, orden, undefined, undefined, undefined, conSentido).minutos,
+      ),
+    );
+    expect(optimizar(paradas, undefined, undefined, conSentido).minutos).toBe(mejor);
+  });
+
+  it('con las mismas paradas da siempre la misma ruta, aunque lleguen en otro orden', () => {
+    const paradas = Array.from({ length: 12 }, (_, i) =>
+      parada(`P${i}`, { lat: -33.48 + ((i * 37) % 12) / 100, lng: -70.64 + ((i * 53) % 11) / 100 }, 4),
+    );
+    expect(optimizar([...paradas].reverse()).orden).toEqual(optimizar(paradas).orden);
   });
 });
 

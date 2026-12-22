@@ -35,6 +35,8 @@ export const SE_CONSERVA = {
   suscripciones_push: 'los teléfonos con avisos activados',
   consentimientos_ubicacion: 'el permiso que dio el repartidor',
   dias_sin_reparto: 'los días marcados en el panel',
+  tiempos_de_calle: 'los minutos entre zonas de la ciudad (datos públicos, D204)',
+  zonas_de_calle: 'las zonas de esa tabla (D204)',
   mensajes_procesados: 'evita responder dos veces si Meta reenvía un mensaje',
   respaldos: 'hasta dónde llegó la copia en la planilla',
   uso_llm: 'el tope diario de la IA',

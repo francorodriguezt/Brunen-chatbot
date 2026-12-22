@@ -9,7 +9,7 @@
 
 import { TEXTOS_DEL_MAPA, cargarBiblioteca } from './mapa.js';
 
-const ESTILO_DEL_MAPA = 'https://tiles.openfreemap.org/styles/liberty';
+const ESTILO_DEL_MAPA = 'https://tiles.openfreemap.org/styles/positron';
 const CENTRO_DE_SANTIAGO = [-70.62, -33.44];
 
 export function crearMapaDeClientes({ contenedor, api, h, alElegirComuna }) {

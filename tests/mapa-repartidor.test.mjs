@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { firmaDeMarcas, marcasDeRuta, siguienteParada, textoSinPunto } from '../panel/repartidor/marcas.js';
+import { firmaDeMarcas, marcasDeRuta, siguienteParada, textoSinPunto, tramosPorRecorrer } from '../panel/repartidor/marcas.js';
 
 // El mapa de las paradas de hoy en la app del repartidor (D189). Datos inventados.
 const parada = (orden, estado, punto = { lat: -33.45 - orden / 100, lng: -70.6 }) => ({
@@ -85,5 +85,36 @@ describe('cómo se carga el mapa', () => {
   it('el mapa no trae estilos en línea (la política no los deja) y la marca se toca con el dedo', () => {
     expect(mapa).not.toMatch(/\.style\.|style=/);
     expect(mapa).toContain("createElement('button')");
+  });
+});
+
+describe('los tramos que faltan por recorrer (D204)', () => {
+  const p = (orden, estado, lat = -33.4 - orden / 100) => ({
+    idPedido: `P${orden}`,
+    orden,
+    nombre: '',
+    estado,
+    punto: { lat, lng: -70.6 },
+  });
+
+  it('van de la última hecha a la siguiente y después en orden', () => {
+    const tramos = tramosPorRecorrer({ paradas: [p(1, 'entregado'), p(2, 'pendiente'), p(3, 'pendiente')], cargas: [] });
+    expect(tramos.map((t) => t.siguiente)).toEqual([true, false]);
+    expect(tramos[0].desde.lat).toBe(-33.41);
+  });
+
+  it('entre dos viajes no dibuja un tramo directo: hay una recarga', () => {
+    const cargas = [
+      { numero: 1, desde: 1 },
+      { numero: 2, desde: 3 },
+    ];
+    expect(tramosPorRecorrer({ paradas: [p(1, 'pendiente'), p(2, 'pendiente'), p(3, 'pendiente')], cargas })).toHaveLength(1);
+  });
+
+  it('sin ruta publicada, o con una parada sin punto, no inventa un camino', () => {
+    const paradas = [p(1, 'pendiente'), { ...p(2, 'pendiente'), punto: null }, p(3, 'pendiente')];
+    expect(tramosPorRecorrer({ paradas, cargas: [] })).toEqual([]);
+    expect(tramosPorRecorrer({ paradas: [p(1, 'pendiente'), p(2, 'pendiente')], cargas: [], publicada: false })).toEqual([]);
+    expect(tramosPorRecorrer(null)).toEqual([]);
   });
 });

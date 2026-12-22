@@ -9,9 +9,10 @@
  * Sin señal o sin WebGL, el mapa dice por qué no se ve y la lista sigue igual.
  */
 
-import { firmaDeMarcas, marcasDeRuta, textoSinPunto } from './marcas.js';
+import { firmaDeMarcas, marcasDeRuta, textoSinPunto, tramosPorRecorrer } from './marcas.js';
 
-const ESTILO_DEL_MAPA = 'https://tiles.openfreemap.org/styles/liberty';
+/** Gris y tranquilo: lo que resalta es la ruta (D205). */
+const ESTILO_DEL_MAPA = 'https://tiles.openfreemap.org/styles/positron';
 /** Santiago, por si no hay ninguna parada con punto. */
 const CENTRO = [-70.62, -33.44];
 
@@ -23,6 +24,8 @@ const TEXTOS_DEL_MAPA = {
   'NavigationControl.ZoomIn': 'Acercar',
   'NavigationControl.ZoomOut': 'Alejar',
   'NavigationControl.ResetBearing': 'Volver al norte',
+  'GeolocateControl.FindMyLocation': 'Ver dónde estoy',
+  'GeolocateControl.LocationNotAvailable': 'No se puede ver tu ubicación',
   'AttributionControl.ToggleAttribution': 'Ver créditos del mapa',
   'Map.Title': 'Mapa',
   'Marker.Title': 'Parada',
@@ -60,6 +63,50 @@ export function crearMapaDeRuta({ lienzo, nota, alTocar }) {
   let marcadores = [];
   let firma = null;
   let ultimaRuta = null;
+  let listo = false;
+  let trazo = 0;
+  const recorridos = new Map(); // los tramos ya calculados por las calles
+
+  /** La línea de lo que falta: primero recta y, con la red de calles, por donde se maneja (D204). */
+  async function trazar() {
+    if (!listo) return;
+    const turno = ++trazo;
+    const tramos = tramosPorRecorrer(ultimaRuta).map((t) => ({
+      ...t,
+      clave: `${t.desde.lat},${t.desde.lng}>${t.hasta.lat},${t.hasta.lng}`,
+    }));
+    const poner = () =>
+      mapa.getSource('ruta')?.setData({
+        type: 'FeatureCollection',
+        features: tramos.map((t) => ({
+          type: 'Feature',
+          properties: { siguiente: t.siguiente },
+          geometry: {
+            type: 'LineString',
+            coordinates: recorridos.get(t.clave) ?? [
+              [t.desde.lng, t.desde.lat],
+              [t.hasta.lng, t.hasta.lat],
+            ],
+          },
+        })),
+      });
+    poner();
+    if (tramos.every((t) => recorridos.has(t.clave))) return;
+    try {
+      const { cargarCalles } = await import('/repartidor/calles.js');
+      const red = await cargarCalles('/repartidor/mapas/calles.bin');
+      if (!red) return;
+      for (const t of tramos) {
+        if (recorridos.has(t.clave)) continue;
+        recorridos.set(t.clave, red.camino(t.desde, t.hasta));
+        await new Promise((seguir) => setTimeout(seguir)); // entre tramos, la app responde
+        if (turno !== trazo) return;
+      }
+      poner();
+    } catch {
+      /* sin señal quedan las líneas rectas */
+    }
+  }
 
   const decir = (texto) => {
     nota.textContent = texto ?? '';
@@ -89,6 +136,7 @@ export function crearMapaDeRuta({ lienzo, nota, alTocar }) {
         ? 'Ninguna parada de hoy tiene su punto en el mapa todavía. Usa la lista.'
         : textoSinPunto(sinPunto),
     );
+    void trazar();
     const nueva = firmaDeMarcas(marcas);
     if (nueva === firma || marcas.length === 0) return;
     firma = nueva;
@@ -124,6 +172,23 @@ export function crearMapaDeRuta({ lienzo, nota, alTocar }) {
         attributionControl: { compact: true },
       });
       mapa.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
+      // El punto azul de dónde está, solo en su teléfono: no se manda a ninguna parte.
+      mapa.addControl(
+        new maplibre.GeolocateControl({ trackUserLocation: true, positionOptions: { enableHighAccuracy: true } }),
+        'top-right',
+      );
+      mapa.on('load', () => {
+        const linea = { type: 'line', source: 'ruta', layout: { 'line-join': 'round', 'line-cap': 'round' } };
+        mapa.addSource('ruta', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        mapa.addLayer({ ...linea, id: 'ruta-borde', paint: { 'line-color': '#ffffff', 'line-width': 7 } });
+        mapa.addLayer({
+          ...linea,
+          id: 'ruta-linea',
+          paint: { 'line-color': ['case', ['get', 'siguiente'], '#d9480f', '#0b6cb0'], 'line-width': 4 },
+        });
+        listo = true;
+        void trazar();
+      });
     } catch {
       mapa = null;
       return decir('Este teléfono no puede dibujar el mapa. La lista de abajo sirve igual.');
