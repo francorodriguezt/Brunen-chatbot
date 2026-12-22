@@ -5,7 +5,7 @@
 
 import { $, boton, estado, h } from '/admin/modulos/comun.js';
 import { cuando, formatoHora, telefonoLegible } from '/admin/modulos/formatos.js';
-import { plural } from '/admin/modulos/hoy.js';
+import { olvidarBotDeHoy, plural } from '/admin/modulos/hoy.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
 
 const LATIDO_VIEJO_MS = 20 * 60 * 1000; // el mismo umbral que usa el servidor para avisar (latido.ts)
@@ -84,6 +84,7 @@ async function cambiarPausa(pausado) {
     avisar(falla.message, true);
     return;
   }
+  olvidarBotDeHoy();
   pintarEstado();
   avisar(pausado ? 'El bot quedó en pausa: contesten ustedes desde WhatsApp.' : 'El bot volvió a contestar.', false, {
     texto: 'Deshacer',

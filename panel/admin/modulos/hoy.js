@@ -49,6 +49,10 @@ export async function porPedirDeHoy() {
 /** Cómo está el bot (D157). Cada 10 minutos basta, y así el conteo de sus mensajes no gasta lecturas de la base en cada vuelta. */
 const BOT_VIGENCIA_MS = 10 * 60 * 1000;
 let botGuardado = { en: 0, valor: null };
+/** Al pausarlo o encenderlo, Hoy lo muestra enseguida. */
+export function olvidarBotDeHoy() {
+  botGuardado = { en: 0, valor: null };
+}
 async function botDeHoy() {
   if (botGuardado.valor && Date.now() - botGuardado.en < BOT_VIGENCIA_MS) return botGuardado.valor;
   const { latido, resumen, pausa } = await api('/api/bot');
@@ -196,7 +200,7 @@ export function filasDelRepartidor(repartoHoy, irAParada) {
 
 /** Sin latido (recién publicado, o falta la migración) no se muestra nada: no es algo que hacer. */
 function filaDelBot(bot) {
-  if (!bot?.latido) return null;
+  if (!bot?.latido && !bot?.pausa) return null;
   const { texto, detalle, tono } = frasesDelBot(bot.latido, Date.now(), bot.pausa);
   return filaDeHoy({
     texto,

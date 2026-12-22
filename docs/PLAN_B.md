@@ -19,11 +19,12 @@ pero Brunen vendió 100 % a mano por WhatsApp antes de tenerlo y puede volver a 
 ## Qué hacer, según lo que se cayó
 
 ### 1. El bot no responde o responde mal
-1. En la planilla, hoja CONFIGURACION, pon `BOT_ACTIVO` en `NO`. En un minuto el bot deja de contestar.
+1. En el panel, abre **Hoy**, toca la fila del bot y después **Pausar el bot**. Deja de contestar desde el mensaje siguiente.
+   Si el panel no abre: en la planilla, hoja CONFIGURACION, pon `BOT_ACTIVO` en `NO` (demora hasta 7 minutos).
 2. Responde desde la app WhatsApp Business, como antes del bot: toma el pedido, confirma día y precio con la tabla de
    precios de la planilla.
 3. Anota cada pedido en el panel con **Nuevo pedido** (si el panel funciona) o en la hoja de emergencia de abajo.
-4. Avísale a Franco. Cuando esté arreglado, vuelve `BOT_ACTIVO` a `SI`.
+4. Avísale a Franco. Cuando esté arreglado, toca **Volver a encender el bot** (o vuelve `BOT_ACTIVO` a `SI`).
 
 ### 2. El panel no abre
 1. Revisa tu internet. Si en otro equipo tampoco abre, es el panel.

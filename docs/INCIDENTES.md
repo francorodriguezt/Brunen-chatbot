@@ -13,8 +13,8 @@ repartidor, paso a paso para el dueño y la operadora: [PLAN_B.md](PLAN_B.md).
    npx.cmd wrangler tail
    ```
 
-3. Si el bot responde cosas equivocadas, **apágalo**: en la planilla, hoja CONFIGURACION, `BOT_ACTIVO` en `NO` (tarda
-   hasta un minuto). Los mensajes siguen llegando al WhatsApp y la operadora los atiende desde la app.
+3. Si el bot responde cosas equivocadas, **apágalo**: en el panel, **Hoy** → fila del bot → **Pausar el bot** (al
+   instante). Sin panel: en la planilla, hoja CONFIGURACION, `BOT_ACTIVO` en `NO` (tarda hasta 7 minutos). Los mensajes siguen llegando al WhatsApp y la operadora los atiende desde la app.
 
 ## Según lo que falla
 

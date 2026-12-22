@@ -159,14 +159,14 @@ Decididas el 2026-12-21 con la autorización de Franco y del dueño (D187). Las 
 ## 9. Vigilar y mantener
 | # | Qué | Quién |
 |---|---|---|
-| 51 | ✅ Medido el 2026-12-21: los mensajes gastaban 20 a 65 ms de CPU (el plan gratis da 10; ninguno se cortó). Con D202 bajaron a 23-42 y la tarea programada de 21-39 a 7. **Falta (58)** | Aquí |
+| 51 | ✅ Medido el 2026-12-21: los mensajes gastaban 20 a 65 ms de CPU (el plan gratis da 10; ninguno se cortó). Con D202 bajaron a 23-42 y la tarea programada de 21-39 a 7. Siguió en el 58 | Aquí |
 | 52 | ✅ 2026-12-21: 17 mil filas leídas al día de 5 millones y mil escritas de 100 mil. Volver a mirar la primera semana con el historial real | Aquí |
 | 53 | ✅ Ensayada el 2026-12-09 con datos ficticios: de las hojas a una D1 local con `npm run restaurar-respaldo` y `wrangler`, todo volvió igual | Aquí |
 | 54 | ✅ `npm run comparar-ia` ya corre sin claves. Workers AI contesta 42 de 42 (antes 36) y usa el mismo modelo que Groq: sirve de respaldo (D201) | — |
 | 55 | Después de cada publicación, `npm run comprobar` (118); al cambiar PRECIOS, igualar `src/precios.ts` (119) | Aquí |
 | 56 | ✅ 2026-12-21: `RESPALDO_PEDIDOS` al día y sin errores; el vigía revisa el token cada mañana. Con coexistencia, abrir WhatsApp Business cada 14 días (121) | Tú |
 | 57 | Feriados 2028 antes del 31-12-2027 (120): esperar el calendario oficial, porque algunos se mueven. El vigía avisa si faltan | Tú / Aquí |
-| 58 | **Bajar la CPU por mensaje a menos de 10 ms.** Lo que queda son 24 consultas separadas a la base (algo más de 1 ms cada una) y, en cada proceso nuevo, pedir acceso a Google y leer 4 hojas. Plan: juntar los mensajes seguidos en 2 consultas y no 5, agrupar las que van seguidas y guardar en la base una copia de las hojas que refresque la tarea programada. La alternativa es Workers Paid, US$5 al mes (lo decide el dueño). Medir con `wrangler tail` | Aquí |
+| 58 | ✅ **CPU por mensaje (D206):** consultas a la base juntas y copia de la planilla. De 23-42 ms a 7-27. Lo que queda es de Cloudflare, no del código. **Vigilar:** si algún día aparece "Exceeded CPU" o un aviso de mensaje sin atender, la salida es Workers Paid, US$5 al mes (lo decide el dueño) | Aquí |
 
 ## Para el Proyecto
 El mensaje para copiar está al final de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).

@@ -1523,6 +1523,13 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D206 · 2026-12-21 · Menos viajes por mensaje: consultas juntas y una copia de la planilla
+- **Qué pasaba:** después de D203 un mensaje seguía gastando de 23 a 42 ms de CPU (el plan gratis da 10). Se midió cada parte por separado en Cloudflare: entender el mensaje y decidir gasta 1 a 2 ms; diez consultas sueltas a la base, 5 a 8 ms; las mismas diez juntas, 1 a 2 ms. Lo caro es cada viaje, no lo que se pide.
+- **Consultas juntas** (`src/consultas.ts`): las que se piden a la vez van en un solo viaje. Un pedido pasó de 24 viajes a 9 y una pregunta de 10 a 6. Si una falla, las demás se hacen igual.
+- **Copia de la planilla** (`src/copiaDeHojas.ts`): cada mensaje en un proceso nuevo pedía permiso a Google y leía cuatro hojas. Ahora las lee la tarea programada cada 5 minutos, de una vez, y el mensaje hace una sola lectura de Workers KV (gratis; unas 150 escrituras al día de las 1.000 que da). El espacio es solo del bot, porque trae los datos de transferencia: el panel no puede leerlo ni cambiarlo. Sin copia, o con una de más de 20 minutos, el bot lee la planilla como antes.
+- **Consecuencia:** un cambio en la planilla demora hasta 7 minutos, no uno. Por eso apagar el bot de urgencia ya no depende de ella: **el panel tiene "Pausar el bot" en la pantalla Bot**, vale desde el mensaje siguiente, dice quién lo pausó y se recuerda cada mañana si sigue así. `BOT_ACTIVO = NO` sigue sirviendo.
+- **Cómo quedó, medido con mensajes reales al número de prueba:** 7 a 27 ms (antes 23 a 42). No se llegó a menos de 10 en todos. Lo que queda es lo que cobra Cloudflare por abrir cada conexión en un proceso nuevo, y con más tráfico los procesos se reutilizan. Ningún mensaje se ha cortado; si pasara, el vigía deja un aviso del mensaje sin atender y la salida es Workers Paid, US$5 al mes (lo decide el dueño).
+
 ### D205 · 2026-12-21 · El panel y la app del repartidor, rediseñados sin cambiar cómo se usan
 - **Pedido de Franco:** que se vea profesional y siga siendo fácil. Se mantuvieron los colores y las palabras de siempre; cambió cómo se ordena la información.
 - **Reparto:** una cabecera con el día, cuatro partes (Ruta, Paradas, Cierre, Días sin reparto) en vez de una página larga, y la ruta con el mapa al lado de la lista. En el teléfono, los botones de una parada aparecen al tocarla.

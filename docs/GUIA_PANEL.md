@@ -129,7 +129,7 @@ En la hoja **CONFIGURACION** de la planilla hay una fila con Variable `CONFIRMAR
 - **SI** (o la fila vacía, o sin la fila): el bot confirma solo los pedidos seguros, como se explica arriba.
 - **NO**: el bot no confirma ninguno. Todos los pedidos quedan en **Por confirmar** y al cliente se le dice "Anotamos tu pedido … 🔎 Lo estamos revisando y te confirmamos por aquí".
 - Solo la palabra NO lo apaga: cualquier otra cosa que se escriba ahí cuenta como SI.
-- El cambio vale en un minuto, sin publicar nada ni llamar a Franco. Los pedidos que ya confirmó siguen confirmados.
+- El cambio vale en unos 7 minutos, sin publicar nada ni llamar a Franco. Los pedidos que ya confirmó siguen confirmados.
 - Si la planilla no se puede leer, el bot sigue con lo último que leyó; si nunca la pudo leer, no confirma nada solo.
 
 ### Las notas del repartidor: lo que pidió el cliente
@@ -231,7 +231,7 @@ Si el bot, el panel o la app del repartidor no funcionan, sigue el [Plan B](PLAN
 | Aviso "nadie tocó Iniciar ruta" | Son más de las 10:30, hay entregas para hoy y la ruta no empezó en la app | Pregúntale al repartidor si ya salió. La hora se cambia con `ALERTA_RUTA_NO_INICIADA` (por defecto 10:30; `NO` la apaga) |
 | Aviso "No se pudo leer la planilla" | El bot no ve clientes ni precios y deja todo para una persona | Avisa a Franco y revisa que la planilla siga compartida |
 | El bot confirmó un pedido que no debía | Lo confirmó solo porque parecía seguro (D126) | Corrígelo o cancélalo como dice "Pedidos que confirmó el bot" y escríbele al cliente. Si pasa seguido, pon `CONFIRMAR_SOLO` en `NO` en CONFIGURACION y avísale a Franco |
-| El bot responde cosas equivocadas | Hay que detenerlo | En la hoja CONFIGURACION pon `BOT_ACTIVO` en `NO` (tarda un minuto). Para encenderlo, `SI` |
+| El bot responde cosas equivocadas | Hay que detenerlo | En Hoy toca la fila del bot y después **Pausar el bot**: vale al instante. Para encenderlo, el mismo botón |
 | El bot no da los datos para transferir (deja un aviso de pago) | Falta la variable `DATOS_TRANSFERENCIA` en CONFIGURACION | Agrega una fila: Variable `DATOS_TRANSFERENCIA`, Valor con el banco, tipo y número de cuenta, titular, RUT y correo (hasta 500 letras; puede llevar varias líneas). En un minuto el bot lo usa |
 | Hay una falla en el reparto | Los clientes tienen que saberlo | En CONFIGURACION pon `ESTADO_SERVICIO` en `reducido` y escribe el aviso en `MENSAJE_EXCEPCION`: el bot lo agrega a sus respuestas |
 
