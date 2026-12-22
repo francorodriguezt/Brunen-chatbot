@@ -87,6 +87,8 @@ Lo que en la base está más nuevo que en el respaldo no se toca, y aplicarlo do
 
 ## Qué no se respalda
 
+**La tabla de calles (D204).** Si la base se crea de nuevo hay que volver a cargarla: son datos públicos y se rehacen con los pasos de [DESARROLLO.md](DESARROLLO.md). Sin ella el panel sigue armando la ruta, en línea recta.
+
 Los sobrantes del furgón (D160) y la bitácora del bot (D157) solo están en la base y en Time Travel (7 días).
 - Las cuentas del panel y sus claves: por seguridad. Si se pierden, el administrador entra de nuevo con Cloudflare
   Access y crea las cuentas.

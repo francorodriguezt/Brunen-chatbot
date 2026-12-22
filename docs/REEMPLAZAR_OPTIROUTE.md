@@ -31,7 +31,7 @@ En 120 días simulados, el orden nuevo demora 2,4 % menos y las horas de llegada
 1. **Un día real en paralelo:** la misma lista en los dos, y comparar orden, horas y kilómetros. No cancelar Optiroute antes.
 2. **Ajustar la velocidad** con los recorridos del repartidor (hoy 28 km/h de media, una estimación).
 3. **Saber qué se paga y qué se usa** de Optiroute (preguntado a Felipe el 2026-12-21).
-4. **Rehacer la tabla una o dos veces al año:** `node scripts/calles/armar.mjs <carpeta con las calles> <carpeta de salida>` y cargar `tiempos.sql`.
+4. **Rehacer la tabla una o dos veces al año:** los cuatro pasos están en [DESARROLLO.md](DESARROLLO.md). Probado el 2026-12-21: rehecha desde cero sale idéntica.
 
 Lo que Optiroute hace y esto no: tráfico del momento y varios vehículos a la vez. Con un furgón no hace falta lo segundo.
 

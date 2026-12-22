@@ -1,6 +1,8 @@
 # Próxima sesión (escrito el 2026-12-01, después de publicar)
 
-**Actualización (2026-12-20, 20:45):** publicado D172 a D174: el panel como tablero, el mensaje sin contenido y "¿cuánto es?" (administración `e5e90607`, pública `4adc3704`, bot `452ed8ca`; antes de esa noche `4b5f8675`, `cb303c1d` y `5feee08f`; sin migración). **Empezar por** [SUPER_PROMPT.md](SUPER_PROMPT.md) y [REPORTE_SEMANA_2026-12-21.md](REPORTE_SEMANA_2026-12-21.md). Siguiente decisión libre: D175; siguiente migración: 0032.
+**Actualización (2026-12-21, 23:30):** publicado hasta D206 (bot `842f9613`, administración `0f8ac005`, pública `6dce3f24`; migración `0034`). **Empezar por** el comienzo de [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md) y [REEMPLAZAR_OPTIROUTE.md](REEMPLAZAR_OPTIROUTE.md): el siguiente paso es un día de reparto real en paralelo con Optiroute.
+
+**Antes (2026-12-20, 20:45):** publicado D172 a D174: el panel como tablero, el mensaje sin contenido y "¿cuánto es?" (administración `e5e90607`, pública `4adc3704`, bot `452ed8ca`; antes de esa noche `4b5f8675`, `cb303c1d` y `5feee08f`; sin migración). **Empezar por** [SUPER_PROMPT.md](SUPER_PROMPT.md) y [REPORTE_SEMANA_2026-12-21.md](REPORTE_SEMANA_2026-12-21.md). Siguiente decisión libre: D175; siguiente migración: 0032.
 
 **Antes (2026-12-17, 00:30):** publicado hasta D171, con las migraciones 0030 y 0031 (bot `5feee08f`, administración `4b5f8675`, pública `cb303c1d`; `npm run comprobar` 9 de 9; punto de restauración previo `0000297a-00000000-00005144-47274e5ed163f69e58962f01d5c4465e`). **Empezar por** [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md) y [NUMERO_NUEVO.md](NUMERO_NUEVO.md): el dueño tiene que elegir el número del bot. Siguiente decisión libre: D172; siguiente migración: 0032.
 

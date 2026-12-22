@@ -2,6 +2,14 @@
 
 Una entrada por día, como pide [SUPER_PROMPT.md](SUPER_PROMPT.md). Lo más nuevo, arriba.
 
+## Lunes 21, 23:30
+
+**Hecho y publicado (D203 a D206).** La ruta se mide por las calles, con una tabla propia y sin costo. Panel y app del repartidor rediseñados. "Pausar el bot" desde el panel. Un mensaje gasta 7 a 27 ms de CPU (antes 23 a 42). La planilla quedó a nombre de Brunen.
+
+**Revisión técnica de todo lo construido hoy.** Corregido: lecturas de la planilla que un mensaje compartía con otro, el formulario del repartidor que se borraba al volver la señal, la ruta que quedaba vieja al cambiar de parte, el encuadre del mapa, la lista de días sin reparto vacía al reabrir y la búsqueda cortada en 50 sin avisar. El guion que baja las calles pasó al repositorio: rehecha desde cero, la tabla sale idéntica.
+
+**Sin comprobar:** la ruta contra un día real, la velocidad media (28 km/h es una estimación), "Pausar el bot" en el panel real y las copias a la planilla con su dueño nuevo (corren a las 3:00).
+
 ## Lunes 21, 14:00
 
 **Hecho: lo que entregó el Proyecto (PR 31 a 36), revisado y publicado.** Telegram fuera del código (D188), mapa de hoy en la app del repartidor (D189), aviso mensual de fichas sin pedidos (D190), 33 charlas completas como pruebas (D191) y cuatro correcciones que esas charlas encontraron (D192, D193): un cambio o una cancelación recién después de confirmar vuelve a "Por confirmar", y el nombre que el cliente nuevo manda solo se anota.

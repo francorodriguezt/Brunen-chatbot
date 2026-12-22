@@ -2,30 +2,40 @@
 
 ## Para terminar: lo que falta, en orden
 
-Revisado el 2026-12-21 contra el código y la base real (solo conteos), y de nuevo tras la auditoría de esa tarde (D194 a D200). **El código no bloquea el lanzamiento.** En la base real hay 32 pedidos de prueba, 1 administrador, ningún repartidor, ningún pedido del Excel y ningún teléfono con avisos.
+Revisado el 2026-12-21 contra el código y la base real (solo conteos), y de nuevo esa noche, tras la revisión técnica (hasta D206). **El código no bloquea el lanzamiento.** En la base real hay 32 pedidos de prueba, 1 administrador, ningún repartidor, ningún pedido del Excel y ningún teléfono con avisos.
 
 **A. Usar el panel y la app en el reparto (se puede hoy)**
 1. Limpiar los datos de prueba y cargar el Excel ([PUBLICAR.md](PUBLICAR.md), paso 4). *Tú*
 2. Dar acceso a la operadora en Cloudflare y que cree su clave. *Tú y ella*
 3. Crear al repartidor en Equipo, instalar su app y probar la ubicación 10 minutos. *Tú y él*
 4. Activar los avisos en cada teléfono: Equipo ▸ Avisos en este teléfono. *Cada uno*
-5. Un día de reparto real con Optiroute en paralelo. Lo que falle se corrige aquí. *Todos*
+5. Un día de reparto real con Optiroute en paralelo: la misma lista en los dos, y anotar el orden, los kilómetros y a qué hora llegó a cada parada. Lo que falle se corrige aquí. *Todos*
+6. Con los recorridos de esos días, ajustar la velocidad de las calles (hoy 28 km/h de media, una estimación). *Aquí*
+7. Dos semanas así y recién ahí cancelar Optiroute ([REEMPLAZAR_OPTIROUTE.md](REEMPLAZAR_OPTIROUTE.md)). *Dueño*
 
 **B. Abrir el bot a clientes (depende del número)**
-6. Elegir el número: nuevo solo para el bot (recomendado) o el actual ([NUMERO_NUEVO.md](NUMERO_NUEVO.md)). *Dueño*
-7. Aprobar el aviso de privacidad (los textos del bot ya están aprobados, D187) y dar el RUT y el correo de contacto. *Dueño*
-8. Piloto de 5 a 10 clientes durante una semana, y después abrir a todos. *Tú*
+8. Elegir el número: nuevo solo para el bot (recomendado) o el actual ([NUMERO_NUEVO.md](NUMERO_NUEVO.md)). *Dueño*
+9. Aprobar el aviso de privacidad (los textos del bot ya están aprobados, D187) y dar el RUT y el correo de contacto. *Dueño*
+10. Piloto de 5 a 10 clientes durante una semana, y después abrir a todos. *Tú*
 
 **C. Probar lo nuevo del 21 de diciembre**
-9. La foto de entrega con la cámara del teléfono del repartidor (D199). *Tú y él*
-10. Si el 24 o el 31 no se reparte, o se reparte menos horas, marcarlo en Reparto ▸ Días sin reparto: el bot responde lo que diga el panel (D198). *Tú o la operadora*
-11. Antes de vender a otras plantas: decidir si el repositorio pasa a privado o lleva una licencia ([OTRA_EMPRESA.md](OTRA_EMPRESA.md)). *Tú*
+11. La foto de entrega con la cámara del teléfono del repartidor (D199). *Tú y él*
+12. Si el 24 o el 31 no se reparte, o se reparte menos horas, marcarlo en Reparto ▸ Días sin reparto: el bot responde lo que diga el panel (D198). *Tú o la operadora*
+13. "Pausar el bot" (D206): está probado con datos inventados. Probarlo una vez en el panel real, escribiendo al número de prueba, y volver a encenderlo. *Tú*
+14. Antes de vender a otras plantas: decidir si el repositorio pasa a privado o lleva una licencia ([OTRA_EMPRESA.md](OTRA_EMPRESA.md)). *Tú*
+
+**D. Que nada dependa de una sola persona** (detalle en [CUENTAS.md](CUENTAS.md))
+15. Verificación en dos pasos en la cuenta de Google de Brunen: sin ella Google no deja entrar a la consola donde vive el permiso del bot para leer la planilla. *Dueño*
+16. Verificación en dos pasos en la cuenta de Google de quien programa, que edita la planilla. *Tú*
+17. Meta: agregar un segundo administrador (hoy hay uno solo), completar razón social, dirección y teléfono, y exigir la verificación en dos pasos. *Tú y el dueño*
+18. Groq: ver con qué correo está la cuenta. Si es personal, crear la clave desde el correo de Brunen. *Tú*
+19. Cloudflare: la tarjeta y la dirección de cobro son personales. Cambiarlas antes de pagar cualquier plan. *Dueño*
 
 ---
 
 Lista completa, al 2026-12-17. **Esta es la lista vigente.** Reúne lo que seguía abierto en `LO_QUE_FALTA.md`, `PENDIENTES.md`, `PREGUNTAS_ABIERTAS.md`, `MEJORAS.md`, `ETAPAS.md`, `AVISO_PRIVACIDAD.md`, `REGISTRO_TRATAMIENTOS.md`, `TECH_PROVIDER.md` y `LO_QUE_DICEN_LOS_CHATS.md`; lo que esos documentos antiguos marcan como pendiente y no está aquí, ya está hecho. Entre paréntesis, el número de `LO_QUE_FALTA.md`.
 
-**Estado:** publicado hasta D200 (2026-12-21) con las migraciones 0001 a 0033. La auditoría del 21 de diciembre está en [AUDITORIA_2026-12-21.md](AUDITORIA_2026-12-21.md). El orden y las fechas están en [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md). La base real tiene solo datos de prueba (32 pedidos ficticios). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**.
+**Estado:** publicado hasta D206 (2026-12-21) con las migraciones 0001 a 0034. La auditoría del 21 de diciembre está en [AUDITORIA_2026-12-21.md](AUDITORIA_2026-12-21.md). El orden y las fechas están en [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md). La base real tiene solo datos de prueba (32 pedidos ficticios). El bot contesta solo a números de prueba. Fase: **7, producción y piloto**.
 
 Quién: **Tú** = Franco · **Dueño** · **Operadora** · **Aquí** = este computador (Claude, con tu permiso) · **Proyecto** = pull requests.
 
@@ -92,10 +102,10 @@ Pasos completos en [TECH_PROVIDER.md](TECH_PROVIDER.md) y [VERIFICACION_META.md]
 | # | Qué | Quién |
 |---|---|---|
 | 33 | GitHub Support: borrar las referencias del PR 1. Hay que entrar con tu cuenta; el texto está listo en [PASOS_FRANCO.md](PASOS_FRANCO.md) | Tú |
-| 34 | Verificación en dos pasos. ✅ Cloudflare: encendida en las dos cuentas. **❌ Tu cuenta de Google (dueña de la planilla): apagada, revisado el 2026-12-21.** Faltan por mirar el correo de Brunen, Meta y GitHub | Tú / Dueño |
+| 34 | Verificación en dos pasos. ✅ Cloudflare: encendida en las dos cuentas. **❌ Tu cuenta de Google (edita la planilla): apagada, revisado el 2026-12-21. ❌ La de Brunen: apagada también, y por eso Google le bloquea la consola. ❌ Meta no la exige a nadie.** Falta por mirar GitHub | Tú / Dueño |
 | 35 | ✅ 2026-12-21: la planilla **sí** estaba abierta a cualquiera con el enlace. Quedó en "Restringido"; sin cuenta responde 401 (D201) | — |
 | 36 | Pasar `Documentos\Brunen-secretos` a un gestor de claves y borrar los archivos; lo mismo con la clave JSON de Google (13, 14) | Tú |
-| 37 | Pasar a nombre de Brunen Google Cloud, la planilla y la app de Meta (113) | Tú / Dueño |
+| 37 | ✅ La planilla (traspasada el 2026-12-21), Google Cloud, Cloudflare y el negocio de Meta ya son de Brunen (113). Faltan la clave de Groq y un segundo administrador en Meta: [CUENTAS.md](CUENTAS.md) | Tú / Dueño |
 | 38 | ✅ Facturación revisada el 2026-12-21: sin facturas, todo en planes gratis (hay una tarjeta tuya registrada, sin cobros). Bajarte a Administrator queda para después del lanzamiento: hoy hacen falta tus permisos, y Brunen ya es Superadministrador | Tú |
 | 39 | Dominio propio para el panel (50, 111). Cloudflare exige que el dominio esté en la cuenta como zona activa (https://developers.cloudflare.com/workers/configuration/routing/custom-domains/): con brunen.cl, cambiar sus servidores de nombre a Cloudflare (gratis) **copiando antes los registros de la web y del correo**, agregar `panel.brunen.cl` al Worker y a Access. La alternativa es un dominio nuevo, con costo | Dueño / Aquí |
 
@@ -137,7 +147,7 @@ Decididas el 2026-12-21 con la autorización de Franco y del dueño (D187). Las 
 |---|---|---|---|
 | 40 | ✅ Respuestas de los chats aplicadas y horario del cliente en la ruta (D185, D186) | — | — |
 | 41 | Dónde cortar viajes y recargar (79) y tiempo entre paradas por zona y hora (81). Necesita recorridos reales: la app los empieza a medir el primer día de reparto | Día de prueba | Proyecto |
-| 42 | ✅ Mapa en la app del repartidor (D189). Distancia real de calle (77): **no se hace por ahora**, porque obliga a mandar las direcciones de los clientes a un servicio externo. Se revisa si en el día real la ruta sale mal | Día de prueba | — |
+| 42 | ✅ Mapa en la app del repartidor (D189). ✅ Distancia real de calle (77): hecha con una tabla propia, sin mandar direcciones a nadie (D204) | — | — |
 | 43 | ✅ Incidencias sin parada, desde la app del repartidor (D184) | — | — |
 | 44 | Roles de operadora y despacho en el panel (33, 101). **No hacen falta por ahora (2026-12-21):** la contabilidad la llevan el dueño y la operadora (D83), así que los tres que entran necesitan ver Finanzas. Se retoma si entra otra persona | — | — |
 | 45 | ✅ Promociones: cerrado, no se hacen por ahora (D12, D187) | — | — |
@@ -167,6 +177,8 @@ Decididas el 2026-12-21 con la autorización de Franco y del dueño (D187). Las 
 | 56 | ✅ 2026-12-21: `RESPALDO_PEDIDOS` al día y sin errores; el vigía revisa el token cada mañana. Con coexistencia, abrir WhatsApp Business cada 14 días (121) | Tú |
 | 57 | Feriados 2028 antes del 31-12-2027 (120): esperar el calendario oficial, porque algunos se mueven. El vigía avisa si faltan | Tú / Aquí |
 | 58 | ✅ **CPU por mensaje (D206):** consultas a la base juntas y copia de la planilla. De 23-42 ms a 7-27. Lo que queda es de Cloudflare, no del código. **Vigilar:** si algún día aparece "Exceeded CPU" o un aviso de mensaje sin atender, la salida es Workers Paid, US$5 al mes (lo decide el dueño) | Aquí |
+| 59 | **Copia a la planilla con su dueño nuevo:** se traspasó el 2026-12-21 a las 21:00 y leerla funciona. Escribir se comprueba con las copias de las 3:00: si alguna se atrasa, el panel deja un aviso | Aquí |
+| 60 | **Tabla de calles (D204):** rehacerla una o dos veces al año, porque cambian calles y sentidos; toma unos 15 minutos (pasos en [DESARROLLO.md](DESARROLLO.md)). Si la base se crea de nuevo, hay que cargarla: no viene en el respaldo ([RESPALDO.md](RESPALDO.md)). Sin ella la ruta funciona, en línea recta | Aquí |
 
 ## Para el Proyecto
 El mensaje para copiar está al final de [DIVISION_TRABAJO.md](DIVISION_TRABAJO.md).

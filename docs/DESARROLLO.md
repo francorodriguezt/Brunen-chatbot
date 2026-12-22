@@ -44,6 +44,14 @@ Todo corre en tu computador y no toca la base real (`--local`):
 | `npm run simular-mensaje -- "texto"` | Envía al Worker un mensaje firmado como Meta (`--url` para apuntar a producción) |
 | `npm run preparar-planilla -- CLAVE.json ID_PLANILLA` | Crea las hojas y columnas de la planilla de Google (no pisa datos) |
 
+## Rehacer la tabla de calles (D204)
+La ruta se mide con una tabla de tiempos entre zonas de la ciudad, calculada con las calles de OpenStreetMap. Conviene rehacerla una o dos veces al año. Son solo calles públicas: no usa datos de clientes.
+
+1. Bajar las calles (unos 5 a 15 minutos, según qué tan ocupados estén los servidores): `bash scripts/calles/bajar.sh .wrangler/calles-nuevas`. Si una parte falla, repetir el comando.
+2. Calcular la tabla (un minuto y medio): `node scripts/calles/armar.mjs .wrangler/calles-nuevas .wrangler/calles-nuevas`. Muestra la velocidad y el rodeo medios: si se alejan mucho de 28 km/h y 1,47, revisar antes de seguir.
+3. Rehacer el dibujo del mapa: `node scripts/calles/paquete.mjs .wrangler/calles-nuevas panel/admin/mapas/calles.bin`, y publicar la administración y la pública.
+4. Cargarla, de noche y con permiso: `npx.cmd wrangler d1 execute brunen-chatbot --remote --file .wrangler/calles-nuevas/tiempos.sql`. Mientras se carga, la ruta se estima en línea recta.
+
 ## Desplegar
 1. `npx wrangler login` (una vez) y `npm run deploy`. La cuenta de Cloudflare debe tener el correo verificado y un subdominio `workers.dev`.
 2. Secretos en producción: `npx wrangler secret bulk .dev.vars`, o uno a uno con `npx wrangler secret put NOMBRE`. Nunca van en el código.

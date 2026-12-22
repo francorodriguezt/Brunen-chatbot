@@ -3,6 +3,7 @@
 Separados por quién decide o actúa. Franco decide lo que no es de dinero, de número ni de cómo se presenta Brunen; al dueño solo se le consulta lo muy importante, en un documento que Franco le envía ("Chatbot de WhatsApp de Brunen: lo que necesito de ti", en Claude Docs; no vive en este repositorio).
 
 ## Próxima sesión
+ACTUALIZACIÓN 2026-12-21 (noche, D203 a D206, **publicado**: bot `842f9613`, administración `0f8ac005`, pública `6dce3f24`; para volver atrás, `9f6ddfd7`, `50642249` y `a15129ea`; migración `0034` aplicada): la ruta se mide por las calles, panel y app del repartidor rediseñados, "Pausar el bot", menos CPU por mensaje y una revisión técnica con sus correcciones. Lo que sigue está al comienzo de [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md).
 ACTUALIZACIÓN 2026-12-21 (D193, **sin publicar**): el nombre que un cliente nuevo manda solo antes de la dirección se anota en el pedido. Con esto, los cuatro errores de D191 quedan corregidos.
 ACTUALIZACIÓN 2026-12-21 (D192, **sin publicar**): un cambio o cancelación sobre un pedido que el bot confirmó solo hace menos de 30 minutos lo devuelve a "Por confirmar"; "para el viernes" suelto y "mejor cancélalo" ya se entienden. Sin migración.
 ACTUALIZACIÓN 2026-12-21 (D191, P22, solo pruebas): 33 charlas completas en `tests/charlas.test.ts`. Cuatro errores del bot quedaron anotados sin corregir (D191): el más urgente es F3, un pedido escrito en pedazos que se confirma solo para el día equivocado.

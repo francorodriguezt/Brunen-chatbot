@@ -56,7 +56,7 @@ Fuentes (revisadas el 2026-11-18): [proteger un Worker con Access](https://devel
 
 ## Lo que solo puedes hacer tú (2026-12-21)
 
-**1. Verificación en dos pasos de tu Google** (la cuenta dueña de la planilla): https://myaccount.google.com/signinoptions/two-step-verification ▸ Activar. Pide tu clave y tu teléfono.
+**1. Verificación en dos pasos de tu Google** (edita la planilla; el dueño tiene que hacer lo mismo con la cuenta de Google de Brunen, que hoy no puede entrar a su consola sin eso): https://myaccount.google.com/signinoptions/two-step-verification ▸ Activar. Pide tu clave y tu teléfono.
 
 **2. Pedirle a GitHub que borre el PR 1.** Entra a https://support.github.com/request con tu cuenta, elige el repositorio `Brunen-chatbot` y pega esto:
 
