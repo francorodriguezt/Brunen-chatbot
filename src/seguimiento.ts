@@ -14,10 +14,11 @@
 import type { BaseDatos } from './almacen';
 import { fechaHoraLocal } from './despacho';
 import { RepositorioEntregas } from './entregas';
+import { leerMedidor } from './calles';
 import { RepositorioPuntos, claveDePunto, enLaRegion } from './puntos';
 import { armarReparto } from './reparto';
 import { RepositorioD1 } from './repositorio';
-import { MINUTOS_POR_PARADA, VELOCIDAD_KMH, distanciaKm, puntoDeParada, type Punto } from './ruta';
+import { MINUTOS_POR_PARADA, VELOCIDAD_KMH, distanciaKm, enLineaRecta, puntoDeParada, type Medidor, type Punto } from './ruta';
 
 /** La versión del texto que acepta el repartidor: si el texto cambia, se le vuelve a preguntar. */
 export const VERSION_DEL_CONSENTIMIENTO = '2026-11-18';
@@ -256,14 +257,14 @@ export function calcularLlegadas(
   referencia: Referencia,
   ahoraSegundos: number,
   minutosPorParada: number,
-  velocidadKmh: number = VELOCIDAD_KMH,
+  medir: Medidor = enLineaRecta,
 ): Map<string, number> {
   const llegadas = new Map<string, number>();
   let t = referencia.en;
   let desde = referencia.punto;
   for (const parada of paradas) {
     if (!parada.punto) break;
-    t += (distanciaKm(desde, parada.punto) / velocidadKmh) * 3600;
+    t += medir(desde, parada.punto).minutos * 60;
     t = Math.max(t, ahoraSegundos + 60); // si ya se pasó la hora calculada, todavía no llega: como pronto, en un minuto
     llegadas.set(parada.id, Math.round(t));
     t += minutosPorParada * 60;
@@ -394,12 +395,10 @@ export async function estimarElDia(db: BaseDatos, hoy: string, ahoraSegundos: nu
   if (!referencia || ahoraSegundos - referencia.en > REFERENCIA_VIGENTE_S) return { ...vacia, enCurso };
 
   const minutosPorParada = await minutosPorParadaGuardados(db, ahoraSegundos);
-  const horas = calcularLlegadas(
-    pendientes.map((p) => ({ id: p.idPedido, punto: puntoDe(p) })),
-    referencia,
-    ahoraSegundos,
-    minutosPorParada,
-  );
+  const porVisitar = pendientes.map((p) => ({ id: p.idPedido, punto: puntoDe(p) }));
+  const lugares = [referencia.punto, ...porVisitar.map((p) => p.punto)].filter((p) => p !== null);
+  const medir = await leerMedidor(db, lugares);
+  const horas = calcularLlegadas(porVisitar, referencia, ahoraSegundos, minutosPorParada, medir);
   const llegadas = new Map([...horas].map(([id, llegaEn]) => [id, { llegaEn, ...ventanaDeLlegada(llegaEn, ahoraSegundos) }]));
   return { llegadas, siguiente: pendientes[0]?.idPedido ?? null, enCurso, repartidor, minutosPorParada };
 }

@@ -147,6 +147,9 @@ async function rutaDeHoy(ctx: ContextoRepartidor): Promise<Response> {
   const exactoDe = (p: { direccion: string; comuna: string }) =>
     p.direccion.trim() ? (conocidos.get(claveDePunto(p.direccion, p.comuna)) ?? null) : null;
   const puntoDe = (p: { direccion: string; comuna: string }) => puntoDeParada(exactoDe(p), p.comuna)?.punto ?? null;
+  // Con más de un viaje hay que saber dónde recargar: con la misma medida del panel, para que los dos digan la misma planta.
+  const medir =
+    reparto.cargas.length > 1 ? await ctx.puntos.medidorPara(reparto.paradas.map(puntoDe).filter((p) => p !== null)) : undefined;
   const cargas = reparto.cargas.map((carga) => {
     const delViaje = reparto.paradas.filter((p) => p.carga === carga.numero);
     const bidones: Record<TipoBidon, number> = { '20L': 0, '12L': 0, '10L': 0 };
@@ -154,7 +157,7 @@ async function rutaDeHoy(ctx: ContextoRepartidor): Promise<Response> {
     const anterior = reparto.paradas.filter((p) => p.carga === carga.numero - 1).at(-1);
     const desde = anterior ? puntoDe(anterior) : null;
     const hasta = delViaje[0] ? puntoDe(delViaje[0]) : null;
-    const recargaEn = carga.numero > 1 && desde && hasta ? depositoQueDesviaMenos(desde, hasta) : null;
+    const recargaEn = carga.numero > 1 && desde && hasta ? depositoQueDesviaMenos(desde, hasta, medir) : null;
     const pendientes = delViaje.filter((p) => estadoDeParada(entregas.get(p.idPedido), p.estado) === 'pendiente');
     const empezo = pendientes.length < delViaje.length;
     const mapas = enlacesDeMaps(

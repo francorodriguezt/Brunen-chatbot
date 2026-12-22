@@ -46,6 +46,21 @@ describe('punto de una parada', () => {
   });
 });
 
+describe('hora aproximada de cada parada (D204)', () => {
+  it('suma el manejo, el tiempo en cada parada, la recarga y la espera a que abra un cliente', () => {
+    const a = parada('A', alNorte(PLANTA, 2), 40);
+    const b = { ...parada('B', alNorte(PLANTA, 4), 20), recibe: { desde: 12 * 60, hasta: null } };
+    const c = parada('C', alNorte(PLANTA, 5), 30);
+    const plan = evaluarOrden([a, b, c], ['A', 'B', 'C']);
+    const manejo = (i: number) => plan.tramos[i]?.minutos ?? 0;
+    expect(plan.llegadas.A).toBe(Math.round(600 + manejo(0)));
+    // B abre a las 12:00: se llega antes y se espera, así que C parte de las 12:05, con una recarga de 15 minutos.
+    expect(plan.llegadas.B).toBeLessThan(12 * 60);
+    expect(plan.cargas).toHaveLength(2);
+    expect(plan.llegadas.C).toBe(Math.round(12 * 60 + 5 + manejo(2) + 15 + manejo(3)));
+  });
+});
+
 describe('ordenar la ruta', () => {
   it('sin paradas devuelve un plan vacío', () => {
     expect(optimizar([])).toMatchObject({ orden: [], cargas: [], km: 0 });

@@ -23,6 +23,7 @@ import {
   CAPACIDAD_POR_VIAJE,
   PLANTA,
   SALIDA_MINUTO,
+  enLineaRecta,
   evaluarOrden,
   optimizar,
   puntoDeParada,
@@ -102,7 +103,8 @@ async function cargarDelDia(ctx: ContextoRuta, fecha: string) {
       });
   }
   const sinOrden = new Set(pedidos.filter((p) => p.ordenRuta === null).map((p) => p.id));
-  return { reparto, paradas, paraRuta, entregadas, sinUbicar, sinOrden };
+  const medir = await ctx.puntos.medidorPara(paraRuta.map((p) => p.punto));
+  return { reparto, paradas, paraRuta, entregadas, sinUbicar, sinOrden, medir };
 }
 
 /**
@@ -136,7 +138,8 @@ function respuesta(fecha: string, datos: Awaited<ReturnType<typeof cargarDelDia>
     }),
     entregadas: datos.entregadas,
     sinUbicar: datos.sinUbicar,
-    /** Los kilómetros y los minutos son por línea recta con un factor de rodeo: sirven para comparar órdenes, no para prometer horas. */
+    /** Con los tiempos de calle (D204) o en línea recta con un factor de rodeo. En los dos casos, sin el tráfico del momento. */
+    porCalles: datos.medir !== enLineaRecta,
     referencial: true,
   };
 }
@@ -161,6 +164,7 @@ export async function manejarRuta(request: Request, url: URL, ctx: ContextoRuta)
           CAPACIDAD_POR_VIAJE,
           new Map(datos.reparto.paradas.map((p) => [p.idPedido, p.carga])),
           salidaDe(fecha, ctx.ahoraSegundos),
+          datos.medir,
         );
       } catch {
         plan = null; // el orden publicado ya no calza con las paradas: se calcula de nuevo
@@ -186,7 +190,7 @@ export async function manejarRuta(request: Request, url: URL, ctx: ContextoRuta)
     }
     if (plan) return json({ ...respuesta(fecha, datos, plan, true), repartidor });
     return json({
-      ...respuesta(fecha, datos, optimizar(datos.paraRuta, CAPACIDAD_POR_VIAJE, salidaDe(fecha, ctx.ahoraSegundos))),
+      ...respuesta(fecha, datos, optimizar(datos.paraRuta, CAPACIDAD_POR_VIAJE, salidaDe(fecha, ctx.ahoraSegundos), datos.medir)),
       repartidor,
     });
   }
@@ -217,7 +221,8 @@ export async function manejarRuta(request: Request, url: URL, ctx: ContextoRuta)
     const datos = await cargarDelDia(ctx, fecha);
     let plan: PlanDeRuta;
     try {
-      plan = evaluarOrden(datos.paraRuta, cuerpo.orden as string[], CAPACIDAD_POR_VIAJE, undefined, salidaDe(fecha, ctx.ahoraSegundos));
+      const salida = salidaDe(fecha, ctx.ahoraSegundos);
+      plan = evaluarOrden(datos.paraRuta, cuerpo.orden as string[], CAPACIDAD_POR_VIAJE, undefined, salida, datos.medir);
     } catch {
       return error(422, 'El orden no coincide con las paradas de ese día: actualiza la ruta y vuelve a intentar.');
     }

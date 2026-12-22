@@ -8,7 +8,7 @@
  * el repartidor toca el botón).
  */
 
-import { ACTUM, PLANTA, distanciaKm, type Deposito, type Punto } from './ruta';
+import { ACTUM, PLANTA, enLineaRecta, type Deposito, type Medidor, type Punto } from './ruta';
 
 /** Paradas por enlace (destino incluido). */
 export const PARADAS_POR_ENLACE = 10;
@@ -22,9 +22,9 @@ export interface ParadaNavegable {
 
 export const COORDENADAS_DE_DEPOSITO: Readonly<Record<Deposito, Punto>> = { planta: PLANTA, actum: ACTUM };
 
-/** Entre dos viajes, el depósito que agrega menos camino: el último punto del viaje anterior y el primero del siguiente. */
-export function depositoQueDesviaMenos(desde: Punto, hasta: Punto): Deposito {
-  const rodeo = (d: Punto) => distanciaKm(desde, d) + distanciaKm(d, hasta);
+/** Entre dos viajes, el depósito que hace perder menos tiempo: del último punto de un viaje al primero del siguiente. */
+export function depositoQueDesviaMenos(desde: Punto, hasta: Punto, medir: Medidor = enLineaRecta): Deposito {
+  const rodeo = (d: Punto) => medir(desde, d).minutos + medir(d, hasta).minutos;
   return rodeo(ACTUM) < rodeo(PLANTA) - 1e-9 ? 'actum' : 'planta';
 }
 

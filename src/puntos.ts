@@ -7,8 +7,9 @@
  */
 
 import type { BaseDatos } from './almacen';
+import { leerMedidor } from './calles';
 import { claveDeDireccion } from './identidad';
-import type { Punto } from './ruta';
+import { ACTUM, PLANTA, type Medidor, type Punto } from './ruta';
 
 /** Con más margen de error que esto el GPS no sirve para ubicar una puerta. */
 export const PRECISION_MAXIMA_M = 75;
@@ -43,6 +44,11 @@ export const enLaRegion = ({ lat, lng }: Punto): boolean =>
 
 export class RepositorioPuntos {
   constructor(private readonly db: BaseDatos) {}
+
+  /** Cuánto se demora ir entre estos puntos y las dos plantas por las calles (D204); sin la tabla, en línea recta. */
+  medidorPara(puntos: readonly Punto[]): Promise<Medidor> {
+    return leerMedidor(this.db, [PLANTA, ACTUM, ...puntos]);
+  }
 
   async guardar(
     direccion: string,
