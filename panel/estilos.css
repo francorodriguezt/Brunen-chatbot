@@ -451,27 +451,6 @@ a {
 .revision .boton {
   margin-left: 0.3rem;
 }
-/* App del repartidor (D90): la siguiente parada destacada y la línea de sincronización. */
-.siguiente-parada {
-  border: 2px solid var(--acento);
-  background: var(--acento-suave);
-  border-radius: 12px;
-  padding: 0.75rem 0.9rem;
-  margin: 0.75rem 0;
-}
-.siguiente-parada p {
-  margin: 0.15rem 0;
-}
-.siguiente-nombre {
-  font-weight: 700;
-  font-size: 1.1rem;
-}
-.parada-siguiente {
-  border-color: var(--acento);
-  box-shadow:
-    0 0 0 1px var(--acento),
-    var(--sombra);
-}
 /* Al ir a una parada, que la barra fija de arriba no tape su nombre. */
 .parada {
   scroll-margin-top: 4.5rem;
@@ -514,8 +493,7 @@ a {
   overflow-wrap: anywhere;
 }
 /* Lo ya entregado se apaga con el fondo y no con opacidad: así el texto se sigue leyendo al sol. */
-.parada.hecha,
-.parada-entregado {
+.parada.hecha {
   background: var(--fondo);
   box-shadow: none;
 }
@@ -537,37 +515,6 @@ a {
   outline: 3px solid var(--acento);
   outline-offset: 2px;
 }
-/* Una entrega lista ocupa una línea; se toca para verla entera o corregirla (D196). */
-.parada:has(> .parada-lista:not([open])) {
-  padding-block: 0.2rem;
-}
-.parada-lista[open] > :not(summary) {
-  margin-top: 0.6rem;
-}
-.parada .parada-lista > summary {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 48px;
-  cursor: pointer;
-  list-style: none;
-}
-.parada-lista > summary::-webkit-details-marker {
-  display: none;
-}
-.parada-lista > summary::before {
-  content: '';
-  flex: none;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-right: 2px solid var(--suave);
-  border-bottom: 2px solid var(--suave);
-  transform: rotate(-45deg);
-}
-.parada-lista[open] > summary::before {
-  transform: rotate(45deg);
-}
-
 .acciones {
   display: flex;
   flex-wrap: wrap;
@@ -976,10 +923,6 @@ body.portada {
   height: 1.4rem;
   margin: 0;
 }
-.parada-no_se_pudo {
-  border-color: var(--peligro);
-  box-shadow: 0 0 0 1px var(--peligro);
-}
 .cobrar {
   font-weight: 600;
 }
@@ -1090,6 +1033,7 @@ body.portada {
   margin: 0.25rem 0;
 }
 .mapa-ruta {
+  isolation: isolate; /* los avisos del mapa no se montan sobre la barra de arriba */
   height: 340px;
   margin: 0.6rem 0;
   border: 1px solid var(--borde);
@@ -1572,44 +1516,6 @@ label.casilla input {
   margin-top: -0.15rem;
 }
 
-/* Celular: los filtros de pedidos en una sola fila que se desliza, para que el primer pedido se vea antes (D73) */
-@media (max-width: 520px) {
-  #filtros-pedidos {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-left: -1rem;
-    margin-right: -1rem;
-    padding: 0.15rem 1rem;
-    -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent);
-    mask-image: linear-gradient(90deg, #000 90%, transparent);
-  }
-  #filtros-pedidos::-webkit-scrollbar {
-    display: none;
-  }
-  #filtros-pedidos > * {
-    flex: none;
-  }
-  .filtro-fecha {
-    margin-left: 0;
-  }
-}
-
-/* Computador: varias columnas de pedidos, clientes y avisos, para ver varios a la vez (D73). El reparto queda en una sola:
-   su orden de paradas se lee de arriba abajo. */
-@media (min-width: 56rem) {
-  #lista-pedidos,
-  #lista-clientes,
-  #lista-avisos {
-    grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr));
-    align-items: start;
-  }
-  #lista-pedidos > .vacio,
-  #lista-clientes > .vacio,
-  #lista-avisos > .vacio {
-    grid-column: 1 / -1;
-  }
-}
 /* Pantallas anchas: el panel usa más de la ventana. */
 @media (min-width: 80rem) {
   .barra-contenido,

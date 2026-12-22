@@ -4,13 +4,14 @@ import { crearRutaDelDia } from '/admin/mapa.js';
 import { entregarPedido } from '/admin/modulos/avisar.js';
 import { verPedido } from '/admin/modulos/avisos.js';
 import { $, ESTADOS, TAMANOS_DE_MAYOR_A_MENOR, boton, estado, h } from '/admin/modulos/comun.js';
-import { cargarEstadisticas, verPorConfirmarDelDia } from '/admin/modulos/dias-sin-reparto.js';
+import { cargarDiasSinReparto, cargarEstadisticas, olvidarEstadisticas, verPorConfirmarDelDia } from '/admin/modulos/dias-sin-reparto.js';
 import { bloqueDelFurgon } from '/admin/modulos/furgon.js';
 import { enlaceWhatsApp, fechaLarga, formatoHora, hoyEnSantiago, pesos, sumarDias } from '/admin/modulos/formatos.js';
 import { bloqueDeEntrega } from '/admin/modulos/fotos.js';
 import { recargarVistaActual, textoDeCarga } from '/admin/modulos/hoy.js';
 import { avisarALosQueFaltan } from '/admin/modulos/mensajes.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
+import { barraDeAvance, plural } from '/admin/modulos/tablero.js';
 
 // ---- Reparto del día ----
 
@@ -222,12 +223,52 @@ export function lineaDeCambiosSinPublicar(cambios) {
     partes.push(n(cambios.agregadas) === 1 ? 'se agregó 1 parada' : `se agregaron ${n(cambios.agregadas)} paradas`);
   if (n(cambios.quitadas) > 0) partes.push(n(cambios.quitadas) === 1 ? 'se quitó 1' : `se quitaron ${n(cambios.quitadas)}`);
   if (partes.length === 0) return null;
-  const nuevas =
-    n(cambios.agregadas) > 0 ? ' Las nuevas van al final: vuelve a publicar en «Ruta eficiente y mapa» para ponerlas en orden.' : '';
+  const despues =
+    n(cambios.agregadas) > 0 ? ' Publícala de nuevo para ponerlas en orden: por ahora van al final.' : ' El repartidor lo ve como aviso.';
+  return h('p', { clase: 'revision' }, `Desde que publicaste la ruta, ${partes.join(' y ')}.${despues}`);
+}
+
+/** Bajo el título: en qué está la ruta y, hoy, dónde anda el repartidor. */
+function fraseDelReparto({ reparto, publicacion, seguimiento }) {
+  if (reparto.paradas.length === 0) return ['Sin entregas confirmadas.'];
+  const orden = reparto.publicada
+    ? lineaDePublicacion(publicacion, reparto.fecha)
+    : h('p', { clase: 'suave' }, 'Ruta sin publicar: el repartidor ve las paradas ordenadas por comuna.');
+  return [orden, lineaDelRepartidor(seguimiento)].filter(Boolean);
+}
+
+/** El día en cifras, en una sola franja: cuánto hay que llevar, cuánto va y qué hay que traer de vuelta. */
+export function franjaDelDia(reparto, caja) {
+  const dato = (nombre, valor, detalle, extra = null) =>
+    h(
+      'div',
+      { clase: 'franja-dato' },
+      h('dt', {}, nombre),
+      h('dd', {}, h('b', {}, valor), detalle ? h('span', { clase: 'suave' }, detalle) : null, extra),
+    );
+  const paradas = reparto.paradas.length;
+  const bidones = TAMANOS_DE_MAYOR_A_MENOR.filter(([tipo]) => reparto.carga[tipo] > 0);
+  const total = bidones.reduce((suma, [tipo]) => suma + reparto.carga[tipo], 0);
+  const viajes = reparto.cargas.length;
+  const vacios = caja?.vacios;
+  const efectivo = caja?.efectivo;
   return h(
-    'p',
-    { clase: 'revision' },
-    `Desde que publicaste la ruta, ${partes.join(' y ')}. El repartidor lo ve como aviso en su app.${nuevas}`,
+    'dl',
+    { clase: 'franja' },
+    dato(
+      'Entregas',
+      `${reparto.entregadas} de ${paradas}`,
+      reparto.entregadas === paradas ? 'Todas hechas' : `${plural(paradas - reparto.entregadas, 'falta', 'faltan')}`,
+      barraDeAvance(reparto.entregadas, paradas),
+    ),
+    dato('Bidones', String(total), bidones.map(([tipo, nombre]) => `${reparto.carga[tipo]} de ${nombre}`).join(' · ')),
+    viajes > 1 ? dato('Viajes', String(viajes), 'con recarga en el camino') : null,
+    efectivo && (efectivo.esperado > 0 || efectivo.cobrado > 0)
+      ? dato('Efectivo', pesos.format(efectivo.cobrado), `de ${pesos.format(efectivo.esperado)} por cobrar`)
+      : null,
+    vacios && (vacios.esperados > 0 || vacios.retirados > 0)
+      ? dato('Vacíos', String(vacios.retirados), `de ${vacios.esperados} por retirar`)
+      : null,
   );
 }
 
@@ -247,6 +288,8 @@ export function pintarReparto({
 }) {
   const resumen = $('resumen-reparto');
   const lista = $('lista-reparto');
+  const hayParadas = reparto.paradas.length > 0;
+  const esHoy = reparto.fecha === hoyEnSantiago();
   // Un día marcado sin reparto (D74): el bot ya no lo ofrece, pero lo que se anotó antes hay que moverlo.
   const cerrado =
     sinReparto !== null
@@ -260,75 +303,65 @@ export function pintarReparto({
             : '. El bot no lo ofrece a los clientes.',
         )
       : null;
-  const titulo = h('div', {}, h('h2', { clase: 'titulo-reparto' }, `Reparto del ${fechaLarga(reparto.fecha)}`), cerrado);
   const sinConfirmar =
     reparto.sinConfirmar > 0
       ? h(
           'p',
           { clase: 'revision' },
           reparto.sinConfirmar === 1
-            ? 'Hay 1 pedido de este día sin confirmar: todavía no está en la lista. '
-            : `Hay ${reparto.sinConfirmar} pedidos de este día sin confirmar: todavía no están en la lista. `,
+            ? 'Hay 1 pedido de este día sin confirmar: todavía no está en la ruta. '
+            : `Hay ${reparto.sinConfirmar} pedidos de este día sin confirmar: todavía no están en la ruta. `,
           boton('Verlos', 'boton boton-chico', () => verPorConfirmarDelDia(reparto.fecha)),
         )
       : null;
+  $('titulo-reparto').textContent = `Reparto del ${fechaLarga(reparto.fecha)}`;
+  $('frase-reparto').replaceChildren(...fraseDelReparto({ reparto, publicacion, seguimiento }));
+  // Antes de salir, cuánto sacar de la planta se ve arriba; con el reparto andando, pasa a "Cierre y furgón".
+  const delFurgon = bloqueDelFurgon(furgon, reparto);
+  const antesDeSalir = delFurgon && reparto.entregadas === 0 && reparto.fecha >= hoyEnSantiago();
   resumen.hidden = false;
+  resumen.replaceChildren(
+    ...[
+      hayParadas ? franjaDelDia(reparto, caja) : null,
+      cerrado,
+      lineaDeCambiosSinPublicar(cambiosSinPublicar),
+      sinConfirmar,
+      antesDeSalir ? delFurgon : null,
+    ].filter(Boolean),
+  );
+  const cierre = [antesDeSalir ? null : delFurgon, cierreDelDia(caja)].filter(Boolean);
+  $('parte-cierre').replaceChildren(
+    ...(cierre.length > 0
+      ? cierre
+      : [h('p', { clase: 'vacio' }, 'Cuando haya entregas, aquí se ve lo que el repartidor debería traer y lo que trajo.')]),
+    caja?.entregadas > 0
+      ? h(
+          'div',
+          { clase: 'acciones' },
+          boton('Copiar resumen del día', 'boton boton-principal', () => copiarResumen(reparto.fecha)),
+        )
+      : '',
+  );
 
-  if (reparto.paradas.length === 0) {
-    resumen.replaceChildren(titulo, sinConfirmar ?? '');
+  if (!hayParadas) {
+    $('acciones-reparto').replaceChildren();
     lista.replaceChildren(h('p', { clase: 'vacio' }, 'No hay entregas confirmadas para este día.'));
     return;
   }
-  const cifra = (numero, palabra) => h('li', {}, h('b', {}, String(numero)), ` ${palabra}`);
-  resumen.replaceChildren(
-    titulo,
+  $('acciones-reparto').replaceChildren(
+    boton('Copiar lista', 'boton boton-principal', () => copiar(texto, 'Lista copiada: pégala en WhatsApp.')),
+    esHoy && reparto.paradas.some((p) => ['Confirmado', 'En_Ruta'].includes(p.estado))
+      ? boton('Avisar a los que faltan', 'boton', () => avisarALosQueFaltan(reparto.paradas))
+      : '',
+    boton('Copiar para Excel', 'boton', () => copiar(tsv, 'Copiado: pégalo en Excel.')),
     h(
-      'ul',
-      { clase: 'cifras' },
-      cifra(reparto.paradas.length, reparto.paradas.length === 1 ? 'parada' : 'paradas'),
-      ...TAMANOS_DE_MAYOR_A_MENOR.filter(([tipo]) => reparto.carga[tipo] > 0).map(([tipo, nombre]) =>
-        cifra(reparto.carga[tipo], `de ${nombre}`),
-      ),
-      reparto.envasesARetirar > 0
-        ? cifra(reparto.envasesARetirar, reparto.envasesARetirar === 1 ? 'vacío extra por retirar' : 'vacíos extra por retirar')
-        : null,
-      reparto.entregadas > 0 ? cifra(reparto.entregadas, reparto.entregadas === 1 ? 'entregada' : 'entregadas') : null,
-      reparto.cargas.length > 1 ? cifra(reparto.cargas.length, 'viajes del furgón') : null,
-    ),
-    // La lista y el mapa arman los viajes igual; solo cambia el orden: sin ruta publicada, la lista va por comuna.
-    reparto.paradas.length > 1
-      ? h(
-          'p',
-          { clase: 'suave nota-ruta' },
-          reparto.publicada
-            ? 'En el orden de la ruta publicada: el mismo que ve el repartidor.'
-            : 'Ordenada por comuna. En «Ruta eficiente y mapa» puedes calcular el orden más corto y publicarlo para el repartidor.',
-        )
-      : null,
-    (reparto.publicada ? lineaDePublicacion(publicacion, reparto.fecha) : null) ?? '',
-    lineaDeCambiosSinPublicar(cambiosSinPublicar) ?? '',
-    sinConfirmar ?? '',
-    lineaDelRepartidor(seguimiento) ?? '',
-    bloqueDelFurgon(furgon, reparto) ?? '',
-    cierreDelDia(caja) ?? '',
-    h(
-      'div',
-      { clase: 'acciones' },
-      caja?.entregadas > 0 ? boton('Copiar resumen del día', 'boton', () => copiarResumen(reparto.fecha)) : '',
-      reparto.fecha === hoyEnSantiago() && reparto.paradas.some((p) => ['Confirmado', 'En_Ruta'].includes(p.estado))
-        ? boton('Avisar a los que faltan', 'boton', () => avisarALosQueFaltan(reparto.paradas))
-        : '',
-      boton('Copiar lista', 'boton boton-principal', () => copiar(texto, 'Lista copiada: pégala en WhatsApp.')),
-      boton('Copiar para Excel', 'boton', () => copiar(tsv, 'Copiado: pégalo en Excel o en la app de rutas.')),
-      h(
-        'a',
-        {
-          clase: 'boton',
-          href: `/admin/api/reparto.csv?fecha=${encodeURIComponent(reparto.fecha)}`,
-          download: `reparto-${reparto.fecha}.csv`,
-        },
-        'Descargar archivo',
-      ),
+      'a',
+      {
+        clase: 'boton',
+        href: `/admin/api/reparto.csv?fecha=${encodeURIComponent(reparto.fecha)}`,
+        download: `reparto-${reparto.fecha}.csv`,
+      },
+      'Descargar archivo',
     ),
   );
   // Con más de un viaje (el furgón lleva 65 bidones de 20 L, D60, D111), un título antes de la primera parada de cada carga.
@@ -373,8 +406,45 @@ export async function cargarReparto() {
   if (firma === estado.firmas.reparto) return;
   estado.firmas.reparto = firma;
   pintarReparto(datos);
-  rutaDelDia().actualizar(estado.fechaReparto, $('ruta-del-dia').open);
-  void cargarEstadisticas(); // solo si está abierta y cambió el día
+  rutaDelDia().actualizar(estado.fechaReparto, !$('parte-ruta').hidden);
+  void cargarEstadisticas(); // solo si está a la vista y cambió el día
+}
+
+// ---- Las partes de la pestaña (D205): una a la vez, para no bajar por una página larga ----
+
+const PARTES = ['ruta', 'paradas', 'cierre', 'dias'];
+const CLAVE_PARTE = 'reparto-parte';
+
+/** La parte que se vio la última vez en este dispositivo; si no, la ruta con su mapa. */
+export function parteDelReparto() {
+  try {
+    const guardada = localStorage.getItem(CLAVE_PARTE);
+    return PARTES.includes(guardada) ? guardada : 'ruta';
+  } catch {
+    return 'ruta';
+  }
+}
+
+/** Muestra una parte y pide lo que necesita. `recordar`: false si no la eligió la persona (se llegó desde otra pantalla). */
+export function mostrarParteDelReparto(parte, { recordar = true, cargar = true } = {}) {
+  for (const p of PARTES) {
+    $(`ver-${p}`).setAttribute('aria-pressed', String(p === parte));
+    $(`parte-${p}`).hidden = p !== parte;
+  }
+  if (recordar) {
+    try {
+      localStorage.setItem(CLAVE_PARTE, parte);
+    } catch {
+      /* sin almacenamiento (modo privado): vale mientras la pantalla está abierta */
+    }
+  }
+  if (!cargar) return;
+  if (parte === 'ruta') rutaDelDia().abrir(estado.fechaReparto || hoyEnSantiago());
+  if (parte === 'dias') {
+    olvidarEstadisticas(); // pudo haber entregas desde la última vez
+    void cargarEstadisticas();
+    void cargarDiasSinReparto();
+  }
 }
 
 export let rutaDelDiaCreada = null;

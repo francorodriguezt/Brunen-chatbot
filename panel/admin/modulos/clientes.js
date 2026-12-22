@@ -1,9 +1,10 @@
 /** Clientes (D53): una ficha por cliente. Parte de la pantalla de administración (D139). */
 
 import { enlaceParaAvisar, textoDeRecordatorio } from '/admin/avisar-cliente.js';
+import { crearMapaDeClientes } from '/admin/mapa-clientes.js';
 import { pedirConfirmacion } from '/admin/modulos/avisar.js';
-import { $, AVISOS, ESPERA_AL_BUSCAR_MS, ESTADOS, ETIQUETAS, NOMBRE_BIDON, boton, h } from '/admin/modulos/comun.js';
-import { cuando, enlaceWhatsApp, fechaLarga, pesos, soloDigitos } from '/admin/modulos/formatos.js';
+import { $, AVISOS, ESPERA_AL_BUSCAR_MS, ESTADOS, ETIQUETAS, NOMBRE_BIDON, boton, h, dejarMarcadoALaVista } from '/admin/modulos/comun.js';
+import { cuando, enlaceWhatsApp, fechaCorta, fechaLarga, hoyEnSantiago, pesos, soloDigitos } from '/admin/modulos/formatos.js';
 import { recargarVistaActual } from '/admin/modulos/hoy.js';
 import { escribirAlCliente } from '/admin/modulos/mensajes.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
@@ -19,31 +20,77 @@ export function direccionLegible(direccion) {
   return [direccion.direccion, direccion.comuna].filter(Boolean).join(', ');
 }
 
-export function tarjetaDeCliente(cliente) {
-  const tipo = ETIQUETAS.tipoCliente[cliente.tipoCliente];
+/**
+ * Un cliente en una fila (D205): quién es, su teléfono, dónde recibe y lo que haga falta en esa lista. Tocar la fila abre
+ * su ficha; el teléfono abre su chat.
+ */
+function filaDeCliente({ cliente, etiqueta = null, lugar, dato, acciones = [] }) {
   return h(
     'article',
-    { clase: 'tarjeta persona' },
+    { clase: `fila-cliente${acciones.length > 0 ? ' con-acciones' : ''}` },
     h(
       'div',
-      { clase: 'tarjeta-cabecera' },
-      h('span', { clase: 'persona-nombre' }, cliente.nombre || 'Sin nombre'),
-      cliente.tipoCliente ? h('span', { clase: 'insignia azul' }, tipo) : null,
+      { clase: 'cliente-quien' },
+      h(
+        'button',
+        { type: 'button', clase: 'cliente-nombre', onclick: () => void abrirCliente(cliente.id) },
+        cliente.nombre || 'Sin nombre',
+      ),
+      etiqueta,
     ),
-    h('div', { clase: 'cliente' }, ...cliente.telefonos.map(enlaceWhatsApp)),
-    h(
-      'div',
-      { clase: 'datos' },
-      h('span', {}, h('b', {}, 'Dirección: '), direccionLegible(cliente.direccion)),
-      h('span', {}, h('b', {}, 'Pedidos: '), cliente.pedidos),
-      cliente.ultimoPedido ? h('span', {}, h('b', {}, 'Último: '), fechaLarga(cliente.ultimoPedido)) : null,
-    ),
-    h(
-      'div',
-      { clase: 'acciones' },
-      boton('Ver ficha', 'boton', () => void abrirCliente(cliente.id)),
-    ),
+    h('div', { clase: 'cliente-telefonos' }, ...(cliente.telefonos.length > 0 ? cliente.telefonos : ['']).map(enlaceWhatsApp)),
+    h('span', { clase: 'cliente-lugar' }, lugar),
+    h('span', { clase: 'cliente-dato' }, dato),
+    acciones.length > 0 ? h('div', { clase: 'acciones' }, ...acciones) : null,
   );
+}
+
+const pedidosDe = (cliente) =>
+  [
+    `${cliente.pedidos} ${cliente.pedidos === 1 ? 'pedido' : 'pedidos'}`,
+    cliente.ultimoPedido ? `último ${fechaCorta(cliente.ultimoPedido, hoyEnSantiago())}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+export const tarjetaDeCliente = (cliente) =>
+  filaDeCliente({
+    cliente,
+    etiqueta: cliente.tipoCliente ? h('span', { clase: 'insignia azul' }, ETIQUETAS.tipoCliente[cliente.tipoCliente]) : null,
+    lugar: direccionLegible(cliente.direccion),
+    dato: pedidosDe(cliente),
+  });
+
+// ---- Las partes de Clientes (D205) ----
+
+const PARTES = ['fichas', 'por-pedir', 'comunas', 'sin-pedidos'];
+/** Muestra una parte. Las que leen toda la base (les toca pedir, sin pedir, el mapa) se piden al abrirlas, no antes. */
+export function mostrarParteDeClientes(parte) {
+  for (const p of PARTES) {
+    $(`parte-${p}`).hidden = p !== parte;
+    $(`ver-${p}`).setAttribute('aria-pressed', String(p === parte));
+  }
+  dejarMarcadoALaVista($(`ver-${parte}`).parentElement);
+  if (parte === 'por-pedir') void cargarPorPedir();
+  if (parte === 'sin-pedidos') void cargarSinPedidos();
+  if (parte === 'comunas') void abrirMapaDeClientes();
+}
+
+let mapaDeClientes = null;
+/** Clientes por comuna y en el mapa (D75): se arma la primera vez; tocar una comuna muestra sus fichas. */
+function abrirMapaDeClientes() {
+  mapaDeClientes ??= crearMapaDeClientes({
+    contenedor: $('contenido-por-comuna'),
+    api,
+    h,
+    alElegirComuna: (comuna) => {
+      mostrarParteDeClientes('fichas');
+      const buscador = $('buscar-clientes');
+      buscador.value = comuna;
+      buscador.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+  });
+  return mapaDeClientes.abrir();
 }
 
 export async function cargarClientes() {
@@ -77,7 +124,7 @@ export function escribirleA(cliente) {
   return enlace ? boton('Escribirle', 'boton boton-principal', () => window.open(enlace, '_blank', 'noopener,noreferrer')) : null;
 }
 
-/** A quién le toca pedir (D58). Se carga al abrir el desplegable: lee todos los pedidos, así que no va con cada recarga. */
+/** A quién le toca pedir (D58). Se carga al abrir esa parte: lee todos los pedidos, así que no va con cada recarga. */
 export async function cargarPorPedir() {
   const lista = $('lista-por-pedir');
   lista.replaceChildren(h('p', { clase: 'suave' }, 'Revisando los pedidos…'));
@@ -97,29 +144,13 @@ export async function cargarPorPedir() {
     }
     lista.replaceChildren(
       ...clientes.map((c) =>
-        h(
-          'article',
-          { clase: 'tarjeta persona' },
-          h(
-            'div',
-            { clase: 'tarjeta-cabecera' },
-            h('span', { clase: 'persona-nombre' }, c.nombre || 'Sin nombre'),
-            h('span', { clase: 'insignia ambar' }, `${c.diasSinPedir} días sin pedir`),
-          ),
-          h('div', { clase: 'cliente' }, ...c.telefonos.map(enlaceWhatsApp)),
-          h(
-            'div',
-            { clase: 'datos' },
-            h('span', {}, h('b', {}, 'Suele pedir: '), `cada ${c.cadaDias} días`),
-            h('span', {}, h('b', {}, 'Último: '), fechaLarga(c.ultimo)),
-          ),
-          h(
-            'div',
-            { clase: 'acciones' },
-            escribirleA(c),
-            boton('Ver ficha', 'boton', () => void abrirCliente(c.id)),
-          ),
-        ),
+        filaDeCliente({
+          cliente: c,
+          etiqueta: h('span', { clase: 'insignia ambar' }, `${c.diasSinPedir} días sin pedir`),
+          lugar: `Suele pedir cada ${c.cadaDias} días`,
+          dato: `Último: ${fechaCorta(c.ultimo, hoyEnSantiago())}`,
+          acciones: [escribirleA(c)].filter(Boolean),
+        }),
       ),
       ...(nota ? [nota] : []),
     );
@@ -129,7 +160,7 @@ export async function cargarPorPedir() {
 }
 
 /**
- * Las fichas que llevan más de 2 años sin pedir (D190). Se carga al abrir el desplegable. Solo muestra: borrar es "Borrar
+ * Las fichas que llevan más de 2 años sin pedir (D190). Se carga al abrir esa parte. Solo muestra: borrar es "Borrar
  * sus datos" dentro de cada ficha, y lo decide una persona.
  */
 export async function cargarSinPedidos() {

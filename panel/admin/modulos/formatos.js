@@ -35,6 +35,39 @@ export function fechaLarga(iso) {
   return formatoFechaLarga.format(new Date(Date.UTC(anio, mes - 1, dia, 12))).replace(',', '');
 }
 
+const formatoFechaCorta = new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+/** "2026-10-29" -> "29 oct", y con el año si no es el de `hoy`: en una ficha antigua, "29 oct" a secas engaña. */
+export function fechaCorta(iso, hoy) {
+  const [anio, mes, dia] = String(iso).split('-').map(Number);
+  if (!anio || !mes || !dia) return String(iso);
+  const corta = formatoFechaCorta
+    .format(new Date(Date.UTC(anio, mes - 1, dia, 12)))
+    .replace('-', ' ')
+    .replace('.', '');
+  return String(hoy).startsWith(`${anio}-`) ? corta : `${corta} ${anio}`;
+}
+
+/** Lo máximo que trae la lista de pedidos de una vez (`listarPedidos`): si llega justo eso, puede haber más. */
+export const TOPE_DE_PEDIDOS = 100;
+const FRASES_DE_PEDIDOS = {
+  por_confirmar: ['espera tu confirmación', 'esperan tu confirmación'],
+  confirmados: ['confirmado, todavía sin entregar', 'confirmados, todavía sin entregar'],
+  atrasados: ['quedó sin entregar de un día anterior', 'quedaron sin entregar de días anteriores'],
+  cerrados: ['entregado o cancelado', 'entregados o cancelados'],
+  todos: ['en total', 'en total'],
+};
+/** Bajo el título de Pedidos: cuántos se ven y de qué, y si la lista está cortada (antes no se decía). */
+export function fraseDePedidos({ cantidad, grupo, fecha = '', buscar = '', dias = null }) {
+  const cortada = cantidad >= TOPE_DE_PEDIDOS;
+  if (cantidad === 0) return 'Nada por mostrar aquí.';
+  const cuantos = `${cantidad} ${cantidad === 1 ? 'pedido' : 'pedidos'}`;
+  if (buscar) return cortada ? `Los ${cuantos} más recientes que calzan: escribe algo más preciso.` : `${cuantos} con ese texto.`;
+  const [uno, varios] = FRASES_DE_PEDIDOS[grupo];
+  const cuando = fecha ? ` para el ${fechaLarga(fecha)}` : dias ? `, de los últimos ${dias} días` : '';
+  if (cortada) return `Los ${cuantos} más recientes ${varios}${cuando}: elige un día o busca para ver los demás.`;
+  return `${cuantos} ${cantidad === 1 ? uno : varios}${cuando}.`;
+}
+
 /** Segundos Unix -> "hoy 14:32", "ayer 09:10" o "27 oct 16:05", en hora de Santiago. */
 export function cuando(segundos) {
   if (!segundos) return '';

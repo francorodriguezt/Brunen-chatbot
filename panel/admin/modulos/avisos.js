@@ -15,74 +15,82 @@ export function tarjetaDeAviso(aviso) {
   const respuestas = accionesDeRespuesta(aviso);
   return h(
     'article',
-    { clase: `tarjeta${AVISOS_URGENTES.has(aviso.tipo) ? ' urgente' : ''}`, id: `aviso-${aviso.id}` },
+    { clase: `tarjeta aviso${AVISOS_URGENTES.has(aviso.tipo) ? ' urgente' : ''}`, id: `aviso-${aviso.id}` },
     h(
       'div',
-      { clase: 'tarjeta-cabecera' },
+      { clase: 'aviso-quien' },
       h('span', { clase: `insignia ${color}` }, texto),
+      aviso.nombre ? h('strong', {}, aviso.nombre) : null,
+      aviso.telefono ? enlaceWhatsApp(aviso.telefono) : null,
       h('span', { clase: 'hora' }, cuando(aviso.creadoEn)),
     ),
-    aviso.nombre || aviso.telefono
-      ? h(
-          'div',
-          { clase: 'cliente' },
-          aviso.nombre ? h('strong', {}, aviso.nombre) : null,
-          aviso.telefono ? enlaceWhatsApp(aviso.telefono) : null,
-        )
-      : null,
-    h('p', { clase: 'resumen' }, aviso.resumen),
-    aviso.motivos.length > 0
-      ? h(
-          'ul',
-          { clase: 'motivos' },
-          aviso.motivos.map((m) => h('li', {}, m)),
-        )
-      : null,
-    aviso.texto
-      ? h(
-          'blockquote',
-          { clase: 'cita' },
-          h('small', {}, aviso.tipo === 'incidencia' ? 'El repartidor escribió' : 'El cliente escribió'),
-          h('div', {}, aviso.texto),
-        )
-      : null,
-    aviso.idPedido
-      ? h(
-          'p',
-          { clase: 'suave' },
-          'Pedido ',
-          h('span', { clase: 'id' }, aviso.idPedido),
-          ' ',
-          boton('Ver pedido', 'boton boton-chico', () => verPedido(aviso.idPedido)),
-        )
-      : null,
-    bloqueDeComprobante(aviso),
-    aviso.estado === 'abierto'
-      ? h(
-          'div',
-          { clase: 'acciones' },
-          respuestas,
-          boton('Marcar resuelto', respuestas.length > 0 ? 'boton' : 'boton boton-principal', (evento) =>
-            resolverAviso(aviso, evento.currentTarget),
+    h(
+      'div',
+      { clase: 'aviso-que' },
+      h('p', { clase: 'resumen' }, aviso.resumen),
+      aviso.motivos.length > 0
+        ? h(
+            'ul',
+            { clase: 'motivos' },
+            aviso.motivos.map((m) => h('li', {}, m)),
+          )
+        : null,
+      aviso.texto
+        ? h(
+            'blockquote',
+            { clase: 'cita' },
+            h('small', {}, aviso.tipo === 'incidencia' ? 'El repartidor escribió' : 'El cliente escribió'),
+            h('div', {}, aviso.texto),
+          )
+        : null,
+      aviso.idPedido
+        ? h(
+            'p',
+            { clase: 'suave' },
+            'Pedido ',
+            h('span', { clase: 'id' }, aviso.idPedido),
+            ' ',
+            boton('Ver pedido', 'boton boton-chico', () => verPedido(aviso.idPedido)),
+          )
+        : null,
+      bloqueDeComprobante(aviso),
+      aviso.estado === 'abierto'
+        ? null
+        : h(
+            'p',
+            { clase: 'suave' },
+            ['Resuelto', aviso.resueltoPor ? `por ${aviso.resueltoPor}` : '', cuando(aviso.resueltoEn)].filter(Boolean).join(' · '),
           ),
-        )
-      : h(
-          'p',
-          { clase: 'suave' },
-          ['Resuelto', aviso.resueltoPor ? `por ${aviso.resueltoPor}` : '', cuando(aviso.resueltoEn)].filter(Boolean).join(' · '),
-        ),
-    aviso.estado === 'abierto'
-      ? null
-      : h(
-          'div',
-          { clase: 'acciones' },
-          boton('Reabrir', 'boton', (evento) => void reabrirAviso(aviso, evento.currentTarget)),
-        ),
+    ),
+    h(
+      'div',
+      { clase: 'acciones' },
+      ...(aviso.estado === 'abierto'
+        ? [
+            ...respuestas,
+            boton('Marcar resuelto', respuestas.length > 0 ? 'boton' : 'boton boton-principal', (evento) =>
+              resolverAviso(aviso, evento.currentTarget),
+            ),
+          ]
+        : [boton('Reabrir', 'boton', (evento) => void reabrirAviso(aviso, evento.currentTarget))]),
+    ),
   );
+}
+
+/** Bajo el título: cuántos hay y si alguno es urgente. */
+function fraseDeAvisos(avisos) {
+  if (estado.estadoDeAvisos !== 'abierto') return 'Los que ya se atendieron. Uno resuelto por error se puede reabrir.';
+  if (avisos.length === 0) return 'Nada esperando a una persona.';
+  const urgentes = avisos.filter((a) => AVISOS_URGENTES.has(a.tipo)).length;
+  const abiertos = `${avisos.length} ${avisos.length === 1 ? 'abierto' : 'abiertos'}`;
+  return urgentes > 0
+    ? `${abiertos}, ${urgentes} ${urgentes === 1 ? 'urgente' : 'urgentes'} con borde rojo.`
+    : `${abiertos}, ninguno urgente.`;
 }
 
 export function pintarAvisos(avisos) {
   const lista = $('lista-avisos');
+  $('frase-avisos').textContent = fraseDeAvisos(avisos);
   const vacio =
     estado.estadoDeAvisos === 'abierto'
       ? 'No hay avisos abiertos. Aquí aparecen reclamos, facturas, comprobantes y lo que el bot no entiende.'

@@ -4,11 +4,10 @@
  * `textContent`, nunca como HTML, y la política de seguridad de `_headers` no deja correr scripts ni estilos en línea.
  */
 
-import { crearMapaDeClientes } from '/admin/mapa-clientes.js';
-import { alBuscarClientes, cargarPorPedir, cargarSinPedidos, guardarCliente } from '/admin/modulos/clientes.js';
+import { alBuscarClientes, guardarCliente, mostrarParteDeClientes } from '/admin/modulos/clientes.js';
 import { anotarPago, cargarCobros } from '/admin/modulos/cobros.js';
 import { $, FORMAS_DE_UN_PAGO, PESTANAS, boton, estado, h, vistaDeLaDireccion } from '/admin/modulos/comun.js';
-import { cargarDiasSinReparto, cargarEstadisticas, marcarDiaSinReparto, olvidarEstadisticas } from '/admin/modulos/dias-sin-reparto.js';
+import { marcarDiaSinReparto } from '/admin/modulos/dias-sin-reparto.js';
 import {
   abrirNuevoPedido,
   actualizarTotalDelEditor,
@@ -29,9 +28,8 @@ import { cargarOpciones, llenarListasDePago, revisarFechaDelEditor } from '/admi
 import { instalarPanel } from '/admin/modulos/instalar.js';
 import { confirmarPedidos, elegidos, elegirTodos, pedidosALaVista } from '/admin/modulos/por-confirmar.js';
 import { activarPush, desactivarPush, elegirAvisos, mostrarBotonDeAvisos, probarPush } from '/admin/modulos/push.js';
-import { elegirDiaDelReparto, rutaDelDia } from '/admin/modulos/reparto.js';
+import { elegirDiaDelReparto, mostrarParteDelReparto, parteDelReparto } from '/admin/modulos/reparto.js';
 import { abrirDialogoDeUsuario, descargarRespaldo, guardarUsuario, salirDelPanel } from '/admin/modulos/respaldo.js';
-import { api } from '/admin/modulos/servidor.js';
 import { activarAvisosDelNavegador, prepararAudio } from '/admin/modulos/sonidos.js';
 import { activarVista, alEscribirEnElBuscador, construirFiltros } from '/admin/modulos/vistas.js';
 import { darFormatoAlRut, mostrarIngreso, pedir, registrarAplicacion } from '/ingreso.js';
@@ -80,12 +78,8 @@ function iniciar() {
   });
 
   $('buscar-clientes').addEventListener('input', alBuscarClientes);
-  $('por-pedir').addEventListener('toggle', (evento) => {
-    if (evento.currentTarget.open) void cargarPorPedir();
-  });
-  $('sin-pedidos').addEventListener('toggle', (evento) => {
-    if (evento.currentTarget.open) void cargarSinPedidos();
-  });
+  for (const parte of ['fichas', 'por-pedir', 'comunas', 'sin-pedidos'])
+    $(`ver-${parte}`).addEventListener('click', () => mostrarParteDeClientes(parte));
   $('formulario-cliente').addEventListener('submit', (evento) => void guardarCliente(evento));
   $('formulario-pago').addEventListener('submit', (evento) => void anotarPago(evento));
   $('cerrar-pagos').addEventListener('click', () => $('dialogo-pagos').close());
@@ -117,38 +111,13 @@ function iniciar() {
   $('reparto-hoy').addEventListener('click', () => elegirDiaDelReparto(hoyEnSantiago()));
   $('reparto-manana').addEventListener('click', () => elegirDiaDelReparto(sumarDias(hoyEnSantiago(), 1)));
   $('fecha-reparto').addEventListener('change', (evento) => elegirDiaDelReparto(evento.currentTarget.value));
-  // Clientes por comuna y en el mapa (D75): se arma la primera vez que se abre; tocar una comuna filtra la lista.
-  let mapaDeClientes = null;
-  $('clientes-por-comuna').addEventListener('toggle', (evento) => {
-    if (!evento.currentTarget.open) return;
-    mapaDeClientes ??= crearMapaDeClientes({
-      contenedor: $('contenido-por-comuna'),
-      api,
-      h,
-      alElegirComuna: (comuna) => {
-        const buscador = $('buscar-clientes');
-        buscador.value = comuna;
-        buscador.dispatchEvent(new Event('input', { bubbles: true }));
-        $('lista-clientes').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      },
-    });
-    void mapaDeClientes.abrir();
-  });
-  $('dias-sin-reparto').addEventListener('toggle', (evento) => {
-    if (evento.currentTarget.open) void cargarDiasSinReparto();
-  });
+  // Las partes del reparto (D205). Lo que necesita cada una se pide al mostrarla, no al abrir el panel.
+  mostrarParteDelReparto(parteDelReparto(), { recordar: false, cargar: false });
+  for (const parte of ['ruta', 'paradas', 'cierre', 'dias'])
+    $(`ver-${parte}`).addEventListener('click', () => mostrarParteDelReparto(parte));
   $('formulario-dia-sin-reparto').addEventListener('submit', (evento) => void marcarDiaSinReparto(evento));
   $('formulario-dia-sin-reparto').elements.fecha.min = hoyEnSantiago();
-  $('bidones-entregados').addEventListener('toggle', (evento) => {
-    if (evento.currentTarget.open) {
-      olvidarEstadisticas(); // al abrir se piden de nuevo: pudo haber entregas desde la última vez
-      void cargarEstadisticas();
-    }
-  });
   $('descargar-respaldo').addEventListener('click', () => void descargarRespaldo());
-  $('ruta-del-dia').addEventListener('toggle', (evento) => {
-    if (evento.currentTarget.open) rutaDelDia().abrir(estado.fechaReparto || hoyEnSantiago());
-  });
   void cargarOpciones();
 
   $('activar-avisos').addEventListener('click', () => void activarAvisosDelNavegador());

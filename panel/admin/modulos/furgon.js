@@ -7,7 +7,9 @@ import { api, avisar } from '/admin/modulos/servidor.js';
 
 /** "55 de 20 L y 2 de 12 L"; "ninguno" si son todos cero. */
 export function bidonesEnTexto(bidones) {
-  const partes = TAMANOS_DE_MAYOR_A_MENOR.filter(([tipo]) => bidones[tipo] > 0).map(([tipo, nombre]) => `${bidones[tipo]} de ${nombre}`);
+  const partes = TAMANOS_DE_MAYOR_A_MENOR.filter(([tipo]) => bidones[tipo] > 0).map(
+    ([tipo, nombre]) => `${bidones[tipo]} de ${nombre.replace(' ', '\u00a0')}`,
+  );
   if (partes.length === 0) return 'ninguno';
   return partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
 }

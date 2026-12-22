@@ -1,6 +1,6 @@
 /** Qué mostrar, y cuándo recargar: filtros, buscador y pestañas. Parte de la pantalla de administración (D139). */
 
-import { $, ESPERA_AL_BUSCAR_MS, GRUPOS, VISTAS, estado, h } from '/admin/modulos/comun.js';
+import { $, ESPERA_AL_BUSCAR_MS, GRUPOS, VISTAS, estado, h, dejarMarcadoALaVista } from '/admin/modulos/comun.js';
 import { recargarVistaActual } from '/admin/modulos/hoy.js';
 import { pintarSeleccion } from '/admin/modulos/por-confirmar.js';
 
@@ -12,6 +12,7 @@ export function pintarFiltros() {
   for (const b of $('filtros-avisos').querySelectorAll('[data-estado]'))
     b.setAttribute('aria-pressed', String(b.dataset.estado === estado.estadoDeAvisos));
   $('quitar-fecha').hidden = estado.fecha === '';
+  dejarMarcadoALaVista($('filtros-pedidos'));
 }
 
 export function construirFiltros() {
@@ -32,6 +33,8 @@ export function construirFiltros() {
         texto,
       ),
     ),
+  );
+  $('filtro-dia').append(
     h(
       'label',
       { clase: 'filtro-fecha' },

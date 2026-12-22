@@ -4,11 +4,19 @@ import { mensajesPara } from '/admin/mensajes-listos.js';
 import { accionDeAvisar, cancelarPedido, datosParaAvisar } from '/admin/modulos/avisar.js';
 import { $, ESTADOS, ETIQUETAS, TIPOS_BIDON, VACIO_DE_PEDIDOS, boton, estado, h } from '/admin/modulos/comun.js';
 import { abrirEditor } from '/admin/modulos/editor.js';
-import { cuando, enlaceWhatsApp, fechaLarga, pesos, telefonoLegible, seConfirmaJuntoAOtros } from '/admin/modulos/formatos.js';
+import {
+  cuando,
+  enlaceWhatsApp,
+  fechaLarga,
+  fraseDePedidos,
+  pesos,
+  telefonoLegible,
+  seConfirmaJuntoAOtros,
+} from '/admin/modulos/formatos.js';
 import { refrescar } from '/admin/modulos/hoy.js';
 import { botonDeEscribir } from '/admin/modulos/mensajes.js';
 import { bloqueDeEntrega } from '/admin/modulos/fotos.js';
-import { accionesDe, datosDelPedido, historialDe, listaDeLineas } from '/admin/modulos/pedidos.js';
+import { accionesDe, datosDelPedido, historialDe, listaDeLineas, textoDelPago } from '/admin/modulos/pedidos.js';
 import { api, avisar } from '/admin/modulos/servidor.js';
 
 // ---- Por confirmar: tarjetas cortas, elegir varios y deshacer (D70) ----
@@ -97,6 +105,39 @@ export function tarjetaPorConfirmar(pedido) {
         ...(sinDireccion ? [] : [boton('Cambiar', 'boton', () => abrirEditor(pedido))]),
       ];
 
+  return filaDePedido(pedido, {
+    casilla,
+    insignia: pedido.estado === 'Fuera_de_zona' ? h('span', { clase: 'insignia rojo' }, 'Fuera de zona') : null,
+    lugar: [pedido.comuna, cuando(pedido.creadoEn)],
+    pie: faltas.length > 0 ? h('p', { clase: 'compacta-falta' }, `Falta ${faltas.join(' y ')}.`) : null,
+    observaciones,
+    pregunta: preguntaDeTipo(pedido),
+    acciones: [...acciones, botonDeEscribir(pedido)],
+    otrasAcciones: [boton('Cancelar pedido', 'boton boton-peligro', () => cancelarPedido(pedido))],
+  });
+}
+
+/** Lo que hay que mirar antes de confirmar va destacado; en uno ya confirmado queda como nota, sin pedir atención. */
+function notasDelPedido(pedido, observaciones) {
+  if (observaciones.length === 0) return null;
+  if (!esPorConfirmar(pedido)) return h('p', { clase: 'compacta-nota ancho-entero' }, `Nota: ${observaciones.join(' ')}`);
+  return h(
+    'div',
+    { clase: 'revision ancho-entero' },
+    h('b', {}, 'Revisar'),
+    h(
+      'ul',
+      {},
+      observaciones.map((o) => h('li', {}, o)),
+    ),
+  );
+}
+
+/**
+ * La fila de un pedido (D205), igual en todas las listas: quién y dónde, qué y cuánto, y lo que se puede hacer. En el
+ * computador va en tres columnas; en el teléfono, una bajo la otra. El resto queda plegado en "Más datos".
+ */
+function filaDePedido(pedido, { casilla = null, insignia, lugar, pie, observaciones, pregunta = null, acciones, otrasAcciones }) {
   return h(
     'article',
     { clase: `tarjeta compacta${elegidos.has(pedido.id) ? ' elegida' : ''}`, id: `pedido-${pedido.id}` },
@@ -108,40 +149,35 @@ export function tarjetaPorConfirmar(pedido) {
         'div',
         { clase: 'compacta-titulo' },
         h('strong', { clase: pedido.nombre ? null : 'nuevo' }, pedido.nombre || 'Sin nombre'),
-        h('span', { clase: 'suave' }, [pedido.comuna, cuando(pedido.creadoEn)].filter(Boolean).join(' · ')),
+        h('span', { clase: 'suave' }, lugar.filter(Boolean).join(' · ')),
       ),
-      pedido.estado === 'Fuera_de_zona' ? h('span', { clase: 'insignia rojo' }, 'Fuera de zona') : null,
+      insignia,
     ),
     h(
       'div',
-      { clase: 'compacta-pedido' },
-      h('span', {}, bidonesEnCorto(pedido)),
-      pedido.total === null ? h('span', { clase: 'falta' }, 'falta el precio') : h('b', {}, pesos.format(pedido.total)),
+      { clase: 'compacta-que' },
+      h(
+        'div',
+        { clase: 'compacta-pedido' },
+        h('b', {}, bidonesEnCorto(pedido)),
+        pedido.total === null ? h('span', { clase: 'falta' }, 'falta el precio') : h('b', {}, pesos.format(pedido.total)),
+      ),
+      h(
+        'p',
+        { clase: 'compacta-entrega' },
+        `Entrega: ${fechaLarga(pedido.fechaConfirmada ?? pedido.fechaEntrega)}${pedido.fechaConfirmada ? '' : ' (propuesta)'}`,
+      ),
+      pie,
     ),
-    h(
-      'p',
-      { clase: 'compacta-entrega' },
-      `Entrega: ${fechaLarga(pedido.fechaConfirmada ?? pedido.fechaEntrega)}${pedido.fechaConfirmada ? '' : ' (propuesta)'}`,
-    ),
-    faltas.length > 0 ? h('p', { clase: 'compacta-falta' }, `Falta ${faltas.join(' y ')}.`) : null,
-    pedido.mensajeCliente ? h('blockquote', { clase: 'cita' }, h('small', {}, 'Escribió'), h('div', {}, pedido.mensajeCliente)) : null,
-    observaciones.length > 0
-      ? h(
-          'div',
-          { clase: 'revision' },
-          h('b', {}, 'Revisar'),
-          h(
-            'ul',
-            {},
-            observaciones.map((o) => h('li', {}, o)),
-          ),
-        )
+    pedido.mensajeCliente
+      ? h('blockquote', { clase: 'cita ancho-entero' }, h('small', {}, 'Escribió'), h('div', {}, pedido.mensajeCliente))
       : null,
-    preguntaDeTipo(pedido),
-    h('div', { clase: 'acciones' }, acciones, botonDeEscribir(pedido)),
+    notasDelPedido(pedido, observaciones),
+    pregunta,
+    acciones.length > 0 ? h('div', { clase: 'acciones' }, ...acciones) : null,
     h(
       'details',
-      { clase: 'mas-del-pedido' },
+      { clase: 'mas-del-pedido ancho-entero' },
       h('summary', {}, 'Más datos'),
       h(
         'div',
@@ -149,11 +185,8 @@ export function tarjetaPorConfirmar(pedido) {
         h('div', { clase: 'cliente' }, enlaceWhatsApp(pedido.telefono), h('span', { clase: 'id' }, pedido.id)),
         listaDeLineas(pedido),
         datosDelPedido(pedido),
-        h(
-          'div',
-          { clase: 'acciones' },
-          boton('Cancelar pedido', 'boton boton-peligro', () => cancelarPedido(pedido)),
-        ),
+        bloqueDeEntrega(pedido.id, pedido.fotoEntregaEn),
+        otrasAcciones.length > 0 ? h('div', { clase: 'acciones' }, ...otrasAcciones) : null,
         historialDe(pedido),
       ),
     ),
@@ -266,50 +299,28 @@ export async function deshacerConfirmacion(hechos) {
 export function tarjetaDePedido(pedido) {
   if (esPorConfirmar(pedido)) return tarjetaPorConfirmar(pedido);
   const insignia = ESTADOS[pedido.estado] ?? { texto: pedido.estado, color: '' };
-  const observaciones = pedido.observaciones.split(' | ').filter(Boolean);
+  // Las tres primeras son las del momento (entregar, pasar a otro día); lo que casi no se usa queda en "Más datos".
   const acciones = accionesDe(pedido);
-  return h(
-    'article',
-    { clase: 'tarjeta', id: `pedido-${pedido.id}` },
-    h(
-      'div',
-      { clase: 'tarjeta-cabecera' },
-      h('span', { clase: 'id' }, pedido.id),
-      h('span', { clase: `insignia ${insignia.color}` }, insignia.texto),
-      h('span', { clase: 'hora' }, cuando(pedido.creadoEn)),
-    ),
-    h(
-      'div',
-      { clase: 'cliente' },
-      pedido.nombre ? h('strong', {}, pedido.nombre) : h('strong', { clase: 'nuevo' }, 'Sin nombre'),
-      enlaceWhatsApp(pedido.telefono),
-    ),
-    pedido.mensajeCliente
-      ? h('blockquote', { clase: 'cita' }, h('small', {}, 'El cliente escribió'), h('div', {}, pedido.mensajeCliente))
-      : null,
-    listaDeLineas(pedido),
-    datosDelPedido(pedido),
-    observaciones.length > 0
-      ? h(
-          'div',
-          { clase: 'revision' },
-          h('b', {}, 'Observaciones'),
-          h(
-            'ul',
-            {},
-            observaciones.map((o) => h('li', {}, o)),
-          ),
-        )
-      : null,
-    acciones.length > 0 ? h('div', { clase: 'acciones' }, acciones) : null,
-    bloqueDeEntrega(pedido.id, pedido.fotoEntregaEn),
-    historialDe(pedido),
-  );
+  return filaDePedido(pedido, {
+    insignia: h('span', { clase: `insignia ${insignia.color}` }, insignia.texto),
+    lugar: [pedido.direccion, pedido.comuna],
+    pie: h('p', { clase: 'compacta-entrega' }, `Pago: ${textoDelPago(pedido)}`),
+    observaciones: pedido.observaciones.split(' | ').filter(Boolean),
+    acciones: acciones.slice(0, 3),
+    otrasAcciones: acciones.slice(3),
+  });
 }
 
 export function pintarPedidos(pedidos, diasRecientes) {
   const lista = $('lista-pedidos');
   pedidosALaVista = pedidos;
+  $('frase-pedidos').textContent = fraseDePedidos({
+    cantidad: pedidos.length,
+    grupo: estado.grupo,
+    fecha: estado.fecha,
+    buscar: estado.buscar,
+    dias: diasRecientes ?? null,
+  });
   // D135: "Cerrados" y "Todos" sin un día elegido muestran solo lo cambiado en los últimos días; se dice para que nadie
   // crea que lo más viejo se perdió.
   const nota = diasRecientes

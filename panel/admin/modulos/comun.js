@@ -139,6 +139,14 @@ export const historialesAbiertos = new Set(); // los que la persona dejó desple
 
 export const $ = (id) => document.getElementById(id);
 
+/** En el teléfono los botones de un grupo se deslizan: deja a la vista el que está marcado, sin mover la página. */
+export function dejarMarcadoALaVista(grupo) {
+  const marcado = grupo.querySelector('[aria-pressed="true"]');
+  if (!marcado) return;
+  const [g, m] = [grupo.getBoundingClientRect(), marcado.getBoundingClientRect()];
+  grupo.scrollLeft += m.left - g.left - (g.width - m.width) / 2;
+}
+
 /** Crea un elemento. `clase` es el class; las claves "onclick", "onchange"... son eventos; false/null se ignoran. */
 export function h(etiqueta, atributos = {}, ...hijos) {
   const elemento = document.createElement(etiqueta);

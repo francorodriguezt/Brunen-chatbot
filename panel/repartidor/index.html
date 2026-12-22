@@ -14,8 +14,22 @@
     <link rel="icon" href="/iconos/icono-192.png" />
     <link rel="apple-touch-icon" href="/iconos/apple-touch-icon.png" />
     <link rel="stylesheet" href="/estilos.css" />
+    <link rel="stylesheet" href="/repartidor/app.css" />
   </head>
   <body>
+    <svg class="sprite" aria-hidden="true">
+      <symbol id="i-navegar" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l7.4 2.5 2.5 7.4Z" /></symbol>
+      <symbol id="i-telefono" viewBox="0 0 24 24">
+        <path d="M6.5 3.5h3l1.5 4-2 1.6a12 12 0 0 0 5.9 5.9l1.6-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z" />
+      </symbol>
+      <symbol id="i-listo" viewBox="0 0 24 24"><path d="m5.5 12.5 4.3 4.3L18.5 8" /></symbol>
+      <symbol id="i-camara" viewBox="0 0 24 24">
+        <path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4ZM12 16.2a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+      </symbol>
+      <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M9 4 3.5 6.3v13.4L9 17.4l6 2.6 5.5-2.3V4.3L15 6.6ZM9 4v13.4M15 6.6V20" /></symbol>
+      <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4ZM12 10v4.5M12 17h.01" /></symbol>
+      <symbol id="i-carga" viewBox="0 0 24 24"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8ZM4 8l8 4.5L20 8M12 12.5v8" /></symbol>
+    </svg>
     <header class="barra" id="barra" hidden>
       <div class="barra-contenido">
         <h1 class="marca">Brunen <span>Reparto</span></h1>
@@ -38,55 +52,54 @@
         </div>
       </section>
 
-      <section id="ruta" hidden>
-        <div class="resumen-reparto">
-          <div class="cabecera-ruta">
-            <div>
-              <h2 class="titulo-reparto">Ruta de hoy</h2>
-              <p id="fecha-de-hoy"></p>
-            </div>
-            <p class="avance-ruta" id="avance-ruta" hidden><b id="avance-cuenta"></b> <span id="avance-palabra"></span></p>
-            <div class="avance-barra" id="avance-barra" aria-hidden="true" hidden><div id="avance-relleno"></div></div>
+      <section id="ruta" class="app-ruta" hidden>
+        <div class="cabecera-ruta">
+          <div>
+            <h2 class="titulo-reparto">Ruta de hoy</h2>
+            <p id="fecha-de-hoy"></p>
           </div>
-          <ul class="cifras" id="cifras-ruta"></ul>
-          <p class="suave sincronizacion" id="estado-sincronizacion" role="status"></p>
-          <p class="revision" id="aviso-conexion" hidden></p>
-          <div class="revision" id="no-anotadas" role="alert" hidden></div>
-          <div class="revision cambio-ruta" id="cambio-ruta" role="alert" hidden></div>
-          <div id="ubicacion" class="ubicacion-tarjeta" hidden></div>
-          <div id="siguiente" class="siguiente-parada" hidden></div>
-          <div class="acciones">
-            <button type="button" id="actualizar-ruta" class="boton">Actualizar</button>
-          </div>
-          <details id="incidencia" class="ruta-del-dia">
-            <summary>Tengo un problema con el reparto</summary>
-            <form id="formulario-incidencia" class="formulario-parada">
-              <label
-                >¿Qué pasó?
-                <select name="motivo" required>
-                  <option value="">Elige una opción</option>
-                  <option value="furgon">Falló el furgón</option>
-                  <option value="accidente">Tuve un accidente</option>
-                  <option value="salud">Tengo una emergencia</option>
-                  <option value="atraso">Voy con mucho atraso</option>
-                  <option value="sin_bidones">Me quedé sin bidones</option>
-                  <option value="otro">Otro problema</option>
-                </select></label
-              >
-              <label>Dónde estás o qué necesitas (opcional) <input type="text" name="detalle" maxlength="300" autocomplete="off" /></label>
-              <button type="submit" class="boton boton-principal">Avisar a la oficina</button>
-            </form>
-          </details>
-          <label class="casilla pantalla-encendida" id="opcion-pantalla" hidden
-            ><input type="checkbox" id="pantalla-encendida" /> Mantener la pantalla encendida mientras reparto</label
-          >
+          <p class="avance-ruta" id="avance-ruta" hidden><b id="avance-cuenta"></b> <span id="avance-palabra"></span></p>
+          <div class="avance-barra" id="avance-barra" aria-hidden="true" hidden><div id="avance-relleno"></div></div>
+          <p class="cabecera-pie"><span id="cifras-ruta"></span><span id="estado-sincronizacion" role="status"></span></p>
         </div>
+        <p class="revision" id="aviso-conexion" hidden></p>
+        <div class="revision" id="no-anotadas" role="alert" hidden></div>
+        <div class="revision cambio-ruta" id="cambio-ruta" role="alert" hidden></div>
+        <div id="ubicacion" class="ubicacion-tarjeta" hidden></div>
+        <div id="siguiente" class="siguiente-zona" hidden></div>
         <details id="mapa-de-hoy" class="ruta-del-dia">
-          <summary>Ver el mapa de hoy</summary>
+          <summary>
+            <svg class="icono" aria-hidden="true"><use href="#i-mapa" /></svg>Ver el mapa de hoy
+          </summary>
           <div id="lienzo-mapa" class="mapa-ruta" role="region" aria-label="Mapa de las paradas de hoy"></div>
           <p id="nota-mapa" class="suave nota-mapa" role="status" hidden></p>
         </details>
-        <div id="paradas" class="lista"></div>
+        <div id="paradas" class="paradas-despues"></div>
+        <details id="incidencia" class="ruta-del-dia">
+          <summary>
+            <svg class="icono" aria-hidden="true"><use href="#i-alerta" /></svg>Tengo un problema con el reparto
+          </summary>
+          <form id="formulario-incidencia" class="formulario-parada">
+            <label
+              >¿Qué pasó?
+              <select name="motivo" required>
+                <option value="">Elige una opción</option>
+                <option value="furgon">Falló el furgón</option>
+                <option value="accidente">Tuve un accidente</option>
+                <option value="salud">Tengo una emergencia</option>
+                <option value="atraso">Voy con mucho atraso</option>
+                <option value="sin_bidones">Me quedé sin bidones</option>
+                <option value="otro">Otro problema</option>
+              </select></label
+            >
+            <label>Dónde estás o qué necesitas (opcional) <input type="text" name="detalle" maxlength="300" autocomplete="off" /></label>
+            <button type="submit" class="boton boton-principal">Avisar a la oficina</button>
+          </form>
+        </details>
+        <label class="casilla pantalla-encendida" id="opcion-pantalla" hidden
+          ><input type="checkbox" id="pantalla-encendida" /> Mantener la pantalla encendida mientras reparto</label
+        >
+        <button type="button" id="actualizar-ruta" class="boton">Actualizar la ruta</button>
         <details id="prueba-ubicacion" class="ruta-del-dia prueba-ubicacion">
           <summary>Probar la ubicación en este teléfono</summary>
           <p class="suave">

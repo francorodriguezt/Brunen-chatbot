@@ -1,0 +1,276 @@
+/* Las listas del panel (D205): pedidos, clientes y avisos en filas que se leen de un vistazo, con la misma cabecera en cada pestaña. */
+
+/* ---- Cabecera: filtros y buscador ---- */
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin: 0.75rem 0 1rem;
+}
+.herramientas .buscador {
+  flex: 1 1 18rem;
+}
+.filtro-dia {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.filtro-fecha {
+  margin-left: 0;
+}
+.explicacion {
+  max-width: 70ch;
+  margin: 0.9rem 0;
+  color: var(--suave);
+}
+.partes-clientes + div {
+  margin-top: 0;
+}
+#filtros-avisos {
+  margin-bottom: 1rem;
+}
+#parte-comunas {
+  margin-top: 1rem;
+}
+
+/* ---- Hoy: cada tarea con su ícono; el color va en el ícono, el texto se lee en tinta ---- */
+.fila-hoy {
+  grid-template-columns: auto 1fr auto;
+}
+.fila-hoy::after {
+  grid-column: 3;
+}
+.fila-hoy-icono {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--neutro-suave);
+  color: var(--suave);
+}
+.fila-hoy-texto,
+.fila-hoy-detalle {
+  grid-column: 2;
+}
+.fila-hoy.con-algo .fila-hoy-texto,
+.fila-hoy.urgente .fila-hoy-texto {
+  color: var(--texto);
+}
+.fila-hoy.con-algo .fila-hoy-icono,
+.fila-hoy.en-vivo .fila-hoy-icono {
+  background: var(--acento-suave);
+  color: var(--acento);
+}
+.fila-hoy.urgente .fila-hoy-icono {
+  background: var(--peligro-suave);
+  color: var(--peligro);
+}
+
+/* ---- Clientes: una fila por ficha ---- */
+.lista-filas {
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+.lista-filas:has(> .vacio) {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.lista-filas > p.suave {
+  margin: 0;
+  padding: 0.8rem 1.1rem;
+}
+.fila-cliente {
+  position: relative; /* el nombre estira su zona a toda la fila */
+  display: grid;
+  gap: 0.15rem 1.25rem;
+  padding: 0.8rem 1.1rem;
+}
+.lista-filas > * + * {
+  border-top: 1px solid var(--borde);
+}
+.fila-cliente:hover {
+  background: var(--neutro-suave);
+}
+.cliente-quien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+  min-width: 0;
+}
+.cliente-nombre {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.cliente-nombre::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.cliente-nombre:focus-visible {
+  outline: 0;
+}
+.cliente-nombre:focus-visible::after {
+  outline: 3px solid var(--acento);
+  outline-offset: -3px;
+}
+.cliente-telefonos {
+  display: grid;
+  justify-items: start;
+}
+.cliente-telefonos a,
+.fila-cliente .acciones {
+  position: relative; /* sobre la zona del nombre */
+  z-index: 1;
+}
+.cliente-telefonos,
+.cliente-dato {
+  font-variant-numeric: tabular-nums;
+}
+.cliente-lugar {
+  overflow-wrap: anywhere;
+}
+.cliente-dato {
+  color: var(--suave);
+  font-size: 0.92rem;
+}
+.fila-cliente .acciones {
+  padding-top: 0.4rem;
+}
+.fila-cliente .acciones .boton {
+  flex: 0 1 auto;
+}
+
+/* ---- Computador: columnas ---- */
+@media (min-width: 60rem) {
+  .fila-cliente {
+    grid-template-columns: minmax(0, 1.2fr) 9.5rem minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .fila-cliente.con-acciones {
+    grid-template-columns: minmax(0, 1.5fr) 9.5rem minmax(0, 1fr) minmax(0, 0.9fr) auto;
+  }
+  .fila-cliente .acciones {
+    padding-top: 0;
+  }
+  .cliente-dato {
+    text-align: right;
+  }
+  .tarjeta.compacta {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(19rem, auto);
+    gap: 0.6rem 1.75rem;
+    align-items: start;
+    padding: 1rem 1.1rem;
+  }
+  .tarjeta.compacta > .ancho-entero,
+  .tarjeta.compacta > .elegir-tipo {
+    grid-column: 1 / -1;
+  }
+  .tarjeta.compacta > .acciones {
+    grid-column: 3;
+    grid-row: 1;
+    flex-wrap: nowrap;
+  }
+  .tarjeta.compacta > .acciones .boton {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+  .tarjeta.aviso {
+    grid-template-columns: 13rem minmax(0, 1fr) 13rem;
+    gap: 0.75rem 1.5rem;
+    align-items: start;
+  }
+  .tarjeta.aviso > .acciones {
+    flex-direction: column;
+    padding-top: 0;
+  }
+}
+.compacta-cabecera .insignia {
+  flex: none;
+  white-space: nowrap;
+}
+.compacta-nota {
+  margin: 0;
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+.compacta-que {
+  display: grid;
+  gap: 0.2rem;
+}
+.compacta-que .falta {
+  white-space: nowrap;
+}
+
+/* ---- Avisos ---- */
+.aviso-quien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+.aviso .acciones .boton {
+  text-align: center;
+}
+.aviso-que {
+  display: grid;
+  gap: 0.6rem;
+}
+.aviso-que p {
+  margin: 0;
+}
+@media (min-width: 60rem) {
+  .aviso-quien {
+    display: grid;
+    justify-items: start;
+  }
+}
+
+/* ---- Mapa y comunas: en el computador, la lista al lado del mapa ---- */
+@media (min-width: 60rem) {
+  #contenido-por-comuna {
+    display: grid;
+    grid-template-columns: 24rem minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  #contenido-por-comuna .mapa-clientes {
+    height: min(38rem, calc(100vh - 14rem));
+    margin: 0;
+  }
+}
+
+/* Teléfono: el botón de la fila al costado, para que quepan más clientes por pantalla */
+@media (max-width: 59.99rem) {
+  .fila-cliente.con-acciones {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .fila-cliente.con-acciones > * {
+    grid-column: 1;
+  }
+  .fila-cliente.con-acciones > .cliente-quien {
+    grid-column: 1 / -1;
+  }
+  .fila-cliente.con-acciones > .acciones {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    align-self: center;
+    padding-top: 0;
+  }
+}

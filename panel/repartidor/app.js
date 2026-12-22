@@ -55,6 +55,18 @@ function h(etiqueta, atributos = {}, ...hijos) {
 
 const boton = (texto, clase, alHacerClic) => h('button', { type: 'button', clase, onclick: alHacerClic }, texto);
 
+const SVG = 'http://www.w3.org/2000/svg';
+/** Un ícono de los dibujados en index.html, con su texto al lado: el dibujo solo no se explica. */
+function conIcono(nombre, texto) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', 'icono');
+  svg.setAttribute('aria-hidden', 'true');
+  const uso = document.createElementNS(SVG, 'use');
+  uso.setAttribute('href', `#i-${nombre}`);
+  svg.append(uso);
+  return h('span', { clase: 'con-icono' }, svg, texto);
+}
+
 function leer(clave) {
   try {
     return JSON.parse(localStorage.getItem(clave) ?? 'null');
@@ -292,28 +304,49 @@ function pintar() {
     );
     return;
   }
-  const cifra = (numero, palabra) => h('li', {}, h('b', {}, String(numero)), ` ${palabra}`);
-  // replaceChildren escribe "null" si recibe null: se filtran los que no van.
-  cifras.replaceChildren(
-    ...[
-      cifra(ruta.totalBidones, ruta.totalBidones === 1 ? 'bidón' : 'bidones'),
-      ruta.cargas.length > 1 ? cifra(ruta.cargas.length, 'viajes') : null,
-    ].filter(Boolean),
-  );
+  const viajes = ruta.cargas.length;
+  cifras.textContent = `${ruta.totalBidones} ${ruta.totalBidones === 1 ? 'bidón' : 'bidones'}${viajes > 1 ? ` en ${viajes} viajes` : ''}`;
   // La siguiente es la primera pendiente en el orden de la ruta publicada: no se reordena nada (D90).
   // Sin ruta publicada (van por comuna) no hay orden, y no se destaca ninguna (D97).
   const siguiente = ruta.publicada === false ? null : (ruta.paradas.find((p) => p.estado === 'pendiente') ?? null);
   pintarSiguiente(siguiente);
   ponerAlDiaElMapa();
-  lista.replaceChildren(
-    ...ruta.paradas.flatMap((parada) => {
-      // Cada viaje lleva su encabezado (aunque sea uno solo): qué cargar, dónde recargar y su ruta en Maps.
-      const carga = ruta.cargas.find((c) => c.desde === parada.orden);
-      const titulo = carga ? encabezadoDeCarga(carga) : null;
-      const esta = tarjeta(parada, parada === siguiente);
-      return titulo ? [titulo, esta] : [esta];
-    }),
+  // Abajo, lo que viene después, por viaje y en una línea cada una; las listas, juntas al final (D205).
+  const despues = ruta.cargas.flatMap((carga) => {
+    const faltan = ruta.paradas.filter((p) => viajeDe(p) === carga && p.estado === 'pendiente' && p !== siguiente);
+    if (faltan.length === 0) return [];
+    const arriba = siguiente !== null && viajeDe(siguiente) === carga && !empezado(carga); // ya se ve sobre la siguiente
+    return [
+      arriba ? h('h3', { clase: 'titulo-lista' }, 'Después') : encabezadoDeCarga(carga),
+      h('div', { clase: 'filas' }, ...faltan.map(tarjeta)),
+    ];
+  });
+  lista.replaceChildren(...despues, ...[grupoDeListas(ruta.paradas.filter((p) => p.estado !== 'pendiente'))].filter(Boolean));
+}
+
+const viajeDe = (parada) => ruta.cargas.filter((c) => c.desde <= parada.orden).at(-1) ?? ruta.cargas[0];
+const empezado = (carga) => ruta.paradas.some((p) => viajeDe(p) === carga && p.estado !== 'pendiente');
+
+/** Las que ya se marcaron, guardadas en un grupo que se abre para revisarlas o corregirlas. */
+let listasAbiertas = false;
+function grupoDeListas(hechas) {
+  if (hechas.length === 0) return null;
+  // Si una necesita que la vea (la oficina la rechazó o la está corrigiendo), el grupo se abre solo.
+  const hayQueVer = hechas.some((p) => p.rechazo || abierta?.id === p.idPedido);
+  return h(
+    'details',
+    { clase: 'grupo-listas', id: 'listas', open: listasAbiertas || hayQueVer, ontoggle: (e) => (listasAbiertas = e.currentTarget.open) },
+    h('summary', {}, conIcono('listo', `Listas (${hechas.length})`)),
+    h('div', { clase: 'filas' }, ...hechas.map(tarjeta)),
   );
+}
+
+/** Lleva a una parada, abriendo lo que la tenga guardada. */
+function irAParada(id) {
+  const elemento = document.getElementById(`parada-${id}`);
+  if (!elemento) return;
+  for (const d of [elemento.closest('#listas'), elemento.querySelector('details')]) if (d) d.open = true;
+  elemento.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /** Si el mapa está abierto, lo pone al día (una entrega marcada se apaga). Cerrado, no hace nada ni baja nada. */
@@ -331,7 +364,7 @@ async function abrirMapa() {
       mapaDeHoy ??= crearMapaDeRuta({
         lienzo: $('lienzo-mapa'),
         nota,
-        alTocar: (id) => document.getElementById(`parada-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        alTocar: irAParada,
       });
     } catch {
       nota.textContent = 'Sin conexión no se puede cargar el mapa. La lista de abajo sirve igual.';
@@ -353,34 +386,81 @@ function pintarAvance() {
   $('avance-relleno').style.width = `${avance.porcentaje}%`; // CSSOM: la política no deja estilo en línea
 }
 
-/** La siguiente parada, arriba y destacada (D90): a quién, dónde, y botones para navegar o ir a su tarjeta. */
+/**
+ * La parada que toca, arriba y completa (D90, D205): a quién, dónde, cuánto deja y cuánto cobra en grande, y los botones
+ * para llegar y para marcarla. En la calle es lo único que se necesita ver.
+ */
 function pintarSiguiente(p) {
   const caja = $('siguiente');
-  if (!caja) return;
   if (!ruta || ruta.paradas.length === 0 || ruta.publicada === false) {
     caja.hidden = true;
     return;
   }
+  caja.hidden = false;
   if (!p) {
-    caja.replaceChildren(h('p', {}, h('b', {}, 'Todas las paradas están listas.')));
-    caja.hidden = false;
+    caja.replaceChildren(h('p', { clase: 'todo-listo' }, conIcono('listo', 'Todas las paradas están listas.')));
     return;
   }
-  const { lugar, google } = enlacesDe(p);
+  const { lugar, google, waze } = enlacesDe(p);
+  const [cobra, comoPaga, ojo] = cobroEnCorto(p);
+  const dato = (nombre, valor, detalle, clase = '') =>
+    h('div', { clase }, h('dt', {}, nombre), h('dd', {}, h('b', {}, valor), detalle ? h('span', {}, detalle) : null));
+  const carga = viajeDe(p);
   caja.replaceChildren(
-    h('p', { clase: 'suave' }, jornadaAbierta() ? 'En curso' : 'Siguiente parada'),
-    h('p', { clase: 'siguiente-nombre' }, `${p.orden}. ${p.nombre || 'Sin nombre'}`),
-    h('p', {}, lugar),
-    h(
-      'div',
-      { clase: 'acciones' },
-      h('a', { clase: 'boton boton-principal', href: google, target: '_blank', rel: 'noopener noreferrer' }, 'Navegar'),
-      boton('Ir a la parada', 'boton', () =>
-        document.getElementById(`parada-${p.idPedido}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    ...[
+      empezado(carga) ? null : encabezadoDeCarga(carga),
+      h(
+        'article',
+        { clase: 'parada-actual', id: `parada-${p.idPedido}` },
+        h(
+          'div',
+          { clase: 'actual-cabeza' },
+          h('span', { clase: 'orden' }, String(p.orden)),
+          h('div', {}, h('h3', {}, p.nombre || 'Sin nombre'), h('p', {}, lugar)),
+          h('span', { clase: 'insignia azul' }, jornadaAbierta() ? 'En curso' : 'Siguiente'),
+        ),
+        h(
+          'dl',
+          { clase: 'actual-datos' },
+          dato('Deja', textoBidones(p.bidones), null),
+          dato('Cobra', cobra, comoPaga, ojo ? 'ojo' : ''),
+          p.envasesARetirar > 0
+            ? dato('Retira', `${p.vaciosEsperados ?? p.envasesARetirar} vacíos`, `${p.envasesARetirar} que debía`)
+            : null,
+        ),
+        p.notas ? h('p', { clase: 'actual-notas' }, h('b', {}, 'Notas: '), p.notas) : null,
+        avisoDeRechazo(p),
+        h(
+          'div',
+          { clase: 'actual-llegar' },
+          h(
+            'a',
+            { clase: 'boton boton-principal', href: google, target: '_blank', rel: 'noopener noreferrer' },
+            conIcono('navegar', 'Navegar'),
+          ),
+          h('a', { clase: 'boton', href: waze, target: '_blank', rel: 'noopener noreferrer' }, 'Waze'),
+          p.telefono ? h('a', { clase: 'boton', href: `tel:+${p.telefono}` }, conIcono('telefono', 'Llamar')) : null,
+        ),
+        // Con el formulario abierto, lo único que falta es confirmarlo o cancelarlo.
+        formularioDe(p) ??
+          h(
+            'div',
+            { clase: 'actual-marcar' },
+            boton(conIcono('listo', 'Entregado'), 'boton boton-entregado', () => abrir(p.idPedido, 'entregado')),
+            boton('No se pudo', 'boton', () => abrir(p.idPedido, 'no-se-pudo')),
+          ),
       ),
-    ),
+    ].filter(Boolean),
   );
-  caja.hidden = false;
+}
+
+/** Lo que cobra en la puerta, en dos o tres palabras: [valor, detalle, hayQuePreguntar]. */
+function cobroEnCorto(p) {
+  if (p.cobrar !== null) return [pesos.format(p.cobrar), 'en efectivo'];
+  if (p.estadoPago === 'pagado' || p.estadoPago === 'informado') return ['Nada', 'ya está pagado'];
+  if (p.formaPago === 'efectivo') return ['Pregunta', 'efectivo, sin valor confirmado', true];
+  if (p.formaPago) return ['Nada', `paga por ${NOMBRE_DE_PAGO[p.formaPago] ?? p.formaPago}`];
+  return ['Pregunta', 'no está anotado cómo paga', true];
 }
 
 /** Una línea fija con la conexión y lo marcado (D90). Nunca dice "al día" si queda algo sin confirmar por el servidor. */
@@ -428,11 +508,11 @@ function encabezadoDeCarga(carga) {
   return h(
     'div',
     { clase: 'encabezado-carga' },
-    h('h3', { clase: 'titulo-carga' }, total > 1 ? `Viaje ${carga.numero} de ${total}` : 'Tu viaje'),
+    h('h3', { clase: 'titulo-carga' }, conIcono('carga', total > 1 ? `Viaje ${carga.numero} de ${total}` : 'Tu viaje')),
     h(
       'p',
       {},
-      h('b', {}, 'Cargar: '),
+      h('b', {}, empezado(carga) ? 'Cargaste: ' : 'Carga: '),
       detalle || `${carga.totalBidones} bidones`,
       carga.excedeFurgon ? ' (no cabe en un viaje: avisa)' : '',
     ),
@@ -444,7 +524,7 @@ function encabezadoDeCarga(carga) {
           ...mapas.map((enlace, i) =>
             h(
               'a',
-              { clase: 'boton boton-principal', href: enlace, target: '_blank', rel: 'noopener noreferrer' },
+              { clase: 'boton', href: enlace, target: '_blank', rel: 'noopener noreferrer' },
               mapas.length > 1 ? `Ruta en Maps (parte ${i + 1})` : 'Ruta del viaje en Maps',
             ),
           ),
@@ -453,13 +533,11 @@ function encabezadoDeCarga(carga) {
   );
 }
 
-function insignia(parada, esSiguiente) {
+function insignia(parada) {
   if (parada.estado === 'entregado')
     return h('span', { clase: 'insignia verde' }, parada.porEnviar ? 'Entregado (por enviar)' : 'Entregado');
   if (parada.estado === 'no_se_pudo')
     return h('span', { clase: 'insignia rojo' }, parada.porEnviar ? 'No se pudo (por enviar)' : 'No se pudo');
-  // Con la ruta iniciada, la siguiente es la que está haciendo: "En curso" (D140). Sin iniciar, solo "Siguiente".
-  if (esSiguiente) return h('span', { clase: 'insignia azul' }, jornadaAbierta() ? 'En curso' : 'Siguiente');
   return null;
 }
 
@@ -511,89 +589,97 @@ const NOMBRE_DE_PAGO = {
  */
 function botonDeFoto(p) {
   if (!ruta?.fotos || !('indexedDB' in window)) return null;
-  const texto = h('span', {}, fotosPorEnviar.has(p.idPedido) ? '📷 Foto lista ✓' : p.conFoto ? '📷 Cambiar la foto' : '📷 Agregar foto');
+  const texto = h('span', {}, fotosPorEnviar.has(p.idPedido) ? 'Foto lista' : p.conFoto ? 'Cambiar la foto' : 'Agregar foto');
   const campo = h('input', { type: 'file', accept: 'image/*', capture: 'environment' }); // su nombre es el texto de la etiqueta
   campo.addEventListener('change', async () => {
     const [archivo] = campo.files ?? [];
     if (!archivo) return;
-    texto.textContent = '📷 Preparando…';
+    texto.textContent = 'Preparando…';
     try {
       await guardarFoto({ id: p.idPedido, fecha: ruta?.fecha ?? hoy(), datos: await achicar(archivo), tomadaEn: Date.now() });
       fotosPorEnviar.add(p.idPedido);
-      texto.textContent = '📷 Foto lista ✓';
+      texto.textContent = 'Foto lista';
       void mandarFotos();
     } catch {
-      texto.textContent = '📷 Agregar foto';
+      texto.textContent = 'Agregar foto';
       avisar('No se pudo preparar la foto. Inténtalo de nuevo, o sigue sin ella.', true);
     }
   });
-  return h('label', { clase: 'boton boton-foto' }, texto, campo);
+  return h('label', { clase: 'boton boton-foto' }, conIcono('camara', texto), campo);
 }
 
 /** Las entregadas que el repartidor desplegó: la lista se vuelve a dibujar con cada cambio y no se le cierran solas. */
 const desplegadas = new Set();
 
+/** El formulario abierto en esa parada, o null. */
+function formularioDe(p) {
+  if (abierta?.id !== p.idPedido) return null;
+  return abierta.tipo === 'entregado' ? formularioEntregado(p) : formularioNoSePudo(p);
+}
+
+/** La oficina no aceptó lo que marcó (D84): se queda a la vista hasta que toque "Entendido". */
+function avisoDeRechazo(p) {
+  if (!p.rechazo) return null;
+  return h(
+    'p',
+    { clase: 'revision no-anotada' },
+    h('b', {}, `No se anotó «${p.rechazo.tipo === 'entregado' ? 'Entregado' : 'No se pudo'}»: `),
+    `${p.rechazo.motivo} Avisa a la oficina. `,
+    boton('Entendido', 'boton boton-chico', () => olvidarMarca(p.rechazo.op)),
+  );
+}
+
 /**
- * Una parada ya entregada queda en una línea y se toca para ver el resto o corregirla (D196): a mitad de ruta, las que
- * faltan son lo que se busca. Si la oficina la rechazó o se está corrigiendo, se ve entera.
+ * Una parada que no es la que toca va en una línea y se abre para ver el resto, marcarla o corregirla (D196, D205). Si la
+ * oficina la rechazó o tiene su formulario abierto, se ve entera.
  */
-function tarjeta(p, esSiguiente = false) {
+function tarjeta(p) {
   const { lugar, google: enGoogle, waze: enWaze } = enlacesDe(p);
-  const formulario = abierta?.id === p.idPedido ? (abierta.tipo === 'entregado' ? formularioEntregado(p) : formularioNoSePudo(p)) : null;
-  const cabecera = [h('span', { clase: 'persona-nombre' }, `${p.orden}. ${p.nombre || 'Sin nombre'}`), insignia(p, esSiguiente)];
-  const atributos = { clase: `tarjeta parada parada-${p.estado}${esSiguiente ? ' parada-siguiente' : ''}`, id: `parada-${p.idPedido}` };
-  const cuerpo = [
-    h(
-      'div',
-      { clase: 'datos' },
-      h('span', {}, h('b', {}, 'Dirección: '), lugar),
-      h('span', {}, h('b', {}, 'Deja: '), textoBidones(p.bidones)),
-      // Uno por bidón es lo normal; esto avisa solo cuando además debe vacíos de antes (D72).
-      p.envasesARetirar > 0
-        ? h('span', {}, h('b', {}, 'Retirar: '), `${p.vaciosEsperados ?? p.envasesARetirar} vacíos (${p.envasesARetirar} que debía)`)
-        : null,
-      ...datosDePago(p),
-      p.notas ? h('span', {}, h('b', {}, 'Notas: '), p.notas) : null,
-      p.estado === 'entregado' && p.vaciosRetirados !== null
-        ? h('span', { clase: 'suave' }, `Retiró ${p.vaciosRetirados} ${p.vaciosRetirados === 1 ? 'vacío' : 'vacíos'}.`)
-        : null,
-      p.estado === 'no_se_pudo' ? h('span', { clase: 'suave' }, `Motivo: ${textoMotivo(p.motivo)}.`) : null,
-    ),
-    p.rechazo
-      ? h(
-          'p',
-          { clase: 'revision no-anotada' },
-          h('b', {}, `No se anotó «${p.rechazo.tipo === 'entregado' ? 'Entregado' : 'No se pudo'}»: `),
-          `${p.rechazo.motivo} Avisa a la oficina. `,
-          boton('Entendido', 'boton boton-chico', () => olvidarMarca(p.rechazo.op)),
-        )
-      : null,
-    h(
-      'div',
-      { clase: 'acciones' },
-      h('a', { clase: 'boton', href: enGoogle, target: '_blank', rel: 'noopener noreferrer' }, 'Navegar'),
-      h('a', { clase: 'boton', href: enWaze, target: '_blank', rel: 'noopener noreferrer' }, 'Waze'),
-      p.telefono ? h('a', { clase: 'boton', href: `tel:+${p.telefono}` }, 'Llamar') : null,
-      p.estado === 'entregado'
-        ? boton('Corregir', 'boton', () => abrir(p.idPedido, 'entregado')) // ya está lista: no compite con la que sigue
-        : boton('Entregado', 'boton boton-principal', () => abrir(p.idPedido, 'entregado')),
-      p.estado === 'pendiente' ? boton('No se pudo', 'boton', () => abrir(p.idPedido, 'no-se-pudo')) : null,
-      p.estado === 'pendiente' ? null : botonDeFoto(p),
-    ),
-    formulario,
-  ];
-  if (p.estado !== 'entregado' || p.rechazo || formulario) {
-    return h('article', atributos, h('div', { clase: 'tarjeta-cabecera' }, ...cabecera), ...cuerpo);
-  }
+  const formulario = formularioDe(p);
   const alDesplegar = (evento) => (evento.currentTarget.open ? desplegadas.add(p.idPedido) : desplegadas.delete(p.idPedido));
+  const total = Object.values(p.bidones).reduce((suma, n) => suma + n, 0);
   return h(
     'article',
-    atributos,
+    { clase: `fila-parada fila-${p.estado}`, id: `parada-${p.idPedido}` },
     h(
       'details',
-      { clase: 'parada-lista', open: desplegadas.has(p.idPedido), ontoggle: alDesplegar },
-      h('summary', { clase: 'tarjeta-cabecera' }, ...cabecera),
-      ...cuerpo,
+      { open: desplegadas.has(p.idPedido) || Boolean(formulario) || Boolean(p.rechazo), ontoggle: alDesplegar },
+      h(
+        'summary',
+        {},
+        h('span', { clase: 'orden' }, String(p.orden)),
+        h('span', { clase: 'fila-quien' }, h('b', {}, p.nombre || 'Sin nombre'), h('span', { clase: 'suave' }, lugar)),
+        insignia(p) ?? h('span', { clase: 'fila-bidones' }, `${total} ${total === 1 ? 'bidón' : 'bidones'}`),
+      ),
+      h(
+        'div',
+        { clase: 'datos' },
+        h('span', {}, h('b', {}, 'Deja: '), textoBidones(p.bidones)),
+        // Uno por bidón es lo normal; esto avisa solo cuando además debe vacíos de antes (D72).
+        p.envasesARetirar > 0
+          ? h('span', {}, h('b', {}, 'Retirar: '), `${p.vaciosEsperados ?? p.envasesARetirar} vacíos (${p.envasesARetirar} que debía)`)
+          : null,
+        ...datosDePago(p),
+        p.notas ? h('span', {}, h('b', {}, 'Notas: '), p.notas) : null,
+        p.estado === 'entregado' && p.vaciosRetirados !== null
+          ? h('span', { clase: 'suave' }, `Retiró ${p.vaciosRetirados} ${p.vaciosRetirados === 1 ? 'vacío' : 'vacíos'}.`)
+          : null,
+        p.estado === 'no_se_pudo' ? h('span', { clase: 'suave' }, `Motivo: ${textoMotivo(p.motivo)}.`) : null,
+      ),
+      avisoDeRechazo(p),
+      h(
+        'div',
+        { clase: 'acciones' },
+        h('a', { clase: 'boton', href: enGoogle, target: '_blank', rel: 'noopener noreferrer' }, conIcono('navegar', 'Navegar')),
+        h('a', { clase: 'boton', href: enWaze, target: '_blank', rel: 'noopener noreferrer' }, 'Waze'),
+        p.telefono ? h('a', { clase: 'boton', href: `tel:+${p.telefono}` }, conIcono('telefono', 'Llamar')) : null,
+        p.estado === 'entregado'
+          ? boton('Corregir', 'boton', () => abrir(p.idPedido, 'entregado')) // ya está lista: no compite con la que sigue
+          : boton(conIcono('listo', 'Entregado'), 'boton boton-entregado', () => abrir(p.idPedido, 'entregado')),
+        p.estado === 'pendiente' ? boton('No se pudo', 'boton', () => abrir(p.idPedido, 'no-se-pudo')) : null,
+        p.estado === 'pendiente' ? null : botonDeFoto(p),
+      ),
+      formulario,
     ),
   );
 }
@@ -814,6 +900,9 @@ function pintarUbicacion() {
   }
   caja.replaceChildren(...partes);
   caja.hidden = false;
+  // Con la ruta iniciada, "Terminar jornada" va abajo: arriba manda la parada que toca (D205).
+  if (jornadaAbierta()) $('paradas').after(caja);
+  else $('siguiente').before(caja);
 }
 
 function dejarParaDespues() {

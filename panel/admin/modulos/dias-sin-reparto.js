@@ -89,7 +89,7 @@ export async function quitarDiaSinReparto(dia) {
 
 export async function cargarEstadisticas() {
   const hasta = estado.fechaReparto || hoyEnSantiago();
-  if (!$('bidones-entregados').open || estadisticasDe === hasta) return;
+  if ($('parte-dias').hidden || estadisticasDe === hasta) return;
   try {
     pintarEstadisticas(await api(`/api/estadisticas?hasta=${encodeURIComponent(hasta)}`));
     estadisticasDe = hasta;

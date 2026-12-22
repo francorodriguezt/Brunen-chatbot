@@ -49,6 +49,10 @@ export function textoDelEstadoDePago(pedido) {
   return etiqueta;
 }
 
+/** "transferencia · pagado": cómo paga y en qué va. */
+export const textoDelPago = (pedido) =>
+  [ETIQUETAS.formaPago[pedido.formaPago] ?? pedido.formaPago, textoDelEstadoDePago(pedido)].filter(Boolean).join(' · ');
+
 export function datosDelPedido(pedido) {
   const dato = (nombre, valor, falta = false) =>
     h('span', {}, h('b', {}, `${nombre}: `), falta ? h('span', { clase: 'falta' }, valor) : valor);
@@ -60,7 +64,7 @@ export function datosDelPedido(pedido) {
     dato('Dirección', pedido.direccion || 'falta', !pedido.direccion),
     pedido.tipoCliente ? dato('Tipo', ETIQUETAS.tipoCliente[pedido.tipoCliente] ?? pedido.tipoCliente) : null,
     // Que no esté pagado es lo normal (muchos pagan al recibir): no va en ámbar como lo que falta de verdad.
-    dato('Pago', [ETIQUETAS.formaPago[pedido.formaPago] ?? pedido.formaPago, textoDelEstadoDePago(pedido)].join(' · ')),
+    dato('Pago', textoDelPago(pedido)),
     pedido.documento ? dato(ETIQUETAS.documento[pedido.documento], pedido.numeroDocumento || 'sin número', !pedido.numeroDocumento) : null,
     pedido.envasesARetirar > 0 ? dato('Vacíos extra por retirar', pedido.envasesARetirar) : null,
     pedido.notasRepartidor ? dato('Notas', pedido.notasRepartidor) : null,

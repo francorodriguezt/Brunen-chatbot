@@ -2,17 +2,17 @@
 
 import { cargarAvisos } from '/admin/modulos/avisos.js';
 import { cargarBot, frasesDelBot } from '/admin/modulos/bot.js';
-import { cargarClientes, cargarPorPedir } from '/admin/modulos/clientes.js';
+import { cargarClientes, mostrarParteDeClientes } from '/admin/modulos/clientes.js';
 import { cargarCobros } from '/admin/modulos/cobros.js';
 import { $, AVISOS_URGENTES, INTERVALO_MS, INTERVALO_OCULTO_MS, debeRecargar, estado, h } from '/admin/modulos/comun.js';
 import { cargarEquipo } from '/admin/modulos/equipo.js';
 import { elegirParte } from '/admin/modulos/finanzas.js';
 import { fechaLarga, formatoHora, hoyEnSantiago, pesos, sumarDias } from '/admin/modulos/formatos.js';
 import { cargarPedidos } from '/admin/modulos/por-confirmar.js';
-import { cargarReparto, ventanaEnTexto } from '/admin/modulos/reparto.js';
+import { cargarReparto, mostrarParteDelReparto, ventanaEnTexto } from '/admin/modulos/reparto.js';
 import { actualizarTitulo, api, avisar, marcarConexion } from '/admin/modulos/servidor.js';
 import { avisarDeNovedades } from '/admin/modulos/sonidos.js';
-import { pintarTablero } from '/admin/modulos/tablero.js';
+import { icono, pintarTablero } from '/admin/modulos/tablero.js';
 import { activarVista, limpiarBusqueda, pintarFiltros } from '/admin/modulos/vistas.js';
 
 // ---- Hoy: lo que hay que hacer ahora, en una pantalla (D70) ----
@@ -110,13 +110,14 @@ export async function cargarHoy() {
   pintarHoy(datos);
 }
 
-export function filaDeHoy({ texto, detalle, tono = '', alTocar }) {
+export function filaDeHoy({ texto, detalle, tono = '', iconoDe, alTocar }) {
   return h(
     'li',
     {},
     h(
       'button',
       { type: 'button', clase: `fila-hoy ${tono}`, onclick: alTocar },
+      h('span', { clase: 'fila-hoy-icono' }, icono(iconoDe)),
       h('span', { clase: 'fila-hoy-texto' }, texto),
       detalle ? h('span', { clase: 'fila-hoy-detalle' }, detalle) : null,
     ),
@@ -144,6 +145,7 @@ export function filasDelRepartidor(repartoHoy, irAParada) {
         texto: r.enVivo ? `${r.nombre || 'Repartidor'} · en vivo` : `${r.nombre || 'Repartidor'} · última ubicación a las ${hora}`,
         detalle: r.enVivo ? `Última ubicación: ${hora}` : 'Se actualiza mientras tiene la app abierta en la ruta',
         tono: r.enVivo ? 'en-vivo' : 'tranquila',
+        iconoDe: 'pin',
         alTocar: () => irAParada(seguimiento.siguiente),
       }),
     );
@@ -156,6 +158,7 @@ export function filasDelRepartidor(repartoHoy, irAParada) {
           ? 'Ya inició la ruta en su app, sin compartir su ubicación'
           : 'Aparece cuando inicia la ruta en su app',
         tono: 'tranquila',
+        iconoDe: 'pin',
         alTocar: () => irAParada(null),
       }),
     );
@@ -167,6 +170,7 @@ export function filasDelRepartidor(repartoHoy, irAParada) {
         texto: `El repartidor no ha visto el cambio de ruta de las ${formatoHora.format(new Date(publicacion.publicadaEn * 1000))}`,
         detalle: 'Avísale por WhatsApp para que revise su app',
         tono: 'con-algo',
+        iconoDe: 'alerta',
         alTocar: () => irAParada(null),
       }),
     );
@@ -182,6 +186,7 @@ export function filasDelRepartidor(repartoHoy, irAParada) {
         // Con la ruta iniciada en su app, la que sigue es la que está haciendo: "En curso" (D140).
         texto: `${seguimiento?.enCurso === primera.idPedido ? 'En curso' : resto.length === 0 ? 'Última entrega' : 'Siguiente'}: ${quien(primera)}${ventana ? ` · ${ventanaEnTexto(ventana)} aprox.` : ''}`,
         detalle: despues.length > 0 ? `Después: ${despues.join(', ')}${masAun > 0 ? ` y ${plural(masAun, 'más', 'más')}` : ''}` : null,
+        iconoDe: 'despues',
         alTocar: () => irAParada(primera.idPedido),
       }),
     );
@@ -198,6 +203,7 @@ function filaDelBot(bot) {
     detalle:
       detalle ?? (bot.sinRevisar > 0 ? `${plural(bot.sinRevisar, 'respuesta', 'respuestas')} sin revisar: marca si estuvo bien` : null),
     tono,
+    iconoDe: 'bot',
     alTocar: () => void activarVista('bot'),
   });
 }
@@ -246,6 +252,7 @@ export function pintarHoy({
   const irAlReparto = async (fecha, idParada = null) => {
     estado.fechaReparto = fecha;
     await activarVista('reparto');
+    if (idParada) mostrarParteDelReparto('paradas', { recordar: false });
     if (idParada) document.getElementById(`parada-${idParada}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   pintarTablero(tablero, {
@@ -277,6 +284,7 @@ export function pintarHoy({
           texto: `${plural(atrasados, 'pedido quedó', 'pedidos quedaron')} sin entregar de días anteriores`,
           detalle: 'Pásalos a otro día o márcalos como entregados',
           tono: 'urgente',
+          iconoDe: 'alerta',
           alTocar: () => irAPedidos('atrasados'),
         })
       : null,
@@ -284,6 +292,7 @@ export function pintarHoy({
       texto: porConfirmar > 0 ? `${plural(porConfirmar, 'pedido', 'pedidos')} por confirmar` : 'Nada por confirmar',
       detalle: porConfirmar > 0 ? 'Puedes elegir varios y confirmarlos juntos' : 'Cuando llegue uno, suena un aviso',
       tono: porConfirmar > 0 ? 'con-algo' : 'tranquila',
+      iconoDe: 'pedidos',
       alTocar: () => irAPedidos(),
     }),
     filaDeHoy({
@@ -295,6 +304,7 @@ export function pintarHoy({
             ? 'Comprobantes, facturas y mensajes para una persona'
             : null,
       tono: urgentes > 0 ? 'urgente' : abiertos > 0 ? 'con-algo' : 'tranquila',
+      iconoDe: 'avisos',
       alTocar: () => {
         estado.estadoDeAvisos = 'abierto';
         pintarFiltros();
@@ -336,6 +346,7 @@ export function pintarHoy({
             : paradas > 0
               ? 'con-algo'
               : 'tranquila',
+      iconoDe: 'reparto',
       alTocar: () => irAlReparto(hoy),
     }),
     ...(cerradoHoy === null ? filasDelRepartidor(repartoHoy, (idParada) => irAlReparto(hoy, idParada)) : []),
@@ -350,6 +361,7 @@ export function pintarHoy({
                   ? `Tiene ${plural(pedidosSiguiente, 'pedido', 'pedidos')}: cámbialos de día`
                   : 'El bot no lo ofrece a los clientes',
               tono: pedidosSiguiente > 0 ? 'urgente' : 'tranquila',
+              iconoDe: 'calendario',
               alTocar: () => irAlReparto(siguiente),
             });
           }
@@ -366,21 +378,20 @@ export function pintarHoy({
                 .filter(Boolean)
                 .join(' · ') || null,
             tono: pedidosSiguiente > 0 ? 'con-algo' : 'tranquila',
+            iconoDe: 'calendario',
             alTocar: () => irAlReparto(siguiente),
           });
         })()
       : null,
     porPedir !== null
       ? filaDeHoy({
-          texto: porPedir > 0 ? `${plural(porPedir, 'cliente le toca', 'clientes les toca')} pedir` : 'Ningún cliente atrasado',
+          texto: porPedir > 0 ? `A ${plural(porPedir, 'cliente le toca', 'clientes les toca')} pedir` : 'Ningún cliente atrasado',
           detalle: porPedir > 0 ? 'Escríbeles antes de que se queden sin agua' : null,
           tono: porPedir > 0 ? 'con-algo' : 'tranquila',
+          iconoDe: 'clientes',
           alTocar: () => {
-            const desplegable = $('por-pedir');
-            const yaAbierto = desplegable.open;
-            desplegable.open = true;
             void activarVista('clientes');
-            if (yaAbierto) void cargarPorPedir();
+            mostrarParteDeClientes('por-pedir');
           },
         })
       : null,

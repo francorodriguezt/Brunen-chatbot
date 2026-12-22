@@ -68,20 +68,22 @@ export function barraDeAvance(hechas, total) {
 export function graficoDeBarras({ puntos, formato = (n) => n.toLocaleString('es-CL'), resumen, ancho: anchoPedido = 640 }) {
   const ancho = Math.round(Math.min(1100, Math.max(280, anchoPedido || 640)));
   const alto = 200;
-  const izquierda = 46;
   const abajo = 34;
   const arriba = 10;
   const maximo = Math.max(1, ...puntos.map((p) => p.valor));
+  const alturas = [maximo, maximo / 2].map((v) => [v, formato(Math.round(v))]);
+  // El margen lo pone el texto más largo ("$774 mil"): con uno fijo se cortaba por la izquierda.
+  const izquierda = Math.max(30, 14 + 7 * Math.max(...alturas.map(([, texto]) => texto.length)));
   const paso = (ancho - izquierda) / Math.max(1, puntos.length);
   const grosor = Math.max(4, Math.min(34, paso * 0.62));
   const y = (v) => arriba + (alto - arriba - abajo) * (1 - v / maximo);
   const cadaCuanto = puntos.length > 16 ? Math.ceil(puntos.length / 10) : 1;
-  const guias = [maximo, maximo / 2].map((v) =>
+  const guias = alturas.map(([v, texto]) =>
     s(
       'g',
       {},
       s('line', { x1: izquierda, x2: ancho, y1: y(v), y2: y(v), clase: 'guia' }),
-      s('text', { x: izquierda - 6, y: y(v) + 4, 'text-anchor': 'end', clase: 'eje' }, formato(Math.round(v))),
+      s('text', { x: izquierda - 6, y: y(v) + 4, 'text-anchor': 'end', clase: 'eje' }, texto),
     ),
   );
   const barras = puntos.map((p, i) => {
@@ -249,7 +251,7 @@ export function pintarTablero(t, { porConfirmar, reparto, cerradoHoy, ir }) {
       detalle:
         p.entregados > 0 ? `${pesos.format(t.dinero.vendido)} vendido · ${pesos.format(t.dinero.cobrado)} cobrado` : 'Todavía ninguno',
       pie: problemas.length > 0 ? h('span', { clase: 'cifra-pie cifra-problema' }, problemas.join(' · ')) : null,
-      tono: problemas.length > 0 ? 'peligro' : p.entregados > 0 ? 'ok' : 'neutro',
+      tono: p.entregados > 0 ? 'ok' : 'neutro', // lo que falló va en rojo en su línea, no en lo que sí se entregó
       iconoDe: 'entregado',
       alTocar: () => ir.finanzas(),
     }),

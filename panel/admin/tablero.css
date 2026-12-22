@@ -593,8 +593,7 @@ button.cifra:active {
     top: 0.3rem;
     left: calc(50% + 0.35rem);
   }
-  .cabeza-vista > .boton-principal,
-  #vista-pedidos .barra-acciones > .boton-principal {
+  .cabeza-vista > .boton {
     flex: 1 1 100%;
   }
   /* Arriba, la barra azul de la marca, como en la maqueta V08. Las pestañas siguen blancas, abajo. */

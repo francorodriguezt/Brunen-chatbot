@@ -19,6 +19,8 @@
     <link rel="stylesheet" href="/admin/comprobante.css" />
     <link rel="stylesheet" href="/admin/bot.css" />
     <link rel="stylesheet" href="/admin/tablero.css" />
+    <link rel="stylesheet" href="/admin/reparto.css" />
+    <link rel="stylesheet" href="/admin/listas.css" />
     <link rel="stylesheet" href="/admin/mensajes.css" />
   </head>
   <body>
@@ -50,7 +52,20 @@
       </symbol>
       <symbol id="i-reloj" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3.5 2" /></symbol>
       <symbol id="i-entregado" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.3l2.7 2.7L16 9.5" /></symbol>
+      <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4ZM12 10v4.5M12 17h.01" /></symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24">
+        <path d="M5 8.5h14V19H5ZM12 8.5v-4M9.5 13v1.5M14.5 13v1.5M2.5 12.5v3M21.5 12.5v3" />
+      </symbol>
       <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 5.5 6.5 6.5L9 18.5" /></symbol>
+      <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" /></symbol>
+      <symbol id="i-despues" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" /></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24">
+        <path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11ZM12 12.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6Z" />
+      </symbol>
+      <symbol id="i-listo" viewBox="0 0 24 24"><path d="m5.5 12.5 4.3 4.3L18.5 8" /></symbol>
+      <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M9 4 3.5 6.3v13.4L9 17.4l6 2.6 5.5-2.3V4.3L15 6.6ZM9 4v13.4M15 6.6V20" /></symbol>
+      <symbol id="i-lista" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" /></symbol>
+      <symbol id="i-calendario" viewBox="0 0 24 24"><path d="M4 6.5h16V20H4ZM4 10.5h16M8.5 3.5v5M15.5 3.5v5" /></symbol>
       <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 3.5v12M6.5 10.5 12 16l5.5-5.5M4 20.5h16" /></symbol>
     </svg>
     <div id="ingreso" class="zona-ingreso" hidden></div>
@@ -112,8 +127,15 @@
         <div id="graficos-hoy"></div>
       </section>
       <section id="vista-pedidos" role="tabpanel" aria-labelledby="pestana-pedidos" hidden>
-        <div class="barra-acciones">
+        <div class="cabeza-vista">
+          <div>
+            <h2 class="titulo-hoy">Pedidos</h2>
+            <p id="frase-pedidos" class="frase-hoy"></p>
+          </div>
           <button type="button" id="nuevo-pedido" class="boton boton-principal">+ Nuevo pedido</button>
+        </div>
+        <div class="segmentos segmentos-periodo" role="group" aria-label="Qué pedidos mostrar" id="filtros-pedidos"></div>
+        <div class="herramientas">
           <input
             type="search"
             id="buscar-pedidos"
@@ -123,8 +145,8 @@
             autocomplete="off"
             maxlength="60"
           />
+          <div id="filtro-dia" class="filtro-dia"></div>
         </div>
-        <div class="filtros" role="group" aria-label="Qué pedidos mostrar" id="filtros-pedidos"></div>
         <div id="lista-pedidos" class="lista"></div>
         <div id="barra-seleccion" class="barra-seleccion" hidden>
           <label class="casilla elegir-todos"
@@ -134,79 +156,114 @@
         </div>
       </section>
       <section id="vista-clientes" role="tabpanel" aria-labelledby="pestana-clientes" hidden>
-        <div class="barra-acciones">
-          <input
-            type="search"
-            id="buscar-clientes"
-            class="buscador"
-            placeholder="Nombre, teléfono, dirección o comuna"
-            aria-label="Buscar clientes"
-            autocomplete="off"
-            maxlength="60"
-          />
+        <div class="cabeza-vista">
+          <div>
+            <h2 class="titulo-hoy">Clientes</h2>
+            <p class="frase-hoy">Cada ficha reúne sus teléfonos, direcciones y pedidos. Se crean solas con los pedidos que llegan.</p>
+          </div>
         </div>
-        <p class="suave" id="explicacion-clientes">
-          Cada cliente reúne sus teléfonos, sus direcciones y sus pedidos. Se crean solos con los pedidos que llegan.
-        </p>
-        <details id="por-pedir" class="por-pedir">
-          <summary>Les toca pedir</summary>
-          <p class="suave">
-            Clientes que suelen pedir cada cierta cantidad de días y llevan una vez y media ese tiempo sin pedir. Sirve para escribirles o
-            llamarlos antes de que se queden sin agua.
+        <div class="segmentos segmentos-periodo partes-clientes" role="group" aria-label="Qué ver de los clientes">
+          <button type="button" id="ver-fichas" aria-pressed="true">Fichas</button>
+          <button type="button" id="ver-por-pedir" aria-pressed="false">Les toca pedir</button>
+          <button type="button" id="ver-comunas" aria-pressed="false">Mapa y comunas</button>
+          <button type="button" id="ver-sin-pedidos" aria-pressed="false">Sin pedir hace 2 años</button>
+        </div>
+        <div id="parte-fichas">
+          <div class="herramientas">
+            <input
+              type="search"
+              id="buscar-clientes"
+              class="buscador"
+              placeholder="Nombre, teléfono, dirección o comuna"
+              aria-label="Buscar clientes"
+              autocomplete="off"
+              maxlength="60"
+            />
+          </div>
+          <p id="resumen-clientes" class="resumen-lista" role="status" hidden></p>
+          <div id="lista-clientes" class="lista-filas"></div>
+        </div>
+        <div id="parte-por-pedir" hidden>
+          <p class="explicacion">
+            Suelen pedir cada cierta cantidad de días y llevan una vez y media ese tiempo sin hacerlo. Escríbeles antes de que se queden sin
+            agua.
           </p>
-          <div id="lista-por-pedir" class="lista"></div>
-        </details>
-        <details id="sin-pedidos" class="por-pedir">
-          <summary>Sin pedidos hace más de 2 años</summary>
-          <p class="suave">
+          <div id="lista-por-pedir" class="lista-filas"></div>
+        </div>
+        <div id="parte-comunas" hidden>
+          <div id="contenido-por-comuna"></div>
+        </div>
+        <div id="parte-sin-pedidos" hidden>
+          <p class="explicacion">
             Fichas que no piden hace más de 2 años. Nada se borra solo: abre la ficha y, si ya no es cliente, usa «Borrar sus datos». Si
             sigue siendo cliente, déjala como está.
           </p>
-          <div id="lista-sin-pedidos" class="lista"></div>
-        </details>
-        <details id="clientes-por-comuna" class="por-pedir">
-          <summary>Por comuna y en el mapa</summary>
-          <div id="contenido-por-comuna"></div>
-        </details>
-        <p id="resumen-clientes" class="resumen-lista" role="status" hidden></p>
-        <div id="lista-clientes" class="lista"></div>
+          <div id="lista-sin-pedidos" class="lista-filas"></div>
+        </div>
       </section>
       <section id="vista-reparto" role="tabpanel" aria-labelledby="pestana-reparto" hidden>
-        <div class="filtros" role="group" aria-label="Qué día mostrar">
-          <button type="button" id="reparto-hoy" aria-pressed="false">Hoy</button>
-          <button type="button" id="reparto-manana" aria-pressed="false">Mañana</button>
-          <label class="filtro-fecha">Otro día <input type="date" id="fecha-reparto" /></label>
+        <div class="cabeza-vista">
+          <div>
+            <h2 class="titulo-hoy" id="titulo-reparto">Reparto</h2>
+            <p class="frase-hoy" id="frase-reparto"></p>
+          </div>
+          <div class="dia-reparto">
+            <div class="segmentos" role="group" aria-label="Qué día mostrar">
+              <button type="button" id="reparto-hoy" aria-pressed="false">Hoy</button>
+              <button type="button" id="reparto-manana" aria-pressed="false">Mañana</button>
+            </div>
+            <label class="filtro-fecha">Otro día <input type="date" id="fecha-reparto" /></label>
+          </div>
         </div>
-        <div id="resumen-reparto" class="resumen-reparto" hidden></div>
-        <details id="ruta-del-dia" class="ruta-del-dia">
-          <summary>Ruta eficiente y mapa</summary>
-          <p class="suave">
-            El orden de reparto que recorre menos kilómetros, desde la planta y de vuelta, con las recargas. Cámbialo si conoces un mejor
-            camino y publícalo: el repartidor lo ve en su teléfono.
-          </p>
-          <div id="contenido-ruta"></div>
-        </details>
-        <details id="bidones-entregados" class="ruta-del-dia">
-          <summary>Bidones entregados y vacíos por retirar</summary>
-          <div id="contenido-estadisticas"><p class="suave">Cargando…</p></div>
-        </details>
-        <details id="dias-sin-reparto" class="ruta-del-dia">
-          <summary>Días sin reparto <span class="suave" id="cuenta-dias-sin-reparto"></span></summary>
-          <p class="suave">
-            Un feriado que no está en la planilla, un cierre o una falla del furgón. El bot no ofrece esos días y le explica al cliente el
-            motivo.
-          </p>
-          <form id="formulario-dia-sin-reparto" class="formulario-dia" novalidate>
-            <label>Día <input type="date" name="fecha" required /></label>
-            <label class="motivo-dia"
-              >Motivo <span class="suave pista-campo">lo lee el cliente</span
-              ><input type="text" name="motivo" maxlength="80" autocomplete="off" placeholder="mantención del furgón"
-            /></label>
-            <button type="submit" class="boton boton-principal">Marcar sin reparto</button>
-          </form>
-          <ul id="lista-dias-sin-reparto" class="lista-dias"></ul>
-        </details>
-        <div id="lista-reparto" class="lista"></div>
+        <div id="resumen-reparto" class="resumen-del-dia" hidden></div>
+        <div class="segmentos partes-reparto" role="group" aria-label="Qué ver del reparto">
+          <button type="button" id="ver-ruta" aria-pressed="true">
+            <svg class="icono icono-chico" aria-hidden="true"><use href="#i-mapa" /></svg>Ruta<span class="solo-ancho">&nbsp;y mapa</span>
+          </button>
+          <button type="button" id="ver-paradas" aria-pressed="false">
+            <svg class="icono icono-chico" aria-hidden="true"><use href="#i-lista" /></svg>Paradas
+          </button>
+          <button type="button" id="ver-cierre" aria-pressed="false">
+            <svg class="icono icono-chico" aria-hidden="true"><use href="#i-entregado" /></svg>Cierre<span class="solo-ancho"
+              >&nbsp;y furgón</span
+            >
+          </button>
+          <button type="button" id="ver-dias" aria-pressed="false">
+            <svg class="icono icono-chico" aria-hidden="true"><use href="#i-calendario" /></svg>Bidones<span class="solo-ancho"
+              >&nbsp;y días</span
+            >
+          </button>
+        </div>
+        <div id="parte-ruta"><div id="contenido-ruta"></div></div>
+        <div id="parte-paradas" hidden>
+          <div id="acciones-reparto" class="acciones acciones-reparto"></div>
+          <div id="lista-reparto" class="lista"></div>
+        </div>
+        <div id="parte-cierre" class="parte-cierre" hidden></div>
+        <div id="parte-dias" hidden>
+          <section id="bidones-entregados" class="panel-grafico" aria-labelledby="titulo-bidones">
+            <div class="panel-cabeza"><h3 id="titulo-bidones">Bidones entregados y vacíos por retirar</h3></div>
+            <div id="contenido-estadisticas"><p class="suave">Cargando…</p></div>
+          </section>
+          <section id="dias-sin-reparto" class="panel-grafico" aria-labelledby="titulo-dias">
+            <div class="panel-cabeza">
+              <h3 id="titulo-dias">Días sin reparto <span class="suave" id="cuenta-dias-sin-reparto"></span></h3>
+            </div>
+            <p class="suave">
+              Un feriado que no está en la planilla, un cierre o una falla del furgón. El bot no ofrece esos días y le explica al cliente el
+              motivo.
+            </p>
+            <form id="formulario-dia-sin-reparto" class="formulario-dia" novalidate>
+              <label>Día <input type="date" name="fecha" required /></label>
+              <label class="motivo-dia"
+                >Motivo <span class="suave pista-campo">lo lee el cliente</span
+                ><input type="text" name="motivo" maxlength="80" autocomplete="off" placeholder="mantención del furgón"
+              /></label>
+              <button type="submit" class="boton boton-principal">Marcar sin reparto</button>
+            </form>
+            <ul id="lista-dias-sin-reparto" class="lista-dias"></ul>
+          </section>
+        </div>
       </section>
       <section id="vista-cobros" role="tabpanel" aria-labelledby="pestana-cobros" hidden>
         <div class="cabeza-vista">
@@ -246,10 +303,14 @@
         </div>
       </section>
       <section id="vista-avisos" role="tabpanel" aria-labelledby="pestana-avisos" hidden>
-        <div class="barra-acciones">
+        <div class="cabeza-vista">
+          <div>
+            <h2 class="titulo-hoy">Avisos</h2>
+            <p id="frase-avisos" class="frase-hoy"></p>
+          </div>
           <button type="button" id="mensajes-avisos" class="boton">Mensajes para clientes</button>
         </div>
-        <div class="filtros" role="group" aria-label="Qué avisos mostrar" id="filtros-avisos"></div>
+        <div class="segmentos" role="group" aria-label="Qué avisos mostrar" id="filtros-avisos"></div>
         <p id="nota-urgentes" class="aviso-sin-reparto" role="status" hidden>
           Los avisos urgentes (borde rojo) hoy solo se ven aquí: ningún teléfono del equipo los recibe. Para que lleguen como notificación,
           actívalos en Equipo ▸ Avisos en este teléfono.

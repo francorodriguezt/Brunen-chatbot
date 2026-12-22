@@ -1,0 +1,364 @@
+/*
+ * El reparto del día (D205): la franja con las cifras, las partes de la pestaña y la ruta con su mapa al lado. En el
+ * computador el mapa queda fijo mientras se recorre la lista; en el teléfono va arriba y la lista debajo.
+ */
+
+/* ---- Arriba: el día y sus cifras ---- */
+#titulo-reparto::first-letter {
+  text-transform: uppercase;
+}
+#frase-reparto p {
+  margin: 0;
+}
+.dia-reparto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+}
+.resumen-del-dia {
+  display: grid;
+  gap: 0.7rem;
+  margin-bottom: 1.1rem;
+}
+.resumen-del-dia > p,
+.resumen-del-dia > .cierre-dia {
+  margin: 0;
+}
+.franja {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  margin: 0;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+.franja-dato {
+  padding: 0.85rem 1.1rem 0.95rem;
+  box-shadow: -1px -1px 0 var(--borde); /* la línea entre datos, también cuando pasan a otra fila */
+}
+.franja dt {
+  color: var(--suave);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.franja dd {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0.15rem 0 0;
+  font-size: 0.86rem;
+}
+.franja dd b {
+  font-size: 1.45rem;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.partes-reparto {
+  margin-bottom: 1rem;
+}
+.solo-telefono {
+  display: none;
+}
+@media (max-width: 600px) {
+  .dia-reparto {
+    flex-wrap: nowrap;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .dia-reparto .filtro-fecha {
+    font-size: 0; /* "Otro día" se sigue leyendo en voz alta: solo no ocupa lugar */
+  }
+  .dia-reparto input {
+    font-size: 1rem;
+  }
+  .partes-reparto {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .partes-reparto button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+  .partes-reparto .icono,
+  .partes-reparto .solo-ancho {
+    display: none;
+  }
+}
+.acciones-reparto {
+  margin: 0 0 1rem;
+}
+.parte-cierre {
+  display: grid;
+  gap: 0.85rem;
+}
+.parte-cierre > .cierre-dia {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra);
+}
+#parte-dias > .panel-grafico + .panel-grafico {
+  margin-top: 0.85rem;
+}
+
+/* ---- La ruta: lista y mapa lado a lado ---- */
+.ruta-cuerpo {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.85rem;
+}
+.ruta-cabecera {
+  display: grid;
+  gap: 0.6rem;
+}
+.ruta-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem 1rem;
+}
+.ruta-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  font-size: 0.93rem;
+}
+.ruta-lista > p {
+  margin: 0;
+}
+.ruta-cabecera > p,
+.ruta-cabecera .acciones {
+  margin: 0;
+}
+.ruta-mapa .mapa-ruta {
+  height: min(56vh, 420px);
+  margin: 0;
+  border-radius: var(--radio-tarjeta);
+  background: var(--neutro-suave);
+}
+.ruta-lista {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+.ruta-lista .titulo-carga {
+  margin: 0 0 0.5rem;
+}
+@media (min-width: 1080px) {
+  .ruta-cuerpo {
+    grid-template-columns: minmax(21rem, 0.85fr) minmax(0, 1.3fr);
+    align-items: start;
+  }
+  .ruta-mapa {
+    order: 2;
+    position: sticky;
+    top: 1rem;
+  }
+  .ruta-mapa .mapa-ruta {
+    height: calc(100vh - 2rem);
+    max-height: 760px;
+  }
+}
+
+/* Un color por viaje: el mismo en la línea del mapa (trazado.js), el marcador y el número de la fila. */
+.viaje-0 {
+  --viaje: #0b6cb0;
+}
+.viaje-1 {
+  --viaje: #6d3fa8;
+}
+.viaje-2 {
+  --viaje: #a8326e;
+}
+.viaje-3 {
+  --viaje: #3d5a73;
+}
+
+.lista-ruta {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra);
+}
+.fila-ruta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.15rem 0.7rem;
+  padding: 0.6rem 0.7rem;
+  scroll-margin: 7.5rem 0 1rem;
+}
+.fila-ruta + .fila-ruta {
+  border-top: 1px solid var(--borde);
+}
+.fila-ruta[draggable='true'] {
+  cursor: grab;
+}
+.fila-ruta.soltar-aqui {
+  background: var(--acento-suave);
+}
+.fila-ruta.destacada {
+  background: var(--acento-suave);
+}
+.fila-ruta:first-child {
+  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
+}
+.fila-ruta:last-child {
+  border-radius: 0 0 var(--radio-tarjeta) var(--radio-tarjeta);
+}
+.fila-ruta:only-child {
+  border-radius: var(--radio-tarjeta);
+}
+.fila-numero {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--viaje, var(--suave));
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.fila-numero:disabled {
+  cursor: default;
+}
+.fila-texto {
+  display: grid;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+.fila-texto strong {
+  font-size: 0.97rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.fila-texto b {
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+.fila-botones {
+  display: flex;
+}
+.boton-icono {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--suave);
+  cursor: pointer;
+}
+.boton-icono .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.boton-icono:hover:not(:disabled) {
+  background: var(--neutro-suave);
+  color: var(--texto);
+}
+.boton-icono:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.boton-icono:focus-visible,
+.fila-numero:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  /* En el teléfono los botones salen debajo de la parada que se toca: así la lista entera se ve de un vistazo. */
+  .fila-botones {
+    display: none;
+    grid-column: 2 / -1;
+    margin-left: -0.8rem;
+  }
+  .fila-ruta.destacada .fila-botones {
+    display: flex;
+  }
+  .solo-telefono {
+    display: block;
+    font-size: 0.88rem;
+  }
+}
+@media (pointer: coarse) {
+  .boton-icono {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .fila-numero {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.375rem;
+    border: 0.375rem solid transparent; /* se toca en 44 px, se ve de 32 */
+    background-clip: padding-box;
+  }
+}
+
+/* ---- Marcadores ---- */
+#contenido-ruta .marcador {
+  background: var(--viaje, #0b6cb0);
+  cursor: pointer;
+}
+#contenido-ruta .marcador.aproximado {
+  border-color: var(--viaje, #0b6cb0);
+  background: #ffffff;
+  color: var(--viaje, #0b6cb0);
+}
+#contenido-ruta .marcador.deposito {
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  background: #14202b;
+  font-size: 0.72rem;
+  cursor: default;
+}
+#contenido-ruta .marcador.deposito.sin-usar {
+  opacity: 0.6;
+}
+#contenido-ruta .marcador.entregada {
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0;
+  background: #17794a;
+  cursor: default;
+}
+#contenido-ruta .marcador.entregada .icono {
+  width: 0.85rem;
+  height: 0.85rem;
+  stroke-width: 3;
+}
+#contenido-ruta .marcador.repartidor {
+  z-index: 3;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  background: #14202b;
+  cursor: default;
+}
+#contenido-ruta .marcador.repartidor .icono {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+#contenido-ruta .marcador.destacada {
+  z-index: 4;
+  outline: 3px solid var(--viaje, #0b6cb0);
+  outline-offset: 2px;
+}

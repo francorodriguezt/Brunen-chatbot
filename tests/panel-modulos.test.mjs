@@ -6,7 +6,31 @@ import { vistaDeLaDireccion } from '../panel/admin/modulos/comun.js';
 import { bidonesEnTexto } from '../panel/admin/modulos/furgon.js';
 import { loQueFaltaParaConfirmar, seConfirmaJuntoAOtros } from '../panel/admin/modulos/formatos.js';
 import { aciertoDelBot, frasesDelBot } from '../panel/admin/modulos/bot.js';
-import { partirGrupos, pesosCortos } from '../panel/admin/modulos/formatos.js';
+import { TOPE_DE_PEDIDOS, fechaCorta, fraseDePedidos, partirGrupos, pesosCortos } from '../panel/admin/modulos/formatos.js';
+
+describe('las listas del panel (D205)', () => {
+  it('la fecha corta lleva el año solo si no es este', () => {
+    expect(fechaCorta('2026-10-29', '2026-12-21')).toBe('29 oct');
+    expect(fechaCorta('2024-10-29', '2026-12-21')).toBe('29 oct 2024');
+    expect(fechaCorta('', '2026-12-21')).toBe('');
+  });
+
+  it('dice cuántos pedidos se ven y de qué', () => {
+    expect(fraseDePedidos({ cantidad: 0, grupo: 'todos' })).toBe('Nada por mostrar aquí.');
+    expect(fraseDePedidos({ cantidad: 1, grupo: 'por_confirmar' })).toBe('1 pedido espera tu confirmación.');
+    expect(fraseDePedidos({ cantidad: 4, grupo: 'por_confirmar' })).toBe('4 pedidos esperan tu confirmación.');
+    expect(fraseDePedidos({ cantidad: 2, grupo: 'cerrados', dias: 30 })).toBe('2 pedidos entregados o cancelados, de los últimos 30 días.');
+    expect(fraseDePedidos({ cantidad: 3, grupo: 'todos', buscar: 'ana' })).toBe('3 pedidos con ese texto.');
+  });
+
+  it('si la lista está cortada en el tope, lo dice en vez de callarlo', () => {
+    expect(fraseDePedidos({ cantidad: TOPE_DE_PEDIDOS, grupo: 'cerrados', dias: 30 })).toContain('elige un día o busca para ver los demás');
+    expect(fraseDePedidos({ cantidad: TOPE_DE_PEDIDOS, grupo: 'todos', buscar: 'a' })).toContain('escribe algo más preciso');
+    // El tope es el de la base: si cambia allá, la frase dejaría de avisar.
+    const repositorio = readFileSync(new URL('../src/repositorio.ts', import.meta.url), 'utf8');
+    expect(repositorio).toContain(`filtro.limite ?? ${TOPE_DE_PEDIDOS}`);
+  });
+});
 
 describe('cifras de los gráficos (D195)', () => {
   it('los montos cortos dicen "mil" y "M", como se escribe en Chile', () => {
@@ -75,8 +99,8 @@ describe('módulos de la administración (D139)', () => {
 
 describe('furgón (D160)', () => {
   it('dice los bidones como se hablan', () => {
-    expect(bidonesEnTexto({ '20L': 55, '12L': 0, '10L': 0 })).toBe('55 de 20 L');
-    expect(bidonesEnTexto({ '20L': 55, '12L': 2, '10L': 1 })).toBe('55 de 20 L, 2 de 12 L y 1 de 10 L');
+    expect(bidonesEnTexto({ '20L': 55, '12L': 0, '10L': 0 })).toBe('55 de 20\u00a0L');
+    expect(bidonesEnTexto({ '20L': 55, '12L': 2, '10L': 1 })).toBe('55 de 20\u00a0L, 2 de 12\u00a0L y 1 de 10\u00a0L');
     expect(bidonesEnTexto({ '20L': 0, '12L': 0, '10L': 0 })).toBe('ninguno');
   });
 });
