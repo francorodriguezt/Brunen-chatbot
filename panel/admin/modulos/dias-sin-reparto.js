@@ -17,10 +17,17 @@ export function olvidarEstadisticas() {
 
 // ---- Días sin reparto (D74) ----
 
+let diasCargados = false;
+/** Al entrar a Reparto con esa parte a la vista (la recuerda el dispositivo): la primera vez hay que pedirla. */
+export async function cargarDiasSiFaltan() {
+  if (!diasCargados && !$('parte-dias').hidden) await cargarDiasSinReparto();
+}
+
 export async function cargarDiasSinReparto() {
   const lista = $('lista-dias-sin-reparto');
   try {
     const { dias } = await api('/api/dias-sin-reparto');
+    diasCargados = true;
     estado.opciones.diasSinReparto = Object.fromEntries([
       ...(estado.opciones.feriados ?? []).map((fecha) => [fecha, 'feriado']),
       ...dias.map((dia) => [dia.fecha, dia.motivo ?? '']),

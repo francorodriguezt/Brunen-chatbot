@@ -6,7 +6,7 @@ import { vistaDeLaDireccion } from '../panel/admin/modulos/comun.js';
 import { bidonesEnTexto } from '../panel/admin/modulos/furgon.js';
 import { loQueFaltaParaConfirmar, seConfirmaJuntoAOtros } from '../panel/admin/modulos/formatos.js';
 import { aciertoDelBot, frasesDelBot } from '../panel/admin/modulos/bot.js';
-import { TOPE_DE_PEDIDOS, fechaCorta, fraseDePedidos, partirGrupos, pesosCortos } from '../panel/admin/modulos/formatos.js';
+import { TOPE_AL_BUSCAR, TOPE_DE_PEDIDOS, fechaCorta, fraseDePedidos, partirGrupos, pesosCortos } from '../panel/admin/modulos/formatos.js';
 
 describe('las listas del panel (D205)', () => {
   it('la fecha corta lleva el año solo si no es este', () => {
@@ -25,10 +25,12 @@ describe('las listas del panel (D205)', () => {
 
   it('si la lista está cortada en el tope, lo dice en vez de callarlo', () => {
     expect(fraseDePedidos({ cantidad: TOPE_DE_PEDIDOS, grupo: 'cerrados', dias: 30 })).toContain('elige un día o busca para ver los demás');
-    expect(fraseDePedidos({ cantidad: TOPE_DE_PEDIDOS, grupo: 'todos', buscar: 'a' })).toContain('escribe algo más preciso');
+    expect(fraseDePedidos({ cantidad: TOPE_AL_BUSCAR, grupo: 'todos', buscar: 'ana' })).toContain('escribe algo más preciso');
+    expect(fraseDePedidos({ cantidad: TOPE_AL_BUSCAR - 1, grupo: 'todos', buscar: 'ana' })).toBe('49 pedidos con ese texto.');
     // El tope es el de la base: si cambia allá, la frase dejaría de avisar.
     const repositorio = readFileSync(new URL('../src/repositorio.ts', import.meta.url), 'utf8');
     expect(repositorio).toContain(`filtro.limite ?? ${TOPE_DE_PEDIDOS}`);
+    expect(repositorio).toContain(`buscarPedidos(textoBuscado: string, limite = ${TOPE_AL_BUSCAR})`);
   });
 });
 

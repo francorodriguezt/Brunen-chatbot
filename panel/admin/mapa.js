@@ -91,6 +91,8 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
     cambiosSinPublicar: false,
     /** Mientras había cambios sin publicar, cambió el reparto del día (un pedido nuevo, una entrega). */
     desactualizada: false,
+    /** Cambió el reparto sin que se pudiera leer la ruta (otra parte a la vista, o ubicando una dirección). */
+    porLeer: false,
     ubicando: null,
     biblioteca: null,
     mapa: null,
@@ -126,6 +128,7 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
     estado.orden = [...datos.plan.orden];
     estado.cambiosSinPublicar = aMano && datos.plan.orden.join() !== estado.ordenPublicado;
     estado.desactualizada = false;
+    estado.porLeer = false;
     pintar();
   }
 
@@ -229,7 +232,10 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
     avisoUbicar.hidden = false;
     avisoUbicar.replaceChildren(
       `Toca el mapa justo donde queda ${lugarDe(parada) || 'esta parada'}. `,
-      boton('Cancelar', 'boton boton-chico', terminarDeUbicar),
+      boton('Cancelar', 'boton boton-chico', () => {
+        terminarDeUbicar();
+        if (estado.porLeer) seccion.actualizar(estado.fecha, true);
+      }),
     );
     lienzo.classList.add('ubicando');
     avisoUbicar.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -634,8 +640,9 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
       return p && p.lat !== null ? p : null;
     });
 
-    // Se encuadra una vez por día elegido, para no mover el mapa mientras alguien lo está mirando.
-    if (estado.encuadrada !== estado.fecha) {
+    // Se encuadra una vez por día elegido, para no mover el mapa mientras alguien lo está mirando. Oculto mide cero y el
+    // encuadre saldría mal: queda para cuando se vea.
+    if (estado.encuadrada !== estado.fecha && lienzo.clientWidth > 0) {
       estado.encuadrada = estado.fecha;
       const limites = new estado.biblioteca.LngLatBounds();
       for (const m of estado.marcadores) limites.extend(m.getLngLat());
@@ -643,7 +650,7 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
     }
   }
 
-  return {
+  const seccion = {
     /**
      * Cambió el reparto o se eligió otro día. Con la sección abierta, la ruta se actualiza sola, salvo que haya cambios a
      * mano sin publicar: esos no se pisan, se avisa.
@@ -657,18 +664,22 @@ export function crearRutaDelDia({ contenedor, api, h, boton, avisar, alPublicar 
         estado.ordenPublicado = null;
         estado.cambiosSinPublicar = false;
       }
+      estado.porLeer = true; // hasta que llegue: si la carga falla, se pide al volver
       if (!abierta || estado.ubicando || estado.ocupado) return;
       if (!otroDia && estado.cambiosSinPublicar) {
+        estado.porLeer = false;
         estado.desactualizada = true;
         pintar();
         return;
       }
       void cargar();
     },
-    /** Se abrió la sección: la primera vez se baja el mapa. */
+    /** Se abrió la sección: la primera vez se baja el mapa. Lo que cambió mientras no se veía se lee ahora. */
     abrir(fecha) {
-      if (fecha !== estado.fecha || !estado.datos) this.actualizar(fecha, true);
-      else estado.mapa?.resize();
+      if (fecha !== estado.fecha || !estado.datos || estado.porLeer) return seccion.actualizar(fecha, true);
+      estado.mapa?.resize();
+      if (estado.encuadrada !== estado.fecha) void dibujar();
     },
   };
+  return seccion;
 }

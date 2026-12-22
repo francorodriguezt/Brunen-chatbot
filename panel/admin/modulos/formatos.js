@@ -49,6 +49,8 @@ export function fechaCorta(iso, hoy) {
 
 /** Lo máximo que trae la lista de pedidos de una vez (`listarPedidos`): si llega justo eso, puede haber más. */
 export const TOPE_DE_PEDIDOS = 100;
+/** Lo mismo al buscar (`buscarPedidos`). */
+export const TOPE_AL_BUSCAR = 50;
 const FRASES_DE_PEDIDOS = {
   por_confirmar: ['espera tu confirmación', 'esperan tu confirmación'],
   confirmados: ['confirmado, todavía sin entregar', 'confirmados, todavía sin entregar'],
@@ -58,7 +60,7 @@ const FRASES_DE_PEDIDOS = {
 };
 /** Bajo el título de Pedidos: cuántos se ven y de qué, y si la lista está cortada (antes no se decía). */
 export function fraseDePedidos({ cantidad, grupo, fecha = '', buscar = '', dias = null }) {
-  const cortada = cantidad >= TOPE_DE_PEDIDOS;
+  const cortada = cantidad >= (buscar ? TOPE_AL_BUSCAR : TOPE_DE_PEDIDOS);
   if (cantidad === 0) return 'Nada por mostrar aquí.';
   const cuantos = `${cantidad} ${cantidad === 1 ? 'pedido' : 'pedidos'}`;
   if (buscar) return cortada ? `Los ${cuantos} más recientes que calzan: escribe algo más preciso.` : `${cuantos} con ese texto.`;

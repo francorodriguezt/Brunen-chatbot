@@ -4,7 +4,13 @@ import { crearRutaDelDia } from '/admin/mapa.js';
 import { entregarPedido } from '/admin/modulos/avisar.js';
 import { verPedido } from '/admin/modulos/avisos.js';
 import { $, ESTADOS, TAMANOS_DE_MAYOR_A_MENOR, boton, estado, h } from '/admin/modulos/comun.js';
-import { cargarDiasSinReparto, cargarEstadisticas, olvidarEstadisticas, verPorConfirmarDelDia } from '/admin/modulos/dias-sin-reparto.js';
+import {
+  cargarDiasSiFaltan,
+  cargarDiasSinReparto,
+  cargarEstadisticas,
+  olvidarEstadisticas,
+  verPorConfirmarDelDia,
+} from '/admin/modulos/dias-sin-reparto.js';
 import { bloqueDelFurgon } from '/admin/modulos/furgon.js';
 import { enlaceWhatsApp, fechaLarga, formatoHora, hoyEnSantiago, pesos, sumarDias } from '/admin/modulos/formatos.js';
 import { bloqueDeEntrega } from '/admin/modulos/fotos.js';
@@ -399,6 +405,7 @@ export function elegirDiaDelReparto(fecha) {
 export async function cargarReparto() {
   estado.fechaReparto ||= hoyEnSantiago();
   pintarDiaDelReparto();
+  void cargarDiasSiFaltan();
   const turno = ++estado.turnoDeCarga;
   const datos = await api(`/api/reparto?fecha=${encodeURIComponent(estado.fechaReparto)}`);
   if (turno !== estado.turnoDeCarga) return;
