@@ -611,10 +611,27 @@ function botonDeFoto(p) {
 /** Las entregadas que el repartidor desplegó: la lista se vuelve a dibujar con cada cambio y no se le cierran solas. */
 const desplegadas = new Set();
 
-/** El formulario abierto en esa parada, o null. */
+/**
+ * El formulario abierto en esa parada, o null. Se dibuja una vez y se conserva: si vuelve la señal mientras escribe, la
+ * pantalla se pone al día sin borrarle lo escrito. Se arma de nuevo solo si cambió algo de lo que muestra.
+ */
+let formularioAbierto = { clave: null, nodo: null };
 function formularioDe(p) {
   if (abierta?.id !== p.idPedido) return null;
-  return abierta.tipo === 'entregado' ? formularioEntregado(p) : formularioNoSePudo(p);
+  const clave = JSON.stringify([
+    abierta,
+    p.estado,
+    p.cobrar,
+    p.cobrado,
+    p.vaciosRetirados,
+    p.vaciosEsperados,
+    p.envasesARetirar,
+    !p.punto || p.punto.afinar,
+    ruta.fotos,
+  ]);
+  if (formularioAbierto.clave !== clave)
+    formularioAbierto = { clave, nodo: abierta.tipo === 'entregado' ? formularioEntregado(p) : formularioNoSePudo(p) };
+  return formularioAbierto.nodo;
 }
 
 /** La oficina no aceptó lo que marcó (D84): se queda a la vista hasta que toque "Entendido". */
@@ -686,6 +703,7 @@ function tarjeta(p) {
 
 function abrir(id, tipo) {
   abierta = abierta?.id === id && abierta.tipo === tipo ? null : { id, tipo };
+  formularioAbierto = { clave: null, nodo: null }; // abrirlo de nuevo parte de cero
   pintar();
 }
 
@@ -1065,6 +1083,7 @@ const enviar = (marca) => pedir(`/api/repartidor/pedidos/${encodeURIComponent(ma
 
 async function marcar(parada, tipo, cuerpo) {
   abierta = null;
+  formularioAbierto = { clave: null, nodo: null };
   const marca = nuevaMarca({ parada, tipo, cuerpo, fecha: ruta?.fecha ?? hoy(), ahoraMs: Date.now() });
   guardarCola(agregar(cola(), marca));
   aplicarCola();

@@ -42,7 +42,9 @@ const EN_MEMORIA_SEGUNDOS = 30;
 
 const claveDe = (planillaId: string): string => `hojas:${planillaId}`;
 
-let enMemoria: { clave: string; hasta: number; copia: Promise<Copia | null> } | null = null;
+let enMemoria: { clave: string; hasta: number; copia: Copia | null } | null = null;
+/** Lectura en curso de cada mensaje: nunca se espera la de otro, porque si a ese lo cortan no terminaría jamás. */
+const enCurso = new WeakMap<object, Promise<Copia | null>>();
 
 /** Solo para pruebas. */
 export function olvidarCopia(): void {
@@ -61,16 +63,22 @@ async function leer(espacio: EspacioDeHojas, clave: string): Promise<Copia | nul
 
 /** Las filas de un rango, o null si no hay una copia al día. Nunca lanza errores. */
 export async function filasDeLaCopia(
-  espacio: EspacioDeHojas | undefined,
+  env: { HOJAS?: EspacioDeHojas },
   planillaId: string,
   rango: string,
   ahoraSegundos: number,
 ): Promise<string[][] | null> {
-  if (!espacio) return null;
+  if (!env.HOJAS) return null;
   const clave = claveDe(planillaId);
-  if (enMemoria?.clave !== clave || enMemoria.hasta <= ahoraSegundos)
-    enMemoria = { clave, hasta: ahoraSegundos + EN_MEMORIA_SEGUNDOS, copia: leer(espacio, clave) };
-  const copia = await enMemoria.copia;
+  let copia: Copia | null;
+  if (enMemoria?.clave === clave && enMemoria.hasta > ahoraSegundos) copia = enMemoria.copia;
+  else {
+    let lectura = enCurso.get(env);
+    if (!lectura) enCurso.set(env, (lectura = leer(env.HOJAS, clave)));
+    copia = await lectura;
+    enCurso.delete(env);
+    enMemoria = { clave, hasta: ahoraSegundos + EN_MEMORIA_SEGUNDOS, copia };
+  }
   if (!copia || copia.en < ahoraSegundos - VIGENCIA_SEGUNDOS) return null;
   return copia.hojas[rango] ?? null;
 }

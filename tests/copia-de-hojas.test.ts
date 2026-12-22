@@ -90,6 +90,16 @@ describe('copia de las hojas en KV (D206)', () => {
     }
   });
 
+  it('si un mensaje se corta a medio leer, los que llegan a la vez no quedan esperando su lectura', async () => {
+    const base = await entornoGoogle();
+    const alDia = espacio();
+    stubMundo({ hojas: HOJAS });
+    await copiarHojas({ ...base, HOJAS: alDia }, AHORA);
+    reiniciar();
+    void leerTodo({ ...base, HOJAS: { ...alDia, get: () => new Promise(() => {}) } }, AHORA); // el que se corta nunca termina
+    expect(await leerTodo({ ...base, HOJAS: alDia }, AHORA)).toEqual(COMPLETO);
+  });
+
   it('sin cambios no gasta escrituras; con un cambio escribe enseguida, y antes de vencer la renueva', async () => {
     const kv = espacio();
     const env = { ...(await entornoGoogle()), HOJAS: kv };

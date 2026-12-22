@@ -27,8 +27,11 @@ interface EntradaCache {
   hastaSegundos: number;
 }
 const cache = new Map<string, EntradaCache>();
-/** Lecturas en curso: si dos partes piden la misma hoja a la vez, se lee una sola vez. */
-const enVuelo = new Map<string, Promise<unknown>>();
+/**
+ * Lecturas en curso de cada mensaje (`env` es uno por mensaje): si dos partes piden la misma hoja a la vez, se lee una sola
+ * vez. No se comparten entre mensajes: si a uno lo cortan a medio leer, los demás quedarían esperando para siempre.
+ */
+let enVuelo = new WeakMap<EntornoHojas, Map<string, Promise<unknown>>>();
 
 /** Un fallo o un resultado vacío se vuelven a leer a los 60 s. */
 const DURACION_CORTA_SEGUNDOS = 60;
@@ -36,7 +39,7 @@ const DURACION_CORTA_SEGUNDOS = 60;
 /** Solo para pruebas. */
 export function olvidarHojas(): void {
   cache.clear();
-  enVuelo.clear();
+  enVuelo = new WeakMap();
 }
 
 export interface OpcionesLectura<T> {
@@ -74,7 +77,9 @@ export async function leerHoja<T>(
   const guardado = cache.get(clave);
   if (guardado && guardado.hastaSegundos > ahoraSegundos) return guardado.valor as T | undefined;
 
-  const enCurso = enVuelo.get(clave);
+  const delMensaje = enVuelo.get(env) ?? new Map<string, Promise<unknown>>();
+  enVuelo.set(env, delMensaje);
+  const enCurso = delMensaje.get(clave);
   if (enCurso) return enCurso as Promise<T | undefined>;
 
   const sheetId = env.GOOGLE_SHEET_ID;
@@ -83,7 +88,7 @@ export async function leerHoja<T>(
     let valor = guardado?.valor as T | undefined;
     let duracion = DURACION_CORTA_SEGUNDOS;
     try {
-      const copiadas = await filasDeLaCopia(env.HOJAS, sheetId, opciones.rango, ahoraSegundos);
+      const copiadas = await filasDeLaCopia(env, sheetId, opciones.rango, ahoraSegundos);
       const filas = copiadas ?? (await leerDeGoogle(claveJson, sheetId, opciones.rango, ahoraSegundos));
       valor = opciones.parsear(filas);
       if (opciones.esVacio?.(valor)) {
@@ -97,8 +102,8 @@ export async function leerHoja<T>(
     }
     cache.set(clave, { valor, hastaSegundos: ahoraSegundos + duracion });
     return valor;
-  })().finally(() => enVuelo.delete(clave));
-  enVuelo.set(clave, lectura);
+  })().finally(() => delMensaje.delete(clave));
+  delMensaje.set(clave, lectura);
   return lectura;
 }
 
