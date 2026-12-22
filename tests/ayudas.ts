@@ -218,10 +218,12 @@ export function stubMundo(
         mundo.anotadasEnPlanilla.push(...((JSON.parse(cuerpo) as { values?: string[][] }).values ?? []));
         return new Response('{}', { status: 200 });
       }
-      const hoja = decodeURIComponent(url.split('/values/')[1] ?? '').split('!')[0] ?? '';
-      const valores = opciones.hojas?.[hoja];
-      if (valores === 'falla') return new Response('caído', { status: 500 });
-      return new Response(JSON.stringify({ values: valores ?? [] }), { status: 200 });
+      const varias = url.includes('/values:batchGet') ? new URL(url).searchParams.getAll('ranges') : null;
+      const rangos = varias ?? [decodeURIComponent(url.split('/values/')[1] ?? '')];
+      const valores = rangos.map((rango) => opciones.hojas?.[rango.split('!')[0] ?? ''] ?? []);
+      if (valores.includes('falla')) return new Response('caído', { status: 500 });
+      const cuerpoLeido = varias ? { valueRanges: valores.map((values) => ({ values })) } : { values: valores[0] };
+      return new Response(JSON.stringify(cuerpoLeido), { status: 200 });
     }
     return new Response('no esperado', { status: 404 });
   });

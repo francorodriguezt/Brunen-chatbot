@@ -8,6 +8,7 @@
  * precio de respaldo podría no ser el vigente y no se le debe prometer a un cliente.
  */
 
+import { RANGOS } from './copiaDeHojas';
 import { aEnteroCLP, filasConEncabezado, leerHoja, type EntornoHojas } from './hojas';
 import { TABLA_PRECIOS, type TipoBidon, type TramoPrecio } from './precios';
 import { normalizar } from './texto';
@@ -80,7 +81,7 @@ export async function cargarTablaPrecios(env: EntornoHojas, ahoraSegundos?: numb
     env,
     {
       nombre: 'PRECIOS',
-      rango: 'PRECIOS!A1:D',
+      rango: RANGOS.PRECIOS,
       parsear: parsearTablaPrecios,
       duracionSegundos: DURACION_SEGUNDOS,
       esVacio: (l) => l.tabla.length === 0 || l.problemas.length > 0,

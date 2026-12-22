@@ -75,3 +75,9 @@ migrations_dir = "migrations"
 [[kv_namespaces]]
 binding = "COMPROBANTES"
 id = "768baf3dcdf94f78a63469c210a2d3e3"
+
+# Copia de las hojas de la planilla (D206): la deja la tarea programada cada 5 minutos y cada mensaje la lee en vez de ir a
+# Google. Solo la tiene el bot: el panel no puede leerla ni cambiarla. Sin ella, el bot lee la planilla como siempre.
+[[kv_namespaces]]
+binding = "HOJAS"
+id = "286dd17187c44fd6adc642381d67073c"

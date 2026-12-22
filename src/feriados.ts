@@ -6,6 +6,7 @@
  * anota en el log: el llamador debe avisar a una persona cuando no hay feriados cargados.
  */
 
+import { RANGOS } from './copiaDeHojas';
 import { leerHoja, type EntornoHojas } from './hojas';
 
 const DURACION_SEGUNDOS = 6 * 3600;
@@ -31,7 +32,7 @@ export async function cargarFeriados(env: EntornoHojas, ahoraSegundos?: number):
     env,
     {
       nombre: 'FERIADOS',
-      rango: 'FERIADOS!A2:B',
+      rango: RANGOS.FERIADOS,
       parsear: parsearFeriados,
       duracionSegundos: DURACION_SEGUNDOS,
       esVacio: (f) => f.size === 0,

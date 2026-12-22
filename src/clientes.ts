@@ -8,6 +8,7 @@
  */
 
 import type { FichaParaBot } from './fichas';
+import { RANGOS } from './copiaDeHojas';
 import { aEnteroCLP, filasConEncabezado, leerHoja, type EntornoHojas } from './hojas';
 import type { TipoCliente } from './precios';
 import { normalizar } from './texto';
@@ -105,11 +106,13 @@ export async function buscarCliente(env: EntornoHojas, telefono: string, ahoraSe
     env,
     {
       nombre: 'CLIENTES',
-      rango: 'CLIENTES!A1:Z',
+      rango: RANGOS.CLIENTES,
       parsear: parsearClientes,
       duracionSegundos: DURACION_SEGUNDOS,
       esVacio: (mapa) => mapa.size === 0,
-      avisoVacio: (filas) => `La hoja CLIENTES no tiene clientes con teléfono válido (${filas.length} filas leídas).`,
+      // Solo con el encabezado es normal: las fichas viven en el panel (D104).
+      avisoVacio: (filas) =>
+        filas.length <= 1 ? null : `La hoja CLIENTES no tiene clientes con teléfono válido (${filas.length} filas leídas).`,
     },
     ahoraSegundos,
   );

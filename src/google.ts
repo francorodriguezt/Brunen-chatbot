@@ -206,6 +206,18 @@ export class ClienteSheets {
     );
   }
 
+  /** Varios rangos en una sola llamada, en el mismo orden. Si falta una hoja, Google rechaza todo el pedido. */
+  async leerRangos(rangos: readonly string[], ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<string[][][]> {
+    const consulta = rangos.map((rango) => `ranges=${encodeURIComponent(rango)}`).join('&');
+    const respuesta = await this.pedir(
+      `https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}/values:batchGet?${consulta}`,
+      { method: 'GET' },
+      ahoraSegundos,
+    );
+    const datos = (await respuesta.json()) as { valueRanges?: Array<{ values?: string[][] }> };
+    return rangos.map((_, i) => datos.valueRanges?.[i]?.values ?? []);
+  }
+
   /** Lee las filas de un rango (por ejemplo "FERIADOS!A2:B"). Las celdas vacías del final se omiten. */
   async leerFilas(rango: string, ahoraSegundos: number = Math.floor(Date.now() / 1000)): Promise<string[][]> {
     const url = `https://sheets.googleapis.com/v4/spreadsheets/${this.planillaId}/values/${encodeURIComponent(rango)}`;

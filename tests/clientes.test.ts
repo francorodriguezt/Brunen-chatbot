@@ -198,7 +198,7 @@ describe('buscarCliente', () => {
 
   it('una hoja sin clientes se avisa en el log y todos son nuevos', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    stubGoogle({ CLIENTES: [ENCABEZADO] });
+    stubGoogle({ CLIENTES: [ENCABEZADO, ['sin teléfono', 'Fila Ficticia']] });
     expect(await buscarCliente(await entornoGoogle(), '56911111111', 1000)).toEqual({ estado: 'nuevo' });
     expect(String(error.mock.calls[0]?.[0])).toContain('CLIENTES no tiene clientes');
   });

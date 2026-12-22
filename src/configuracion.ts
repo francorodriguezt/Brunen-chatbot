@@ -22,6 +22,7 @@
 
 import { parsearRutaNoIniciada, parsearSinSenal, type UmbralesReparto } from './alertasReparto';
 import type { BaseDatos } from './almacen';
+import { RANGOS } from './copiaDeHojas';
 import { leerHoja, type EntornoHojas } from './hojas';
 import { normalizar } from './texto';
 
@@ -114,7 +115,7 @@ export function parsearConfiguracion(filas: ReadonlyArray<ReadonlyArray<string>>
 export function leerConfiguracion(env: EntornoHojas, ahoraSegundos?: number): Promise<Configuracion | undefined> {
   return leerHoja(
     env,
-    { nombre: 'CONFIGURACION', rango: 'CONFIGURACION!A2:C', parsear: parsearConfiguracion, duracionSegundos: DURACION_SEGUNDOS },
+    { nombre: 'CONFIGURACION', rango: RANGOS.CONFIGURACION, parsear: parsearConfiguracion, duracionSegundos: DURACION_SEGUNDOS },
     ahoraSegundos,
   );
 }

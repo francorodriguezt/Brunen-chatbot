@@ -6,4 +6,5 @@
 type D1Database = import('../src/almacen').BaseDatos;
 type Ai = import('../src/medios').IA;
 type Fetcher = { fetch(request: Request): Promise<Response> };
-type KVNamespace = NonNullable<import('../src/comprobantes').EntornoComprobantes['COMPROBANTES']>;
+type KVNamespace = NonNullable<import('../src/comprobantes').EntornoComprobantes['COMPROBANTES']> &
+  import('../src/copiaDeHojas').EspacioDeHojas;

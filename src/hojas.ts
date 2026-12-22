@@ -12,11 +12,14 @@
  * Devuelve `undefined` cuando no hay credenciales o no se pudo leer nada: el llamador decide qué hacer.
  */
 
+import { filasDeLaCopia, type EspacioDeHojas } from './copiaDeHojas';
 import { ClienteSheets, type CuentaServicio } from './google';
 
 export interface EntornoHojas {
   GOOGLE_SERVICE_ACCOUNT_JSON?: string;
   GOOGLE_SHEET_ID?: string;
+  /** La copia de las hojas que deja la tarea programada (D206). Sin ella, cada lectura va a Google. */
+  HOJAS?: EspacioDeHojas;
 }
 
 interface EntradaCache {
@@ -46,8 +49,19 @@ export interface OpcionesLectura<T> {
   duracionSegundos: number;
   /** Si devuelve true, el resultado se recuerda solo un minuto y se avisa en el log. */
   esVacio?(valor: T): boolean;
-  /** Texto del aviso cuando el resultado está vacío; recibe las filas leídas para poder decir qué pasó. */
-  avisoVacio?(filas: string[][]): string;
+  /** Texto del aviso cuando el resultado está vacío; recibe las filas leídas para poder decir qué pasó. null = es normal. */
+  avisoVacio?(filas: string[][]): string | null;
+}
+
+async function leerDeGoogle(claveJson: string, planillaId: string, rango: string, ahoraSegundos: number): Promise<string[][]> {
+  let cuenta: CuentaServicio;
+  try {
+    cuenta = JSON.parse(claveJson) as CuentaServicio;
+  } catch {
+    // El mensaje de JSON.parse repite un trozo del texto, que aquí es la clave: no se cita en el log.
+    throw new Error('GOOGLE_SERVICE_ACCOUNT_JSON no es un JSON válido');
+  }
+  return new ClienteSheets(cuenta, planillaId).leerFilas(rango, ahoraSegundos);
 }
 
 export async function leerHoja<T>(
@@ -69,19 +83,14 @@ export async function leerHoja<T>(
     let valor = guardado?.valor as T | undefined;
     let duracion = DURACION_CORTA_SEGUNDOS;
     try {
-      let cuenta: CuentaServicio;
-      try {
-        cuenta = JSON.parse(claveJson) as CuentaServicio;
-      } catch {
-        // El mensaje de JSON.parse repite un trozo del texto, que aquí es la clave: no se cita en el log.
-        throw new Error('GOOGLE_SERVICE_ACCOUNT_JSON no es un JSON válido');
-      }
-      const filas = await new ClienteSheets(cuenta, sheetId).leerFilas(opciones.rango, ahoraSegundos);
+      const copiadas = await filasDeLaCopia(env.HOJAS, sheetId, opciones.rango, ahoraSegundos);
+      const filas = copiadas ?? (await leerDeGoogle(claveJson, sheetId, opciones.rango, ahoraSegundos));
       valor = opciones.parsear(filas);
       if (opciones.esVacio?.(valor)) {
-        console.error(opciones.avisoVacio?.(filas) ?? `La hoja ${opciones.nombre} no aporta datos (${filas.length} filas leídas).`);
-      } else {
-        duracion = opciones.duracionSegundos;
+        const aviso = opciones.avisoVacio?.(filas);
+        if (aviso !== null) console.error(aviso ?? `La hoja ${opciones.nombre} no aporta datos (${filas.length} filas leídas).`);
+      } else if (!copiadas) {
+        duracion = opciones.duracionSegundos; // la copia ya trae su atraso: se vuelve a mirar al minuto
       }
     } catch (error) {
       console.error(`No se pudo leer ${opciones.nombre}:`, error instanceof Error ? error.message : error);

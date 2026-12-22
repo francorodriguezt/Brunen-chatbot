@@ -25,6 +25,7 @@ import { FALLA_DEL_TOKEN, avisarFalla, avisarUrgente, type EntornoAtencion } fro
 import { RepositorioBitacora } from './bitacora';
 import { avisarPorPush } from './push';
 import { copiarDatosDeTransferencia, leerConfiguracion } from './configuracion';
+import { copiarHojas } from './copiaDeHojas';
 import { fechaHoraLocal } from './despacho';
 import { copiarFeriados, feriadosCopiados } from './diasSinReparto';
 import { cargarFeriados } from './feriados';
@@ -430,8 +431,12 @@ export async function tareaProgramada(env: EntornoAtencion, ahora: Date): Promis
     }
     await respaldar(env, ahora, local);
     await copiarParaElPanel(env, ahora, local);
-    if (local.hora === 7 && local.minuto >= 30 && local.minuto < 35) await revisionDiaria(env, ahora);
+    if (local.hora === 7 && local.minuto >= 30 && local.minuto < 35) {
+      const { HOJAS: _copia, ...sinCopia } = env; // revisa la planilla de verdad, no la copia
+      await revisionDiaria(sinCopia, ahora);
+    }
     await avisarFichasSinPedidos(env, ahora, local);
+    await copiarHojas(env, Math.floor(ahora.getTime() / 1000));
   } catch (error) {
     console.error('La tarea programada falló:', error instanceof Error ? error.message : error);
   }
