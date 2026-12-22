@@ -1195,7 +1195,7 @@ async function salir() {
   if (vigilancia !== null) navigator.geolocation.clearWatch(vigilancia);
   vigilancia = null;
   ruta = null;
-  void bloqueoDePantalla?.release();
+  void pantalla.ajustar(); // sin ruta no hay por qué mantenerla encendida
   pedirClave();
 }
 
