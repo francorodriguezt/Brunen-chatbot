@@ -56,6 +56,19 @@ describe('/api/bot', () => {
     expect((r?.datos.mensajes as unknown[]).length).toBe(3);
   });
 
+  it('pausar lo deja anotado una vez, con quién fue, y se puede volver a encender (D206)', async () => {
+    const { db, pedir } = await preparar();
+    expect((await pedir('/api/bot'))?.datos.pausa).toBeNull();
+    const pausa = { en: T, quien: 'operadora@brunen.test' };
+    expect(await pedir('/api/bot/pausa', { pausado: true })).toEqual({ estado: 200, datos: { pausa } });
+    db.sql("UPDATE estado_sistema SET valor = 'dueno@brunen.test' WHERE clave = 'pausa_bot'");
+    expect((await pedir('/api/bot/pausa', { pausado: true }))?.datos).toEqual({ pausa: { en: T, quien: 'dueno@brunen.test' } });
+    expect((await pedir('/api/bot/pausa', { pausado: false }))?.datos).toEqual({ pausa: null });
+    expect((await pedir('/api/bot/pausa', { pausado: 'si' }))?.estado).toBe(400);
+    expect((await pedir('/api/bot/pausa', { pausado: true }, { origin: 'https://otro.example' }))?.estado).toBe(403);
+    expect((await pedir('/api/bot'))?.datos.pausa).toBeNull();
+  });
+
   it('calificar guarda el veredicto, la nota y quién fue', async () => {
     const { db, pedir } = await preparar();
     expect((await pedir('/api/bot/2/calificar', { veredicto: 'mal', nota: 'eran de 12' }))?.estado).toBe(200);

@@ -42,9 +42,17 @@ let ver = 'sin_revisar';
 let mensajes = [];
 let hayMas = false;
 let resumen = null;
+let latido = null;
+let pausa = null;
 
-/** Cómo está el bot, en una línea. Sirve para esta pantalla y para la fila de Hoy. */
-export function frasesDelBot(latido, ahoraMs = Date.now()) {
+/** Cómo está el bot, en una línea. Sirve para esta pantalla y para la fila de Hoy. `pausa`: la que se puso desde aquí (D206). */
+export function frasesDelBot(latido, ahoraMs = Date.now(), pausa = null) {
+  if (pausa)
+    return {
+      texto: 'El bot está en pausa',
+      detalle: `No contesta ni anota pedidos desde ${cuando(pausa.en)} (${pausa.quien})`,
+      tono: 'urgente',
+    };
   if (!latido) return { texto: 'El bot todavía no da señales', detalle: 'Aparece unos minutos después de publicarlo', tono: 'tranquila' };
   if (ahoraMs - latido.en * 1000 > LATIDO_VIEJO_MS) {
     return {
@@ -66,6 +74,35 @@ export function frasesDelBot(latido, ahoraMs = Date.now()) {
 export function aciertoDelBot({ bien, mal }) {
   const revisados = bien + mal;
   return revisados === 0 ? null : `${bien} de ${revisados} bien (${Math.round((bien / revisados) * 100)} %)`;
+}
+
+/** Se detiene o se enciende al instante: el siguiente mensaje ya lo respeta. */
+async function cambiarPausa(pausado) {
+  try {
+    ({ pausa } = await api('/api/bot/pausa', { pausado }));
+  } catch (falla) {
+    avisar(falla.message, true);
+    return;
+  }
+  pintarEstado();
+  avisar(pausado ? 'El bot quedó en pausa: contesten ustedes desde WhatsApp.' : 'El bot volvió a contestar.', false, {
+    texto: 'Deshacer',
+    alHacerClic: () => void cambiarPausa(!pausado),
+  });
+}
+
+function pintarEstado() {
+  const { texto, detalle, tono } = frasesDelBot(latido, Date.now(), pausa);
+  $('estado-bot').className = `estado-bot ${tono}`;
+  $('estado-bot').replaceChildren(
+    h('strong', {}, `${texto}.`),
+    ' ',
+    detalle ? `${detalle}.` : latido ? `Última señal a las ${formatoHora.format(new Date(latido.en * 1000))}.` : '',
+  );
+  const elBoton = $('pausar-bot');
+  elBoton.textContent = pausa ? 'Volver a encender el bot' : 'Pausar el bot';
+  elBoton.classList.toggle('boton-principal', Boolean(pausa));
+  elBoton.hidden = false;
 }
 
 /** Devuelve si quedó guardado. */
@@ -223,17 +260,12 @@ export async function cargarBot() {
       ),
     );
     $('copiar-malos').addEventListener('click', () => void copiarMalos());
+    $('pausar-bot').addEventListener('click', () => void cambiarPausa(!pausa));
   }
   const turno = ++estado.turnoDeCarga;
   const datos = await api(`/api/bot?ver=${ver}`);
   if (turno !== estado.turnoDeCarga) return;
-  ({ mensajes, hayMas, resumen } = datos);
-  const { texto, detalle, tono } = frasesDelBot(datos.latido);
-  $('estado-bot').className = `estado-bot ${tono}`;
-  $('estado-bot').replaceChildren(
-    h('strong', {}, `${texto}.`),
-    ' ',
-    detalle ?? (datos.latido ? `Última señal a las ${formatoHora.format(new Date(datos.latido.en * 1000))}.` : ''),
-  );
+  ({ mensajes, hayMas, resumen, latido, pausa = null } = datos);
+  pintarEstado();
   pintar();
 }

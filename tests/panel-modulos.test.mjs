@@ -116,6 +116,10 @@ describe('pantalla Bot (D157)', () => {
     expect(frasesDelBot(latido({ encendido: false }), AHORA)).toMatchObject({ texto: 'El bot está apagado', tono: 'con-algo' });
     expect(frasesDelBot(latido({ en: AHORA / 1000 - 3600 }), AHORA)).toMatchObject({ tono: 'urgente' });
     expect(frasesDelBot(null, AHORA).tono).toBe('tranquila');
+    expect(frasesDelBot(latido(), AHORA, { en: AHORA / 1000 - 600, quien: 'operadora@brunen.test' })).toMatchObject({
+      texto: 'El bot está en pausa',
+      tono: 'urgente',
+    });
   });
 
   it('el acierto se calcula solo con lo revisado', () => {

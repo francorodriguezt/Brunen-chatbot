@@ -2,8 +2,9 @@
  * La pantalla "Bot" del panel (D157): cómo está el bot y qué contestó en cada mensaje, para marcarlo bien o mal. Solo
  * administración: `index.ts` la atiende después de comprobar Access y la sesión. `url` ya viene sin el prefijo `/admin`.
  *
- *  GET  /api/bot?ver=sin_revisar|mal|todos&antesDe=ID   { latido, resumen, dias, mensajes, hayMas }
+ *  GET  /api/bot?ver=sin_revisar|mal|todos&antesDe=ID   { latido, pausa, resumen, dias, mensajes, hayMas }
  *  GET  /api/bot/malos                                  { texto, cuantos }  los marcados mal, sin teléfonos, para corregirlos
+ *  POST /api/bot/pausa { pausado }                      { pausa }  lo detiene o lo vuelve a encender, al instante (D206)
  *  POST /api/bot/:id/calificar { veredicto, nota? }     veredicto: 'bien', 'mal' o '' (deshacer)
  */
 
@@ -11,6 +12,7 @@ import type { BaseDatos } from '../almacen';
 import { DIAS_DE_BITACORA, FILTROS_DE_BITACORA, RepositorioBitacora, type FilaDeBitacora, type FiltroDeBitacora } from '../bitacora';
 import { leerLatido } from '../latido';
 import { NOMBRE_DEL_NEGOCIO } from '../negocio';
+import { pausaDelBot, pausarBot, reanudarBot } from '../pausa';
 import { error, esperadoComoEscritura, json, leerCuerpo } from './api';
 
 export interface ContextoBot {
@@ -44,12 +46,13 @@ export async function manejarBot(request: Request, url: URL, ctx: ContextoBot): 
       const ver = (url.searchParams.get('ver') ?? 'sin_revisar') as FiltroDeBitacora;
       const antesDe = url.searchParams.get('antesDe');
       if (!FILTROS_DE_BITACORA.includes(ver) || (antesDe !== null && !/^\d{1,12}$/.test(antesDe))) return error(400, 'Filtro no válido.');
-      const [latido, resumen, pagina] = await Promise.all([
+      const [latido, pausa, resumen, pagina] = await Promise.all([
         leerLatido(ctx.db),
+        pausaDelBot(ctx.db),
         bitacora.resumen(ctx.ahoraSegundos - DIAS_DE_BITACORA * 86_400),
         bitacora.listar(ver, antesDe === null ? undefined : Number(antesDe)),
       ]);
-      return json({ latido, resumen, dias: DIAS_DE_BITACORA, ...pagina });
+      return json({ latido, pausa, resumen, dias: DIAS_DE_BITACORA, ...pagina });
     }
 
     if (request.method === 'GET' && ruta === '/api/bot/malos') {
@@ -59,6 +62,15 @@ export async function manejarBot(request: Request, url: URL, ctx: ContextoBot): 
         ...mensajes.map(comoTexto),
       ].join('\n');
       return json({ texto, cuantos: mensajes.length });
+    }
+
+    if (request.method === 'POST' && ruta === '/api/bot/pausa') {
+      const rechazo = esperadoComoEscritura(request, url);
+      if (rechazo) return rechazo;
+      const pausado = (await leerCuerpo(request))?.pausado;
+      if (typeof pausado !== 'boolean') return error(400, 'Di si el bot queda en pausa o no.');
+      await (pausado ? pausarBot(ctx.db, ctx.correo, ctx.ahoraSegundos) : reanudarBot(ctx.db));
+      return json({ pausa: await pausaDelBot(ctx.db) });
     }
 
     const calificar = /^\/api\/bot\/(\d{1,12})\/calificar$/.exec(ruta);

@@ -39,6 +39,7 @@ import { igualesTiempoConstante, verificarFirma } from './firma';
 import type { Intencion } from './interprete';
 import { anotarLatido } from './latido';
 import { interpretarConRespaldo } from './llm';
+import { estaEnPausa } from './pausa';
 import { RepositorioD1 } from './repositorio';
 import { avisoDeCambioDeCuenta, extraerCambiosDeCuenta, type CambioDeCuenta } from './cuentaWhatsApp';
 import { planillaDe, type RegistroMensaje } from './planilla';
@@ -81,6 +82,8 @@ export interface Env extends EntornoAtencion {
   REGISTRO_PLANILLA?: string;
   /** Minutos que el bot calla con un cliente después de que una persona le escribe desde la app (por defecto 60; 0 = nunca). */
   PAUSA_POR_PERSONA_MINUTOS?: string;
+  /** Si alguien pausó el bot desde el panel (D206). Lo pone `procesarLote`; no es una variable de Cloudflare. */
+  enPausa?: Promise<boolean>;
 }
 
 /** Subconjunto de ExecutionContext que usamos; facilita las pruebas. */
@@ -164,7 +167,7 @@ async function motivoParaIgnorar(mensaje: MensajeEntrante, env: Env): Promise<Re
     console.log(`Bot apagado; mensaje de ${enmascararTelefono(mensaje.de)} ignorado`);
     return { resultado: 'ignorado_bot_apagado' };
   };
-  if ((env.BOT_ACTIVO ?? 'SI').toUpperCase() === 'NO') return botApagado();
+  if ((env.BOT_ACTIVO ?? 'SI').toUpperCase() === 'NO' || (await env.enPausa)) return botApagado();
   if (!estaPermitido(env, mensaje.de) && !observa(env, mensaje.de)) {
     console.log(`Modo prueba: ${enmascararTelefono(mensaje.de)} no está en NUMEROS_PERMITIDOS`);
     return { resultado: 'ignorado_modo_prueba' };
@@ -288,9 +291,10 @@ async function procesarLote(mensajes: MensajeEntrante[], entorno: Env): Promise<
   // Las consultas que se piden a la vez van en un solo viaje a la base, y lo que se anota después de responder se espera
   // junto con la marca de "atendido" (D206).
   const porCerrar: Promise<unknown>[] = [];
+  const baseJunta = entorno.DB && juntarConsultas(entorno.DB);
   const env: Env = {
     ...entorno,
-    ...(entorno.DB && { DB: juntarConsultas(entorno.DB) }),
+    ...(baseJunta && { DB: baseJunta, enPausa: estaEnPausa(baseJunta) }),
     alCerrar: (escritura) => porCerrar.push(escritura),
   };
   const almacen = almacenDe(env);

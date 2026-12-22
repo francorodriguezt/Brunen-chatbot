@@ -7,6 +7,7 @@ import { olvidarHojas } from '../src/hojas';
 import worker, { type Contexto, type Env } from '../src/index';
 import { RepositorioD1 } from '../src/repositorio';
 import { RepositorioSeguimiento } from '../src/seguimiento';
+import { pausarBot } from '../src/pausa';
 import { mensajesSinAtender, revisionDiaria, tareaProgramada, vigilar } from '../src/vigia';
 import { avisosUrgentesAlTelefono, crearBaseSqlite, entornoGoogle, lecturasDe, stubGoogle, stubMundo, telefonoConAvisos } from './ayudas';
 
@@ -375,6 +376,14 @@ describe('revisionDiaria: enterarse antes que el cliente', () => {
     const env = await entorno();
     await revisionDiaria(env, AHORA);
     expect(avisosEn(env.DB).map((a) => a.resumen)).toEqual([expect.stringContaining('planilla')]);
+  });
+
+  it('si alguien dejó el bot en pausa, lo recuerda cada mañana (D206)', async () => {
+    stubMundo({ hojas: HOJAS });
+    const env = await entorno();
+    await pausarBot(env.DB, 'operadora@brunen.test', Math.floor(AHORA.getTime() / 1000) - 50_000);
+    await revisionDiaria(env, AHORA);
+    expect(avisosEn(env.DB).map((a) => a.resumen)).toEqual([expect.stringContaining('sigue en pausa')]);
   });
 
   it('si todo funciona, no deja ningún aviso', async () => {

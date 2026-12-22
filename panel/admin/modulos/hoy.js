@@ -51,8 +51,8 @@ const BOT_VIGENCIA_MS = 10 * 60 * 1000;
 let botGuardado = { en: 0, valor: null };
 async function botDeHoy() {
   if (botGuardado.valor && Date.now() - botGuardado.en < BOT_VIGENCIA_MS) return botGuardado.valor;
-  const { latido, resumen } = await api('/api/bot');
-  botGuardado = { en: Date.now(), valor: { latido, sinRevisar: resumen.mensajes - resumen.bien - resumen.mal } };
+  const { latido, resumen, pausa } = await api('/api/bot');
+  botGuardado = { en: Date.now(), valor: { latido, pausa, sinRevisar: resumen.mensajes - resumen.bien - resumen.mal } };
   return botGuardado.valor;
 }
 
@@ -197,7 +197,7 @@ export function filasDelRepartidor(repartoHoy, irAParada) {
 /** Sin latido (recién publicado, o falta la migración) no se muestra nada: no es algo que hacer. */
 function filaDelBot(bot) {
   if (!bot?.latido) return null;
-  const { texto, detalle, tono } = frasesDelBot(bot.latido);
+  const { texto, detalle, tono } = frasesDelBot(bot.latido, Date.now(), bot.pausa);
   return filaDeHoy({
     texto,
     detalle:

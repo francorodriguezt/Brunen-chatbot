@@ -5,6 +5,7 @@ import { firmarHmacSha256 } from '../src/firma';
 import { olvidarTokens } from '../src/google';
 import { olvidarHojas } from '../src/hojas';
 import worker, { type Env } from '../src/index';
+import { pausarBot, reanudarBot } from '../src/pausa';
 import { crearBaseSqlite, entornoGoogle, stubMundo } from './ayudas';
 
 /** La base de prueba, contando los viajes: cada `run` suelto o cada lote es uno. */
@@ -114,12 +115,13 @@ describe('cuántos viajes a la base hace cada mensaje (D206)', () => {
     vi.restoreAllMocks();
   });
 
-  async function escribir(texto: string) {
+  async function escribir(texto: string, antes: (base: ReturnType<typeof crearBaseSqlite>) => Promise<void> = async () => {}) {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-14T18:00:00Z'));
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(Math, 'random').mockReturnValue(0.9); // sin las limpiezas al azar
     const { base, suelta, viajes } = contada();
+    await antes(base);
     const mundo = stubMundo({ hojas: HOJAS });
     const env: Env = {
       DB: suelta,
@@ -173,6 +175,18 @@ describe('cuántos viajes a la base hace cada mensaje (D206)', () => {
       { quien: 'bot', accion: 'estado: Pendiente_Confirmacion -> Confirmado', detalle: 'automático: todo seguro' },
     ]);
     expect(viajes.length).toBeLessThanOrEqual(9);
+  });
+
+  it('en pausa desde el panel no contesta ni anota, y al encenderlo vuelve a atender', async () => {
+    const enPausa = await escribir('Hola, me trae 3 de 20 para mañana', (base) => pausarBot(base, 'operadora@brunen.test', 1));
+    expect(enPausa.enviados).toEqual([]);
+    expect(enPausa.base.sql('SELECT id FROM pedidos')).toEqual([]);
+    olvidarHojas();
+    const encendido = await escribir('Hola, me trae 3 de 20 para mañana', async (base) => {
+      await pausarBot(base, 'operadora@brunen.test', 1);
+      await reanudarBot(base);
+    });
+    expect(encendido.enviados).toHaveLength(1);
   });
 
   it('una pregunta', async () => {

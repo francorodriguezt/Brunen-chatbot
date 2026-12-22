@@ -23,6 +23,7 @@ import { UMBRALES_POR_DEFECTO, hayAlgoQueRevisar, vigilarReparto } from './alert
 import { AlmacenD1, type BaseDatos } from './almacen';
 import { FALLA_DEL_TOKEN, avisarFalla, avisarUrgente, type EntornoAtencion } from './atencion';
 import { RepositorioBitacora } from './bitacora';
+import { estaEnPausa } from './pausa';
 import { avisarPorPush } from './push';
 import { copiarDatosDeTransferencia, leerConfiguracion } from './configuracion';
 import { copiarHojas } from './copiaDeHojas';
@@ -207,6 +208,10 @@ export async function revisionDiaria(env: EntornoAtencion, ahora: Date = new Dat
     graphApiVersion: env.GRAPH_API_VERSION,
   });
   if (token === 'token') await avisarFalla(env, 'token-whatsapp', FALLA_DEL_TOKEN, ahora);
+
+  // Una pausa olvidada deja a los clientes sin respuesta (D206).
+  if (env.DB && (await estaEnPausa(env.DB)))
+    await avisarFalla(env, 'bot-en-pausa', 'El bot sigue en pausa: no contesta ni anota pedidos. Se enciende en el panel, en Bot.', ahora);
 
   const hayPlanilla = Boolean(env.GOOGLE_SERVICE_ACCOUNT_JSON && env.GOOGLE_SHEET_ID);
   // Lo prometido al repartidor (D80): sus posiciones se borran a los 3 días, aunque deje de usar la app.
