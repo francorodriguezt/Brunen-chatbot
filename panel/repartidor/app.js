@@ -794,6 +794,7 @@ const pantalla = crearPantalla({
       quiere: quierePantallaEncendida(),
       quedan: quedanPendientes(),
       encendida: pantalla.encendida(),
+      rechazada: pantalla.rechazada(),
       seApaga,
     });
   },
@@ -812,7 +813,7 @@ function prepararPantalla() {
   document.addEventListener('visibilitychange', () => void pantalla.ajustar());
   // El iPhone la rechaza si no viene de un toque: se pide con cualquiera, hasta conseguirla.
   document.addEventListener('click', () => {
-    if (!pantalla.encendida()) void pantalla.ajustar();
+    if (!pantalla.encendida()) void pantalla.ajustar({ conToque: true });
   });
 }
 

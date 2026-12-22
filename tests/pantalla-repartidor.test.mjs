@@ -30,6 +30,19 @@ describe('mantener la pantalla encendida', () => {
     expect(pantalla.encendida()).toBe(true);
   });
 
+  it('si ni con un toque la da, lo recuerda para no pedir otro toque en vano', async () => {
+    let acepta = false;
+    const { pedir } = telefono(() => acepta);
+    const pantalla = crearPantalla({ pedir, debe: () => true });
+    await pantalla.ajustar();
+    expect(pantalla.rechazada()).toBe(false); // sin toque, el rechazo es lo normal en un iPhone
+    await pantalla.ajustar({ conToque: true });
+    expect(pantalla.rechazada()).toBe(true);
+    acepta = true;
+    await pantalla.ajustar({ conToque: true });
+    expect(pantalla.rechazada()).toBe(false);
+  });
+
   it('con el bloqueo tomado, los toques siguientes no piden otro', async () => {
     const { pedir } = telefono();
     const pantalla = crearPantalla({ pedir, debe: () => true });
@@ -71,6 +84,9 @@ describe('lo que dice bajo la casilla', () => {
   it('pide un toque si el teléfono todavía no la acepta, y confirma cuando sí', () => {
     expect(textoDePantalla(base)).toMatch(/[Tt]oca/);
     expect(textoDePantalla({ ...base, encendida: true })).toMatch(/no se apaga/);
+  });
+  it('si el teléfono la rechaza después de un toque, manda a sus ajustes', () => {
+    expect(textoDePantalla({ ...base, rechazada: true })).toMatch(/no lo permitió.*Bloqueo automático/);
   });
   it('en un iPhone antiguo dice la verdad aunque el sistema responda que sí', () => {
     expect(textoDePantalla({ ...base, encendida: true, seApaga: true })).toMatch(/Bloqueo automático/);
