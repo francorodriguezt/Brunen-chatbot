@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { vi } from 'vitest';
-import type { BaseDatos } from '../src/almacen';
+import type { BaseDatos, ResultadoD1 } from '../src/almacen';
 import { copiarTanda, type HojasDeRespaldo } from '../src/respaldo';
 import { aBase64Url } from '../src/push';
 
@@ -77,16 +77,33 @@ export function crearBaseSqlite(antesDe?: string): BaseDatos & { sql(sentencia: 
     if (antesDe === undefined || archivo < antesDe) db.exec(readFileSync(carpeta + archivo, 'utf8'));
   // Como D1: un SELECT, o una escritura con RETURNING, devuelve sus filas en `results`.
   const esConsulta = (sql: string) => /^\s*(select|with)\b/i.test(sql) || /\breturning\b/i.test(sql);
+  const correr = (sql: string, valores: unknown[]): ResultadoD1 => {
+    const sentencia = db.prepare(sql);
+    if (esConsulta(sql)) return { results: sentencia.all(...valores) };
+    return { meta: { changes: Number(sentencia.run(...valores).changes) } };
+  };
+  /** Cómo corre cada sentencia sin esperar: un lote las corre seguidas, dentro de una transacción. */
+  const directas = new WeakMap<object, () => ResultadoD1>();
   return {
     prepare: (sql) => ({
-      bind: (...valores) => ({
-        run: async () => {
-          const sentencia = db.prepare(sql);
-          if (esConsulta(sql)) return { results: sentencia.all(...valores) };
-          return { meta: { changes: Number(sentencia.run(...valores).changes) } };
-        },
-      }),
+      bind: (...valores) => {
+        const sentencia = { run: async () => correr(sql, valores) };
+        directas.set(sentencia, () => correr(sql, valores));
+        return sentencia;
+      },
     }),
+    batch: async (sentencias) => {
+      db.exec('BEGIN');
+      try {
+        const resultados = sentencias.map((s) => (directas.get(s) ?? directas.get(Object.getPrototypeOf(s) as object))?.() ?? {});
+        db.exec('COMMIT');
+        return resultados;
+      } catch (falla) {
+        db.exec('ROLLBACK');
+        // Así dice D1 que una sentencia estaba mala: el lote entero se deshizo.
+        throw new Error(`D1_ERROR: ${falla instanceof Error ? falla.message : falla}: SQLITE_ERROR`, { cause: falla });
+      }
+    },
     /** Para que una prueba mire el contenido de las tablas. */
     sql: (sentencia, ...valores) => db.prepare(sentencia).all(...valores),
   };

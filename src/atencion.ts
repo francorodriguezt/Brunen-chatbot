@@ -17,6 +17,7 @@ import { esUrgente, type Alerta } from './alertas';
 import type { BaseDatos } from './almacen';
 import { RepositorioBitacora } from './bitacora';
 import { buscarClienteConFicha } from './clientes';
+import { adelantada } from './consultas';
 import { RepositorioClientes } from './fichas';
 import { leerServicio } from './configuracion';
 import { registrarMensajeEnviado } from './mensajesSalientes';
@@ -27,8 +28,9 @@ import { cargarDiasSinReparto } from './diasSinReparto';
 import { proponerEntrega } from './entrega';
 import { enlaceDeSeguimiento } from './enlaces';
 import { estadoDeMiPedido, totalesDeMisPedidos, ultimoPedidoVivo } from './llegada';
-import { atenderTexto, type Puertos } from './flujo';
+import { atenderTexto, type Memoria, type Puertos } from './flujo';
 import type { EntornoHojas } from './hojas';
+import { normalizarTelefono } from './identidad';
 import { interpretarConRespaldo, type EntornoLlm } from './llm';
 import { fueraDelHorarioDeAtencion, type Decision } from './motor';
 import type { CompletarPedido, PedidoARegistrar } from './pedidos';
@@ -69,7 +71,17 @@ export interface EntornoAtencion extends EntornoHojas, EntornoLlm, EntornoPush, 
    * en NUMEROS_PERMITIDOS; no es una variable de Cloudflare.
    */
   observando?: boolean;
+  /**
+   * Lo que se escribe después de responder y no puede fallar hacia afuera (el contador, la bitácora). Lo pone index.ts para
+   * que viaje junto con la marca de "atendido" (D206); sin él, se espera en el momento.
+   */
+  alCerrar?: (escritura: Promise<unknown>) => void;
 }
+
+const cerrar = async (env: EntornoAtencion, escritura: Promise<unknown>): Promise<void> => {
+  if (env.alCerrar) env.alCerrar(escritura);
+  else await escritura;
+};
 
 export interface ResultadoMensaje {
   resultado: Resultado;
@@ -103,7 +115,7 @@ export async function responderAlCliente(env: EntornoAtencion, para: string, cue
   // La única salida hacia un cliente: en modo copiloto nada pasa de aquí (D157).
   if (env.observando) return;
   await enviarTexto(configWhatsApp(env), para, cuerpo);
-  await contarSalida(env, ahora);
+  await cerrar(env, contarSalida(env, ahora));
 }
 
 /** Le pide a un cliente con el teléfono oculto que lo comparta (D169). Si Meta no acepta el botón, se lo dice con un texto. */
@@ -134,25 +146,54 @@ const configWhatsApp = (env: EntornoAtencion): ConfigWhatsApp => ({
   graphApiVersion: env.GRAPH_API_VERSION,
 });
 
-function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
-  const db = env.DB;
+/**
+ * La memoria de la conversación, sin esperar cada escritura: así viaja con lo que se guarda enseguida (D206). Las de una
+ * misma tabla van en orden, y `guardada` se espera antes de responderle al cliente.
+ */
+function memoriaQueNoEspera(memoria: MemoriaConversaciones): { memoria: Memoria; guardada: () => Promise<unknown> } {
+  let conversacion = Promise.resolve();
+  let pedido = Promise.resolve();
   return {
-    memoria: db ? new MemoriaConversaciones(db) : null,
+    memoria: {
+      obtener: (telefono, ahora) => memoria.obtener(telefono, ahora),
+      ultimoPedido: (telefono) => memoria.ultimoPedido(telefono),
+      guardar: async (telefono, estado, ahora) => void (conversacion = conversacion.then(() => memoria.guardar(telefono, estado, ahora))),
+      borrar: async (telefono) => void (conversacion = conversacion.then(() => memoria.borrar(telefono))),
+      guardarUltimoPedido: async (telefono, items, ahora) =>
+        void (pedido = pedido.then(() => memoria.guardarUltimoPedido(telefono, items, ahora))),
+    },
+    guardada: () => Promise.all([conversacion, pedido]),
+  };
+}
+
+/**
+ * Lo que el flujo necesita del mundo real, para un mensaje de `telefono`. Lo que casi todo pedido lee de la base se pide de
+ * una vez, junto con la memoria de la conversación (D206); lo demás, cuando haga falta.
+ */
+function puertosReales(env: EntornoAtencion, telefono: string, ahora: Date, memoria: Memoria | null): Puertos {
+  const db = env.DB;
+  const segundos = Math.floor(ahora.getTime() / 1000);
+  const hoy = fechaHoraLocal(ahora).fecha;
+  const clientes = db && new RepositorioClientes(db);
+  const suFicha = clientes && adelantada(clientes.paraBot(normalizarTelefono(telefono) ?? telefono));
+  const susDirecciones = clientes && adelantada(clientes.direccionesEnUso(telefono, segundos));
+  const seMudo = db && adelantada(new RepositorioD1(db).avisoQueSeMudo(telefono, segundos - VIGENCIA_DE_LA_MUDANZA_SEGUNDOS));
+  const diasSinReparto = cargarDiasSinReparto(db, hoy);
+  return {
+    memoria,
     // La ficha de la base y la hoja CLIENTES juntas (D104): la ficha manda si tiene condiciones.
-    buscarCliente: (telefono) => buscarClienteConFicha(env, db ? (t) => new RepositorioClientes(db).paraBot(t) : null, telefono),
+    buscarCliente: () => buscarClienteConFicha(env, suFicha ? () => suFicha : null, telefono),
     ...(db && {
       buscarPedidoAnterior: (telefono: string) => new RepositorioD1(db).datosDelUltimoPedido(telefono),
       buscarUltimoPedidoGuardado: (telefono: string) => new RepositorioD1(db).itemsDelUltimoPedido(telefono),
-      direccionesEnUso: (telefono: string) => new RepositorioClientes(db).direccionesEnUso(telefono, Math.floor(ahora.getTime() / 1000)),
+      direccionesEnUso: async () => susDirecciones ?? [],
       bidonesDelDia: (fecha: string) => new RepositorioD1(db).bidonesDelDia(fecha),
-      avisoQueSeMudo: (telefono: string) =>
-        new RepositorioD1(db).avisoQueSeMudo(telefono, Math.floor(ahora.getTime() / 1000) - VIGENCIA_DE_LA_MUDANZA_SEGUNDOS),
-      tamanoDeSiempre: (telefono: string) => new RepositorioD1(db).tamanoDeSiempre(telefono, Math.floor(ahora.getTime() / 1000)),
+      avisoQueSeMudo: async () => seMudo ?? false,
+      tamanoDeSiempre: (telefono: string) => new RepositorioD1(db).tamanoDeSiempre(telefono, segundos),
     }),
     cargarPrecios: () => cargarTablaPrecios(env),
     // Los días que se marcaron sin reparto en el panel (D74) se saltan como un feriado. Si D1 falla, no se salta ninguno.
-    proponerEntrega: async (solicitada) =>
-      proponerEntrega(env, ahora, { solicitada, diasSinReparto: await cargarDiasSinReparto(db, fechaHoraLocal(ahora).fecha) }),
+    proponerEntrega: async (solicitada) => proponerEntrega(env, ahora, { solicitada, diasSinReparto: await diasSinReparto }),
     // En modo copiloto no confirma nada solo: el cliente no se enteraría, y quien atiende puede haber acordado otra cosa.
     servicio: async () => ({
       ...(await leerServicio(env)),
@@ -162,15 +203,13 @@ function puertosReales(env: EntornoAtencion, ahora: Date): Puertos {
     interpretar: (texto) => interpretarConRespaldo(texto, env),
     ...(db && {
       estadoDeMiPedido: async (telefono: string) => {
-        const hoy = fechaHoraLocal(ahora).fecha;
-        const segundos = Math.floor(ahora.getTime() / 1000);
         const estado = await estadoDeMiPedido(db, telefono, hoy, segundos);
         if (estado?.tipo !== 'en_reparto' || !env.PAGINA_SEGUIMIENTO || env.observando) return estado;
         const enlace = await enlaceDeSeguimiento(db, env.PAGINA_SEGUIMIENTO, telefono, hoy, segundos);
         return { ...estado, ...(enlace && { enlace }) };
       },
-      totalesDeMisPedidos: async (telefono: string) => totalesDeMisPedidos(db, telefono, fechaHoraLocal(ahora).fecha),
-      ultimoPedidoVivo: async (telefono: string) => ultimoPedidoVivo(db, telefono, fechaHoraLocal(ahora).fecha),
+      totalesDeMisPedidos: async (telefono: string) => totalesDeMisPedidos(db, telefono, hoy),
+      ultimoPedidoVivo: async (telefono: string) => ultimoPedidoVivo(db, telefono, hoy),
     }),
   };
 }
@@ -382,11 +421,12 @@ async function frenarBucle(
   env: EntornoAtencion,
   mensaje: MensajeEntrante,
   texto: string,
+  yaContestado: Promise<{ total: number; iguales: number }> | undefined,
   ahoraSegundos: number,
 ): Promise<Alerta | null | undefined> {
-  if (!env.DB || env.observando) return undefined;
+  if (!env.DB || !yaContestado) return undefined;
   try {
-    const { total, iguales } = await new RepositorioBitacora(env.DB).respuestasDesde(mensaje.de, texto, ahoraSegundos - 86_400);
+    const { total, iguales } = await yaContestado;
     const esAutomatica = texto.length >= LARGO_DE_UNA_AUTOMATICA && iguales >= VECES_EL_MISMO_MENSAJE;
     if (!esAutomatica && total < MAXIMO_DE_RESPUESTAS_AL_DIA) return undefined;
     const alerta: Alerta = {
@@ -415,7 +455,17 @@ export async function atenderTextoConFlujo(
 ): Promise<ResultadoMensaje> {
   // Un mensaje por renglón: así el nombre y la dirección que llegan en mensajes seguidos se pueden separar (D37).
   const texto = textosDelGrupo.join('\n');
-  const { decision, conIa } = await atenderTexto({ texto, telefono: mensaje.de, wamid: mensaje.id, ahora }, puertosReales(env, ahora));
+  const ahoraSegundos = Math.floor(ahora.getTime() / 1000);
+  const yaContestado =
+    env.DB && !env.observando
+      ? adelantada(new RepositorioBitacora(env.DB).respuestasDesde(mensaje.de, texto, ahoraSegundos - 86_400))
+      : undefined;
+  const recuerdo = env.DB ? memoriaQueNoEspera(new MemoriaConversaciones(env.DB)) : null;
+  const { decision, conIa } = await atenderTexto(
+    { texto, telefono: mensaje.de, wamid: mensaje.id, ahora },
+    puertosReales(env, mensaje.de, ahora, recuerdo?.memoria ?? null),
+  );
+  const guardada = recuerdo?.guardada();
   const aplicado = await aplicarEfectos(
     env,
     mensaje,
@@ -431,14 +481,14 @@ export async function atenderTextoConFlujo(
     },
     ahora,
   );
-  const ahoraSegundos = Math.floor(ahora.getTime() / 1000);
-  const freno = aplicado.respuesta === null ? undefined : await frenarBucle(env, mensaje, texto, ahoraSegundos);
+  await guardada;
+  const freno = aplicado.respuesta === null ? undefined : await frenarBucle(env, mensaje, texto, yaContestado, ahoraSegundos);
   if (freno !== undefined) {
     aplicado.respuesta = null;
     if (freno) aplicado.paraElTelefono ??= freno;
   }
   await responderYAvisar(env, mensaje.de, aplicado, ahora);
-  if (env.DB) await anotarLoQuePaso(env, env.DB, mensaje, texto, decision, conIa, aplicado.respuesta, ahoraSegundos);
+  if (env.DB) await cerrar(env, anotarLoQuePaso(env, env.DB, mensaje, texto, decision, conIa, aplicado.respuesta, ahoraSegundos));
   return { resultado: resultadoDe(env, aplicado), intencion: decision.intencion };
 }
 

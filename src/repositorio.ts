@@ -455,9 +455,12 @@ export class RepositorioD1 {
   }
 
   /**
-   * Guarda el pedido que armó el bot. Si el motor lo marcó `confirmarSolo` (D126), lo confirma de una vez como "bot", con
+   * Guarda el pedido que armó el bot. Si el motor lo marcó `confirmarSolo` (D126), queda confirmado de una vez por "bot", con
    * su fecha propuesta, salvo que el cliente ya tenga otro pedido ese día (D76) o no haya precio: ahí queda por confirmar y
    * `confirmado` es false, para que quien lo llamó corrija lo que le dijo al cliente.
+   *
+   * El pedido y su historial van juntos (D206). El historial solo se escribe si ese pedido no lo tenía: un reintento del
+   * mismo mensaje no lo repite.
    */
   async guardarPedidoDelBot(
     p: PedidoARegistrar,
@@ -466,10 +469,25 @@ export class RepositorioD1 {
     const otros = await this.otrosPedidosDelDia(p.telefono, p.fechaEntrega, p.idPedido);
     if (otros.length > 0) p = { ...p, observaciones: [p.observaciones, avisoDeRepetido(otros)].filter(Boolean).join(' | ') };
     const total = calcularTotal(p.lineas);
-    const nuevo =
-      (await this.cambios(
-        `INSERT INTO pedidos (id, creado_en, telefono, nombre, comuna, direccion, fecha_entrega, estado, lineas, total, notas_repartidor, envases_a_retirar, observaciones, actualizado_en, forma_pago)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?2, ?14) ON CONFLICT(id) DO NOTHING`,
+    const confirmar =
+      Boolean(p.confirmarSolo) &&
+      p.estado === 'Pendiente_Confirmacion' &&
+      otros.length === 0 &&
+      total !== null &&
+      fechaValida(p.fechaEntrega);
+    const historial = (accion: string, detalle: string) =>
+      this.cambios(
+        `INSERT INTO historial_pedidos (pedido_id, en, quien, accion, detalle) SELECT ?1, ?2, 'bot', ?3, ?4
+         WHERE NOT EXISTS (SELECT 1 FROM historial_pedidos WHERE pedido_id = ?1 AND accion = ?3)`,
+        p.idPedido,
+        ahoraSegundos,
+        accion,
+        detalle,
+      );
+    const [insertados] = await Promise.all([
+      this.cambios(
+        `INSERT INTO pedidos (id, creado_en, telefono, nombre, comuna, direccion, fecha_entrega, estado, lineas, total, notas_repartidor, envases_a_retirar, observaciones, actualizado_en, forma_pago, fecha_confirmada, confirmado_por)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?2, ?14, ?15, ?16) ON CONFLICT(id) DO NOTHING`,
         p.idPedido,
         ahoraSegundos,
         p.telefono,
@@ -477,21 +495,21 @@ export class RepositorioD1 {
         p.comuna,
         sinComunaAlFinal(p.direccion, p.comuna),
         p.fechaEntrega,
-        p.estado,
+        confirmar ? 'Confirmado' : p.estado,
         JSON.stringify(p.lineas),
         total,
         p.notasRepartidor,
         p.envasesARetirar,
         p.observaciones,
         p.formaPago ?? '',
-      )) > 0;
-    if (nuevo) await this.anotarHistorial(p.idPedido, ahoraSegundos, 'bot', 'creado');
-    let confirmado = false;
-    if (nuevo && p.confirmarSolo && p.estado === 'Pendiente_Confirmacion' && otros.length === 0 && total !== null) {
-      const resultado = await this.cambiarEstado(p.idPedido, 'Confirmado', 'bot', ahoraSegundos, { motivo: 'automático: todo seguro' });
-      confirmado = resultado.ok;
-    }
-    return { nuevo, confirmado, repetido: otros.length > 0 };
+        confirmar ? p.fechaEntrega : null,
+        confirmar ? 'bot' : null,
+      ),
+      historial('creado', ''),
+      confirmar && historial('estado: Pendiente_Confirmacion -> Confirmado', 'automático: todo seguro'),
+    ]);
+    const nuevo = insertados > 0;
+    return { nuevo, confirmado: nuevo && confirmar, repetido: otros.length > 0 };
   }
 
   /**

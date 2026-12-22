@@ -11,10 +11,17 @@
  * Lo mínimo de D1 que usamos; se define aquí para no depender de tipos externos.
  * En D1, `run()` devuelve `meta.changes` (filas cambiadas por una escritura) y, en un SELECT, las filas en `results`.
  */
+export interface ResultadoD1 {
+  meta?: { changes?: number };
+  results?: unknown[];
+}
+export interface SentenciaD1 {
+  run(): Promise<ResultadoD1>;
+}
 export interface BaseDatos {
-  prepare(sql: string): {
-    bind(...valores: unknown[]): { run(): Promise<{ meta?: { changes?: number }; results?: unknown[] }> };
-  };
+  prepare(sql: string): { bind(...valores: unknown[]): SentenciaD1 };
+  /** Varias sentencias en un viaje, en orden y todas o ninguna. Lo usa `juntarConsultas` (D206). */
+  batch?(sentencias: SentenciaD1[]): Promise<ResultadoD1[]>;
 }
 
 export interface AlmacenMensajes {

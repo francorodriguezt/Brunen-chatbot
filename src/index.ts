@@ -29,6 +29,7 @@ import {
 } from './atencion';
 import { anotarMensaje, esperarGrupo, reclamarGrupo } from './agrupador';
 import { calentar } from './calentar';
+import { adelantada, juntarConsultas } from './consultas';
 import { leerBotActivo } from './configuracion';
 import { fechaHoraLocal } from './despacho';
 import { cargarDiasSinReparto } from './diasSinReparto';
@@ -184,13 +185,13 @@ async function motivoParaIgnorar(mensaje: MensajeEntrante, env: Env): Promise<Re
  * callar. Solo se revisa para los mensajes que el bot iba a atender. Si la base falla, el bot atiende: es mejor
  * responder de más que dejar a alguien sin respuesta.
  */
-async function atiendeUnaPersona(mensaje: MensajeEntrante, env: Env): Promise<boolean> {
+async function atiendeUnaPersona(mensaje: MensajeEntrante, env: Env, adelanto?: Promise<boolean>): Promise<boolean> {
   if (!env.DB || pausaPorPersona(env) === 0) return false;
   if ((env.BOT_ACTIVO ?? 'SI').toUpperCase() === 'NO' || !estaPermitido(env, mensaje.de)) return false;
   try {
     const ahoraSegundos = Math.floor(Date.now() / 1000);
     const tomada =
-      (await conversacionTomada(env.DB, mensaje.de, ahoraSegundos)) ||
+      (await (adelanto ?? conversacionTomada(env.DB, mensaje.de, ahoraSegundos))) ||
       // Con el teléfono oculto, lo que la persona escribió desde la app quedó anotado con su usuario (D169).
       (mensaje.arroba !== undefined && mensaje.usuario !== undefined && (await conversacionTomada(env.DB, mensaje.usuario, ahoraSegundos)));
     if (!tomada) return false;
@@ -283,7 +284,15 @@ async function identificar(mensaje: MensajeEntrante, env: Env): Promise<MensajeE
   return { resultado: 'sin_telefono' };
 }
 
-async function procesarLote(mensajes: MensajeEntrante[], env: Env): Promise<void> {
+async function procesarLote(mensajes: MensajeEntrante[], entorno: Env): Promise<void> {
+  // Las consultas que se piden a la vez van en un solo viaje a la base, y lo que se anota después de responder se espera
+  // junto con la marca de "atendido" (D206).
+  const porCerrar: Promise<unknown>[] = [];
+  const env: Env = {
+    ...entorno,
+    ...(entorno.DB && { DB: juntarConsultas(entorno.DB) }),
+    alCerrar: (escritura) => porCerrar.push(escritura),
+  };
   const almacen = almacenDe(env);
   const registros: RegistroMensaje[] = [];
   const base = (m: MensajeEntrante) => ({ wamid: m.id, telefonoEnmascarado: enmascararTelefono(m.de), tipo: m.tipo });
@@ -291,7 +300,11 @@ async function procesarLote(mensajes: MensajeEntrante[], env: Env): Promise<void
   // 1. Sin repetidos: Meta reintenta si tarda, y el mismo mensaje no se atiende dos veces. Y con su teléfono: si lo tiene
   //    oculto, se busca o se le pide (D169).
   const nuevos: MensajeEntrante[] = [];
+  const tomadas = new Map<string, Promise<boolean>>();
   for (const mensaje of mensajes) {
+    // Con el teléfono a la vista ya se sabe a quién mirar: si una persona lo atiende se pregunta en el mismo viaje.
+    if (env.DB && !esUsuario(mensaje.de) && pausaPorPersona(env) > 0 && estaPermitido(env, mensaje.de))
+      tomadas.set(mensaje.de, adelantada(conversacionTomada(env.DB, mensaje.de, Math.floor(Date.now() / 1000))));
     if (almacen && !(await esMensajeNuevo(almacen, mensaje.id, undefined, mensaje.de))) {
       console.log(`Mensaje repetido ignorado (${mensaje.id})`);
       continue;
@@ -321,7 +334,7 @@ async function procesarLote(mensajes: MensajeEntrante[], env: Env): Promise<void
   // 1b. Número compartido con la app: si una persona está atendiendo a este cliente, el bot no participa.
   const conPersona = new Set<string>();
   for (const mensaje of nuevos) {
-    if (await atiendeUnaPersona(mensaje, env)) conPersona.add(mensaje.id);
+    if (await atiendeUnaPersona(mensaje, env, tomadas.get(mensaje.de))) conPersona.add(mensaje.id);
   }
 
   // 2. Con el flujo de pedido, los textos de este aviso se anotan todos primero y se espera UNA sola vez a que lleguen
@@ -360,8 +373,9 @@ async function procesarLote(mensajes: MensajeEntrante[], env: Env): Promise<void
       }
       registros.push({ ...base(mensaje), ...(await procesarMensaje(mensaje, env, agrupado)) });
       // Terminó (respondido, ignorado o agrupado con otro): el vigía ya no tiene que avisar por este mensaje.
-      if (almacen) await marcarAtendidos(almacen, [mensaje.id]);
+      await Promise.all([almacen && marcarAtendidos(almacen, [mensaje.id]), ...porCerrar.splice(0)]);
     } catch (error) {
+      await Promise.all(porCerrar.splice(0));
       // Si falló, se suelta el mensaje para que un reintento de Meta sí lo procese.
       if (almacen) await liberarMensaje(almacen, mensaje.id);
       const detalle = error instanceof Error ? error.message : String(error);
@@ -389,6 +403,7 @@ async function procesarLote(mensajes: MensajeEntrante[], env: Env): Promise<void
       registros.push({ ...base(mensaje), resultado: 'error', error: detalleSinNumeros });
     }
   }
+  await Promise.all(porCerrar.splice(0));
   await guardarEnPlanilla(env, registros);
   if (almacen) await limpiarAlmacen(almacen);
   await limpiezasDelLote(env);

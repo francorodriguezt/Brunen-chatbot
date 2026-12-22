@@ -218,9 +218,12 @@ async function entregaJuntoAlUltimo(p: Puertos, telefono: string): Promise<Propu
 /** Guarda o borra lo que el bot debe recordar de la conversación (conversacion.ts). */
 async function recordar(p: Puertos, telefono: string, decision: Decision, ahoraSegundos: number): Promise<void> {
   if (!p.memoria) return;
-  if (decision.memoria.accion === 'guardar') await p.memoria.guardar(telefono, decision.memoria.estado, ahoraSegundos);
-  else if (decision.memoria.accion === 'borrar') await p.memoria.borrar(telefono);
-  if (decision.ultimoPedido) await p.memoria.guardarUltimoPedido(telefono, decision.ultimoPedido, ahoraSegundos);
+  await Promise.all([
+    decision.memoria.accion === 'guardar'
+      ? p.memoria.guardar(telefono, decision.memoria.estado, ahoraSegundos)
+      : decision.memoria.accion === 'borrar' && p.memoria.borrar(telefono),
+    decision.ultimoPedido && p.memoria.guardarUltimoPedido(telefono, decision.ultimoPedido, ahoraSegundos),
+  ]);
 }
 
 async function atender(entrada: EntradaFlujo, p: Puertos): Promise<ResultadoFlujo> {
