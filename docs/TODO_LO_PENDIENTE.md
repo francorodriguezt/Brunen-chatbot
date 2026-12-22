@@ -2,12 +2,12 @@
 
 ## Para terminar: lo que falta, en orden
 
-Revisado el 2026-12-21 contra el código y la base real (solo conteos), y de nuevo esa noche, tras la revisión técnica (hasta D206). **El código no bloquea el lanzamiento.** En la base real hay 32 pedidos de prueba, 1 administrador, ningún repartidor, ningún pedido del Excel y ningún teléfono con avisos.
+Revisado el 2026-12-22 contra la base real (solo conteos), hasta D208. **El código no bloquea el lanzamiento.** En la base real hay 46 pedidos de prueba, 1 administrador, 1 repartidor (quien reparte de vez en cuando), ningún pedido del Excel y ningún teléfono con avisos. Las copias de la noche del 22 a la planilla, ya con Brunen como dueño, salieron sin errores.
 
 **A. Usar el panel y la app en el reparto (se puede hoy)**
 1. Limpiar los datos de prueba y cargar el Excel ([PUBLICAR.md](PUBLICAR.md), paso 4). *Tú*
 2. Dar acceso a la operadora en Cloudflare y que cree su clave. *Tú y ella*
-3. Crear al repartidor en Equipo, instalar su app y probar la ubicación 10 minutos. *Tú y él*
+3. Repartidor habitual (Android): crearlo en Equipo, instalar su app y probar la ubicación 10 minutos. Quien reparte de vez en cuando (iPhone) ya tiene cuenta y vio la app el 2026-12-22 (D208). *Tú y él*
 4. Activar los avisos en cada teléfono: Equipo ▸ Avisos en este teléfono. *Cada uno*
 5. Un día de reparto real con Optiroute en paralelo: la misma lista en los dos, y anotar el orden, los kilómetros y a qué hora llegó a cada parada. Lo que falle se corrige aquí. *Todos*
 6. Con los recorridos de esos días, ajustar la velocidad de las calles (hoy 28 km/h de media, una estimación). *Aquí*
@@ -19,15 +19,15 @@ Revisado el 2026-12-21 contra el código y la base real (solo conteos), y de nue
 10. Piloto de 5 a 10 clientes durante una semana, y después abrir a todos. *Tú*
 
 **C. Probar lo nuevo del 21 de diciembre**
-11. La foto de entrega con la cámara del teléfono del repartidor (D199). *Tú y él*
-12. Si el 24 o el 31 no se reparte, o se reparte menos horas, marcarlo en Reparto ▸ Días sin reparto: el bot responde lo que diga el panel (D198). *Tú o la operadora*
+11. En el teléfono de un repartidor, lo que no se alcanzó a probar el 2026-12-22: la pantalla encendida (D207), «Iniciar ruta» con la ubicación, publicar la ruta desde el panel (D208) y la foto de entrega (D199). *Tú y él*
+12. **Antes del 24:** si el 24 o el 31 no se reparte, o se reparte menos horas, marcarlo en Reparto ▸ Días sin reparto: el bot responde lo que diga el panel (D198). *Tú o la operadora*
 13. "Pausar el bot" (D206): está probado con datos inventados. Probarlo una vez en el panel real, escribiendo al número de prueba, y volver a encenderlo. *Tú*
 14. Antes de vender a otras plantas: decidir si el repositorio pasa a privado o lleva una licencia ([OTRA_EMPRESA.md](OTRA_EMPRESA.md)). *Tú*
 
 **D. Que nada dependa de una sola persona** (detalle en [CUENTAS.md](CUENTAS.md))
 15. Verificación en dos pasos en la cuenta de Google de Brunen: sin ella Google no deja entrar a la consola donde vive el permiso del bot para leer la planilla. *Dueño*
 16. Verificación en dos pasos en la cuenta de Google de quien programa, que edita la planilla. *Tú*
-17. Meta: agregar un segundo administrador (hoy hay uno solo), completar razón social, dirección y teléfono, y exigir la verificación en dos pasos. *Tú y el dueño*
+17. Meta: agregar un segundo administrador (hoy hay uno solo), completar razón social, dirección y teléfono, y exigir la verificación en dos pasos. La verificación de la empresa espera esos datos, que se le pidieron al dueño el 2026-12-21. *Tú y el dueño*
 18. Groq: ver con qué correo está la cuenta. Si es personal, crear la clave desde el correo de Brunen. *Tú*
 19. Cloudflare: la tarjeta y la dirección de cobro son personales. Cambiarlas antes de pagar cualquier plan. *Dueño*
 
