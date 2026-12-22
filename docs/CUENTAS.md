@@ -4,9 +4,23 @@ Los servicios del bot y de la plataforma tienen que quedar a nombre de la empres
 
 Regla general: **se agrega la cuenta de la empresa como dueña, sin mover nada**. Mover servicios de una cuenta a otra obliga a recrearlos (la base, los secretos, la dirección del webhook en Meta) y es donde se pierden cosas.
 
+## Cómo está cada cuenta (revisado el 2026-12-21)
+
+| Servicio | A nombre de quién | Qué falta, y quién lo hace |
+|---|---|---|
+| Planilla "Brunen - Desarrollo" | **Correo de Brunen** (la propiedad se traspasó el 2026-12-21; Franco quedó como Editor) | Nada |
+| Google Cloud (proyecto `brunen-chatbot`, la cuenta de servicio del bot) | Correo de Brunen | **Activar la verificación en dos pasos** de ese correo: Google le bloqueó la consola hasta entonces. El bot no se ve afectado. Dueño |
+| Cloudflare "Brunen SpA" | Correo de Brunen y Franco, los dos con control total y 2FA | La tarjeta y la dirección de cobro son de Franco: cambiarlas si algún día se paga un plan. Dueño |
+| Cloudflare en el computador de Franco (`wrangler`) | Sesión de Franco | Entrar con el correo de Brunen: `npx wrangler login`. Franco |
+| Meta (aplicación y WhatsApp) | Negocio "Brunen SpA" | Hay **un solo administrador**: agregar al dueño. Completar razón social, dirección y teléfono (los pide la verificación). Exigir 2FA. Franco y el dueño |
+| Groq (IA de respaldo) | Sin confirmar | Entrar a console.groq.com y ver con qué correo está. Si es personal, crear la clave desde el correo de Brunen. Franco |
+| GitHub | Franco | Puede quedar así: es su portafolio y no tiene datos de clientes. Si el sistema se vende a otras plantas, conviene pasarlo a una organización y dejarlo privado |
+
+Hay una segunda cuenta de Cloudflare, vacía, que se creó sola con el correo de Brunen. No se usa.
+
 ## 1. Cloudflare (bot, panel y base de datos)
 
-Hoy la cuenta de Cloudflare está a nombre de una persona. No se cambia el correo de esa persona ni se crea una cuenta nueva: se invita al correo de Brunen como **Super Administrador** de la misma cuenta. Así los Workers, la base D1, los secretos y la dirección `workers.dev` siguen donde están.
+**Hecho.** Quedan estos pasos como referencia. No se cambia el correo de esa persona ni se crea una cuenta nueva: se invita al correo de Brunen como **Super Administrador** de la misma cuenta. Así los Workers, la base D1, los secretos y la dirección `workers.dev` siguen donde están.
 
 1. Quien tiene la cuenta hoy comprueba que su correo esté verificado en Cloudflare (es requisito para invitar).
 2. En el panel de Cloudflare: **Manage Account → Members → Invite**. Correo: el de Brunen. Alcance: toda la cuenta. Rol: **Super Administrator - All Privileges**.

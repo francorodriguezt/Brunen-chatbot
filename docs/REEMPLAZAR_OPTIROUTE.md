@@ -6,7 +6,7 @@ Pedido de Franco (2026-12-21): es lo que más le interesa. Investigación del mi
 Ruta con viajes de hasta 65 bidones, recarga en dos plantas, horario de cada cliente, publicación, mapa en el panel y en la app, posición del repartidor en vivo, hora de llegada, enlace de seguimiento, incidencias y foto de entrega.
 
 ## La diferencia real con Optiroute
-**Las distancias.** Hoy se estiman en línea recta por 1,3. No ve el Mapocho, las autopistas, los cerros ni los sentidos de las calles. Eso cambia el orden de las paradas y las horas de llegada.
+**Las distancias.** Hasta el 2026-12-21 se estimaban en línea recta por 1,3. No veía el Mapocho, las autopistas, los cerros ni los sentidos de las calles. **Resuelto el mismo día (D204):** ahora se mide por las calles.
 
 ## Opciones
 
@@ -18,12 +18,22 @@ Ruta con viajes de hasta 65 bidones, recarga en dos plantas, horario de cada cli
 | OptimoRoute u otro servicio | Desde unos US$35 por repartidor al mes | Es cambiar un pago por otro |
 | **Tiempos de calle propios, calculados una vez** | **Cero** | Trabajo de programación, una sola vez |
 
-## Elegida: tiempos de calle propios
-1. Bajar una vez las calles de las 12 comunas de OpenStreetMap (datos abiertos, con atribución).
-2. En el computador, calcular cuánto se demora ir entre una grilla de puntos (unos 1.500, cada 400 metros) respetando sentidos y velocidades.
-3. Guardar esa tabla (2 a 3 MB) en Cloudflare KV. El panel la usa para ordenar la ruta y estimar llegadas; un punto toma el de la grilla más cercano.
-4. Sin internet externo, sin costo, sin mandar direcciones a nadie. Se rehace una o dos veces al año.
-5. Con los días reales de reparto se ajusta la velocidad por zona y hora (punto 81).
+## Elegida y construida: tiempos de calle propios
+1. Las calles de las 12 comunas se bajaron una vez de OpenStreetMap (datos abiertos, con atribución).
+2. En el computador se calculó cuánto se demora ir entre 2.438 zonas de unos 450 metros, respetando sentidos y velocidades.
+3. La tabla (unos 12 MB) vive en la base D1. El panel la usa para ordenar la ruta y estimar llegadas.
+4. Sin internet externo, sin costo, sin mandar direcciones a nadie.
+5. El mapa dibuja el recorrido por las calles, en el panel y en la app del repartidor.
+
+En 120 días simulados, el orden nuevo demora 2,4 % menos y las horas de llegada dejan de quedarse cortas en 13 %.
+
+## Qué falta para dejar Optiroute
+1. **Un día real en paralelo:** la misma lista en los dos, y comparar orden, horas y kilómetros. No cancelar Optiroute antes.
+2. **Ajustar la velocidad** con los recorridos del repartidor (hoy 28 km/h de media, una estimación).
+3. **Saber qué se paga y qué se usa** de Optiroute (preguntado a Felipe el 2026-12-21).
+4. **Rehacer la tabla una o dos veces al año:** `node scripts/calles/armar.mjs <carpeta con las calles> <carpeta de salida>` y cargar `tiempos.sql`.
+
+Lo que Optiroute hace y esto no: tráfico del momento y varios vehículos a la vez. Con un furgón no hace falta lo segundo.
 
 ## Fuentes
 - https://github.com/VROOM-Project/vroom

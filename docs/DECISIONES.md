@@ -1523,6 +1523,27 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D205 · 2026-12-21 · El panel y la app del repartidor, rediseñados sin cambiar cómo se usan
+- **Pedido de Franco:** que se vea profesional y siga siendo fácil. Se mantuvieron los colores y las palabras de siempre; cambió cómo se ordena la información.
+- **Reparto:** una cabecera con el día, cuatro partes (Ruta, Paradas, Cierre, Días sin reparto) en vez de una página larga, y la ruta con el mapa al lado de la lista. En el teléfono, los botones de una parada aparecen al tocarla.
+- **Pedidos, Clientes y Avisos:** la misma cabecera en las tres (título y cuántos hay), y filas en vez de tarjetas sueltas. En Clientes, los tres desplegables grises pasaron a ser partes: Fichas, Les toca pedir, Mapa y comunas, Sin pedir hace 2 años.
+- **La lista de pedidos ahora dice cuando está cortada:** trae hasta 100 y antes no avisaba que había más.
+- **App del repartidor:** la parada que toca es una tarjeta grande con lo que deja, cobra y retira, y los botones Navegar, Waze, Llamar y Entregado. Las demás son una línea, y las ya hechas quedan plegadas.
+- **El color significa algo:** rojo es solo para lo que falló. "Entregados" salía en rojo si una sola entrega fallaba; ahora lo rojo es esa línea.
+
+### D204 · 2026-12-21 · La ruta se mide por las calles, con una tabla propia
+- **Qué pasaba:** las distancias se estimaban en línea recta por 1,3. No veía el Mapocho, los cerros, las autopistas ni los sentidos.
+- **Qué se hizo:** se bajaron una vez las calles de OpenStreetMap y se calculó en el computador cuánto se demora ir entre 2.438 zonas de unos 450 metros. La tabla (unos 12 MB, migración 0034) vive en D1 y se lee solo lo que hace falta: una fila por parada. El mapa del panel y el de la app dibujan el recorrido por las calles.
+- **Por qué así:** un servicio de rutas cobra o recibe la dirección de cada cliente. Esto cuesta cero y no manda nada a nadie. La comparación está en REEMPLAZAR_OPTIROUTE.md.
+- **Cuánto mejora** (120 días simulados con puntos al azar, medidos con la misma tabla): el orden nuevo demora 2,4 % menos, unos 7 minutos al día. Lo importante es la hora: la línea recta creía que el día duraba 13 % menos de lo que da por calles, entre 30 y 45 minutos.
+- **Lo que no hace:** no ve el tráfico del momento. La velocidad media (28 km/h) es una estimación: hay que ajustarla con los recorridos reales del repartidor.
+- **Si falta la tabla** o un punto queda fuera, se estima en línea recta como antes. Nunca deja sin ruta.
+- Datos: © colaboradores de OpenStreetMap, licencia ODbL (https://www.openstreetmap.org/copyright). El mapa muestra la atribución.
+
+### D203 · 2026-12-21 · Los mensajes seguidos se juntan con dos consultas en vez de cinco
+- **Qué pasaba:** al medir en producción después de D202, cada mensaje seguía gastando de 23 a 42 ms de CPU. Ya no era el intérprete: eran unas 21 consultas a la base, a más de 1 ms cada una.
+- **Qué se hizo:** el agrupador de mensajes seguidos guarda y mira en una sola consulta, y cierra en otra.
+
 ### D202 · 2026-12-21 · El bot se calienta al arrancar: de 65 ms a menos de 10 ms de CPU por mensaje
 - **Qué pasaba:** el plan gratis da 10 ms de CPU por mensaje y en producción se midieron 20 a 65 ms. El intérprete tiene cientos de expresiones regulares y V8 compila cada una la primera vez que se usa. Con poco tráfico, casi cada mensaje cae en un proceso nuevo y pagaba toda esa compilación. Cloudflare lo toleró (ninguno se cortó), pero cortar uno deja a un cliente sin respuesta.
 - **Qué se hizo:** `src/calentar.ts` recorre las reglas al cargar el programa. El arranque tiene su propio límite de 1 segundo y no se descuenta de los mensajes (https://developers.cloudflare.com/workers/platform/limits/#worker-startup-time). En un proceso nuevo, el mismo mensaje pasó de unos 70 ms a menos de 1, y el arranque creció 0,14 segundos.
