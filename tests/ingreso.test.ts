@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import panel, { type EntornoPanel } from '../src/panel';
 import { olvidarClavesDeAcceso } from '../src/panel/acceso';
@@ -122,6 +123,19 @@ describe('lo público: la portada y los archivos de la aplicación', () => {
     const { env, archivos } = await entorno();
     expect((await pedir(env, ruta)).status).toBe(200);
     expect(archivos).toEqual([ruta]);
+  });
+
+  it('todo lo que la app del repartidor importa y lo que guarda el teléfono se sirve (D207)', async () => {
+    const carpeta = 'panel/repartidor/';
+    const importados = readdirSync(carpeta)
+      .filter((a) => a.endsWith('.js'))
+      .flatMap((a) => [...readFileSync(carpeta + a, 'utf8').matchAll(/(?:from |import\()'([^']+)'/g)].map((m) => m[1] ?? ''))
+      .map((r) => (r.startsWith('./') ? `/repartidor/${r.slice(2)}` : r));
+    const guardados = /const BASE = \[([^\]]+)\]/.exec(readFileSync('panel/sw.js', 'utf8'))?.[1]?.match(/\/[^']*/g) ?? [];
+    const rutas = [...new Set([...importados, ...guardados])];
+    expect(rutas).toContain('/repartidor/pantalla.js');
+    const { env } = await entorno();
+    for (const ruta of rutas) expect([ruta, (await pedir(env, ruta)).status]).toEqual([ruta, 200]);
   });
 
   it.each([
