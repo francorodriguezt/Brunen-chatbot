@@ -97,8 +97,9 @@
           </form>
         </details>
         <label class="casilla pantalla-encendida" id="opcion-pantalla" hidden
-          ><input type="checkbox" id="pantalla-encendida" /> Mantener la pantalla encendida mientras reparto</label
+          ><input type="checkbox" id="pantalla-encendida" aria-describedby="nota-pantalla" /> Mantener la pantalla encendida mientras reparto</label
         >
+        <p id="nota-pantalla" class="suave" hidden></p>
         <button type="button" id="actualizar-ruta" class="boton">Actualizar la ruta</button>
         <details id="prueba-ubicacion" class="ruta-del-dia prueba-ubicacion">
           <summary>Probar la ubicación en este teléfono</summary>

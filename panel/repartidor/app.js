@@ -11,6 +11,7 @@ import { agregar, cuerpoParaEnviar, enviarPendientes, normalizar, nuevaMarca, pe
 import { avanceDeRuta } from './avance.js';
 import { firmaDeCambios, textoBidones, textoDeCambios } from './cambios.js';
 import { achicar, enviarFotos, guardarFoto, listarFotos, olvidarFotos, quitarFoto } from './fotos.js';
+import { crearPantalla, seApagaIgual, textoDePantalla } from './pantalla.js';
 
 const $ = (id) => document.getElementById(id);
 const ZONA = 'America/Santiago';
@@ -286,7 +287,7 @@ async function cargarRuta() {
 
 function pintar() {
   // Cada cambio de la ruta (cargarla, marcar una parada) revisa si la pantalla sigue encendida.
-  if ('wakeLock' in navigator) void ajustarPantalla();
+  if ('wakeLock' in navigator) void pantalla.ajustar();
   pintarUbicacion();
   ajustarSeguimiento();
   pintarNoAnotadas();
@@ -779,36 +780,24 @@ function formularioNoSePudo(p) {
   );
 }
 
-// ---- Pantalla encendida (D64) ----
+// ---- Pantalla encendida (D64, D207) ----
 
-/**
- * Que el teléfono no se bloquee en plena ruta ("wake lock" del navegador). Solo mientras quedan paradas y la aplicación
- * está a la vista: el navegador lo suelta solo al cambiar de aplicación, y se pide de nuevo al volver. El repartidor
- * lo puede apagar; la elección queda en el teléfono.
- */
-let bloqueoDePantalla = null;
-let ajustandoPantalla = false; // dos repintados seguidos no deben pedir dos bloqueos
 const quierePantallaEncendida = () => leer(CLAVE_PANTALLA) !== false;
-
-async function ajustarPantalla() {
-  if (ajustandoPantalla) return;
-  ajustandoPantalla = true;
-  const quedan = ruta?.paradas.some((p) => p.estado === 'pendiente') ?? false;
-  const debe = quierePantallaEncendida() && quedan && document.visibilityState === 'visible';
-  try {
-    if (debe && !bloqueoDePantalla) {
-      bloqueoDePantalla = await navigator.wakeLock.request('screen');
-      bloqueoDePantalla.addEventListener('release', () => (bloqueoDePantalla = null));
-    } else if (!debe && bloqueoDePantalla) {
-      await bloqueoDePantalla.release();
-      bloqueoDePantalla = null;
-    }
-  } catch {
-    bloqueoDePantalla = null; // sin batería suficiente o sin permiso: el teléfono se comporta como siempre
-  } finally {
-    ajustandoPantalla = false;
-  }
-}
+const quedanPendientes = () => ruta?.paradas.some((p) => p.estado === 'pendiente') ?? false;
+const seApaga = seApagaIgual(navigator.userAgent, navigator.standalone === true);
+/** Solo mientras quedan paradas y la aplicación está a la vista. El repartidor lo puede apagar; queda en el teléfono. */
+const pantalla = crearPantalla({
+  pedir: () => navigator.wakeLock.request('screen'),
+  debe: () => quierePantallaEncendida() && quedanPendientes() && document.visibilityState === 'visible',
+  alCambiar: () => {
+    $('nota-pantalla').textContent = textoDePantalla({
+      quiere: quierePantallaEncendida(),
+      quedan: quedanPendientes(),
+      encendida: pantalla.encendida(),
+      seApaga,
+    });
+  },
+});
 
 function prepararPantalla() {
   if (!('wakeLock' in navigator)) return; // navegadores antiguos: no se ofrece
@@ -816,10 +805,15 @@ function prepararPantalla() {
   casilla.checked = quierePantallaEncendida();
   casilla.addEventListener('change', () => {
     guardar(CLAVE_PANTALLA, casilla.checked);
-    void ajustarPantalla();
+    void pantalla.ajustar();
   });
   $('opcion-pantalla').hidden = false;
-  document.addEventListener('visibilitychange', () => void ajustarPantalla());
+  $('nota-pantalla').hidden = false;
+  document.addEventListener('visibilitychange', () => void pantalla.ajustar());
+  // El iPhone la rechaza si no viene de un toque: se pide con cualquiera, hasta conseguirla.
+  document.addEventListener('click', () => {
+    if (!pantalla.encendida()) void pantalla.ajustar();
+  });
 }
 
 // ---- Ubicación durante la jornada (fase E, D80) ----
