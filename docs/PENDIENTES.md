@@ -3,7 +3,7 @@
 Separados por quién decide o actúa. Franco decide lo que no es de dinero, de número ni de cómo se presenta Brunen; al dueño solo se le consulta lo muy importante, en un documento que Franco le envía ("Chatbot de WhatsApp de Brunen: lo que necesito de ti", en Claude Docs; no vive en este repositorio).
 
 ## Próxima sesión
-ACTUALIZACIÓN 2026-12-22 (D207, **publicado**): el repartidor usa iPhone; la pantalla encendida se pide con un toque y la app dice en qué está. Falta probarlo en su teléfono. En la base hay seis pedidos de ejemplo del 2026-12-22 (`P261222-EJEM1` a `EJEM6`) para mostrarle la app.
+ACTUALIZACIÓN 2026-12-22 (D207 y D208, **publicado**): primera prueba de la app con quien reparte de vez en cuando, en su iPhone, sin errores en los registros; los pedidos de ejemplo ya se borraron. Se corrigieron la pantalla encendida, el botón "Actualizar la ruta" y la fecha después de medianoche. Falta: crear la cuenta del repartidor habitual, mostrarle la app, y probar "Iniciar ruta" con la ubicación, publicar una ruta y la pantalla encendida en un teléfono real.
 ACTUALIZACIÓN 2026-12-21 (noche, D203 a D206, **publicado**: bot `842f9613`, administración `0f8ac005`, pública `6dce3f24`; para volver atrás, `9f6ddfd7`, `50642249` y `a15129ea`; migración `0034` aplicada): la ruta se mide por las calles, panel y app del repartidor rediseñados, "Pausar el bot", menos CPU por mensaje y una revisión técnica con sus correcciones. Lo que sigue está al comienzo de [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md).
 ACTUALIZACIÓN 2026-12-21 (D193, **sin publicar**): el nombre que un cliente nuevo manda solo antes de la dirección se anota en el pedido. Con esto, los cuatro errores de D191 quedan corregidos.
 ACTUALIZACIÓN 2026-12-21 (D192, **sin publicar**): un cambio o cancelación sobre un pedido que el bot confirmó solo hace menos de 30 minutos lo devuelve a "Por confirmar"; "para el viernes" suelto y "mejor cancélalo" ya se entienden. Sin migración.
@@ -208,7 +208,7 @@ Franco pidió guardarlas y que se le recuerden cuando una fase las necesite. Ord
 - [ ] (Ambos) Cuántos bidones de cada tamaño caben en el furgón (hoy se cuentan 65 sin importar el tamaño) y el peso máximo permitido.
 - [ ] (Ambos) A qué hora sale el repartidor y cuántos minutos se demora en promedio en cada parada.
 - [ ] (la operadora) Dónde se anotan hoy los vacíos que quedan por retirar y qué pasa con un vacío que falta después de justificarlo.
-- [ ] (Dueño) El celular del repartidor (es iPhone, visto el 2026-12-22; falta su versión de iOS): si es de la empresa o propio, si tiene datos móviles y un correo. Su consentimiento para compartir la ubicación durante el turno (fase E): lo da (Franco, 2026-11-18); queda registrado en su app con fecha cuando se construya.
+- [ ] (Dueño) El celular del repartidor habitual (es Android, Franco 2026-11-17): si es de la empresa o propio, si tiene datos móviles y un correo. Su consentimiento para compartir la ubicación durante el turno (fase E): lo da (Franco, 2026-11-18); queda registrado en su app con fecha cuando se construya.
 
 **Para los pedidos fijos y "les toca pedir" (D58, D59)**
 - [ ] (la operadora) Qué empresas tienen plan mensual, qué reciben y cada cuánto, para cargar sus pedidos fijos.

@@ -1523,8 +1523,14 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D208 · 2026-12-22 · Primera prueba de la app con un repartidor
+Franco se la mostró a quien reparte de vez en cuando, en su iPhone, con seis pedidos de ejemplo en la base real. Entró, dio su consentimiento, marcó tres entregas (una con cobro en efectivo) y dos "No se pudo"; los avisos llegaron al panel y los registros de los tres Workers no tienen errores en esa hora. Los ejemplos se borraron el mismo día.
+- **"Actualizar la ruta" no contestaba:** si nada cambiaba, parecía que el botón no servía. Ahora siempre dice cuántas entregas quedan, que no hay o que no hubo señal.
+- **La fecha de arriba quedaba en la de ayer** si la app seguía abierta después de medianoche, con la ruta ya del día nuevo. Ahora se pone al día con la ruta.
+- **No se alcanzó a probar:** "Iniciar ruta" con la ubicación, publicar la ruta desde el panel y la pantalla encendida (D207), porque la app no se volvió a abrir después de publicarla. Falta también el repartidor habitual, con su propia cuenta.
+
 ### D207 · 2026-12-22 · La pantalla encendida, en iPhone
-En la primera prueba en el teléfono del repartidor, que resultó ser un **iPhone** y no un Android, la casilla "Mantener la pantalla encendida" no hacía nada. Eran dos fallas nuestras y puede haber una de Apple:
+En la primera prueba en un teléfono real, el **iPhone** de quien reparte de vez en cuando, la casilla "Mantener la pantalla encendida" no hacía nada. Eran dos fallas nuestras y puede haber una de Apple:
 - **El iPhone solo la da después de un toque.** La primera vez exige que el pedido venga de un toque (código de WebKit, `WakeLock.cpp`, revisado el 2026-12-22), y la app lo hacía al cargar la ruta; el rechazo se callaba. Ahora lo reintenta con cada toque hasta conseguirlo (`panel/repartidor/pantalla.js`).
 - **Sin entregas pendientes no se pide, y no se decía.** Se deja así para no gastar batería, pero bajo la casilla se lee en qué está.
 - **Antes de iOS 18.4, una app en la pantalla de inicio se apaga igual** aunque el sistema responda que sí (https://bugs.webkit.org/show_bug.cgi?id=254545 y la tabla de compatibilidad de MDN). La app reconoce ese caso y manda al ajuste del teléfono: Pantalla y brillo, Bloqueo automático.

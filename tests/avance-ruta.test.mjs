@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { avanceDeRuta } from '../panel/repartidor/avance.js';
+import { avanceDeRuta, textoAlActualizar } from '../panel/repartidor/avance.js';
 
 const paradas = (...estados) => estados.map((estado) => ({ estado }));
 
@@ -34,5 +34,22 @@ describe('la app del repartidor sin señal', () => {
     const importados = [...leer('repartidor/app.js').matchAll(/from '\.\/([\w-]+\.js)'/g)].map((m) => `/repartidor/${m[1]}`);
     expect(importados).toContain('/repartidor/avance.js');
     for (const archivo of importados) expect(leer('sw.js')).toContain(`'${archivo}'`);
+  });
+});
+
+// "Al apretar Actualizar la ruta no pasa nada" (primera prueba con un repartidor, 2026-12-22): siempre contesta.
+describe('textoAlActualizar', () => {
+  it('sin entregas dice que es de hoy y que no hay', () => {
+    expect(textoAlActualizar([], true)).toBe('Ruta actualizada: no hay entregas para hoy.');
+  });
+  it.each([
+    [['pendiente'], 'Ruta actualizada: queda 1 entrega.'],
+    [['entregado', 'pendiente', 'pendiente'], 'Ruta actualizada: quedan 2 entregas.'],
+    [['entregado', 'no_se_pudo'], 'Ruta actualizada: no quedan entregas.'],
+  ])('con %j cuenta las que faltan', (estados, texto) => {
+    expect(textoAlActualizar(paradas(...estados), true)).toBe(texto);
+  });
+  it('sin señal no dice que se actualizó', () => {
+    expect(textoAlActualizar(paradas('pendiente'), false)).toBe('No se pudo actualizar: revisa tu internet e intenta de nuevo.');
   });
 });

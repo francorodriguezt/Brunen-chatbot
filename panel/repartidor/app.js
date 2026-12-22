@@ -8,7 +8,7 @@
 
 import { mostrarIngreso, pedir, registrarAplicacion } from '/ingreso.js';
 import { agregar, cuerpoParaEnviar, enviarPendientes, normalizar, nuevaMarca, pendientes, quitar, rechazadas } from './cola.js';
-import { avanceDeRuta } from './avance.js';
+import { avanceDeRuta, textoAlActualizar } from './avance.js';
 import { firmaDeCambios, textoBidones, textoDeCambios } from './cambios.js';
 import { achicar, enviarFotos, guardarFoto, listarFotos, olvidarFotos, quitarFoto } from './fotos.js';
 import { crearPantalla, seApagaIgual, textoDePantalla } from './pantalla.js';
@@ -121,7 +121,6 @@ function pedirClave() {
 
 function mostrarRuta(usuario) {
   $('usuario').textContent = usuario.nombre;
-  $('fecha-de-hoy').textContent = formatoDeHoy.format(new Date()).replace(',', '');
   mostrarSolo('ruta');
   void cargarRuta();
 }
@@ -286,6 +285,8 @@ async function cargarRuta() {
 }
 
 function pintar() {
+  // En cada repintado y no solo al entrar: la app puede quedar abierta de un día para otro (D208).
+  $('fecha-de-hoy').textContent = formatoDeHoy.format(new Date()).replace(',', '');
   // Cada cambio de la ruta (cargarla, marcar una parada) revisa si la pantalla sigue encendida.
   if ('wakeLock' in navigator) void pantalla.ajustar();
   pintarUbicacion();
@@ -1151,6 +1152,20 @@ async function vaciarCola() {
   return resumen;
 }
 
+/** El botón: envía lo que falte, vuelve a leer la ruta y siempre contesta, aunque nada haya cambiado (D208). */
+async function actualizarRuta() {
+  const actualizar = $('actualizar-ruta');
+  actualizar.disabled = true;
+  try {
+    const { detenida } = await vaciarCola();
+    if (detenida === 'sin_sesion' || $('ruta').hidden) return; // ya está pidiendo la clave
+    const conSenal = navigator.onLine && !sinConexion;
+    avisar(textoAlActualizar(ruta?.paradas ?? [], conSenal), !conSenal);
+  } finally {
+    actualizar.disabled = false;
+  }
+}
+
 /** Un problema del reparto entero (D184). No se guarda para después: sin señal tiene que llamar, no confiar en que llegó. */
 async function avisarIncidencia(evento) {
   evento.preventDefault();
@@ -1219,7 +1234,7 @@ async function iniciar() {
   registrarAplicacion();
   $('salir').addEventListener('click', () => void salir());
   $('cambiar-sesion').addEventListener('click', () => void salir());
-  $('actualizar-ruta').addEventListener('click', () => void vaciarCola());
+  $('actualizar-ruta').addEventListener('click', () => void actualizarRuta());
   $('formulario-incidencia').addEventListener('submit', (evento) => void avisarIncidencia(evento));
   prepararPantalla();
   $('probar-ubicacion').addEventListener('click', alternarPrueba);
