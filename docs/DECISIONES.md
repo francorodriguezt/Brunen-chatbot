@@ -1523,6 +1523,14 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D207 · 2026-12-22 · La pantalla encendida, en iPhone
+En la primera prueba en el teléfono del repartidor, que resultó ser un **iPhone** y no un Android, la casilla "Mantener la pantalla encendida" no hacía nada. Eran dos fallas nuestras y puede haber una de Apple:
+- **El iPhone solo la da después de un toque.** La primera vez exige que el pedido venga de un toque (código de WebKit, `WakeLock.cpp`, revisado el 2026-12-22), y la app lo hacía al cargar la ruta; el rechazo se callaba. Ahora lo reintenta con cada toque hasta conseguirlo (`panel/repartidor/pantalla.js`).
+- **Sin entregas pendientes no se pide, y no se decía.** Se deja así para no gastar batería, pero bajo la casilla se lee en qué está.
+- **Antes de iOS 18.4, una app en la pantalla de inicio se apaga igual** aunque el sistema responda que sí (https://bugs.webkit.org/show_bug.cgi?id=254545 y la tabla de compatibilidad de MDN). La app reconoce ese caso y manda al ajuste del teléfono: Pantalla y brillo, Bloqueo automático.
+- **Lista de archivos del servidor:** `ESTATICOS_PUBLICOS` es a mano, y un archivo nuevo sin agregar deja la app en blanco. Una prueba la compara con lo que la app importa y con lo que guarda el teléfono.
+- **Sin probar en el iPhone real:** se comprobó en Chrome imitando la regla del toque.
+
 ### D206 · 2026-12-21 · Menos viajes por mensaje: consultas juntas y una copia de la planilla
 - **Qué pasaba:** después de D203 un mensaje seguía gastando de 23 a 42 ms de CPU (el plan gratis da 10). Se midió cada parte por separado en Cloudflare: entender el mensaje y decidir gasta 1 a 2 ms; diez consultas sueltas a la base, 5 a 8 ms; las mismas diez juntas, 1 a 2 ms. Lo caro es cada viaje, no lo que se pide.
 - **Consultas juntas** (`src/consultas.ts`): las que se piden a la vez van en un solo viaje. Un pedido pasó de 24 viajes a 9 y una pregunta de 10 a 6. Si una falla, las demás se hacen igual.
