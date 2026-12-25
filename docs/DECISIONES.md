@@ -1523,6 +1523,9 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D213 · 2026-12-25 · La app del repartidor ofrece instalarse
+Abierta desde el navegador (no desde su ícono), la ruta muestra una tarjeta: en Android, si Chrome lo permite, con el botón «Instalar»; si no, cómo hacerlo desde el menú ⋮; en iPhone, desde Compartir ▸ «Agregar a pantalla de inicio». «Ahora no» la oculta en ese teléfono. Así el repartidor habitual no depende de encontrar la opción en el menú. La guía del repartidor (docs/GUIA_REPARTIDOR.md) lo explica igual.
+
 ### D212 · 2026-12-25 · Horas reales contra las calculadas
 Para dejar Optiroute falta ajustar la velocidad de las calles con días reales (hoy 28 km/h de media, una estimación). Ahora el cierre del día (Reparto ▸ Cierre y furgón) trae «Horas reales y calculadas»: de una entrega a la siguiente, lo que demoró de verdad contra el manejo calculado por las calles más 5 minutos de parada, y un resumen («En 6 tramos, lo real tomó un 18 % más que lo calculado»).
 - Usa solo la hora de cada «Entregado» y el punto exacto de cada dirección; no la posición del repartidor, que se borra a los 3 días (D80). Se puede mirar cualquier día pasado.

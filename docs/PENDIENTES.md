@@ -3,6 +3,7 @@
 Separados por quién decide o actúa. Franco decide lo que no es de dinero, de número ni de cómo se presenta Brunen; al dueño solo se le consulta lo muy importante, en un documento que Franco le envía ("Chatbot de WhatsApp de Brunen: lo que necesito de ti", en Claude Docs; no vive en este repositorio).
 
 ## Próxima sesión
+ACTUALIZACIÓN 2026-12-25 (D213, **publicado**): la app del repartidor ofrece instalarse si se abre desde el navegador. Guía del repartidor en docs/GUIA_REPARTIDOR.md.
 ACTUALIZACIÓN 2026-12-25 (D212, **publicado**): el cierre del día compara las horas reales con las calculadas, para ajustar la velocidad de las calles.
 ACTUALIZACIÓN 2026-12-25 (D211, **publicado**): la app avisa cuando la oficina todavía no publica la ruta.
 ACTUALIZACIÓN 2026-12-25 (D210): `npm run ejemplos -- cargar|quitar` para mostrar la app con pedidos inventados. Los 12 del 24 siguen en la base hasta que Franco diga que se quitan.

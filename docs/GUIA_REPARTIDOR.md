@@ -8,7 +8,7 @@ La app no se baja de ninguna tienda: es una página que queda como un ícono en 
 - **Android (Chrome):** abre la dirección que te manda la oficina, toca el menú ⋮ ▸ «Agregar a la pantalla principal» (o «Instalar aplicación»).
 - **iPhone (Safari):** abre la dirección, toca Compartir (el cuadro con la flecha) ▸ «Agregar a pantalla de inicio» ▸ «Agregar».
 
-Ábrela siempre desde ese ícono.
+Si abres la app desde el navegador, ella misma te muestra cómo instalarla (en Android, a veces con un botón «Instalar»). Ábrela siempre desde ese ícono.
 
 ## 2. Entrar
 Con tu **RUT** y la **clave de 4 números** que te da la oficina. El teléfono la recuerda: no toques «Salir» al terminar el día, o tendrás que escribirla de nuevo.
