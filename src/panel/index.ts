@@ -260,6 +260,7 @@ async function apiDeAdministracion(
         repositorio: ctx.repositorio,
         puntos: new RepositorioPuntos(env.DB as BaseDatos),
         seguimiento: new RepositorioSeguimiento(env.DB as BaseDatos),
+        entregas: new RepositorioEntregas(env.DB as BaseDatos),
         ahoraSegundos,
       })) ??
       (await manejarClientes(request, interna, {

@@ -369,3 +369,14 @@
   color: var(--texto);
   font-weight: 400;
 }
+
+/* Horas reales y calculadas (D212): la lista de tramos, plegada. */
+.tramos-dia p {
+  margin: 0.2rem 0;
+}
+.tramos-dia summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}

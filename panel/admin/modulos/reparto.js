@@ -43,6 +43,59 @@ async function copiarResumen(fecha) {
   }
 }
 
+/** La última comparación pedida: no se vuelve a pedir mientras no haya una entrega nueva. */
+let tramosGuardados = { clave: '', datos: null };
+const MOTIVOS_TRAMO = { recarga: 'hubo una recarga', sin_punto: 'sin punto en el mapa', pausa: 'pausa larga', juntas: 'marcadas juntas' };
+
+/** Horas reales contra las calculadas (D212), al final del cierre. Se pide aparte: si falla, el cierre se ve igual. */
+async function agregarTramos(fecha, entregadas) {
+  const clave = `${fecha}:${entregadas}`;
+  let datos = tramosGuardados.clave === clave ? tramosGuardados.datos : null;
+  if (!datos) {
+    try {
+      datos = await api(`/api/ruta/tramos?fecha=${encodeURIComponent(fecha)}`);
+    } catch {
+      return;
+    }
+    tramosGuardados = { clave, datos };
+  }
+  if (estado.fechaReparto !== fecha || datos.tramos.length === 0) return;
+  const minutos = (n) => `${Math.round(n)} min`;
+  const caja = $('parte-cierre');
+  caja.querySelector('.tramos-dia')?.remove(); // la pantalla se pudo pintar de nuevo mientras llegaba la respuesta
+  caja.append(
+    h(
+      'div',
+      { clase: 'cierre-dia tramos-dia' },
+      h('h3', {}, 'Horas reales y calculadas'),
+      h('p', {}, datos.resumen),
+      h(
+        'details',
+        {},
+        h('summary', {}, 'Ver cada tramo'),
+        h(
+          'ul',
+          {},
+          ...datos.tramos.map((t) =>
+            h(
+              'li',
+              { clase: t.cuenta ? '' : 'suave' },
+              `${t.desde} → ${t.hasta}: ${minutos(t.realMin)}`,
+              t.calculadoMin === null ? '' : ` (calculado ${minutos(t.calculadoMin)})`,
+              t.cuenta ? '' : ` · no cuenta: ${MOTIVOS_TRAMO[t.noCuenta] ?? t.noCuenta}`,
+            ),
+          ),
+        ),
+      ),
+      h(
+        'p',
+        { clase: 'suave' },
+        'De una entrega a la siguiente, con 5 minutos por parada. Sirve para ajustar la velocidad de las calles; no ve el tráfico del momento.',
+      ),
+    ),
+  );
+}
+
 /** Lo que anotó el repartidor en esa parada (fase D, D61). */
 export function lineasDeEntrega(entrega, motivos, parada) {
   if (!entrega) return [];
@@ -360,6 +413,7 @@ export function pintarReparto({
         )
       : '',
   );
+  if ((caja?.entregadas ?? 0) >= 2) void agregarTramos(reparto.fecha, caja.entregadas);
 
   if (!hayParadas) {
     $('acciones-reparto').replaceChildren();

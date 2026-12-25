@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { manejarRuta } from '../src/panel/ruta-api';
 import type { PedidoARegistrar } from '../src/pedidos';
+import { RepositorioEntregas } from '../src/entregas';
 import { RepositorioPuntos } from '../src/puntos';
 import { RepositorioD1 } from '../src/repositorio';
 import { crearBaseSqlite } from './ayudas';
@@ -288,5 +289,46 @@ describe('versiones de la ruta publicada (D94)', () => {
     expect(((await r.json()) as { version: number | null }).version).toBeNull();
     expect(await repositorio.publicacionDe(FECHA)).toBeNull();
     silencio.mockRestore();
+  });
+});
+
+// Horas reales contra las calculadas (D212): de una entrega a la siguiente, con los puntos de cada dirección.
+describe('GET /api/ruta/tramos', () => {
+  it('compara cada tramo entre entregas y resume cuánto más o menos tomó lo real', async () => {
+    const db = crearBaseSqlite();
+    const repositorio = new RepositorioD1(db, () => 1);
+    const puntos = new RepositorioPuntos(db);
+    const lugares: Array<[string, string, number, number]> = [
+      ['P261113-AAAAA', 'Calle Uno 1', -33.4569, -70.5976],
+      ['P261113-BBBBB', 'Calle Dos 2', -33.4469, -70.5976],
+      ['P261113-CCCCC', 'Calle Tres 3', -33.4369, -70.5976],
+      ['P261113-DDDDD', 'Calle Cuatro 4', -33.4269, -70.5976],
+    ];
+    for (const [i, [id, direccion, lat, lng]] of lugares.entries()) {
+      await repositorio.guardarPedido(pedido(id, direccion, 'Ñuñoa'), AHORA - 100);
+      await puntos.guardar(direccion, 'Ñuñoa', { lat, lng, origen: 'manual' }, AHORA);
+      db.sql("UPDATE pedidos SET estado = 'Entregado', entregado_en = ?2 WHERE id = ?1", id, AHORA + i * 15 * 60);
+    }
+    const url = new URL(`https://panel.example/api/ruta/tramos?fecha=${FECHA}`);
+    const ctx = { repositorio, puntos, entregas: new RepositorioEntregas(db), ahoraSegundos: AHORA + 3600 };
+    const r = await manejarRuta(new Request(url), url, ctx);
+    const datos = (await (r as Response).json()) as {
+      tramos: Array<{ desde: string; hasta: string; realMin: number; calculadoMin: number; cuenta: boolean }>;
+      contados: number;
+      resumen: string;
+    };
+    expect(datos.tramos.map((t) => [t.desde, t.hasta, t.realMin, t.cuenta])).toEqual([
+      ['Cliente P261113-AAAAA', 'Cliente P261113-BBBBB', 15, true],
+      ['Cliente P261113-BBBBB', 'Cliente P261113-CCCCC', 15, true],
+      ['Cliente P261113-CCCCC', 'Cliente P261113-DDDDD', 15, true],
+    ]);
+    expect(datos.tramos.every((t) => t.calculadoMin > 5)).toBe(true); // manejo más los 5 minutos de la parada
+    expect(datos.contados).toBe(3);
+    expect(datos.resumen).toMatch(/^En 3 tramos, lo real tomó /);
+  });
+
+  it('una fecha mala es un error, no una comparación vacía', async () => {
+    const { llamar } = await entorno();
+    expect((await llamar('/api/ruta/tramos?fecha=mañana'))?.status).toBe(400);
   });
 });

@@ -6,6 +6,7 @@
  * - POST /api/ruta/evaluar   { fecha, orden }  kilómetros y cargas de un orden a mano, sin guardar nada.
  * - POST /api/ruta/publicar  { fecha, orden }  guarda el orden y sus viajes (D86): es lo que ve el repartidor.
  * - POST /api/puntos         { direccion, comuna, lat, lng }  un pin puesto a mano.
+ * - GET  /api/ruta/tramos?fecha=YYYY-MM-DD  horas reales contra las calculadas, de una entrega a la siguiente (D212).
  *
  * El plan cubre las paradas que faltan por entregar y tienen ubicación (un punto exacto o el centro de su comuna). Las
  * ya entregadas salen de la ruta y se publican primero; las que no se pueden ubicar quedan al final, para que una
@@ -13,6 +14,7 @@
  */
 
 import { fechaHoraLocal } from '../despacho';
+import type { RepositorioEntregas } from '../entregas';
 import { horarioEnPalabras } from '../pedidos';
 import { armarReparto, bidonesEnFurgon } from '../reparto';
 import type { RepositorioSeguimiento } from '../seguimiento';
@@ -30,6 +32,7 @@ import {
   type ParadaParaRuta,
   type PlanDeRuta,
 } from '../ruta';
+import { compararTramos, resumenDeTramos, type EntregaConPunto } from '../tramos';
 import { error, esperadoComoEscritura, json, leerCuerpo } from './api';
 
 export interface ContextoRuta {
@@ -37,6 +40,8 @@ export interface ContextoRuta {
   puntos: RepositorioPuntos;
   /** La última señal del repartidor (D80), para dibujarlo en el mapa de hoy. */
   seguimiento?: RepositorioSeguimiento;
+  /** La hora de cada entrega, para comparar lo real con lo calculado (D212). */
+  entregas?: RepositorioEntregas;
   ahoraSegundos: number;
 }
 
@@ -144,10 +149,41 @@ function respuesta(fecha: string, datos: Awaited<ReturnType<typeof cargarDelDia>
   };
 }
 
+/**
+ * Horas reales contra las calculadas (D212). Solo las paradas entregadas con su punto exacto: el centro de la comuna no
+ * sirve para medir un tramo. Lee la hora de cada entrega, no la posición del repartidor (que se borra a los 3 días).
+ */
+async function tramosDelDia(ctx: ContextoRuta, fecha: string) {
+  const pedidos = await ctx.repositorio.pedidosDelDia(fecha);
+  const reparto = armarReparto(pedidos, fecha, await ctx.repositorio.viajesPublicados(fecha));
+  const delDia = ctx.entregas ? await ctx.entregas.deDia(fecha) : new Map();
+  const entregadas = reparto.paradas.filter((p) => p.estado === 'Entregado' && delDia.get(p.idPedido)?.entregadoEn);
+  const conocidos = await ctx.puntos.deDirecciones(entregadas.map((p) => ({ direccion: p.direccion, comuna: p.comuna })));
+  const entregas: EntregaConPunto[] = entregadas.map((p) => {
+    const exacto = p.direccion.trim() ? (conocidos.get(claveDePunto(p.direccion, p.comuna)) ?? null) : null;
+    return {
+      idPedido: p.idPedido,
+      nombre: p.nombre || p.direccion,
+      entregadoEn: delDia.get(p.idPedido)?.entregadoEn ?? 0,
+      punto: exacto ? { lat: exacto.lat, lng: exacto.lng } : null,
+      viaje: p.carga,
+    };
+  });
+  const medir = await ctx.puntos.medidorPara(entregas.flatMap((e) => (e.punto ? [e.punto] : [])));
+  const comparacion = compararTramos(entregas, medir);
+  return { fecha, ...comparacion, resumen: resumenDeTramos(comparacion), porCalles: medir !== enLineaRecta };
+}
+
 /** Devuelve null si la ruta no es de la ruta ni de los puntos. */
 export async function manejarRuta(request: Request, url: URL, ctx: ContextoRuta): Promise<Response | null> {
   const ruta = url.pathname;
   if (ruta !== '/api/ruta' && !ruta.startsWith('/api/ruta/') && ruta !== '/api/puntos') return null;
+
+  if (ruta === '/api/ruta/tramos' && request.method === 'GET') {
+    const fecha = url.searchParams.get('fecha');
+    if (!esFecha(fecha)) return error(400, 'Fecha no válida.');
+    return json(await tramosDelDia(ctx, fecha));
+  }
 
   if (ruta === '/api/ruta' && request.method === 'GET') {
     const fecha = url.searchParams.get('fecha');
