@@ -1523,6 +1523,9 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D211 · 2026-12-25 · La app dice cuándo la ruta no está publicada
+En las dos demostraciones (22 y 24 de diciembre) la oficina no había publicado la ruta: las paradas salían por comuna, sin «la que sigue» (D97), y la app no decía por qué, así que parecía una falla. Ahora, con paradas y sin ruta publicada, arriba se lee: «La oficina todavía no publica la ruta: las paradas van ordenadas por comuna. Cuando la publique, toca "Actualizar la ruta" y verás el orden y la que sigue». Desaparece sola al publicarla.
+
 ### D210 · 2026-12-25 · Pedidos de ejemplo para mostrar la app
 Para mostrarle la app a un repartidor o al dueño hubo que cargar pedidos inventados a mano dos veces (22 y 24 de diciembre), y quitarlos con todo lo que dejaban. Ahora es un comando: `npm run ejemplos -- cargar [AAAA-MM-DD]` y `npm run ejemplos -- quitar`. Prepara el SQL y lo muestra; no cambia la base por sí solo.
 - **Doce pedidos inventados** en las doce comunas, con nombres «EJEMPLO …», la nota «Ejemplo, no hay que ir», sin teléfono (nadie recibe un mensaje) y con los precios de la lista: una prueba los compara con `src/precios.ts`. Las direcciones son de lugares públicos, para que el mapa y la ruta se vean reales.
