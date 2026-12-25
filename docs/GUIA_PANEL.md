@@ -61,7 +61,7 @@ En **Equipo > Respaldo** se ve cuándo se copiaron por última vez a la planilla
 
 ## Equipo
 - Lista de quienes pueden entrar, con cuántos dispositivos tienen la sesión abierta.
-- **Nuevo repartidor**: su nombre, su RUT y una clave de 4 dígitos, que se le dice en persona.
+- **Nuevo repartidor**: su nombre, su RUT y una clave de 4 dígitos, que se le dice en persona. Lo que tiene que saber para usar la app está en [GUIA_REPARTIDOR.md](GUIA_REPARTIDOR.md).
 - **Cambiar clave**: cierra su sesión en todos sus dispositivos. Es lo que hay que hacer si pierde el teléfono.
 - **Desactivar**: deja de poder entrar; se puede volver a activar.
 - De tu propia cuenta puedes cambiar tu clave y cerrar tus otros dispositivos.
