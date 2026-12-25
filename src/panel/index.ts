@@ -139,6 +139,7 @@ const ESTATICOS_PUBLICOS: ReadonlySet<string> = new Set([
   '/repartidor/fotos.js',
   '/repartidor/pantalla.js',
   '/repartidor/vacios.js',
+  '/repartidor/instalar.js',
   '/repartidor/marcas.js',
   '/repartidor/mapa.js',
   '/repartidor/mapa.css',

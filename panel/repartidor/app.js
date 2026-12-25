@@ -13,6 +13,7 @@ import { firmaDeCambios, textoBidones, textoDeCambios } from './cambios.js';
 import { achicar, enviarFotos, guardarFoto, listarFotos, olvidarFotos, quitarFoto } from './fotos.js';
 import { crearPantalla, seApagaIgual, textoDePantalla } from './pantalla.js';
 import { MOTIVOS_DE_FALTANTE, faltaElMotivo, notaDeEntrega, vaciosQueFaltan } from './vacios.js';
+import { esIPhone, textoParaInstalar } from './instalar.js';
 
 const $ = (id) => document.getElementById(id);
 const ZONA = 'America/Santiago';
@@ -23,6 +24,7 @@ const CLAVE_RUTA = 'brunen-ruta';
 const CLAVE_COLA = 'brunen-pendientes';
 const CLAVE_PANTALLA = 'brunen-pantalla-encendida';
 const CLAVE_CAMBIOS_VISTOS = 'brunen-cambios-vistos';
+const CLAVE_INSTALAR_NO = 'brunen-instalar-ahora-no';
 const REINTENTO_MS = 30_000;
 
 let ruta = null;
@@ -303,6 +305,7 @@ function pintar() {
     cifras.replaceChildren();
     pintarSiguiente(null);
     pintarSinPublicar();
+    pintarInstalar();
     lista.replaceChildren(
       h('p', { clase: 'vacio' }, ruta ? 'No hay entregas confirmadas para hoy.' : 'Todavía no se pudo cargar la ruta de hoy.'),
     );
@@ -314,6 +317,7 @@ function pintar() {
   // Sin ruta publicada (van por comuna) no hay orden, y no se destaca ninguna (D97).
   const siguiente = ruta.publicada === false ? null : (ruta.paradas.find((p) => p.estado === 'pendiente') ?? null);
   pintarSinPublicar();
+  pintarInstalar();
   pintarSiguiente(siguiente);
   ponerAlDiaElMapa();
   // Abajo, lo que viene después, por viaje y en una línea cada una; las listas, juntas al final (D205).
@@ -327,6 +331,54 @@ function pintar() {
     ];
   });
   lista.replaceChildren(...despues, ...[grupoDeListas(ruta.paradas.filter((p) => p.estado !== 'pendiente'))].filter(Boolean));
+}
+
+// ---- Instalar la app (D213) ----
+
+// Chrome avisa una sola vez y temprano que se puede instalar: se guarda el aviso para usarlo al tocar el botón.
+let ofertaDeInstalar = null;
+window.addEventListener('beforeinstallprompt', (evento) => {
+  evento.preventDefault();
+  ofertaDeInstalar = evento;
+  pintarInstalar();
+});
+window.addEventListener('appinstalled', () => {
+  ofertaDeInstalar = null;
+  pintarInstalar();
+});
+
+/** Abierta desde el navegador y no desde su ícono: una tarjeta ofrece instalarla, hasta que toque «Ahora no». */
+function pintarInstalar() {
+  const caja = $('instalar-app');
+  if (!caja) return; // una copia vieja de la página, sin esta caja
+  const instalado = window.matchMedia?.('(display-mode: standalone)').matches === true || navigator.standalone === true;
+  const texto = leer(CLAVE_INSTALAR_NO)
+    ? null
+    : textoParaInstalar({
+        instalado,
+        hayOferta: ofertaDeInstalar !== null,
+        iphone: esIPhone(navigator.userAgent, navigator.maxTouchPoints),
+      });
+  caja.hidden = texto === null || $('ruta').hidden;
+  if (caja.hidden) return caja.replaceChildren();
+  caja.replaceChildren(
+    texto,
+    ' ',
+    ofertaDeInstalar ? boton('Instalar', 'boton boton-chico boton-principal', () => void instalar()) : null,
+    boton('Ahora no', 'boton boton-chico', () => {
+      guardar(CLAVE_INSTALAR_NO, true);
+      pintarInstalar();
+    }),
+  );
+}
+
+async function instalar() {
+  const oferta = ofertaDeInstalar;
+  if (!oferta) return;
+  ofertaDeInstalar = null; // Chrome deja usarla una sola vez
+  await oferta.prompt();
+  await oferta.userChoice.catch(() => null);
+  pintarInstalar();
 }
 
 function pintarSinPublicar() {
