@@ -40,7 +40,8 @@ async function dia() {
   );
   const opciones = { fecha: FECHA, quien: 'Repartidor: Prueba', ahora: AHORA };
   return {
-    entregar: (id: string, vacios: number, cobrado: boolean) => entregas.entregar(id, { vacios, cobrado }, opciones),
+    entregar: (id: string, vacios: number, cobrado: boolean, observacion?: string) =>
+      entregas.entregar(id, { vacios, cobrado, ...(observacion === undefined ? {} : { observacion }) }, opciones),
     noSePudo: (id: string) => entregas.noEntregado(id, { motivo: 'no_estaba', detalle: '' }, opciones),
     cierre: async () => {
       const pedidos = await repositorio.pedidosDelDia(FECHA);
@@ -54,7 +55,7 @@ describe('cierre del día (D64)', () => {
     const c = await (await dia()).cierre();
     expect(c).toMatchObject({ paradas: 4, entregadas: 0, noSePudo: 0, pendientes: 4 });
     expect(c.efectivo).toEqual({ esperado: 16500, cobrado: 0, entregadosSinCobrar: 0, sinPrecio: 1 });
-    expect(c.vacios).toEqual({ esperados: 13, esperadosEntregadas: 0, retirados: 0, paradasConFaltante: 0 });
+    expect(c.vacios).toEqual({ esperados: 13, esperadosEntregadas: 0, retirados: 0, paradasConFaltante: 0, faltantes: [] });
   });
 
   it('al final: lo cobrado, lo entregado sin cobrar, los vacíos que faltaron y lo que no se pudo', async () => {
@@ -67,7 +68,26 @@ describe('cierre del día (D64)', () => {
     expect(c).toMatchObject({ entregadas: 3, noSePudo: 1, pendientes: 0 });
     expect(c.bidonesEntregados).toEqual({ '10L': 0, '12L': 0, '20L': 12 });
     expect(c.efectivo).toEqual({ esperado: 16500, cobrado: 11000, entregadosSinCobrar: 1, sinPrecio: 1 });
-    expect(c.vacios).toEqual({ esperados: 13, esperadosEntregadas: 12, retirados: 11, paradasConFaltante: 1 });
+    expect(c.vacios).toEqual({
+      esperados: 13,
+      esperadosEntregadas: 12,
+      retirados: 11,
+      paradasConFaltante: 1,
+      faltantes: [{ idPedido: 'P261113-BBBBB', nombre: 'Cliente P261113-BBBBB', comuna: 'Ñuñoa', retirados: 1, esperados: 2, nota: '' }],
+    });
+  });
+
+  // Conocimiento §15: si faltan vacíos, el repartidor avisa y justifica el faltante (D209). La oficina lo ve en el cierre.
+  it('el motivo de los vacíos que faltaron queda en el cierre, y corregir la entrega sin nota no lo borra', async () => {
+    const d = await dia();
+    await d.entregar('P261113-BBBBB', 1, false, '  Los devuelve   la próxima vez ');
+    expect((await d.cierre()).vacios.faltantes).toEqual([
+      expect.objectContaining({ idPedido: 'P261113-BBBBB', retirados: 1, esperados: 2, nota: 'Los devuelve la próxima vez' }),
+    ]);
+    await d.entregar('P261113-BBBBB', 1, true); // corrige el cobro, sin volver a escribir el motivo
+    expect((await d.cierre()).vacios.faltantes[0]?.nota).toBe('Los devuelve la próxima vez');
+    await d.entregar('P261113-BBBBB', 2, true); // al final sí retiró los dos
+    expect((await d.cierre()).vacios).toMatchObject({ paradasConFaltante: 0, faltantes: [] });
   });
 
   it('un cliente que debía vacíos de antes: se esperan uno por bidón más los que debía (D72)', async () => {

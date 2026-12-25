@@ -61,6 +61,7 @@ export function lineasDeEntrega(entrega, motivos, parada) {
   if (entrega.vaciosRetirados !== null)
     lineas.push(h('span', {}, h('b', {}, 'Retiró: '), `${entrega.vaciosRetirados} ${entrega.vaciosRetirados === 1 ? 'vacío' : 'vacíos'}`));
   if (entrega.cobrado !== null) lineas.push(h('span', {}, h('b', {}, 'Cobró: '), pesos.format(entrega.cobrado)));
+  if (entrega.nota) lineas.push(h('span', {}, h('b', {}, 'Nota: '), entrega.nota));
   return lineas;
 }
 
@@ -170,9 +171,20 @@ export function cierreDelDia(caja) {
         )
       : null,
     vacios.paradasConFaltante > 0
-      ? fila(
+      ? h(
+          'li',
+          { clase: 'falta' },
           `En ${vacios.paradasConFaltante} ${vacios.paradasConFaltante === 1 ? 'parada' : 'paradas'} retiró menos vacíos de los que había`,
-          true,
+          // Cuáles y por qué (D209): el motivo lo escribe el repartidor al entregar.
+          (vacios.faltantes ?? []).length > 0
+            ? h(
+                'ul',
+                { clase: 'detalle-faltante' },
+                ...vacios.faltantes.map((f) =>
+                  h('li', {}, `${f.nombre} (${f.comuna}): ${f.retirados} de ${f.esperados}`, f.nota ? ` · «${f.nota}»` : ' · sin motivo'),
+                ),
+              )
+            : null,
         )
       : null,
   ].filter(Boolean);

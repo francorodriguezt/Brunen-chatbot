@@ -47,6 +47,8 @@ export interface EstadoDeEntrega {
   entregadoEn: number | null;
   /** Cuándo mandó una foto (D199); null = sin foto. */
   fotoEn: number | null;
+  /** Lo que escribió al entregar (D91): si faltaron vacíos, el motivo (D209). '' = sin nota. */
+  nota: string;
   /** El último "No se pudo" de ese día, si lo hubo y el pedido no se entregó después. */
   noEntregado: { motivo: string; en: number } | null;
 }
@@ -149,6 +151,7 @@ export class RepositorioEntregas {
          cobrado_en_entrega = ?5,
          no_entregado_en = NULL,
          no_entregado_motivo = '',
+         nota_entrega = CASE WHEN ?6 != '' THEN ?6 ELSE nota_entrega END,
          actualizado_en = ?3
        WHERE id = ?1`,
       id,
@@ -156,6 +159,7 @@ export class RepositorioEntregas {
       o.ahora,
       o.hecho ?? o.ahora,
       cobrado,
+      observacion, // corregir la entrega sin escribir de nuevo no borra la nota de la primera vez
     );
     const vacios = `Retiró ${datos.vacios} ${datos.vacios === 1 ? 'vacío' : 'vacíos'}`;
     const detalle = cobrado !== null ? `${vacios}; cobró $${cobrado.toLocaleString('es-CL')}.` : `${vacios}.`;
@@ -255,7 +259,7 @@ export class RepositorioEntregas {
     const filas = ((
       await this.db
         .prepare(
-          `SELECT id, vacios_retirados, cobrado_en_entrega, entregado_en, no_entregado_en, no_entregado_motivo, foto_entrega_en FROM pedidos
+          `SELECT id, vacios_retirados, cobrado_en_entrega, entregado_en, no_entregado_en, no_entregado_motivo, foto_entrega_en, nota_entrega FROM pedidos
            WHERE COALESCE(fecha_confirmada, fecha_entrega) = ?1 AND estado != 'Cancelado' LIMIT 500`,
         )
         .bind(fecha)
@@ -273,6 +277,7 @@ export class RepositorioEntregas {
             cobrado: numeroONulo(f.cobrado_en_entrega),
             entregadoEn: numeroONulo(f.entregado_en),
             fotoEn: numeroONulo(f.foto_entrega_en),
+            nota: typeof f.nota_entrega === 'string' ? f.nota_entrega : '',
             noEntregado:
               noEn !== null && typeof f.no_entregado_motivo === 'string' && f.no_entregado_motivo
                 ? { motivo: f.no_entregado_motivo, en: noEn }

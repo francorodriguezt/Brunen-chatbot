@@ -260,3 +260,13 @@ details[open] > summary .fila-quien span {
   min-height: 3.25rem;
   white-space: nowrap;
 }
+
+/* Motivos para tocar cuando faltan vacíos (D209). */
+.motivos-faltante {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.motivos-faltante[hidden] {
+  display: none;
+}

@@ -71,7 +71,7 @@ describe('resumen del día', () => {
         'Entregas: 2 de 3 (falta 1)',
         'Bidones entregados: 10 de 20 L',
         'Efectivo: $11.000 de $11.000',
-        'Vacíos retirados: 9 de 10',
+        'Vacíos retirados: 9 de 10 (faltaron en 1 parada)',
         'Quedaron llenos en el furgón: 2 de 20 L',
         '',
         'Próximo reparto, viernes 18 de diciembre: 1 parada, 5 de 20 L. Falta confirmar 1 pedido.',

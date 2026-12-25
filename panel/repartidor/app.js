@@ -12,6 +12,7 @@ import { avanceDeRuta, textoAlActualizar } from './avance.js';
 import { firmaDeCambios, textoBidones, textoDeCambios } from './cambios.js';
 import { achicar, enviarFotos, guardarFoto, listarFotos, olvidarFotos, quitarFoto } from './fotos.js';
 import { crearPantalla, seApagaIgual, textoDePantalla } from './pantalla.js';
+import { MOTIVOS_DE_FALTANTE, faltaElMotivo, notaDeEntrega, vaciosQueFaltan } from './vacios.js';
 
 const $ = (id) => document.getElementById(id);
 const ZONA = 'America/Santiago';
@@ -727,12 +728,31 @@ function formularioEntregado(p) {
   // Solo si esa dirección no tiene su punto en el mapa o el que tiene es impreciso, y solo al entregar (no al corregir).
   const ubicar =
     !corrigiendo && (!p.punto || p.punto.afinar) && 'geolocation' in navigator ? h('input', { type: 'checkbox', checked: true }) : null;
-  // Una nota opcional para la oficina (D91): queda en el historial del pedido.
-  const observacion = h('input', { type: 'text', maxlength: 200, placeholder: 'Observación (opcional)', 'aria-label': 'Observación' });
+  // Una nota para la oficina (D91): queda en el historial del pedido. Si faltan vacíos, es obligatoria (D209).
+  const observacion = h('input', { type: 'text', maxlength: 200, placeholder: notaDeEntrega(0), 'aria-label': 'Observación' });
+  const esperados = p.vaciosEsperados ?? p.envasesARetirar;
+  const antes = corrigiendo ? (p.vaciosRetirados ?? null) : null;
+  const motivos = h(
+    'div',
+    { clase: 'motivos-faltante', hidden: true },
+    ...MOTIVOS_DE_FALTANTE.map((m) => boton(m, 'boton boton-chico', () => (observacion.value = m))),
+  );
+  const alCambiarVacios = () => {
+    const faltan = vaciosQueFaltan(Number(vacios.value), esperados);
+    observacion.placeholder = notaDeEntrega(faltan);
+    motivos.hidden = faltan === 0;
+  };
+  vacios.addEventListener('input', alCambiarVacios);
+  alCambiarVacios();
   const confirmar = async () => {
     const numero = Number(vacios.value);
     if (!Number.isInteger(numero) || numero < 0 || numero > 200) return avisar('Escribe cuántos vacíos retiraste (0 si ninguno).', true);
     const nota = observacion.value.trim();
+    const falta = faltaElMotivo({ retirados: numero, esperados, antes, nota });
+    if (falta) {
+      observacion.focus();
+      return avisar(falta, true);
+    }
     const cuerpo = { vacios: numero, cobrado: cobro ? cobro.checked : false, ...(nota ? { observacion: nota } : {}) };
     if (ubicar?.checked) {
       avisar('Buscando dónde estás (unos segundos)…');
@@ -750,6 +770,7 @@ function formularioEntregado(p) {
       ? h('p', { clase: 'suave nota-ubicacion' }, 'El teléfono dice dónde estás solo en este momento, una vez. No se sigue tu recorrido.')
       : null,
     observacion,
+    motivos,
     corrigiendo ? null : botonDeFoto(p),
     corrigiendo || !ruta?.fotos
       ? null

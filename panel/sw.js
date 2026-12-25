@@ -7,7 +7,7 @@
  * Con señal siempre se usa la versión del servidor; la copia guardada es solo para cuando la red falla.
  */
 
-const COPIA = 'brunen-v8'; // subir el número al agregar un archivo a BASE: así el teléfono lo guarda al actualizarse
+const COPIA = 'brunen-v9'; // subir el número al agregar un archivo a BASE: así el teléfono lo guarda al actualizarse
 const BASE = [
   '/',
   '/estilos.css',
@@ -21,6 +21,7 @@ const BASE = [
   '/repartidor/avance.js',
   '/repartidor/fotos.js',
   '/repartidor/pantalla.js',
+  '/repartidor/vacios.js',
   '/manifest.webmanifest',
   '/iconos/icono-192.png',
 ];

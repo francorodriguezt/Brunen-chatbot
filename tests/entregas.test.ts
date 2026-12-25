@@ -180,6 +180,7 @@ describe('lo anotado en las paradas de un día', () => {
       cobrado: 9900,
       entregadoEn: AHORA,
       fotoEn: null,
+      nota: '',
       noEntregado: null,
     });
     expect(del_dia.get('P261113-BBBBB')).toEqual({
@@ -187,6 +188,7 @@ describe('lo anotado en las paradas de un día', () => {
       cobrado: null,
       entregadoEn: null,
       fotoEn: null,
+      nota: '',
       noEntregado: { motivo: 'direccion', en: AHORA },
     });
     expect(del_dia.get('P261113-CCCCC')).toEqual({
@@ -194,6 +196,7 @@ describe('lo anotado en las paradas de un día', () => {
       cobrado: null,
       entregadoEn: null,
       fotoEn: null,
+      nota: '',
       noEntregado: null,
     });
   });

@@ -11,6 +11,16 @@ import type { TipoBidon } from './precios';
 import { vaciosEsperados, type ParadaDeReparto, type RepartoDelDia } from './reparto';
 import type { PedidoGuardado } from './repositorio';
 
+export interface FaltanteDeVacios {
+  idPedido: string;
+  nombre: string;
+  comuna: string;
+  retirados: number;
+  esperados: number;
+  /** '' si no escribió por qué. */
+  nota: string;
+}
+
 export interface CierreDelDia {
   paradas: number;
   entregadas: number;
@@ -36,6 +46,8 @@ export interface CierreDelDia {
     retirados: number;
     /** Paradas entregadas donde retiró menos vacíos de los que había que retirar. */
     paradasConFaltante: number;
+    /** Esas paradas, con el motivo que escribió el repartidor (D209): lo ve la oficina, no va en el resumen que se copia. */
+    faltantes: FaltanteDeVacios[];
   };
 }
 
@@ -54,7 +66,7 @@ export function cierreDelDia(
     pendientes: 0,
     bidonesEntregados: { ...VACIO },
     efectivo: { esperado: 0, cobrado: 0, entregadosSinCobrar: 0, sinPrecio: 0 },
-    vacios: { esperados: 0, esperadosEntregadas: 0, retirados: 0, paradasConFaltante: 0 },
+    vacios: { esperados: 0, esperadosEntregadas: 0, retirados: 0, paradasConFaltante: 0, faltantes: [] },
   };
   for (const parada of reparto.paradas) {
     const entrega = entregas.get(parada.idPedido);
@@ -68,7 +80,17 @@ export function cierreDelDia(
     if (entregada) cierre.vacios.esperadosEntregadas += vaciosEsperados(parada);
     if (entrega?.vaciosRetirados !== null && entrega?.vaciosRetirados !== undefined) {
       cierre.vacios.retirados += entrega.vaciosRetirados;
-      if (entregada && entrega.vaciosRetirados < vaciosEsperados(parada)) cierre.vacios.paradasConFaltante++;
+      if (entregada && entrega.vaciosRetirados < vaciosEsperados(parada)) {
+        cierre.vacios.paradasConFaltante++;
+        cierre.vacios.faltantes.push({
+          idPedido: parada.idPedido,
+          nombre: parada.nombre,
+          comuna: parada.comuna,
+          retirados: entrega.vaciosRetirados,
+          esperados: vaciosEsperados(parada),
+          nota: entrega.nota ?? '',
+        });
+      }
     }
 
     if (entrega?.cobrado) cierre.efectivo.cobrado += entrega.cobrado;

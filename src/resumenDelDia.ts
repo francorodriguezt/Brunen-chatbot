@@ -44,7 +44,12 @@ function lineasDelDia({ caja, quedaron }: DatosDelResumen): string[] {
             : ''
         }`
       : '',
-    vacios.esperadosEntregadas > 0 || vacios.retirados > 0 ? `Vacíos retirados: ${vacios.retirados} de ${vacios.esperadosEntregadas}` : '',
+    vacios.esperadosEntregadas > 0 || vacios.retirados > 0
+      ? `Vacíos retirados: ${vacios.retirados} de ${vacios.esperadosEntregadas}${
+          // Solo cuántas: el resumen se manda por WhatsApp y no lleva datos de clientes (D161, D209).
+          vacios.paradasConFaltante > 0 ? ` (faltaron en ${contar(vacios.paradasConFaltante, 'parada', 'paradas')})` : ''
+        }`
+      : '',
     quedaron ? `Quedaron llenos en el furgón: ${enTexto(quedaron)}` : '',
   ].filter(Boolean);
 }
