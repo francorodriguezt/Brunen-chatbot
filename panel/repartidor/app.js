@@ -362,13 +362,15 @@ function pintarInstalar() {
   caja.hidden = texto === null || $('ruta').hidden;
   if (caja.hidden) return caja.replaceChildren();
   caja.replaceChildren(
-    texto,
-    ' ',
-    ofertaDeInstalar ? boton('Instalar', 'boton boton-chico boton-principal', () => void instalar()) : null,
-    boton('Ahora no', 'boton boton-chico', () => {
-      guardar(CLAVE_INSTALAR_NO, true);
-      pintarInstalar();
-    }),
+    ...[
+      texto,
+      ' ',
+      ofertaDeInstalar ? boton('Instalar', 'boton boton-chico boton-principal', () => void instalar()) : null,
+      boton('Ahora no', 'boton boton-chico', () => {
+        guardar(CLAVE_INSTALAR_NO, true);
+        pintarInstalar();
+      }),
+    ].filter(Boolean), // replaceChildren escribiría "null" por un botón que no va
   );
 }
 
