@@ -1523,6 +1523,12 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D212 · 2026-12-25 · Horas reales contra las calculadas
+Para dejar Optiroute falta ajustar la velocidad de las calles con días reales (hoy 28 km/h de media, una estimación). Ahora el cierre del día (Reparto ▸ Cierre y furgón) trae «Horas reales y calculadas»: de una entrega a la siguiente, lo que demoró de verdad contra el manejo calculado por las calles más 5 minutos de parada, y un resumen («En 6 tramos, lo real tomó un 18 % más que lo calculado»).
+- Usa solo la hora de cada «Entregado» y el punto exacto de cada dirección; no la posición del repartidor, que se borra a los 3 días (D80). Se puede mirar cualquier día pasado.
+- No cuentan: un tramo con una recarga en medio, una dirección sin punto exacto, una pausa larga (más de tres veces lo calculado y 20 minutos) ni dos paradas marcadas en menos de un minuto. Con menos de 3 tramos no saca conclusiones.
+- No cambia nada solo: la velocidad se ajusta en el código, con pruebas, cuando haya unos días de datos.
+
 ### D211 · 2026-12-25 · La app dice cuándo la ruta no está publicada
 En las dos demostraciones (22 y 24 de diciembre) la oficina no había publicado la ruta: las paradas salían por comuna, sin «la que sigue» (D97), y la app no decía por qué, así que parecía una falla. Ahora, con paradas y sin ruta publicada, arriba se lee: «La oficina todavía no publica la ruta: las paradas van ordenadas por comuna. Cuando la publique, toca "Actualizar la ruta" y verás el orden y la que sigue». Desaparece sola al publicarla.
 

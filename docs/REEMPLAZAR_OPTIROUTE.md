@@ -29,7 +29,7 @@ En 120 días simulados, el orden nuevo demora 2,4 % menos y las horas de llegada
 
 ## Qué falta para dejar Optiroute
 1. **Un día real en paralelo:** la misma lista en los dos, y comparar orden, horas y kilómetros. No cancelar Optiroute antes.
-2. **Ajustar la velocidad** con los recorridos del repartidor (hoy 28 km/h de media, una estimación).
+2. **Ajustar la velocidad** con los recorridos del repartidor (hoy 28 km/h de media, una estimación). El cierre del día ya muestra «Horas reales y calculadas» (D212): con dos o tres días se ve cuánto ajustar.
 3. **Saber qué se paga y qué se usa** de Optiroute (preguntado a Felipe el 2026-12-21).
 4. **Rehacer la tabla una o dos veces al año:** los cuatro pasos están en [DESARROLLO.md](DESARROLLO.md). Probado el 2026-12-21: rehecha desde cero sale idéntica.
 

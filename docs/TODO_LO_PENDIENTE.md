@@ -10,7 +10,7 @@ Revisado el 2026-12-22 contra la base real (solo conteos), hasta D208; D209 (mot
 3. Repartidor habitual (Android): crearlo en Equipo, instalar su app y probar la ubicación 10 minutos. Quien reparte de vez en cuando (iPhone) ya tiene cuenta y vio la app el 2026-12-22 (D208). *Tú y él*
 4. Activar los avisos en cada teléfono: Equipo ▸ Avisos en este teléfono. *Cada uno*
 5. Un día de reparto real con Optiroute en paralelo: la misma lista en los dos, y anotar el orden, los kilómetros y a qué hora llegó a cada parada. Lo que falle se corrige aquí. *Todos*
-6. Con los recorridos de esos días, ajustar la velocidad de las calles (hoy 28 km/h de media, una estimación). *Aquí*
+6. Con los recorridos de esos días, ajustar la velocidad de las calles (hoy 28 km/h de media, una estimación). El cierre del día ya compara lo real con lo calculado (D212). *Aquí*
 7. Dos semanas así y recién ahí cancelar Optiroute ([REEMPLAZAR_OPTIROUTE.md](REEMPLAZAR_OPTIROUTE.md)). *Dueño*
 
 **B. Abrir el bot a clientes (depende del número)**
