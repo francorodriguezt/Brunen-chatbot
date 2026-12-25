@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { avanceDeRuta, textoAlActualizar } from '../panel/repartidor/avance.js';
+import { avanceDeRuta, textoAlActualizar, textoSinPublicar } from '../panel/repartidor/avance.js';
 
 const paradas = (...estados) => estados.map((estado) => ({ estado }));
 
@@ -51,5 +51,19 @@ describe('textoAlActualizar', () => {
   });
   it('sin señal no dice que se actualizó', () => {
     expect(textoAlActualizar(paradas('pendiente'), false)).toBe('No se pudo actualizar: revisa tu internet e intenta de nuevo.');
+  });
+});
+
+// En las dos primeras demostraciones la ruta no estaba publicada y no se notaba (D211): se dice arriba.
+describe('textoSinPublicar', () => {
+  it('con paradas y sin ruta publicada, explica por qué van por comuna y qué hacer', () => {
+    expect(textoSinPublicar({ publicada: false, paradas: paradas('pendiente') })).toBe(
+      'La oficina todavía no publica la ruta: las paradas van ordenadas por comuna. Cuando la publique, toca «Actualizar la ruta» y verás el orden y la que sigue.',
+    );
+  });
+  it('con la ruta publicada, sin paradas o sin ruta cargada, no dice nada', () => {
+    expect(textoSinPublicar({ publicada: true, paradas: paradas('pendiente') })).toBeNull();
+    expect(textoSinPublicar({ publicada: false, paradas: [] })).toBeNull();
+    expect(textoSinPublicar(null)).toBeNull();
   });
 });

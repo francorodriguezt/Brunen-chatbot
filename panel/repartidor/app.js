@@ -8,7 +8,7 @@
 
 import { mostrarIngreso, pedir, registrarAplicacion } from '/ingreso.js';
 import { agregar, cuerpoParaEnviar, enviarPendientes, normalizar, nuevaMarca, pendientes, quitar, rechazadas } from './cola.js';
-import { avanceDeRuta, textoAlActualizar } from './avance.js';
+import { avanceDeRuta, textoAlActualizar, textoSinPublicar } from './avance.js';
 import { firmaDeCambios, textoBidones, textoDeCambios } from './cambios.js';
 import { achicar, enviarFotos, guardarFoto, listarFotos, olvidarFotos, quitarFoto } from './fotos.js';
 import { crearPantalla, seApagaIgual, textoDePantalla } from './pantalla.js';
@@ -302,6 +302,7 @@ function pintar() {
   if (!ruta || ruta.paradas.length === 0) {
     cifras.replaceChildren();
     pintarSiguiente(null);
+    pintarSinPublicar();
     lista.replaceChildren(
       h('p', { clase: 'vacio' }, ruta ? 'No hay entregas confirmadas para hoy.' : 'Todavía no se pudo cargar la ruta de hoy.'),
     );
@@ -312,6 +313,7 @@ function pintar() {
   // La siguiente es la primera pendiente en el orden de la ruta publicada: no se reordena nada (D90).
   // Sin ruta publicada (van por comuna) no hay orden, y no se destaca ninguna (D97).
   const siguiente = ruta.publicada === false ? null : (ruta.paradas.find((p) => p.estado === 'pendiente') ?? null);
+  pintarSinPublicar();
   pintarSiguiente(siguiente);
   ponerAlDiaElMapa();
   // Abajo, lo que viene después, por viaje y en una línea cada una; las listas, juntas al final (D205).
@@ -325,6 +327,14 @@ function pintar() {
     ];
   });
   lista.replaceChildren(...despues, ...[grupoDeListas(ruta.paradas.filter((p) => p.estado !== 'pendiente'))].filter(Boolean));
+}
+
+function pintarSinPublicar() {
+  const caja = $('sin-publicar');
+  if (!caja) return; // una copia vieja de la página, sin esta caja
+  const aviso = textoSinPublicar(ruta);
+  caja.hidden = aviso === null;
+  caja.textContent = aviso ?? '';
 }
 
 const viajeDe = (parada) => ruta.cargas.filter((c) => c.desde <= parada.orden).at(-1) ?? ruta.cargas[0];

@@ -21,3 +21,9 @@ export function textoAlActualizar(paradas, conSenal) {
   if (quedan === 0) return 'Ruta actualizada: no quedan entregas.';
   return `Ruta actualizada: ${quedan === 1 ? 'queda 1 entrega' : `quedan ${quedan} entregas`}.`;
 }
+
+/** Sin ruta publicada (D97, D211): las paradas van por comuna y ninguna es "la que sigue". Se dice, para que no parezca una falla. */
+export function textoSinPublicar(ruta) {
+  if (!ruta || ruta.paradas.length === 0 || ruta.publicada !== false) return null;
+  return 'La oficina todavía no publica la ruta: las paradas van ordenadas por comuna. Cuando la publique, toca «Actualizar la ruta» y verás el orden y la que sigue.';
+}
