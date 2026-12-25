@@ -1523,6 +1523,13 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D210 · 2026-12-25 · Pedidos de ejemplo para mostrar la app
+Para mostrarle la app a un repartidor o al dueño hubo que cargar pedidos inventados a mano dos veces (22 y 24 de diciembre), y quitarlos con todo lo que dejaban. Ahora es un comando: `npm run ejemplos -- cargar [AAAA-MM-DD]` y `npm run ejemplos -- quitar`. Prepara el SQL y lo muestra; no cambia la base por sí solo.
+- **Doce pedidos inventados** en las doce comunas, con nombres «EJEMPLO …», la nota «Ejemplo, no hay que ir», sin teléfono (nadie recibe un mensaje) y con los precios de la lista: una prueba los compara con `src/precios.ts`. Las direcciones son de lugares públicos, para que el mapa y la ruta se vean reales.
+- **No se cargan en un día con pedidos reales:** el repartidor los vería mezclados con entregas de verdad.
+- **Quitar** borra los pedidos y lo que dejó la demostración: historial, avisos, cobros, enlaces de seguimiento, la ruta publicada de ese día (si no tenía pedidos reales) y los puntos del mapa de esas direcciones (si ningún pedido ni ficha real las usa). Nunca toca un pedido con teléfono o que no confirmó `ejemplo`.
+- La app del repartidor muestra solo los pedidos de hoy: se cargan para el día en que se van a mostrar.
+
 ### D209 · 2026-12-25 · El motivo de los vacíos que faltan
 El conocimiento (§15.3) dice que si faltan vacíos el repartidor avisa y justifica el faltante. La diferencia ya quedaba como deuda del cliente (D108), pero la app no preguntaba por qué y la oficina solo veía cuántas paradas tuvieron faltante.
 - **En la app:** si retira menos vacíos de los que había, la nota pasa a decir «¿Por qué faltan 2 vacíos?» y no deja confirmar sin escribirla. Dos motivos se tocan en vez de escribirse: «Cliente nuevo: no tenía vacíos» (carga inicial, D108) y «Los devuelve la próxima vez». Al corregir una entrega solo se pide si ahora retira menos que antes.

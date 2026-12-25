@@ -153,13 +153,13 @@ npx.cmd wrangler tail
 
 1. La operadora entra al panel (necesita su acceso y su cuenta).
 2. En **Equipo**, crear al repartidor; él instala la app en su teléfono y acepta compartir la ubicación.
-3. Crear 3 o 4 pedidos de prueba para hoy (por WhatsApp o con **Nuevo pedido**), con direcciones reales de las comunas que atienden pero sin datos de clientes.
+3. Crear 3 o 4 pedidos de prueba para hoy (por WhatsApp o con **Nuevo pedido**), con direcciones reales de las comunas que atienden pero sin datos de clientes. Para mostrar la app a alguien basta con `npm run ejemplos -- cargar`: 12 pedidos inventados, sin teléfono, para el día en que se van a mostrar (D210).
 4. Confirmarlos, armar y publicar la ruta en **Reparto**.
-5. El repartidor toca **Iniciar ruta**, marca entregas, un faltante de vacíos y un cliente ausente.
+5. El repartidor toca **Iniciar ruta**, marca entregas, un faltante de vacíos (la app pide el motivo, D209) y un cliente ausente.
 6. Desde WhatsApp, preguntar `cuando llega?` mientras la ruta está en curso.
 7. **Terminar jornada** y revisar el cierre del día y los cobros.
 
-Antes de abrir a clientes, borrar los pedidos de prueba (con permiso).
+Antes de abrir a clientes, borrar los pedidos de prueba (con permiso). Los de ejemplo se quitan aparte, con todo lo que dejaron: `npm run ejemplos -- quitar` (D210).
 
 ---
 
