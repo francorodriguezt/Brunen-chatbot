@@ -262,7 +262,7 @@ describe('un día completo de trabajo', () => {
         'Entregas: 2 de 3 (1 no se pudo: hay que reagendar)',
         'Bidones entregados: 18 de 20 L',
         'Efectivo: $18.750 de $18.750',
-        'Vacíos retirados: 16 de 18',
+        'Vacíos retirados: 16 de 18 (faltaron en 1 parada)', // D209: solo cuántas, sin nombres
         'Quedaron llenos en el furgón: 2 de 20 L',
         '',
         'No hay pedidos agendados para más adelante.',

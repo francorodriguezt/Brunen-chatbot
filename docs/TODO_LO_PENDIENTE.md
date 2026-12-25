@@ -2,7 +2,7 @@
 
 ## Para terminar: lo que falta, en orden
 
-Revisado el 2026-12-22 contra la base real (solo conteos), hasta D208. **El código no bloquea el lanzamiento.** En la base real hay 46 pedidos de prueba, 1 administrador, 1 repartidor (quien reparte de vez en cuando), ningún pedido del Excel y ningún teléfono con avisos. Las copias de la noche del 22 a la planilla, ya con Brunen como dueño, salieron sin errores.
+Revisado el 2026-12-22 contra la base real (solo conteos), hasta D208; D209 (motivo de los vacíos que faltan) publicado el 2026-12-25. **El código no bloquea el lanzamiento.** En la base real hay 46 pedidos de prueba, 1 administrador, 1 repartidor (quien reparte de vez en cuando), ningún pedido del Excel y ningún teléfono con avisos. Las copias de la noche del 22 a la planilla, ya con Brunen como dueño, salieron sin errores.
 
 **A. Usar el panel y la app en el reparto (se puede hoy)**
 1. Limpiar los datos de prueba y cargar el Excel ([PUBLICAR.md](PUBLICAR.md), paso 4). *Tú*
@@ -19,7 +19,7 @@ Revisado el 2026-12-22 contra la base real (solo conteos), hasta D208. **El cód
 10. Piloto de 5 a 10 clientes durante una semana, y después abrir a todos. *Tú*
 
 **C. Probar lo nuevo del 21 de diciembre**
-11. En el teléfono de un repartidor, lo que no se alcanzó a probar el 2026-12-22: la pantalla encendida (D207), «Iniciar ruta» con la ubicación, publicar la ruta desde el panel (D208) y la foto de entrega (D199). *Tú y él*
+11. En el teléfono de un repartidor, lo que no se alcanzó a probar el 2026-12-22: la pantalla encendida (D207), publicar la ruta desde el panel (D208), la foto de entrega (D199) y pedir el motivo de los vacíos que faltan (D209). «Iniciar ruta» ya se probó en un iPhone el 2026-12-24: llegó la ubicación. *Tú y él*
 12. **Antes del 24:** si el 24 o el 31 no se reparte, o se reparte menos horas, marcarlo en Reparto ▸ Días sin reparto: el bot responde lo que diga el panel (D198). *Tú o la operadora*
 13. "Pausar el bot" (D206): está probado con datos inventados. Probarlo una vez en el panel real, escribiendo al número de prueba, y volver a encenderlo. *Tú*
 14. Antes de vender a otras plantas: decidir si el repositorio pasa a privado o lleva una licencia ([OTRA_EMPRESA.md](OTRA_EMPRESA.md)). *Tú*

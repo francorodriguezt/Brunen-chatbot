@@ -1,6 +1,6 @@
 # Conocimiento del proyecto — Chatbot Brunen SpA
 Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
-Última actualización: 2026-12-22
+Última actualización: 2026-12-25
 
 > Datos sensibles (cuenta bancaria, teléfono de la operadora, teléfonos de clientes) NO se guardan en este repo:
 > viven en la hoja CONFIGURACION / CLIENTES de la planilla. Aquí solo se indica dónde están.
@@ -130,6 +130,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 50. Preguntas por un día (D198): a "¿reparten el 24?" o "¿trabajan en Navidad?" el bot contesta sí o no para ese día, con la hoja FERIADOS y los días sin reparto del panel. Un 24 o un 31 en que no se va a repartir hay que marcarlo en el panel.
 51. Después de pedir (D198): si cancela y se arrepiente, no se sigue con la cancelación y una persona lo confirma de nuevo; "3 todos los miércoles" se anota una vez y una persona crea el pedido fijo; "borren mi número" lo hace una persona desde la ficha.
 52. Foto de la entrega (D199): el repartidor puede dejar una, opcional, de los bidones o la puerta y sin personas. La ve la administración y se borra sola a los 30 días.
+53. Vacíos que faltan (D209): si el repartidor retira menos de los que había, la app le pide por qué antes de confirmar; la diferencia queda como deuda del cliente (D108) y el motivo aparece en el cierre del día.
 
 ## 10. Arquitectura (actualizada 2026-10-28)
 - Canal: WhatsApp Cloud API (Meta). Número: el dueño eligió el actual con coexistencia (2026-10-29). Según la documentación oficial de Meta (revisada el 2026-10-29), el alta de coexistencia pasa por un Tech Provider o Solution Partner y exige la app WhatsApp Business 2.24.17 o superior; confirmado el 2026-11-10 que no se puede hacer directo (D45): como el número se mantiene, hay que elegir entre un proveedor autorizado o que Brunen sea su propio Tech Provider; un número nuevo queda solo como último recurso. **Decidido el 2026-11-27 (respuesta 35, D116): Brunen es su propio Tech Provider** (pasos en `docs/TECH_PROVIDER.md`; la política de privacidad pública vive en `/privacidad`). **PENDIENTE (2026-12-16, D170): el dueño tiene que elegir** entre insistir con el número actual o partir con un número nuevo solo para el bot, porque a empresas en el mismo caso Meta no las está dejando conectar (`docs/NUMERO_NUEVO.md`). Con coexistencia se desactivan las listas de difusión y hay que abrir la app al menos cada 14 días.
@@ -174,7 +175,7 @@ Lo que el dueño quiere ver en el panel (2026-10-29): pedidos por confirmar (con
 ## 15. Turno de reparto (lo describió Franco el 2026-10-28; falta confirmarlo con el dueño y el repartidor)
 1. El repartidor llega a la planta.
 2. Le dicen cuántos bidones debe sacar para cuántos puntos; la cantidad de bidones puede variar de un punto a otro.
-3. Reparte en cada punto y retira los bidones vacíos. Si faltan vacíos (por ejemplo, el cliente pidió 3 y solo tiene 2 para entregar), se debe avisar y justificar el faltante.
+3. Reparte en cada punto y retira los bidones vacíos. Si faltan vacíos (por ejemplo, el cliente pidió 3 y solo tiene 2 para entregar), se debe avisar y justificar el faltante. Hecho (D209): la app pide el motivo antes de confirmar la entrega y la oficina lo ve en el cierre del día.
 4. Al terminar de entregar, pasa una de dos cosas: le piden que vaya a dejar los vacíos y deje el furgón en la planta, o que se lleve el furgón y vaya al día siguiente a dejar los vacíos que quedaron en él.
 - Idea de Franco: al empezar el día, generar la ruta de direcciones lo más óptima posible, "de más cerca a más lejos de la planta de agua y de vuelta".
 - Hoy el panel (pestaña Reparto) arma la lista del día con la carga del furgón y los envases por retirar (D42), calcula la ruta más corta desde la planta, medida por las calles con una tabla propia que no manda direcciones a nadie (D204), con viajes de hasta 65 bidones y recargas en la planta o en Actum (D63, D67), y al publicarla guarda sus viajes (D86) y su versión: si se vuelve a publicar, la app del repartidor avisa del cambio hasta que lo confirma (D94). El repartidor la sigue en su app (D61), con su posición y la hora de llegada si da su consentimiento (D80). La app de rutas externa sigue en uso hasta probar el reemplazo en un día real (D49).

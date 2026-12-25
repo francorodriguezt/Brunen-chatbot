@@ -1523,6 +1523,14 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D209 · 2026-12-25 · El motivo de los vacíos que faltan
+El conocimiento (§15.3) dice que si faltan vacíos el repartidor avisa y justifica el faltante. La diferencia ya quedaba como deuda del cliente (D108), pero la app no preguntaba por qué y la oficina solo veía cuántas paradas tuvieron faltante.
+- **En la app:** si retira menos vacíos de los que había, la nota pasa a decir «¿Por qué faltan 2 vacíos?» y no deja confirmar sin escribirla. Dos motivos se tocan en vez de escribirse: «Cliente nuevo: no tenía vacíos» (carga inicial, D108) y «Los devuelve la próxima vez». Al corregir una entrega solo se pide si ahora retira menos que antes.
+- **En el panel:** el cierre del día nombra cada parada con faltante, cuántos retiró de cuántos y el motivo; la tarjeta de la parada muestra la nota.
+- **El resumen que se copia** dice solo en cuántas paradas faltaron: va por WhatsApp y no lleva datos de clientes (D161).
+- La nota se guarda en la columna `nota_entrega` (migración 0035). Corregir la entrega sin escribir de nuevo no la borra.
+- Probado en la copia local con pedidos inventados, en la app y en el panel.
+
 ### D208 · 2026-12-22 · Primera prueba de la app con un repartidor
 Franco se la mostró a quien reparte de vez en cuando, en su iPhone, con seis pedidos de ejemplo en la base real. Entró, dio su consentimiento, marcó tres entregas (una con cobro en efectivo) y dos "No se pudo"; los avisos llegaron al panel y los registros de los tres Workers no tienen errores en esa hora. Los ejemplos se borraron el mismo día.
 - **"Actualizar la ruta" no contestaba:** si nada cambiaba, parecía que el botón no servía. Ahora siempre dice cuántas entregas quedan, que no hay o que no hubo señal.
