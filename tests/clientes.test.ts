@@ -249,6 +249,21 @@ describe('clientes en un solo lugar: la ficha y la hoja (D104)', () => {
     expect(combinarConFicha({ estado: 'nuevo' }, ficha({ tipoCliente: 'hogar' }))).toMatchObject({ cliente: { tipo: 'normal' } });
   });
 
+  it('un precio especial recuerda qué cliente es: en 12 y 10 L un hogar paga el precio de lista (D214)', () => {
+    const doce = [{ tipo: '12L' as const, cantidad: 1 }];
+    const hogar = combinarConFicha({ estado: 'nuevo' }, ficha({ tipoCliente: 'hogar', precioEspecial20L: 3500 }));
+    if (hogar.estado !== 'encontrado') throw new Error('debía encontrarlo');
+    expect(hogar.cliente).toMatchObject({ tipo: 'especial', tipoBase: 'normal' });
+    expect(cotizarPedido(doce, hogar.cliente).requiereRevision).toBe(false);
+    const local = combinarConFicha({ estado: 'nuevo' }, ficha({ tipoCliente: 'minimarket', precioEspecial20L: 1311 }));
+    if (local.estado !== 'encontrado') throw new Error('debía encontrarlo');
+    expect(cotizarPedido(doce, local.cliente).requiereRevision).toBe(true);
+    // En la hoja, "especial" es un tipo aparte de mayorista y empresa: es un cliente de hogar con su precio.
+    const deLaHoja = deHoja('56933333333');
+    if (deLaHoja.estado !== 'encontrado') throw new Error('debía leerla');
+    expect(cotizarPedido(doce, deLaHoja.cliente).requiereRevision).toBe(false);
+  });
+
   it('con la hoja caída, la ficha sirve para el pedido, pero el precio queda para revisión (D105)', () => {
     for (const f of [ficha({ tipoCliente: 'empresa' }), ficha({ tipoCliente: 'hogar' }), ficha({ tipoCliente: 'minimarket' })]) {
       const r = combinarConFicha({ estado: 'no_disponible' }, f);

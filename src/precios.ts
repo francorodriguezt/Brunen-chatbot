@@ -5,7 +5,8 @@
  * Fuente de verdad: docs/conocimiento_brunen.md, secciones 2 y 3.
  *
  * Reglas implementadas (en este orden):
- *   1. Cliente con precio especial  -> se usa su precio por bidón (solo definido para 20 L).
+ *   1. Cliente con precio especial  -> se usa su precio por bidón (solo definido para 20 L; un hogar paga la lista en
+ *                                      12 y 10 L, D214).
  *   2. Cliente mayorista            -> $1.250 por bidón de 20 L y $1.100 por bidón de 12 L o 10 L (dueño, D36).
  *   3. Resto                        -> tramos por tipo y cantidad.
  *   Pedidos mezclados: cada tipo se calcula por separado (los tramos NO se suman entre tipos).
@@ -28,6 +29,11 @@ export interface ClientePrecio {
   tipo: TipoCliente;
   /** Precio por bidón de 20 L acordado (columna Precio_Especial_20L de CLIENTES). */
   precioEspecial20L?: number | null;
+  /**
+   * Para un cliente "especial": qué es aparte de su precio (hogar = 'normal', minimarket = 'mayorista' o empresa).
+   * Un hogar paga el precio de lista en 12 y 10 L (dueño, D214); sin saberlo, ese pedido lo revisa una persona.
+   */
+  tipoBase?: TipoCliente;
 }
 
 /** Una fila de la tabla de precios. `hasta = null` significa "o más". */
@@ -123,8 +129,10 @@ export function cotizarPedido(
       regla = 'tramo';
       if (cliente.tipo === 'especial' && !tieneEspecial) {
         motivos.push('Cliente marcado como especial sin precio especial registrado.');
-      } else if (cliente.tipo === 'especial') {
-        motivos.push(`Precio especial definido solo para 20 L; ${tipo} se calculó con tramos (PENDIENTE).`);
+      } else if (cliente.tipo === 'especial' && cliente.tipoBase !== 'normal') {
+        motivos.push(
+          `Precio especial definido solo para 20 L; ${tipo} se calculó con tramos: el precio de lista vale para un hogar (D214) y no se sabe si este cliente lo es.`,
+        );
       }
     }
 

@@ -253,7 +253,7 @@ function cotizarPregunta(e: EntradaMotor, items: readonly ItemCompleto[]): Cotiz
   try {
     const cotizacion = cotizarPedido(
       [...items],
-      { tipo: cliente?.tipo ?? 'normal', precioEspecial20L: cliente?.precioEspecial20L ?? null },
+      { tipo: cliente?.tipo ?? 'normal', precioEspecial20L: cliente?.precioEspecial20L ?? null, tipoBase: cliente?.tipoBase },
       e.precios.tabla,
     );
     return cotizacion.requiereRevision || cotizacion.lineas.some((l) => l.subtotal === null) ? null : cotizacion;
@@ -438,7 +438,7 @@ function decidirPedido(e: EntradaMotor, itemsPedidos: ItemInterpretado[], repite
   try {
     cotizacion = cotizarPedido(
       completos,
-      { tipo: cliente?.tipo ?? 'normal', precioEspecial20L: cliente?.precioEspecial20L ?? null },
+      { tipo: cliente?.tipo ?? 'normal', precioEspecial20L: cliente?.precioEspecial20L ?? null, tipoBase: cliente?.tipoBase },
       e.precios.tabla,
     );
   } catch (error) {

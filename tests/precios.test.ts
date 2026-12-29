@@ -37,10 +37,26 @@ describe('clientes con condiciones especiales', () => {
     expect(c.total).toBe(15000);
   });
 
-  it('cliente especial pide 12 L: tramo y revisión (precio especial solo definido para 20 L)', () => {
+  it('cliente especial pide 12 L sin saber qué cliente es: tramo y revisión (precio especial solo definido para 20 L)', () => {
     const c = cotizarPedido([{ tipo: '12L', cantidad: 1 }], { tipo: 'especial', precioEspecial20L: 3500 });
     expect(c.total).toBe(2500);
     expect(c.requiereRevision).toBe(true);
+  });
+
+  it('cliente especial de hogar pide 12 o 10 L: precio de lista, sin revisión (dueño, D214)', () => {
+    const doce = cotizarPedido([{ tipo: '12L', cantidad: 2 }], { tipo: 'especial', precioEspecial20L: 3500, tipoBase: 'normal' });
+    expect(doce.lineas[0]).toMatchObject({ precioUnitario: 2400, regla: 'tramo' });
+    expect(doce.requiereRevision).toBe(false);
+    const diez = cotizarPedido([{ tipo: '10L', cantidad: 1 }], { tipo: 'especial', precioEspecial20L: 3000, tipoBase: 'normal' });
+    expect(diez.total).toBe(2200);
+    expect(diez.requiereRevision).toBe(false);
+  });
+
+  it('un minimarket o una empresa con precio especial que pide 12 L sigue a revisión (D214 vale para hogar)', () => {
+    for (const tipoBase of ['mayorista', 'empresa'] as const) {
+      const c = cotizarPedido([{ tipo: '12L', cantidad: 1 }], { tipo: 'especial', precioEspecial20L: 1311, tipoBase });
+      expect(c.requiereRevision).toBe(true);
+    }
   });
 
   it('cliente especial sin precio registrado: tramo y revisión', () => {

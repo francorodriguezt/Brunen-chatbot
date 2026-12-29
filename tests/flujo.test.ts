@@ -1007,8 +1007,16 @@ describe('el precio según el tipo de cliente', () => {
     expect(d.respuesta).toContain('- 2 bidones de 20 L: $7.000');
   });
 
+  it('el cliente de hogar con precio especial paga el precio de lista en 12 L (dueño, D214)', async () => {
+    const d = await conversacion({
+      cliente: conocido({ tipo: 'especial', tipoBase: 'normal', precioEspecial20L: 3500 }),
+    }).decir('quiero 2 de 12');
+    expect(d.respuesta).toContain('- 2 bidones de 12 L: $4.800');
+    expect(d.alerta?.motivos.join(' ') ?? '').not.toContain('Precio especial definido solo para 20 L');
+  });
+
   it('un precio que depende de una decisión pendiente del dueño no se le promete: va a revisión', async () => {
-    // El precio especial solo está definido para 20 L: para 12 L el dueño todavía no decidió.
+    // Sin saber si el cliente con precio especial es un hogar, un minimarket o una empresa, el 12 L no se promete.
     const d = await conversacion({ cliente: conocido({ tipo: 'especial', precioEspecial20L: 3500 }) }).decir('quiero 2 de 12');
     expect(d.respuesta).toContain('El valor te lo confirmamos a la brevedad.');
     expect(d.respuesta).not.toContain('$');

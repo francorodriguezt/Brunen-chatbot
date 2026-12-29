@@ -22,6 +22,8 @@ export interface Cliente {
   comuna: string;
   tipo: TipoCliente;
   precioEspecial20L: number | null;
+  /** Si es "especial": qué es aparte de su precio, para cobrar 12 y 10 L (D214). Ver `ClientePrecio.tipoBase`. */
+  tipoBase?: TipoCliente;
   envasesPendientes: number;
   /** Quiere que le avisen una hora aproximada de entrega. */
   avisoHora: boolean;
@@ -65,6 +67,8 @@ function aCliente(fila: Record<string, string>, telefono: string): Cliente {
     comuna: fila.comuna ?? '',
     tipo,
     precioEspecial20L,
+    // En la hoja, "especial" es un tipo aparte de mayorista y empresa: es un cliente de hogar con su precio (D214).
+    ...(tipo === 'especial' ? { tipoBase: 'normal' as const } : {}),
     envasesPendientes: aEnteroCLP(fila.envases_pendientes) ?? 0,
     avisoHora: AFIRMATIVO.has(normalizar(fila.aviso_hora ?? '')),
     credito: fila.credito ?? '',
@@ -164,6 +168,9 @@ export function combinarConFicha(hoja: BusquedaCliente, ficha: FichaParaBot | nu
     if (ficha.tipoCliente !== 'hogar') return hoja;
   }
   const tipoFicha: TipoCliente = ficha.precioEspecial20L !== null ? 'especial' : (TIPO_DE_FICHA[ficha.tipoCliente] ?? 'normal');
+  // Con precio especial, lo que la ficha dice que es (hogar, minimarket, empresa) decide el precio de 12 y 10 L (D214).
+  const base = tipoFicha === 'especial' ? TIPO_DE_FICHA[ficha.tipoCliente] : undefined;
+  const conBase = base ? { tipoBase: base } : {};
 
   if (hoja.estado === 'encontrado') {
     const deHoja = hoja.cliente;
@@ -182,6 +189,7 @@ export function combinarConFicha(hoja: BusquedaCliente, ficha: FichaParaBot | nu
         ...deHoja,
         tipo: tipoFicha,
         precioEspecial20L: ficha.precioEspecial20L,
+        ...conBase,
         envasesPendientes: ficha.vaciosPendientes > 0 ? ficha.vaciosPendientes : deHoja.envasesPendientes,
         estado: ficha.bloqueado || deHoja.estado === 'bloqueado' ? 'bloqueado' : 'activo',
         avisos,
@@ -200,6 +208,7 @@ export function combinarConFicha(hoja: BusquedaCliente, ficha: FichaParaBot | nu
       comuna: ficha.comuna,
       tipo: tipoFicha,
       precioEspecial20L: ficha.precioEspecial20L,
+      ...conBase,
       envasesPendientes: ficha.vaciosPendientes,
       avisoHora: false,
       credito: '',
