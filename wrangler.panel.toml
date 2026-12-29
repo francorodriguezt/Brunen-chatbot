@@ -19,12 +19,12 @@ ACCESS_AUD = ""
 # D56, opción 1: esta es la dirección pública (portada y repartidor). Con la dirección de la administración aquí
 # (https://brunen-admin.<subdominio>.workers.dev), /admin manda allá y esta dirección nunca sirve datos de administración.
 PANEL_ADMIN_URL = "https://brunen-admin.brunen-chatbot.workers.dev"
-# Aviso de privacidad público en /privacidad (D116). No existe hasta que el dueño apruebe el texto (docs/AVISO_PRIVACIDAD.md)
-# y se completen estas cuatro variables; con PRIVACIDAD_PUBLICADA = "SI" y los tres datos escritos, aparece.
-PRIVACIDAD_PUBLICADA = ""
-PRIVACIDAD_RUT = ""
-PRIVACIDAD_CORREO = ""
-PRIVACIDAD_FECHA = ""
+# Aviso de privacidad público en /privacidad (D116). Aprobado por el dueño el 2026-12-29 (D214), con el RUT de la empresa y
+# el correo de contacto que ya publica brunen.cl. Con PRIVACIDAD_PUBLICADA vacío la página deja de existir (404).
+PRIVACIDAD_PUBLICADA = "SI"
+PRIVACIDAD_RUT = "78.120.768-3"
+PRIVACIDAD_CORREO = "contactobrunen@gmail.com"
+PRIVACIDAD_FECHA = "2026-12-29"
 # Página /conectar para conectar el número de WhatsApp como Tech Provider (D116, docs/TECH_PROVIDER.md). Existe solo con
 # CONECTAR_ACTIVO = "SI" (el día de la conexión; después se vuelve a dejar vacío). No son secretos: el secreto de la app
 # y el token del número NUNCA van aquí ni en el Worker; los usa solo `npm run conectar-numero`, en el computador.
