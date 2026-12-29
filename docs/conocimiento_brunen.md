@@ -1,6 +1,6 @@
 # Conocimiento del proyecto — Chatbot Brunen SpA
 Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
-Última actualización: 2026-12-25
+Última actualización: 2026-12-29
 
 > Datos sensibles (cuenta bancaria, teléfono de la operadora, teléfonos de clientes) NO se guardan en este repo:
 > viven en la hoja CONFIGURACION / CLIENTES de la planilla. Aquí solo se indica dónde están.
@@ -13,7 +13,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 - Venta hoy: 100% por WhatsApp. Una persona recibe el pedido, lo agenda, recibe el comprobante y se despacha.
 - Volumen: 15 a 20 clientes por día; **máximo ~50 solicitudes diarias**. Más ~20 empresas con plan mensual.
 - Operación: 1 vehículo y 1 repartidor, más uno de emergencia. Falla operativa cada ~2 meses (se avisa a los clientes).
-- Rutas: Excel + app "Optiroute" (PENDIENTE confirmar si es OptimoRoute).
+- Rutas: Excel + app "Optiroute" (PENDIENTE confirmar si es OptimoRoute), con plan anual de unos $180.000. Se sigue usando por ahora (dueño, 2026-12-29, D214).
 
 ## 2. Catálogo y precios (todos los bidones son retornables)
 | Producto | Cantidad | Precio |
@@ -32,10 +32,10 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 - Respuestas del dueño (2026-10-29): carga inicial de 20 L, desde 3 envases a $5.000 cada uno (precio promocional vigente). Carga inicial de 12 L y 10 L: 1 envase $4.500, 2 envases $8.000.
 - Mayorista (respuesta del dueño, 2026-10-29): recarga de 12 L y 10 L a $1.100 cada una; carga inicial mayorista de 20 L a $3.250 y de 12 L y 10 L a $2.000. Es por envase: así cobró el equipo en un chat real (D187).
 - Carga inicial de 12 L y 10 L desde 3 envases: sin precio definido; el valor lo da una persona (D187).
-- PENDIENTE: ¿los precios especiales ($3.500 y $3.000 por 20 L) valen para 12 L y 10 L? El dueño no lo respondió: lo confirma una persona (D187).
+- Los precios especiales ($3.500 y $3.000) valen solo para 20 L: en 12 L y 10 L esos dos clientes pagan el precio de lista (dueño, 2026-12-29, D214).
 
 ## 3. Orden de cálculo del precio (lo hace `src/precios.ts`, no el LLM)
-1. Cliente con precio especial en CLIENTES → ese precio por bidón (hoy solo definido para 20 L; PENDIENTE si vale para 12 L y 10 L).
+1. Cliente con precio especial en CLIENTES → ese precio por bidón de 20 L. En 12 L y 10 L, un cliente de hogar paga el precio de lista (D214); un minimarket o una empresa con precio propio lo revisa una persona.
 2. Mayorista → recarga a $1.250 por bidón de 20 L y a $1.100 por bidón de 12 L o 10 L; carga inicial a $3.250 (20 L) o $2.000 (12 L y 10 L).
 3. Si no, tramos por tipo y cantidad.
 4. Si el cliente no indicó el tipo de bidón, el bot pregunta, salvo que pida siempre el mismo (regla 37 de la sección 9).
@@ -62,6 +62,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 - Corte: pedidos **hasta las 9:00 (inclusive)** salen el mismo día; posteriores, el siguiente día de despacho (lunes a sábado sin festivos). Implementado en `src/despacho.ts`. Confirmado el 2026-11-27: la entrega el mismo día sigue.
 - Salida del repartidor: puede variar; se toma las 10:00 (Franco, 2026-11-27).
 - Comunas (12): Ñuñoa, Macul, San Joaquín, Peñalolén, Santiago Centro, Providencia, Las Condes, Vitacura, Lo Barnechea, Recoleta, Huechuraba, La Reina.
+- brunen.cl muestra además Estación Central, Independencia, Pedro Aguirre Cerda, Quinta Normal y San Miguel; el dueño eligió dejar las 12 (2026-12-29, D214): esas cinco, y las de planes de empresa, las ve una persona. La página la administran el dueño y la operadora.
 - Cliente ausente: se llama; si no puede recibir, se reagenda al día siguiente.
 - Reclamos: respuesta inmediata, solución al día siguiente; bidón defectuoso se cambia sin costo.
 
@@ -72,6 +73,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 - No hay mínimo de pedido (Franco, 2026-11-27, respuesta 43): el bot lo dice si le preguntan (D109).
 
 ## 8. Personas
+- Solicitudes de los clientes sobre sus datos (ver, corregir, borrar): las responde el dueño (2026-12-29, D214).
 - Operadora: atención de 8:00 a 21:00 (teléfono en CONFIGURACION). Confirma los pedidos dudosos (el bot confirma solo los seguros, D126) y atiende reclamos, facturas y pagos a proveedores.
 - Dueño: hermano de Franco. Decide número, precios y condiciones.
 - Contabilidad y gastos: los lleva el dueño con la operadora (2026-11-25, D83).
@@ -111,7 +113,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 31. Entrega que no se pudo (D164): si ese día el repartidor fue y no había nadie, o terminó la jornada sin entregar, a quien pregunta se le dice que hoy no se pudo y que una persona le escribe para coordinar; queda el aviso. Al día siguiente el panel muestra primero los pedidos que quedaron sin entregar (D165).
 32. Feriados (D166): los pedidos fijos y el panel saltan los de la hoja FERIADOS, que el bot copia a la base una vez al día.
 33. Teléfono oculto (D169): si un cliente usa un nombre de usuario de WhatsApp y no se ve su número, el bot le manda una vez un botón para compartirlo, guarda lo que escribió y deja un aviso. Al compartirlo, su pedido se toma solo. Un número escrito a mano no sirve, porque podría ser de otra persona.
-34. Aviso de privacidad (D171, apagado): cuando el dueño lo apruebe, el primer mensaje a un cliente nuevo termina con una línea y el enlace.
+34. Aviso de privacidad (D171, D214): aprobado por el dueño el 2026-12-29 y publicado en `/privacidad`. No se le pide permiso al cliente: se le informa. Cuando haya bot, el primer mensaje a un cliente nuevo termina con una línea y el enlace (hoy apagado).
 35. Mensaje sin contenido (D173): si WhatsApp entrega un mensaje sin lo que escribió el cliente, el bot le pide escribirlo de nuevo y deja el aviso. Un video, un contacto u otro tipo que ve una persona recibe, fuera de 8:00 a 21:00, la línea del horario del equipo.
 36. "¿Cuánto es?" (D174): a un cliente con ficha que no es empresa y tiene un pedido con precio, el bot le dice el total de ese pedido. Al cliente nuevo y a la empresa, no (reglas 4 y 7); "¿cuánto le debo?" lo ve una persona.
 37. Tamaño de siempre (D176): si los últimos pedidos del cliente (tres o más, del último año) son todos de un tamaño, un pedido que no lo dice se anota de ese, con precio, y puede confirmarse solo; la respuesta dice el tamaño. Si no, se le pregunta o lo revisa una persona.
@@ -133,7 +135,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 53. Vacíos que faltan (D209): si el repartidor retira menos de los que había, la app le pide por qué antes de confirmar; la diferencia queda como deuda del cliente (D108) y el motivo aparece en el cierre del día.
 
 ## 10. Arquitectura (actualizada 2026-10-28)
-- Canal: WhatsApp Cloud API (Meta). Número: el dueño eligió el actual con coexistencia (2026-10-29). Según la documentación oficial de Meta (revisada el 2026-10-29), el alta de coexistencia pasa por un Tech Provider o Solution Partner y exige la app WhatsApp Business 2.24.17 o superior; confirmado el 2026-11-10 que no se puede hacer directo (D45): como el número se mantiene, hay que elegir entre un proveedor autorizado o que Brunen sea su propio Tech Provider; un número nuevo queda solo como último recurso. **Decidido el 2026-11-27 (respuesta 35, D116): Brunen es su propio Tech Provider** (pasos en `docs/TECH_PROVIDER.md`; la política de privacidad pública vive en `/privacidad`). **PENDIENTE (2026-12-16, D170): el dueño tiene que elegir** entre insistir con el número actual o partir con un número nuevo solo para el bot, porque a empresas en el mismo caso Meta no las está dejando conectar (`docs/NUMERO_NUEVO.md`). Con coexistencia se desactivan las listas de difusión y hay que abrir la app al menos cada 14 días.
+- Canal: WhatsApp Cloud API (Meta). Número: el dueño eligió el actual con coexistencia (2026-10-29). Según la documentación oficial de Meta (revisada el 2026-10-29), el alta de coexistencia pasa por un Tech Provider o Solution Partner y exige la app WhatsApp Business 2.24.17 o superior; confirmado el 2026-11-10 que no se puede hacer directo (D45): como el número se mantiene, hay que elegir entre un proveedor autorizado o que Brunen sea su propio Tech Provider; un número nuevo queda solo como último recurso. **Decidido el 2026-11-27 (respuesta 35, D116): Brunen es su propio Tech Provider** (pasos en `docs/TECH_PROVIDER.md`; la política de privacidad pública vive en `/privacidad`). **Por ahora sin bot (dueño, 2026-12-29, D214):** los clientes siguen escribiendo al número de siempre y los atiende una persona; se usan el panel y la app del repartidor. La elección del número (D170, `docs/NUMERO_NUEVO.md`) y los trámites de Meta quedan en pausa. Con coexistencia se desactivan las listas de difusión y hay que abrir la app al menos cada 14 días.
 - Motor: código propio en **Cloudflare Workers + TypeScript** (plan gratuito). Reemplaza la idea inicial de n8n.
 - Interpretación: parser por reglas + LLM de respaldo (Groq gratis). Gemini gratis descartado (usa los datos).
 - Datos: los pedidos y los avisos viven en la base D1 de Cloudflare, junto con la memoria del bot (mensajes ya vistos, pedido a medias, último pedido); Google Sheets sigue para CLIENTES, PRECIOS, CONFIGURACION y FERIADOS (D32, D33). Respaldo de D1: Time Travel (7 días) y, desde el 2026-11-14, una copia en la misma planilla (hojas RESPALDO_PEDIDOS cada 30 minutos y RESPALDO_CLIENTES cada noche), la descarga en Excel desde el panel y un script para restaurar (D66, docs/RESPALDO.md). Desde D118 la copia de las fichas lleva sus condiciones y hay hojas RESPALDO_PAGOS y RESPALDO_RENDICIONES cada noche, copiadas por tandas desde las 3:00 (D120; publicado el 2026-11-30). Desde D136 también se copian cada noche los pedidos fijos y los días sin reparto (hojas RESPALDO_PEDIDOS_FIJOS y RESPALDO_DIAS_SIN_REPARTO).
@@ -184,14 +186,14 @@ Lo que el dueño quiere ver en el panel (2026-10-29): pedidos por confirmar (con
 - Franco aclaró (2026-10-29): hoy usan Optiroute y con él ven punto por punto dónde va el repartidor, su ubicación en vivo y cuánto demora de un punto a otro. Lo que se busca es crear una plataforma propia que haga las mismas funciones: la ruta con los puntos de la forma más eficiente posible y el seguimiento en vivo del repartidor (D38).
 - Franco pidió que el bot pregunte el nombre, la dirección y, si es un departamento, el edificio, (hecho, D37), y que dé una referencia de la hora de llegada según la programación de la ruta (por diseñar con la plataforma propia, D38).
 - Plantas (Franco, 2026-11-12): la ruta parte y termina en la planta de Padre Orellana 1989, Santiago. La planta Actum (Isabel La Católica 5019, Las Condes) es la recarga a mitad de ruta cuando hacen falta más bidones.
-- PENDIENTE: nombre exacto y plan de Optiroute (¿es OptimoRoute?) y qué funciones usan; el archivo que suben hoy y quién lo arma; si los sobrantes siempre quedan en el furgón y si la carga lleva margen; qué pasa con un vacío que falta después de justificarlo; a quién se le da la hora de llegada y por qué canal.
+- Optiroute: plan anual de unos $180.000 y se sigue usando (D214). PENDIENTE: nombre exacto (¿es OptimoRoute?) y qué funciones usan; el archivo que suben hoy y quién lo arma; si los sobrantes siempre quedan en el furgón y si la carga lleva margen; qué pasa con un vacío que falta después de justificarlo; a quién se le da la hora de llegada y por qué canal.
 
 ## 16. Segundo cuestionario al dueño y a la operadora (2026-11-10, lo recogió Franco)
 Confirmado:
 - El historial de pedidos vive en un Excel con: fecha de entrega, nombre, dirección, comuna, teléfono, tipo de cliente (hogar, minimarket o empresa), cantidad, tamaño (10, 12 o 20 L), precio, tipo de pago, si pide factura y estado del pago (pagado o pendiente). Falta revisar el archivo real: puede haber cantidad y tamaño duplicados o mezclados.
 - Un cliente puede cambiar de dirección. Hoy se recupera buscando su último pedido. Debe conservarse el historial de direcciones y no asignar una antigua si hay duda de cuál vale.
 - Del Excel principal sale otro Excel que se importa a la plataforma de rutas; su exportación trae datos que sobran, se limpia a mano, se pasa a Word y se le envía al repartidor una instrucción por vez.
-- El furgón carga como máximo 65 bidones **de 20 L**; los de 12 L y 10 L no se cuentan (Franco, 2026-11-27, D111). Si el pedido del día supera eso, se usa una segunda planta (Actum, en Las Condes). Falta saber cuántos bidones de cada tamaño caben y la carga máxima permitida (65 bidones de 20 L pesan más de 1,3 toneladas solo en agua).
+- El furgón carga como máximo 65 bidones **de 20 L**; los de 12 L y 10 L no se cuentan (Franco, 2026-11-27, D111). Si el pedido del día supera eso, se usa una segunda planta (Actum, en Las Condes). La carga máxima del furgón es 1.300 kg (dueño, 2026-12-29): 65 bidones de 20 L son 1.300 kg solo de agua, y el dueño eligió dejar 65 por viaje (D214). PENDIENTE: si los 1.300 kg incluyen al conductor.
 - Jornada: el repartidor retira el furgón donde se guarda, carga en la planta, reparte, vuelve a la planta a dejar los vacíos y devuelve el furgón.
 - El dueño quiere ver la ubicación del repartidor en vivo, con los puntos entregados y pendientes. Avisos urgentes: por el panel y sus notificaciones (Telegram se descartó, D187). La operadora usará el panel en computador y celular. La cuenta administrativa será el correo de Brunen.
 - Carga inicial (texto original): "10L: 4000 · 12L: 4500 y 2X8000". La promoción de 2 por $8.000 va escrita junto a los 12 L.
@@ -209,12 +211,12 @@ Contradicciones y huecos (por resolver antes de construir):
 - El Word (aclarado por Franco el 2026-11-11): no se le envía un Word al repartidor. Del Excel que exporta la plataforma se saca lo importante de cada parada y se ordena en un Word; desde ahí la operadora le escribe al repartidor por WhatsApp, un mensaje por parada, numerados en el orden de la ruta (la más eficiente en tiempo). El repartidor se guía por esos mensajes; la aplicación de la plataforma sirve sobre todo para verlo en vivo. Lo que Franco quiere: que el sistema deje esos mensajes listos para enviar o, si se puede, que los envíe.
 - La plataforma de rutas no tiene API (lo confirmó Franco el 2026-11-11): los pedidos entran por archivo y la ruta sale por archivo.
 - Cómo se arma el reparto de mañana (Franco, 2026-11-11): con los pedidos que van llegando hoy más los que ya estaban agendados para ese día (alguien pide el lunes para el miércoles). Falta aclarar si eso deja sin efecto el corte de las 9:00 con entrega el mismo día de la sección 6.
-- Teléfonos: el repartidor habitual usa **Android** (Franco, 2026-11-17; todavía no se prueba la app en él); el dueño y la operadora, **iPhone**. Quien reparte de vez en cuando usa **iPhone** (visto el 2026-12-22) y ya tiene su cuenta. Falta saber si el del repartidor es de la empresa o personal (cambia cómo se pide su consentimiento para el rastreo). En iPhone, los avisos del panel con la app cerrada exigen instalarla en la pantalla de inicio.
+- Teléfonos: el repartidor habitual usa **Android** (Franco, 2026-11-17; todavía no se prueba la app en él); el dueño y la operadora, **iPhone**. Quien reparte de vez en cuando usa **iPhone** (visto el 2026-12-22) y ya tiene su cuenta. El celular del repartidor habitual es de la empresa y tiene datos móviles en toda la ruta; puede ver la app la segunda semana de enero (dueño, 2026-12-29, D214). En iPhone, los avisos del panel con la app cerrada exigen instalarla en la pantalla de inicio.
 - El dueño desconfía de poner su tarjeta en Cloudflare (2026-11-17). Zero Trust gratis pide un medio de pago aunque no cobre (documentación oficial, revisada el 2026-11-17).
 
 ## 17. Lo que muestran los archivos reales (2026-11-11; solo totales, calculados con el anonimizador, D47)
 **Excel de control de pedidos** (hoja PEDIDOS, 6.865 filas, de diciembre de 2024 a diciembre de 2026; algunas fechas son erróneas o futuras):
-- Columnas: Fecha, Cliente, Dirección, Comuna, Contacto (es el teléfono), Tipo de cliente, Pedido (la cantidad), "20L - 12L" (el tamaño), Monto, Forma de pago, Boleta - Factura, Estado, N° de factura, Comentarios e Importante. Tiene además otras hojas: CONTROL EFECTIVO, CONTROL BIDONES, CUOTAS y DETALLE HOTEL (falta saber qué controla cada una).
+- Columnas: Fecha, Cliente, Dirección, Comuna, Contacto (es el teléfono), Tipo de cliente, Pedido (la cantidad), "20L - 12L" (el tamaño), Monto, Forma de pago, Boleta - Factura, Estado, N° de factura, Comentarios e Importante. Tiene además otras hojas (dueño, 2026-12-29, D214): CONTROL EFECTIVO (el efectivo que recibe el repartidor y lo que se descuenta de bencina, para cuadrar lo que entrega al final de la semana), CONTROL BIDONES (los bidones que se llenan y se pagan cada semana), CUOTAS (las cuotas pendientes del furgón) y DETALLE HOTEL (no se usa). En la forma de pago, «plan» es un cliente con plan mensual (arriendo de dispensadores y una cantidad de bidones al mes); «abono» y «debe» se ignoran.
 - Una fila por pedido, con un solo tamaño. Los pedidos mezclados son raros (3 casos de mismo cliente y mismo día con tamaños distintos).
 - 653 clientes y 595 teléfonos. 90 clientes cambiaron de dirección (14 %). 61 teléfonos aparecen con más de un nombre y 19 nombres con más de un teléfono: la identidad del cliente no puede ser solo el teléfono ni solo el nombre. El 99 % de los teléfonos viene con 11 dígitos (569 más 8).
 - Tamaño: 20 L el 95 % de las filas (6.501), 12 L 209, 10 L 136. Cantidad por pedido: mediana 4, máximo 50. El tamaño se escribe de más de 15 formas ("20Lts", "20lts", "12 y 20"...).

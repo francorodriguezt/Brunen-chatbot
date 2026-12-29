@@ -1,4 +1,4 @@
-# Aviso de privacidad — BORRADOR
+# Aviso de privacidad — PUBLICADO (2026-12-29)
 
 > **Borrador para revisión (2026-11-25, D85).** Lo redactó el equipo de desarrollo con lo que el sistema hace hoy. **No es asesoría legal**: lo aprueba el dueño y conviene que lo revise un abogado antes de publicarlo. Lo marcado **[PENDIENTE]** lo decide el dueño. Lo marcado **(recomendado)** lo propuso el desarrollo el 2026-11-27 y falta que el dueño lo apruebe.
 >
@@ -62,7 +62,7 @@ Para no gastar mensajes (un solo mensaje por pedido), irían dos líneas al fina
 
 > Usamos tus datos solo para tus pedidos. Más información: [PENDIENTE: enlace al aviso].
 
-**Hecho (D116, 2026-11-27):** el aviso se publica en la dirección pública (`/privacidad` en `brunen-panel`, texto en `panel/privacidad.html`) cuando se completan `PRIVACIDAD_PUBLICADA`, `PRIVACIDAD_RUT`, `PRIVACIDAD_CORREO` y `PRIVACIDAD_FECHA` en `wrangler.panel.toml`; mientras falte alguna, la página no existe. Si cambia el texto de la §1, cambiar también esa plantilla y la fecha. Falta agregar la línea corta de arriba en `src/textos.ts`: espera que el dueño apruebe el texto y se publique la página.
+**Hecho (D116, 2026-11-27):** el aviso se publica en la dirección pública (`/privacidad` en `brunen-panel`, texto en `panel/privacidad.html`) cuando se completan `PRIVACIDAD_PUBLICADA`, `PRIVACIDAD_RUT`, `PRIVACIDAD_CORREO` y `PRIVACIDAD_FECHA` en `wrangler.panel.toml`; mientras falte alguna, la página no existe. Si cambia el texto de la §1, cambiar también esa plantilla y la fecha. **Aprobado por el dueño y publicado el 2026-12-29 (D214)**, sin pedir permiso a los clientes: el aviso informa. Las solicitudes las responde el dueño. La línea corta de arriba va cuando haya bot (hoy no hay, D214).
 
 ---
 

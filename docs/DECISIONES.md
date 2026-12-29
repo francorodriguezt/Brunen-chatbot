@@ -1523,6 +1523,24 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D214 · 2026-12-29 · Respuestas del dueño: por ahora sin bot
+El dueño respondió en persona, con Franco al tanto desde su teléfono.
+- **Por ahora sin bot.** Los clientes siguen escribiendo al número de siempre y los atiende una persona. Se usan el panel (la operadora anota los pedidos con «Nuevo pedido») y la app del repartidor. Elegir el número (D170) y los trámites de Meta quedan en pausa; el bot sigue contestando solo a los números de prueba. Cuándo se empieza a usar el panel lo coordina con Franco.
+- **Optiroute se sigue usando** por ahora: no hay fecha para cancelarlo. El panel puede seguir armando la lista para copiarla en Optiroute (D42).
+- **31 de diciembre:** se reparte como un jueves normal. No se marca nada.
+- **Aviso de privacidad aprobado**, sin pedir permiso a los clientes: informa, no pregunta. La línea corta va al final del primer mensaje a un cliente nuevo cuando haya bot (D171). Las solicitudes de ver o borrar datos las responde el dueño. Faltan el RUT y el correo de contacto para publicarlo.
+- **El celular del repartidor habitual es de la empresa** (responde D8). La ubicación sigue igual: con su consentimiento y solo durante la jornada (D80).
+- **Precio especial solo en 20 L:** los dos clientes con precio especial pagan el precio de lista en 12 y 10 L (responde la pendiente de §2 y D4). En el código, el cliente "especial" recuerda qué es aparte de su precio (`tipoBase`): un hogar (ficha "hogar", o tipo "especial" de la hoja CLIENTES, que es aparte de mayorista y empresa) paga la lista sin revisión; un minimarket o una empresa con precio propio, o una ficha sin tipo, siguen a revisión, porque el dueño respondió por los dos de hogar.
+- **Aviso publicado** en `/privacidad` del sitio público con el RUT de la empresa y el correo de contacto que ya muestra brunen.cl (`wrangler.panel.toml`).
+- **Furgón:** carga máxima 1.300 kg. 65 bidones de 20 L son 1.300 kg solo de agua; el dueño eligió **dejar 65** por viaje. No sabe si los 1.300 kg incluyen al conductor. Queda anotado por seguridad.
+- **Comunas:** brunen.cl muestra 17; el dueño eligió **dejar las 12** del sistema. Estación Central, Independencia, Pedro Aguirre Cerda, Quinta Normal y San Miguel las ve una persona, igual que las de los planes de empresa. La página la administran el dueño y la operadora.
+- **Optiroute:** plan anual de unos $180.000 (responde D9).
+- **Repartidor habitual:** tiene datos móviles durante toda la ruta. Puede ver la app con Franco la segunda semana de enero.
+- **Empresas con plan mensual:** el dueño mandará un Excel con cada una y su condición.
+- **El Excel de pedidos** (responde O2 y la pregunta de las hojas): «plan» es un cliente con plan mensual, que incluye arriendo de dispensadores y una cantidad de bidones al mes; «abono» y «debe» se ignoran (es una forma de anotar). CONTROL EFECTIVO lleva el efectivo que recibe el repartidor y lo que se descuenta de bencina, para cuadrar lo que entrega al final de la semana; CONTROL BIDONES, los bidones que se llenan cada semana y se pagan cada semana; CUOTAS, las cuotas pendientes del furgón; DETALLE HOTEL no se usa. El cargador del historial ya trata «plan» como pedido fijo y solo cuenta «abono» y «debe» en su informe: no cambia.
+- **Acceso de la operadora:** el dueño dio su correo (en el chat, no en el repositorio). Falta agregarlo a la política de Access de `brunen-admin`; después ella elige su RUT y su clave en el primer ingreso.
+- Los 12 pedidos de ejemplo del 24 se borraron con su permiso (`npm run ejemplos -- quitar`). Punto de vuelta, 7 días: `00003f10-00000000-00005150-331c0193ba38f34d9f027428939cf9c9`. La hoja RESPALDO_PEDIDOS conserva sus filas de respaldo.
+
 ### D213 · 2026-12-25 · La app del repartidor ofrece instalarse
 Abierta desde el navegador (no desde su ícono), la ruta muestra una tarjeta: en Android, si Chrome lo permite, con el botón «Instalar»; si no, cómo hacerlo desde el menú ⋮; en iPhone, desde Compartir ▸ «Agregar a pantalla de inicio». «Ahora no» la oculta en ese teléfono. Así el repartidor habitual no depende de encontrar la opción en el menú. La guía del repartidor (docs/GUIA_REPARTIDOR.md) lo explica igual.
 

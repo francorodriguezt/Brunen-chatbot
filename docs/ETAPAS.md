@@ -11,7 +11,7 @@ Cada etapa termina con una prueba concreta. No se avanza sin que la anterior fun
 | 4 | Flujo de pedido: cotizar, fecha, guardar el pedido en D1, responder 1 mensaje, ERRORES | ✅ Construida y probada con mensajes reales de prueba. El bot confirma solo lo seguro (D126). Atiende solo a los números de la lista hasta el piloto |
 | 5 | La operadora: bandeja de pedidos y avisos con Confirmar / Cambiar; avisos en el teléfono | 🟡 Construida y publicada, con notificaciones (D115, D152). Falta que la operadora entre y las active en su teléfono. Telegram se descartó y se quitó del código (D187, D188) |
 | 6 | Imágenes (comprobantes + PAGOS), audio, fuera de zona, reclamos, lista del día | ✅ Construida: foto del comprobante en el panel (D132), audios transcritos (D68), cobros (D107) y reparto completo con la app del repartidor (D61, D80) |
-| 7 | Producción: número definitivo, verificación de empresa, piloto con 5–10 clientes | 🟡 **En esta etapa estamos.** El dueño tiene que elegir el número del bot: [NUMERO_NUEVO.md](NUMERO_NUEVO.md) (D170). Fechas y responsables: [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md) |
+| 7 | Producción: número definitivo, verificación de empresa, piloto con 5–10 clientes | 🟡 **En esta etapa estamos.** El dueño eligió seguir sin bot por ahora (2026-12-29, D214): primero se usan el panel y la app del repartidor con los pedidos que anota la operadora; el número ([NUMERO_NUEVO.md](NUMERO_NUEVO.md), D170) y el piloto esperan. Fechas: [PLAN_DICIEMBRE.md](PLAN_DICIEMBRE.md) |
 | P | Panel de administración y app del repartidor | ✅ Construidos y publicados: Hoy, Pedidos, Clientes, Reparto con mapa y ruta por las calles (D204), Finanzas, Avisos, Equipo y Bot; rediseñados el 2026-12-21 (D205). Falta usarlos en un día real |
 
 ---

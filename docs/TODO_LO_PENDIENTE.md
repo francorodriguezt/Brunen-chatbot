@@ -2,34 +2,38 @@
 
 ## Para terminar: lo que falta, en orden
 
-Revisado el 2026-12-22 contra la base real (solo conteos), hasta D208; D209 (motivo de los vacíos que faltan) publicado el 2026-12-25. **El código no bloquea el lanzamiento.** En la base real hay 46 pedidos de prueba, 1 administrador, 1 repartidor (quien reparte de vez en cuando), ningún pedido del Excel y ningún teléfono con avisos. Las copias de la noche del 22 a la planilla, ya con Brunen como dueño, salieron sin errores.
+**2026-12-29 (D214): el dueño respondió en persona. Por ahora sin bot:** los clientes siguen escribiendo al número de siempre y los atiende una persona; se usan el panel y la app del repartidor, y Optiroute sigue. La parte B queda en pausa. Revisado el 2026-12-22 contra la base real (solo conteos), hasta D208; D209 (motivo de los vacíos que faltan) publicado el 2026-12-25. **El código no bloquea el lanzamiento.** En la base real hay 46 pedidos de prueba, 1 administrador, 1 repartidor (quien reparte de vez en cuando), ningún pedido del Excel y ningún teléfono con avisos. Las copias de la noche del 22 a la planilla, ya con Brunen como dueño, salieron sin errores.
 
 **A. Usar el panel y la app en el reparto (se puede hoy)**
 1. Limpiar los datos de prueba y cargar el Excel ([PUBLICAR.md](PUBLICAR.md), paso 4). *Tú*
-2. Dar acceso a la operadora en Cloudflare y que cree su clave. *Tú y ella*
-3. Repartidor habitual (Android): crearlo en Equipo, instalar su app y probar la ubicación 10 minutos. Quien reparte de vez en cuando (iPhone) ya tiene cuenta y vio la app el 2026-12-22 (D208). *Tú y él*
+2. Dar acceso a la operadora: su correo (lo dio el dueño en el chat del 2026-12-29) en la política de Access de `brunen-admin` (Zero Trust ▸ Access ▸ Applications ▸ la de brunen-admin ▸ Policies ▸ Include ▸ Emails). Después ella abre el panel, recibe el código en su correo y elige su RUT y su clave. *Tú y ella*
+3. Repartidor habitual (Android, celular de la empresa, con datos en toda la ruta): crearlo en Equipo, instalar su app y probar la ubicación 10 minutos. Puede la segunda semana de enero (D214). Quien reparte de vez en cuando (iPhone) ya tiene cuenta y vio la app el 2026-12-22 (D208). *Tú y él*
 4. Activar los avisos en cada teléfono: Equipo ▸ Avisos en este teléfono. *Cada uno*
 5. Un día de reparto real con Optiroute en paralelo: la misma lista en los dos, y anotar el orden, los kilómetros y a qué hora llegó a cada parada. Lo que falle se corrige aquí. *Todos*
 6. Con los recorridos de esos días, ajustar la velocidad de las calles (hoy 28 km/h de media, una estimación). El cierre del día ya compara lo real con lo calculado (D212). *Aquí*
-7. Dos semanas así y recién ahí cancelar Optiroute ([REEMPLAZAR_OPTIROUTE.md](REEMPLAZAR_OPTIROUTE.md)). *Dueño*
+7. ~~Dos semanas así y recién ahí cancelar Optiroute~~ El dueño lo sigue usando por ahora (plan anual de unos $180.000, D214); el panel arma la lista para copiarla ahí ([REEMPLAZAR_OPTIROUTE.md](REEMPLAZAR_OPTIROUTE.md)). *Dueño*
 
-**B. Abrir el bot a clientes (depende del número)**
-8. Elegir el número: nuevo solo para el bot (recomendado) o el actual ([NUMERO_NUEVO.md](NUMERO_NUEVO.md)). *Dueño*
-9. Aprobar el aviso de privacidad (los textos del bot ya están aprobados, D187) y dar el RUT y el correo de contacto. *Dueño*
+**B. Abrir el bot a clientes: en pausa (D214, el dueño eligió seguir sin bot por ahora)**
+8. Elegir el número, cuando el dueño quiera abrir el bot: nuevo solo para el bot (recomendado) o el actual ([NUMERO_NUEVO.md](NUMERO_NUEVO.md)). *Dueño*
+9. ✅ Aviso de privacidad aprobado y publicado en `/privacidad` el 2026-12-29, sin pedir permiso a los clientes (D214). Las solicitudes las responde el dueño. *—*
 10. Piloto de 5 a 10 clientes durante una semana, y después abrir a todos. *Tú*
 
 **C. Probar lo nuevo del 21 de diciembre**
 11. En el teléfono de un repartidor, lo que no se alcanzó a probar el 2026-12-22: la pantalla encendida (D207), publicar la ruta desde el panel (D208), la foto de entrega (D199) y pedir el motivo de los vacíos que faltan (D209). «Iniciar ruta» ya se probó en un iPhone el 2026-12-24: llegó la ubicación. *Tú y él*
-12. **Antes del 24:** si el 24 o el 31 no se reparte, o se reparte menos horas, marcarlo en Reparto ▸ Días sin reparto: el bot responde lo que diga el panel (D198). *Tú o la operadora*
+12. ✅ El 31 se reparte como un jueves normal (dueño, D214): no se marca nada. *—*
 13. "Pausar el bot" (D206): está probado con datos inventados. Probarlo una vez en el panel real, escribiendo al número de prueba, y volver a encenderlo. *Tú*
 14. Antes de vender a otras plantas: decidir si el repositorio pasa a privado o lleva una licencia ([OTRA_EMPRESA.md](OTRA_EMPRESA.md)). *Tú*
 
 **D. Que nada dependa de una sola persona** (detalle en [CUENTAS.md](CUENTAS.md))
 15. Verificación en dos pasos en la cuenta de Google de Brunen: sin ella Google no deja entrar a la consola donde vive el permiso del bot para leer la planilla. *Dueño*
 16. Verificación en dos pasos en la cuenta de Google de quien programa, que edita la planilla. *Tú*
-17. Meta: agregar un segundo administrador (hoy hay uno solo), completar razón social, dirección y teléfono, y exigir la verificación en dos pasos. La verificación de la empresa espera esos datos, que se le pidieron al dueño el 2026-12-21. *Tú y el dueño*
+17. Meta, en pausa mientras no haya bot (D214): agregar un segundo administrador (hoy hay uno solo), completar razón social, dirección y teléfono, y exigir la verificación en dos pasos. *Tú y el dueño*
 18. Groq: ver con qué correo está la cuenta. Si es personal, crear la clave desde el correo de Brunen. *Tú*
 19. Cloudflare: la tarjeta y la dirección de cobro son personales. Cambiarlas antes de pagar cualquier plan. *Dueño*
+
+**E. Lo que dijo que mandará el dueño (2026-12-29)**
+20. El Excel de las empresas con plan mensual y la condición de cada una, para cargar sus pedidos fijos. *Dueño*
+21. Si los 1.300 kg de carga del furgón incluyen al conductor: con 65 bidones de 20 L ya van 1.300 kg de agua (D214). *Dueño*
 
 ---
 
@@ -129,16 +133,16 @@ Decididas el 2026-12-21 con la autorización de Franco y del dueño (D187). Las 
 - D5. ✅ Aprobados por delegación, incluidos los de D181 a D185.
 - D6. ✅ Está bien: es mejor no cobrar un vacío que no se sabe si debe.
 - D7. ✅ A quien pregunta: "en la mañana" o "en la tarde", y una ventana solo si es la próxima parada.
-- D8. **Es un dato, no una decisión:** falta saberlo. Mientras, se trata como personal: con consentimiento y solo durante la jornada.
-- D9. **Dato:** solo sirve para saber cuánto se ahorra al cancelarlo. No frena nada.
-- D10. Los sobrantes quedan en el furgón y se descuentan al día siguiente (D160); la carga va sin margen. **Dato por revisar, por seguridad:** el peso máximo del furgón. 65 bidones de 20 L pesan más de 1,3 toneladas.
+- D8. ✅ **De la empresa** (dueño, 2026-12-29, D214). La ubicación sigue con su consentimiento y solo durante la jornada.
+- D9. ✅ Plan anual de unos **$180.000** (D214). Por ahora se sigue usando.
+- D10. Los sobrantes quedan en el furgón y se descuentan al día siguiente (D160); la carga va sin margen. ✅ Carga máxima **1.300 kg**; el dueño eligió dejar 65 bidones de 20 L por viaje (D214). Falta saber si incluye al conductor.
 - D11. ✅ La columna `Credito` no se usa: el crédito va en la ficha (D107). A un bloqueado lo atiende una persona.
 - D12. ✅ Sin promociones por ahora.
 - D13. ✅ Parte en 5 minutos y la app mide el tiempo real con cada entrega.
 
 **Operadora**
 - O1. ✅ Telegram descartado (D187).
-- O2. **Dato:** falta que la operadora lo explique. Al cargar el Excel, lo que no se reconoce queda para revisar.
+- O2. ✅ «plan» es un cliente con plan mensual; «abono» y «debe» se ignoran (dueño, D214).
 - O3. ✅ Seis opciones en la app: furgón, accidente, emergencia, atraso, sin bidones y otro (D184). Se ajustan con el uso.
 - O4. **Dato:** sirve para medir cuánto tiempo ahorra el panel. No frena nada.
 
