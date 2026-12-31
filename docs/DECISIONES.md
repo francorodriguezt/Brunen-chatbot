@@ -1523,6 +1523,14 @@ Los feriados viven en la hoja FERIADOS y solo el bot la lee. El panel no tiene a
 - **Lo decide el dueño**, que el 2026-10-29 eligió el número actual. Mientras tanto no cambia nada, y conviene enviar igual la verificación de la empresa: sirve para los dos caminos.
 - Corrige a TECH_PROVIDER.md: la revisión de la app demora unas 24 horas en promedio, no semanas.
 
+### D215 · 2026-12-31 · «Nuevo pedido» sugiere el precio de la ficha
+Sin bot (D214), la operadora anota todos los pedidos a mano, y el formulario solo sugería el precio de lista: el precio especial y el mayorista se escribían a mano, que es donde se equivoca una persona.
+- Al reconocer el teléfono, el panel pide también las condiciones de su ficha y sugiere **Su precio** (el especial de 20 L) o **Mayorista** (los tres tamaños). Un hogar con precio especial paga la lista en 12 y 10 L (D214), como cobra el bot.
+- **El código calcula, no el navegador:** el servidor usa `preciosFijosDelCliente` (`src/precios.ts`) y `condicionesDePrecio` (`src/clientes.ts`), las mismas reglas de `cotizarPedido`. `combinarConFicha` ahora usa `condicionesDePrecio`, sin cambiar lo que devuelve.
+- Una empresa, o un minimarket con precio propio en 12 o 10 L, sigue a mano: no hay un precio seguro (regla 1 de la sección 3). El precio de la ficha vale mientras el tipo del pedido sea el de su ficha; si la persona lo cambia, se vuelve a la lista o a nada. Al llenar el tipo, el de la ficha gana al del último pedido (D104).
+- El panel no lee la hoja CLIENTES (no tiene acceso a Google): ve solo la ficha. Las condiciones se cargan en la ficha (D104) o con `npm run cargar-historial` (D168).
+- De paso se corrigió la guía: el formulario sí conoce los feriados desde D166.
+
 ### D214 · 2026-12-29 · Respuestas del dueño: por ahora sin bot
 El dueño respondió en persona, con Franco al tanto desde su teléfono.
 - **Por ahora sin bot.** Los clientes siguen escribiendo al número de siempre y los atiende una persona. Se usan el panel (la operadora anota los pedidos con «Nuevo pedido») y la app del repartidor. Elegir el número (D170) y los trámites de Meta quedan en pausa; el bot sigue contestando solo a los números de prueba. Cuándo se empieza a usar el panel lo coordina con Franco.

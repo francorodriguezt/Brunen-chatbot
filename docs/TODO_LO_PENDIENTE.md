@@ -2,6 +2,14 @@
 
 ## Para terminar: lo que falta, en orden
 
+**Cierre del 2026-12-31 (último día de trabajo de Franco en esta etapa).** Revisado en producción, solo leyendo: las 9 comprobaciones (`npm run comprobar`) bien, el monitoreo de GitHub bien, las copias de la noche a la planilla sin errores y los feriados de 2027 (17) ya copiados en la base, incluido el 1 de enero. Nuevo: «Nuevo pedido» sugiere el precio de la ficha (D215). En la base real siguen **46 pedidos y 77 avisos de las pruebas de diciembre**: dos de esos pedidos están confirmados para el **5 y el 6 de enero**, y esos días, a las 10:30, dejarán el aviso «nadie tocó Iniciar ruta» (como pasó el 30). Lo que sigue, en orden:
+1. **Integrar los 3 PR de Dependabot** (37: CodeQL; 38: TypeScript y wrangler; 39: minimatch). Pasaron todas las revisiones. Desde GitHub: abrir cada uno ▸ Merge. El 39 puede quedar en conflicto después del 38: Dependabot lo rehace solo o se cierra. Después, publicar para que producción use el wrangler nuevo. *Tú*
+2. **Limpiar las pruebas antes del 5 de enero** (`npm run limpiar-pruebas`, con tu permiso) y borrar a mano esas filas de las hojas `RESPALDO_…` ([RESPALDO.md](RESPALDO.md)), incluidas las de los 12 ejemplos del 24, que ya no están en la base. El punto de vuelta de los ejemplos (Time Travel) vence el 2027-01-05. *Aquí, con tu permiso*
+3. Acceso de la operadora en Cloudflare Access (punto 2 de abajo). *Tú*
+4. Cargar el Excel ([PUBLICAR.md](PUBLICAR.md), paso 4), después de limpiar. Desde ahí el panel ya sugiere el precio de cada ficha (D215). *Tú*
+5. Repartidor habitual, la segunda semana de enero (punto 3). *Tú y él*
+6. Lo que mandará el dueño (sección E) y las cuentas de la sección D. *Dueño*
+
 **2026-12-29 (D214): el dueño respondió en persona. Por ahora sin bot:** los clientes siguen escribiendo al número de siempre y los atiende una persona; se usan el panel y la app del repartidor, y Optiroute sigue. La parte B queda en pausa. Revisado el 2026-12-22 contra la base real (solo conteos), hasta D208; D209 (motivo de los vacíos que faltan) publicado el 2026-12-25. **El código no bloquea el lanzamiento.** En la base real hay 46 pedidos de prueba, 1 administrador, 1 repartidor (quien reparte de vez en cuando), ningún pedido del Excel y ningún teléfono con avisos. Las copias de la noche del 22 a la planilla, ya con Brunen como dueño, salieron sin errores.
 
 **A. Usar el panel y la app en el reparto (se puede hoy)**

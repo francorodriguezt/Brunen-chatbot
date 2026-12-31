@@ -1,6 +1,6 @@
 # Conocimiento del proyecto — Chatbot Brunen SpA
 Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
-Última actualización: 2026-12-29
+Última actualización: 2026-12-31
 
 > Datos sensibles (cuenta bancaria, teléfono de la operadora, teléfonos de clientes) NO se guardan en este repo:
 > viven en la hoja CONFIGURACION / CLIENTES de la planilla. Aquí solo se indica dónde están.
@@ -42,6 +42,7 @@ Fuente de verdad del negocio. Se actualiza al cierre de cada sesión.
 5. Cliente nuevo sin envase → ofrecer carga inicial.
 6. Pedidos mezclados: cada tipo por separado; los tramos NO se suman entre tipos (confirmado por el dueño el 2026-10-29: 1 de 20 L y 1 de 12 L se cobran $4.500 y $2.500).
 7. Empresa con plan mensual → cada empresa tiene su propia condición: siempre se deriva a la operadora; el bot cotiza con tramos solo como referencia (confirmado por el dueño el 2026-10-29).
+8. Al anotar un pedido a mano, el panel sugiere el precio con estas mismas reglas, leyendo la ficha del cliente: su precio especial, el mayorista o la lista. Una empresa se escribe a mano (D215).
 
 ## 4. Clientes con condiciones especiales
 - Dos clientes con precio especial por bidón de 20 L ($3.500 y $3.000). Teléfonos PENDIENTES (se cargan en CLIENTES, no aquí).

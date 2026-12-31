@@ -3,6 +3,7 @@
 Separados por quién decide o actúa. Franco decide lo que no es de dinero, de número ni de cómo se presenta Brunen; al dueño solo se le consulta lo muy importante, en un documento que Franco le envía ("Chatbot de WhatsApp de Brunen: lo que necesito de ti", en Claude Docs; no vive en este repositorio).
 
 ## Próxima sesión
+ACTUALIZACIÓN 2026-12-31 (D215): «Nuevo pedido» sugiere el precio de la ficha (especial de 20 L o mayorista), calculado con las reglas del bot. Cierre del día y siguientes pasos al comienzo de [TODO_LO_PENDIENTE.md](TODO_LO_PENDIENTE.md). D214 (2026-12-29): por ahora sin bot.
 ACTUALIZACIÓN 2026-12-25 (D213, **publicado**): la app del repartidor ofrece instalarse si se abre desde el navegador. Guía del repartidor en docs/GUIA_REPARTIDOR.md.
 ACTUALIZACIÓN 2026-12-25 (D212, **publicado**): el cierre del día compara las horas reales con las calculadas, para ajustar la velocidad de las calles.
 ACTUALIZACIÓN 2026-12-25 (D211, **publicado**): la app avisa cuando la oficina todavía no publica la ruta.
