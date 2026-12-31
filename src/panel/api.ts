@@ -56,7 +56,8 @@ import { textoDelResumen } from '../resumenDelDia';
 import { leerPedidoPegado } from '../pegado';
 import { POSICION_EN_VIVO_S, estimarElDia, type RepositorioSeguimiento } from '../seguimiento';
 import { datosDeTransferenciaCopiados } from '../configuracion';
-import { cargaInicialEnPalabras, TABLA_PRECIOS, type TipoBidon } from '../precios';
+import { cargaInicialEnPalabras, preciosFijosDelCliente, TABLA_PRECIOS, type TipoBidon } from '../precios';
+import { condicionesDePrecio } from '../clientes';
 import { MAX_SOBRANTES, aBidones, cuantosSacar, deberianQuedar, type Bidones, type RepositorioSobrantes } from '../sobrantes';
 import { normalizarTelefono } from '../whatsapp';
 
@@ -458,6 +459,8 @@ export async function manejarApi(request: Request, url: URL, ctx: ContextoApi): 
         return json({
           datos: telefono ? await repositorio.datosDelUltimoPedido(telefono) : null,
           vaciosPendientes: ficha?.vaciosPendientes ?? 0,
+          // Su tipo y su precio por bidón, calculados con las reglas del bot (D215): el panel los sugiere y la persona decide.
+          condiciones: ficha ? { tipoCliente: ficha.tipoCliente, precios: preciosFijosDelCliente(condicionesDePrecio(ficha)) } : null,
         });
       }
       if (!esTexto(cuerpo.texto) || cuerpo.texto.trim().length < 2) return error(400, 'Escribe al menos 2 letras o números para buscar.');

@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buscarCliente, buscarClienteConFicha, combinarConFicha, parsearClientes, type BusquedaCliente } from '../src/clientes';
+import {
+  buscarCliente,
+  buscarClienteConFicha,
+  combinarConFicha,
+  condicionesDePrecio,
+  parsearClientes,
+  type BusquedaCliente,
+} from '../src/clientes';
 import type { FichaParaBot } from '../src/fichas';
 import { olvidarTokens } from '../src/google';
 import { olvidarHojas } from '../src/hojas';
@@ -262,6 +269,17 @@ describe('clientes en un solo lugar: la ficha y la hoja (D104)', () => {
     const deLaHoja = deHoja('56933333333');
     if (deLaHoja.estado !== 'encontrado') throw new Error('debía leerla');
     expect(cotizarPedido(doce, deLaHoja.cliente).requiereRevision).toBe(false);
+  });
+
+  it('lo que decide el precio sale solo de la ficha, para el panel, que no lee la hoja (D215)', () => {
+    expect(condicionesDePrecio(ficha({ tipoCliente: 'hogar', precioEspecial20L: 3500 }))).toEqual({
+      tipo: 'especial',
+      precioEspecial20L: 3500,
+      tipoBase: 'normal',
+    });
+    expect(condicionesDePrecio(ficha({ tipoCliente: 'minimarket' }))).toEqual({ tipo: 'mayorista', precioEspecial20L: null });
+    expect(condicionesDePrecio(ficha({ tipoCliente: '', precioEspecial20L: 3000 }))).toEqual({ tipo: 'especial', precioEspecial20L: 3000 });
+    expect(condicionesDePrecio(ficha({ tipoCliente: '' }))).toEqual({ tipo: 'normal', precioEspecial20L: null });
   });
 
   it('con la hoja caída, la ficha sirve para el pedido, pero el precio queda para revisión (D105)', () => {

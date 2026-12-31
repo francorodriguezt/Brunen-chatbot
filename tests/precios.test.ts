@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ErrorPrecio, cotizarCargaInicial, cotizarPedido, formatearCLP, precioPorTramo } from '../src/precios';
+import { ErrorPrecio, cotizarCargaInicial, cotizarPedido, formatearCLP, precioPorTramo, preciosFijosDelCliente } from '../src/precios';
 
 // Casos tomados de docs/conocimiento_brunen.md (secciones 2 y 3). Datos de clientes: ficticios.
 
@@ -99,6 +99,34 @@ describe('clientes con condiciones especiales', () => {
     const c = cotizarPedido([{ tipo: '20L', cantidad: 4 }], { tipo: 'empresa' });
     expect(c.total).toBe(11000);
     expect(c.requiereRevision).toBe(true);
+  });
+});
+
+describe('el precio por bidón de la ficha, para sugerirlo al anotar a mano (D215)', () => {
+  it('un minimarket: el mayorista en los tres tamaños', () => {
+    expect(preciosFijosDelCliente({ tipo: 'mayorista' })).toEqual({
+      '20L': { precio: 1250, regla: 'mayorista' },
+      '12L': { precio: 1100, regla: 'mayorista' },
+      '10L': { precio: 1100, regla: 'mayorista' },
+    });
+  });
+
+  it('un hogar con precio especial: su precio en 20 L; 12 y 10 L van por la lista, que depende de la cantidad', () => {
+    expect(preciosFijosDelCliente({ tipo: 'especial', precioEspecial20L: 3500, tipoBase: 'normal' })).toEqual({
+      '20L': { precio: 3500, regla: 'especial' },
+    });
+  });
+
+  it('un minimarket con precio propio: su precio en 20 L; en 12 y 10 L no hay uno seguro y lo escribe una persona', () => {
+    expect(preciosFijosDelCliente({ tipo: 'especial', precioEspecial20L: 1311, tipoBase: 'mayorista' })).toEqual({
+      '20L': { precio: 1311, regla: 'especial' },
+    });
+  });
+
+  it('un hogar, una empresa o un especial sin precio: nada fijo', () => {
+    expect(preciosFijosDelCliente({ tipo: 'normal' })).toEqual({});
+    expect(preciosFijosDelCliente({ tipo: 'empresa' })).toEqual({});
+    expect(preciosFijosDelCliente({ tipo: 'especial', precioEspecial20L: null })).toEqual({});
   });
 });
 

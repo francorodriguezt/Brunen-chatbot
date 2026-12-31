@@ -1006,14 +1006,40 @@ describe('la API: reconocer al cliente por su teléfono', () => {
     expect(await r.json()).toEqual({
       datos: { idPedido: 'P261028-BBBBB', nombre: '', direccion: 'Calle Falsa 123', comuna: 'Ñuñoa', notasRepartidor: '', tipoCliente: '' },
       vaciosPendientes: 0,
+      condiciones: null,
     });
   });
 
   it('si ese teléfono no tiene pedidos, o no se entiende, no hay datos', async () => {
     const { env } = await entornoPanel();
-    expect(await (await anterior(env, '56999999999')).json()).toEqual({ datos: null, vaciosPendientes: 0 });
-    expect(await (await anterior(env, 'hola')).json()).toEqual({ datos: null, vaciosPendientes: 0 });
-    expect(await (await anterior(env, undefined)).json()).toEqual({ datos: null, vaciosPendientes: 0 });
+    const nada = { datos: null, vaciosPendientes: 0, condiciones: null };
+    expect(await (await anterior(env, '56999999999')).json()).toEqual(nada);
+    expect(await (await anterior(env, 'hola')).json()).toEqual(nada);
+    expect(await (await anterior(env, undefined)).json()).toEqual(nada);
+  });
+
+  it('trae el tipo y el precio por bidón de su ficha, calculados como los calcula el bot (D215)', async () => {
+    const { env, db } = await entornoPanel();
+    const fichas = new RepositorioClientes(db);
+    for (let i = 0; i < 5; i++) await fichas.vincularPendientes(AHORA);
+    const ana = (await fichas.clienteDeTelefono('56911111111')) as number;
+    const condiciones = async () => ((await (await anterior(env, '56911111111')).json()) as { condiciones: unknown }).condiciones;
+
+    expect(await fichas.editar(ana, { tipoCliente: 'hogar', precioEspecial20L: 3500 }, AHORA)).toEqual({ ok: true, valor: true });
+    expect(await condiciones()).toEqual({ tipoCliente: 'hogar', precios: { '20L': { precio: 3500, regla: 'especial' } } });
+
+    await fichas.editar(ana, { tipoCliente: 'minimarket', precioEspecial20L: null }, AHORA);
+    expect(await condiciones()).toEqual({
+      tipoCliente: 'minimarket',
+      precios: {
+        '20L': { precio: 1250, regla: 'mayorista' },
+        '12L': { precio: 1100, regla: 'mayorista' },
+        '10L': { precio: 1100, regla: 'mayorista' },
+      },
+    });
+
+    await fichas.editar(ana, { tipoCliente: 'empresa' }, AHORA);
+    expect(await condiciones()).toEqual({ tipoCliente: 'empresa', precios: {} });
   });
 
   it('dice cuántos vacíos debe de antes, para llenarlos en el pedido nuevo (D108)', async () => {

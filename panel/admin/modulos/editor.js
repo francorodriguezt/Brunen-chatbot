@@ -3,7 +3,7 @@
 import { textoDeCambio } from '/admin/avisar-cliente.js';
 import { accionDeAvisar, datosParaAvisar } from '/admin/modulos/avisar.js';
 import { $, CAMPOS_DE_PAGO, ESTADOS_DE_PAGO_A_MANO, ETIQUETAS, MAX_LINEAS, TIPOS_BIDON, boton, estado, h } from '/admin/modulos/comun.js';
-import { hoyEnSantiago, loQueFaltaParaConfirmar, pesos, soloDigitos, totalDe } from '/admin/modulos/formatos.js';
+import { hoyEnSantiago, loQueFaltaParaConfirmar, pesos, precioSugerido, soloDigitos, totalDe } from '/admin/modulos/formatos.js';
 import { refrescar } from '/admin/modulos/hoy.js';
 import { revisarFechaDelEditor } from '/admin/modulos/opciones.js';
 import { nombreDe, versionDe } from '/admin/modulos/por-confirmar.js';
@@ -11,11 +11,13 @@ import { api, avisar } from '/admin/modulos/servidor.js';
 
 let pedidoEnEdicion = null;
 let anotandoNuevo = false; // el mismo formulario sirve para cambiar un pedido y para anotar uno nuevo
+let condicionesDelCliente = null; // su tipo y su precio por bidón según su ficha (D215), del teléfono reconocido
 
 /** Al cerrar el editor: ya no hay un pedido en edición ni uno nuevo a medias. */
 export function olvidarEdicion() {
   pedidoEnEdicion = null;
   anotandoNuevo = false;
+  condicionesDelCliente = null;
 }
 
 // ---- Editar un pedido ----
@@ -112,21 +114,14 @@ export function actualizarTotalDelEditor() {
 }
 
 /**
- * Precio sugerido (D71): el de la lista por tramos, con la cantidad total de ese tamaño en el pedido (como cobra el bot:
- * "2 de 20 y 1 de 20" son 3 de 20). Solo para hogar o sin definir: un minimarket, una empresa o un cliente con precio
- * especial se cobran distinto y se escriben a mano. Si el dueño cambia la hoja PRECIOS, el vigía avisa que esta lista
- * quedó vieja.
+ * Precio sugerido en cada línea sin precio (D71, D215): el de la ficha del cliente reconocido (su precio especial o el
+ * mayorista) o el de la lista por tramos, con la cantidad total de ese tamaño en el pedido (como cobra el bot: "2 de 20 y
+ * 1 de 20" son 3 de 20). La regla está en `precioSugerido`. Si el dueño cambia la hoja PRECIOS, el vigía avisa que esta
+ * lista quedó vieja.
  */
-export function precioDeLista(tipo, cantidad) {
-  const tramo = (estado.opciones.precios ?? []).find(
-    (t) => t.tipo === tipo && cantidad >= t.desde && (t.hasta === null || cantidad <= t.hasta),
-  );
-  return tramo ? tramo.precio : null;
-}
-
 export function sugerirPrecios(lineas) {
   const tipoCliente = $('formulario-editar').elements.tipoCliente.value;
-  const seSugiere = tipoCliente === '' || tipoCliente === 'hogar';
+  const condiciones = anotandoNuevo ? condicionesDelCliente : null;
   const porTipo = new Map();
   for (const linea of lineas)
     if (Number.isInteger(linea.cantidad) && linea.cantidad > 0) porTipo.set(linea.tipo, (porTipo.get(linea.tipo) ?? 0) + linea.cantidad);
@@ -134,12 +129,21 @@ export function sugerirPrecios(lineas) {
   filas.forEach((fila, i) => {
     const sugerencia = fila.querySelector('.sugerencia');
     const linea = lineas[i];
-    const precio = seSugiere && linea && linea.precioUnitario === null ? precioDeLista(linea.tipo, porTipo.get(linea.tipo) ?? 0) : null;
-    sugerencia.hidden = precio === null;
-    if (precio !== null) {
-      sugerencia.dataset.precio = String(precio);
-      sugerencia.textContent = `Lista: ${pesos.format(precio)}`;
-      sugerencia.setAttribute('aria-label', `Usar el precio de lista, ${pesos.format(precio)} cada uno`);
+    const sugerido =
+      linea && linea.precioUnitario === null
+        ? precioSugerido({
+            tipo: linea.tipo,
+            cantidad: porTipo.get(linea.tipo) ?? 0,
+            tipoCliente,
+            condiciones,
+            tabla: estado.opciones.precios,
+          })
+        : null;
+    sugerencia.hidden = sugerido === null;
+    if (sugerido !== null) {
+      sugerencia.dataset.precio = String(sugerido.precio);
+      sugerencia.textContent = `${sugerido.etiqueta}: ${pesos.format(sugerido.precio)}`;
+      sugerencia.setAttribute('aria-label', `Usar ${sugerido.explicacion}, ${pesos.format(sugerido.precio)} cada uno`);
     }
   });
 }
@@ -245,6 +249,7 @@ export function mostrarErrorDelEditor(texto) {
 /** Los campos que solo tiene un pedido nuevo (teléfono, nombre, "dejarlo confirmado") se esconden al cambiar uno que ya existe. */
 export function prepararFormulario(esNuevo, titulo, textoDelBoton) {
   anotandoNuevo = esNuevo;
+  condicionesDelCliente = null;
   for (const campo of document.querySelectorAll('#dialogo-editar .solo-nuevo')) campo.hidden = !esNuevo;
   $('cliente-reconocido').hidden = true;
   $('aviso-borrador').hidden = true;
@@ -290,7 +295,7 @@ export function abrirNuevoPedido({ sinBorrador = false } = {}) {
   const formulario = $('formulario-editar');
   const borrador = sinBorrador ? null : leerBorrador();
   formulario.reset();
-  // La fecha sugerida ya aplica el corte de las 9:00 y salta el domingo; los feriados los revisa la persona.
+  // La fecha sugerida ya aplica el corte de las 9:00 y salta el domingo, los feriados y los días marcados sin reparto (D166).
   formulario.elements.fecha.value = estado.opciones.fechaSugerida || hoyEnSantiago();
   $('editar-lineas').replaceChildren(filaDeLinea());
   if (borrador) retomarBorrador(borrador);
@@ -303,6 +308,8 @@ export function abrirNuevoPedido({ sinBorrador = false } = {}) {
   if (!$('dialogo-editar').open) $('dialogo-editar').showModal();
   // El camino corto es pegar el mensaje del cliente; quien prefiera escribir, baja al teléfono.
   if (!borrador) $('texto-pegado').focus();
+  // El borrador guarda lo escrito, no la ficha: se vuelve a reconocer al cliente para sugerir su precio (D215).
+  else void reconocerCliente();
 }
 
 /**
@@ -369,24 +376,34 @@ export async function reconocerCliente() {
   const pista = $('cliente-reconocido');
   pista.hidden = true;
   const telefono = formulario.elements.telefono.value.trim();
+  // Otro teléfono: la ficha del anterior deja de valer para los precios sugeridos.
+  if (condicionesDelCliente) {
+    condicionesDelCliente = null;
+    sugerirPrecios(leerLineasDelEditor());
+  }
   if (soloDigitos(telefono).length < 8) return;
   try {
-    const { datos, vaciosPendientes } = await api('/api/clientes/anterior', { telefono });
+    const { datos, vaciosPendientes, condiciones } = await api('/api/clientes/anterior', { telefono });
     if (!anotandoNuevo || formulario.elements.telefono.value.trim() !== telefono) return;
+    condicionesDelCliente = condiciones ?? null;
     // Los vacíos que debe de antes se retiran en esta entrega (D108): se llenan solos y la persona puede cambiarlos.
     if (vaciosPendientes > 0 && Number(formulario.elements.envases.value || 0) === 0) formulario.elements.envases.value = vaciosPendientes;
-    if (!datos) return;
-    const completados = [
-      ['nombre', datos.nombre],
-      ['direccion', datos.direccion],
-      ['comuna', datos.comuna],
-      ['notas', datos.notasRepartidor],
-    ].filter(([campo, valor]) => valor && formulario.elements[campo].value.trim() === '');
+    const completados = datos
+      ? [
+          ['nombre', datos.nombre],
+          ['direccion', datos.direccion],
+          ['comuna', datos.comuna],
+          ['notas', datos.notasRepartidor],
+        ].filter(([campo, valor]) => valor && formulario.elements[campo].value.trim() === '')
+      : [];
     for (const [campo, valor] of completados) formulario.elements[campo].value = valor;
-    // El tipo de cliente decide si se sugiere el precio de lista (D71): un minimarket no paga el de hogar.
-    if (datos.tipoCliente && formulario.elements.tipoCliente.value === '') formulario.elements.tipoCliente.value = datos.tipoCliente;
+    // El tipo de cliente decide qué precio se sugiere (D71, D215): un minimarket no paga el de hogar. Manda el de su ficha
+    // (D104) y, sin ficha, el de su último pedido.
+    const tipo = condiciones?.tipoCliente || datos?.tipoCliente;
+    if (tipo && formulario.elements.tipoCliente.value === '') formulario.elements.tipoCliente.value = tipo;
     actualizarTotalDelEditor();
     resumirMasDatos();
+    if (!datos) return;
     pista.textContent =
       completados.length > 0
         ? `Ya pidió antes: completé sus datos con los del pedido ${datos.idPedido}. Revísalos.`

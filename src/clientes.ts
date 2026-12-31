@@ -10,7 +10,7 @@
 import type { FichaParaBot } from './fichas';
 import { RANGOS } from './copiaDeHojas';
 import { aEnteroCLP, filasConEncabezado, leerHoja, type EntornoHojas } from './hojas';
-import type { TipoCliente } from './precios';
+import type { ClientePrecio, TipoCliente } from './precios';
 import { normalizar } from './texto';
 import { normalizarTelefono } from './whatsapp';
 
@@ -146,6 +146,17 @@ function describir(tipo: TipoCliente, precio: number | null): string {
 }
 
 /**
+ * Lo que decide el precio según la ficha (D104): con precio especial es "especial", y lo que la ficha dice que es (hogar,
+ * minimarket, empresa) decide el precio de 12 y 10 L (D214). Solo la ficha: el panel, que no lee la hoja, lo usa para
+ * sugerir el precio al anotar a mano (D215).
+ */
+export function condicionesDePrecio(ficha: Pick<FichaParaBot, 'tipoCliente' | 'precioEspecial20L'>): ClientePrecio {
+  const tipo: TipoCliente = ficha.precioEspecial20L !== null ? 'especial' : (TIPO_DE_FICHA[ficha.tipoCliente] ?? 'normal');
+  const base = tipo === 'especial' ? TIPO_DE_FICHA[ficha.tipoCliente] : undefined;
+  return { tipo, precioEspecial20L: ficha.precioEspecial20L, ...(base ? { tipoBase: base } : {}) };
+}
+
+/**
  * Clientes en un solo lugar (D104): junta lo que dice la ficha de la base con lo que dice la hoja CLIENTES.
  *
  *  - La ficha manda cuando tiene condiciones (minimarket, empresa, un precio especial o un bloqueo). Todo minimarket es
@@ -167,10 +178,8 @@ export function combinarConFicha(hoja: BusquedaCliente, ficha: FichaParaBot | nu
     // Sin fila en la hoja, una ficha "hogar" con dirección sigue sirviendo (precio normal); una vacía no dice nada.
     if (ficha.tipoCliente !== 'hogar') return hoja;
   }
-  const tipoFicha: TipoCliente = ficha.precioEspecial20L !== null ? 'especial' : (TIPO_DE_FICHA[ficha.tipoCliente] ?? 'normal');
-  // Con precio especial, lo que la ficha dice que es (hogar, minimarket, empresa) decide el precio de 12 y 10 L (D214).
-  const base = tipoFicha === 'especial' ? TIPO_DE_FICHA[ficha.tipoCliente] : undefined;
-  const conBase = base ? { tipoBase: base } : {};
+  const { tipo: tipoFicha, tipoBase } = condicionesDePrecio(ficha);
+  const conBase = tipoBase ? { tipoBase } : {};
 
   if (hoja.estado === 'encontrado') {
     const deHoja = hoja.cliente;

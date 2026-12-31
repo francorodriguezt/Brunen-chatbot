@@ -6,7 +6,15 @@ import { vistaDeLaDireccion } from '../panel/admin/modulos/comun.js';
 import { bidonesEnTexto } from '../panel/admin/modulos/furgon.js';
 import { loQueFaltaParaConfirmar, seConfirmaJuntoAOtros } from '../panel/admin/modulos/formatos.js';
 import { aciertoDelBot, frasesDelBot } from '../panel/admin/modulos/bot.js';
-import { TOPE_AL_BUSCAR, TOPE_DE_PEDIDOS, fechaCorta, fraseDePedidos, partirGrupos, pesosCortos } from '../panel/admin/modulos/formatos.js';
+import {
+  TOPE_AL_BUSCAR,
+  TOPE_DE_PEDIDOS,
+  fechaCorta,
+  fraseDePedidos,
+  partirGrupos,
+  pesosCortos,
+  precioSugerido,
+} from '../panel/admin/modulos/formatos.js';
 
 describe('las listas del panel (D205)', () => {
   it('la fecha corta lleva el año solo si no es este', () => {
@@ -207,5 +215,53 @@ describe('confirmar varios pedidos a la vez', () => {
     expect(seConfirmaJuntoAOtros({ ...listo, direccion: '' })).toBe(false);
     expect(seConfirmaJuntoAOtros({ ...listo, estado: 'Fuera_de_zona' })).toBe(false);
     expect(seConfirmaJuntoAOtros({ ...listo, estado: 'Confirmado' })).toBe(false);
+  });
+});
+
+describe('el precio que se sugiere al anotar a mano (D71, D215)', () => {
+  const tabla = [
+    { tipo: '20L', desde: 1, hasta: 1, precio: 4500 },
+    { tipo: '20L', desde: 2, hasta: 3, precio: 3300 },
+    { tipo: '20L', desde: 4, hasta: null, precio: 2750 },
+    { tipo: '12L', desde: 1, hasta: null, precio: 2400 },
+  ];
+  const especial = { tipoCliente: 'hogar', precios: { '20L': { precio: 3500, regla: 'especial' } } };
+  const local = {
+    tipoCliente: 'minimarket',
+    precios: { '20L': { precio: 1250, regla: 'mayorista' }, '12L': { precio: 1100, regla: 'mayorista' } },
+  };
+
+  it('un hogar o un cliente sin tipo: la lista por tramos, con la cantidad de ese tamaño', () => {
+    expect(precioSugerido({ tipo: '20L', cantidad: 3, tipoCliente: 'hogar', condiciones: null, tabla })).toEqual({
+      precio: 3300,
+      etiqueta: 'Lista',
+      explicacion: 'el precio de lista',
+    });
+    expect(precioSugerido({ tipo: '20L', cantidad: 1, tipoCliente: '', condiciones: null, tabla })?.precio).toBe(4500);
+  });
+
+  it('con la ficha: su precio especial en 20 L y la lista en 12 L, como cobra el bot (D214)', () => {
+    expect(precioSugerido({ tipo: '20L', cantidad: 4, tipoCliente: 'hogar', condiciones: especial, tabla })).toEqual({
+      precio: 3500,
+      etiqueta: 'Su precio',
+      explicacion: 'el precio de su ficha',
+    });
+    expect(precioSugerido({ tipo: '12L', cantidad: 2, tipoCliente: 'hogar', condiciones: especial, tabla })?.etiqueta).toBe('Lista');
+  });
+
+  it('un minimarket: el mayorista; sin precio en la ficha para ese tamaño, lo escribe la persona', () => {
+    expect(precioSugerido({ tipo: '20L', cantidad: 10, tipoCliente: 'minimarket', condiciones: local, tabla })).toEqual({
+      precio: 1250,
+      etiqueta: 'Mayorista',
+      explicacion: 'el precio mayorista',
+    });
+    expect(precioSugerido({ tipo: '10L', cantidad: 2, tipoCliente: 'minimarket', condiciones: local, tabla })).toBeNull();
+    expect(precioSugerido({ tipo: '20L', cantidad: 2, tipoCliente: 'minimarket', condiciones: null, tabla })).toBeNull();
+  });
+
+  it('una empresa no se sugiere, y si la persona cambia el tipo en el formulario, la ficha deja de valer', () => {
+    expect(precioSugerido({ tipo: '20L', cantidad: 2, tipoCliente: 'empresa', condiciones: null, tabla })).toBeNull();
+    expect(precioSugerido({ tipo: '20L', cantidad: 2, tipoCliente: 'hogar', condiciones: local, tabla })?.etiqueta).toBe('Lista');
+    expect(precioSugerido({ tipo: '20L', cantidad: 2, tipoCliente: 'empresa', condiciones: especial, tabla })).toBeNull();
   });
 });

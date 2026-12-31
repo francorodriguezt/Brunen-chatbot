@@ -123,6 +123,25 @@ export function totalDe(lineas) {
 }
 
 /** Qué le falta a un pedido anotado a mano para salir confirmado: '' si nada, 'el precio', 'la dirección' o los dos. */
+const EXPLICACION_DEL_PRECIO = { Lista: 'el precio de lista', 'Su precio': 'el precio de su ficha', Mayorista: 'el precio mayorista' };
+
+/**
+ * El precio que se sugiere para una línea al anotar a mano, o null si lo escribe la persona. Primero el de la ficha del
+ * cliente (D215): su precio especial de 20 L o el mayorista, que el servidor calcula con las reglas del bot, mientras el tipo
+ * elegido en el formulario sea el de su ficha. Si no, la lista por tramos (D71) para un hogar o un cliente sin tipo, con la
+ * cantidad total de ese tamaño. Un minimarket o una empresa sin ese precio en su ficha se cobran distinto: van a mano.
+ */
+export function precioSugerido({ tipo, cantidad, tipoCliente, condiciones, tabla }) {
+  const deFicha = condiciones && condiciones.tipoCliente === tipoCliente ? condiciones.precios?.[tipo] : null;
+  let sugerido = null;
+  if (deFicha) sugerido = { precio: deFicha.precio, etiqueta: deFicha.regla === 'mayorista' ? 'Mayorista' : 'Su precio' };
+  else if (tipoCliente === '' || tipoCliente === 'hogar') {
+    const tramo = (tabla ?? []).find((t) => t.tipo === tipo && cantidad >= t.desde && (t.hasta === null || cantidad <= t.hasta));
+    if (tramo) sugerido = { precio: tramo.precio, etiqueta: 'Lista' };
+  }
+  return sugerido && { ...sugerido, explicacion: EXPLICACION_DEL_PRECIO[sugerido.etiqueta] };
+}
+
 export const loQueFaltaParaConfirmar = ({ total, direccion }) =>
   [total === null && 'el precio', !direccion.trim() && 'la dirección'].filter(Boolean).join(' y ');
 

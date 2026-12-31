@@ -149,6 +149,28 @@ export function cotizarPedido(
   return { lineas, total, requiereRevision, motivos };
 }
 
+/** Un precio por bidón que vale para cualquier cantidad, y de dónde sale. */
+export interface PrecioFijo {
+  precio: number;
+  regla: Exclude<ReglaAplicada, 'tramo'>;
+}
+
+/**
+ * El precio por bidón de un cliente que no depende de la cantidad (D215): su precio especial de 20 L o el mayorista. Sirve
+ * para sugerirlo en el panel al anotar un pedido a mano, con las mismas reglas que usa el bot. Lo que va por tramos (un hogar)
+ * lo sugiere el panel con la lista, y lo que no tiene un precio seguro (una empresa, o un minimarket con precio propio en
+ * 12 o 10 L) no aparece: lo escribe una persona.
+ */
+export function preciosFijosDelCliente(cliente: ClientePrecio): Partial<Record<TipoBidon, PrecioFijo>> {
+  const precios: Partial<Record<TipoBidon, PrecioFijo>> = {};
+  if (cliente.tipo === 'empresa') return precios;
+  for (const tipo of ['20L', '12L', '10L'] as const) {
+    const linea = cotizarPedido([{ tipo, cantidad: 1 }], cliente).lineas[0];
+    if (linea && linea.regla !== 'tramo') precios[tipo] = { precio: linea.precioUnitario, regla: linea.regla };
+  }
+  return precios;
+}
+
 export interface CotizacionCargaInicial {
   envases: number;
   total: number | null;
