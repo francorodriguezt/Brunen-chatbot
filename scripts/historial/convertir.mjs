@@ -312,6 +312,15 @@ export function sentencias({ pedidos, clientes }, ahora) {
         .join(', ')}, ${p.telefono ? clienteDe(p.telefono) : 'NULL'}) ON CONFLICT (id) DO NOTHING;`,
     );
   }
+  // La copia a la planilla (RESPALDO_PEDIDOS) avanza por la fecha de cambio, y los pedidos del Excel traen la suya, antigua:
+  // sin esto quedarían detrás de la marca y nunca se copiarían (D216). Vuelve hasta justo antes del más antiguo; las filas
+  // que se repitan no dañan, porque en ese registro vale la última de cada pedido.
+  if (pedidos.length > 0) {
+    const masAntiguo = pedidos.reduce((menor, p) => Math.min(menor, p.creadoEn), Infinity);
+    lineas.push(
+      `UPDATE respaldos SET hasta = ${masAntiguo - 1}, ultimo_id = '' WHERE hoja = 'RESPALDO_PEDIDOS' AND hasta >= ${masAntiguo};`,
+    );
+  }
   return `${lineas.join('\n')}\n`;
 }
 

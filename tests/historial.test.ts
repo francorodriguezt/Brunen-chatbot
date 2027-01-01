@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { claveDeDireccion as claveDelScript, convertir, direccionesConNotas, escriturasEstimadas, fechaDe, formaDePagoDe, normalizarTelefono as telefonoDelScript, sentencias, tamanoDe, tipoDeClienteDe } from '../scripts/historial/convertir.mjs';
 import { RepositorioClientes, claveDeDireccion } from '../src/fichas';
 import { RepositorioD1 } from '../src/repositorio';
+import { HOJA_PEDIDOS, RepositorioRespaldo } from '../src/respaldo';
 import { normalizarTelefono } from '../src/whatsapp';
 import { crearBaseSqlite } from './ayudas';
 
@@ -263,6 +264,36 @@ describe('el SQL generado, aplicado a una base', () => {
         'SELECT (SELECT COUNT(*) FROM pedidos) AS p, (SELECT COUNT(*) FROM clientes) AS c, (SELECT SUM(usos) FROM direcciones_cliente) AS u',
       );
     expect(contar(dos.db)).toEqual(contar(una.db));
+  });
+
+  it('la copia a la planilla vuelve atrás hasta el pedido más antiguo: si no, el historial no quedaría respaldado (D216)', async () => {
+    const db = crearBaseSqlite();
+    const respaldo = new RepositorioRespaldo(db);
+    // La copia ya iba en diciembre de 2026, con los pedidos de prueba (que después se borraron).
+    await respaldo.avanzar(HOJA_PEDIDOS, 1798159168, 'P261224-EJEM5', 73, 1798160429);
+    const datos = convertir(FILAS, 1, HOY);
+    for (const linea of sentencias(datos, 1794000000)
+      .split('\n')
+      .filter((l: string) => /^(INSERT|UPDATE)/.test(l)))
+      await db.prepare(linea).bind().run();
+    const marca = await respaldo.marca(HOJA_PEDIDOS);
+    expect(await respaldo.pedidosDesde(marca.hasta, marca.ultimoId, 1000)).toHaveLength(datos.pedidos.length);
+    expect(marca.filas).toBe(73); // la hoja ya tiene su encabezado: no se vuelve a escribir
+  });
+
+  it('no adelanta una copia que iba más atrás, ni crea la marca si todavía no hay copia (D216)', async () => {
+    const datos = convertir(FILAS, 1, HOY);
+    const masAntiguo = Math.min(...datos.pedidos.map((p: { creadoEn: number }) => p.creadoEn));
+    const atrasada = crearBaseSqlite();
+    await new RepositorioRespaldo(atrasada).avanzar(HOJA_PEDIDOS, masAntiguo - 100, 'X', 5, 1);
+    const sinCopia = crearBaseSqlite();
+    for (const db of [atrasada, sinCopia])
+      for (const linea of sentencias(datos, 1794000000)
+        .split('\n')
+        .filter((l: string) => l.startsWith('UPDATE respaldos')))
+        await db.prepare(linea).bind().run();
+    expect(await new RepositorioRespaldo(atrasada).marca(HOJA_PEDIDOS)).toMatchObject({ hasta: masAntiguo - 100, ultimoId: 'X' });
+    expect(sinCopia.sql('SELECT COUNT(*) AS n FROM respaldos')).toEqual([{ n: 0 }]);
   });
 
   it('un teléfono que ya tenía ficha no crea otra', async () => {
