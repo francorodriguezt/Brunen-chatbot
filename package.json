@@ -53,7 +53,7 @@
     "wrangler": "^4.176.1"
   },
   "overrides": {
-    "ws": "8.23.1"
+    "ws": "8.23.4"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
