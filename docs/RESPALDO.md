@@ -83,7 +83,9 @@ Lo que en la base está más nuevo que en el respaldo no se toca, y aplicarlo do
 
 ## Después de limpiar los datos de prueba (D162)
 
-`npm run limpiar-pruebas` prepara el borrado de la base, pero no toca la planilla. Las hojas `RESPALDO_…` conservan las filas de prueba: bórralas a mano y deja el encabezado. Si no, una restauración futura las traería de vuelta.
+`npm run limpiar-pruebas` prepara el borrado de la base, pero no toca la planilla. Las hojas `RESPALDO_…` conservan las filas de prueba: bórralas a mano y deja el encabezado. Si no, una restauración futura las traería de vuelta. Las copias completas de cada noche (clientes, pagos, rendiciones, pedidos fijos y días sin reparto) se rehacen solas; la que hay que limpiar a mano es `RESPALDO_PEDIDOS`, que solo agrega filas.
+
+La carga del Excel (`npm run cargar-historial -- --cargar`) hace volver la marca de `RESPALDO_PEDIDOS` hasta justo antes del pedido más antiguo, para que el historial también quede en la planilla (D216): con unos 7.000 pedidos, la copia tarda unas 12 horas en ponerse al día. Si se carga dos veces, algunas filas se repiten, y no pasa nada: vale la última de cada pedido.
 
 ## Qué no se respalda
 
